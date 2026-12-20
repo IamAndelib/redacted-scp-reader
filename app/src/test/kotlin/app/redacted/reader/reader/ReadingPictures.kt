@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import app.redacted.reader.model.Scheme
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.ClassLabel
 import app.redacted.reader.model.ObjectClass
@@ -47,6 +49,12 @@ class ReadingPictures : Screenshots() {
 
     @Test
     fun largeText() = screenshot("page-200", fontScale = 2f) { Page(page.take(3)) }
+
+    @Test
+    fun rightToLeft() = screenshot("page-rtl", direction = LayoutDirection.Rtl) { Page(page) }
+
+    @Test
+    fun schemes() = Scheme.entries.forEach { screenshot("page-${it.name.lowercase()}", it) { Page(page.take(3)) } }
 
     @Test
     fun longName() = screenshot("page-long-name") {

@@ -35,6 +35,16 @@ class OutlineTest {
     )
 
     @Test
+    fun `a name keeps its link`() {
+        val link = Span.Link("/document-x", listOf(text("Document X:")))
+        assertEquals(
+            listOf(Span.Link("/document-x", listOf(text("Document X")))),
+            Block.Paragraph(listOf(Span.Bold(listOf(link)), text(" Words."))).named()?.title,
+        )
+        assertEquals(listOf(text("Description")), paragraph("Description: ").named()?.title)
+    }
+
+    @Test
     fun `a speaker's name in a log is no section`() =
         assertEquals(emptyList<String>(), titles(paragraph("Dr. Vale:"), paragraph("Interviewer:"), paragraph("D-0001:")))
 

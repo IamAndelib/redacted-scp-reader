@@ -15,7 +15,9 @@ import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onParent
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
@@ -28,6 +30,7 @@ import app.redacted.reader.model.Block
 import app.redacted.reader.model.LinkTarget
 import app.redacted.reader.model.PictureCredit
 import app.redacted.reader.model.Span
+import coil3.size.pxOrElse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -117,8 +120,78 @@ class BlocksTest : ScreenTest() {
     }
 
     @Test
+    fun `a tall picture is asked for in full width, not in the size of the empty room`() {
+        show(picture("tall.jpg"))
+        screen.waitForIdle()
+        val (width, height) = pictures.sizes.single()
+        assertEquals(screen.onNodeWithText("Caption of tall.jpg").onParent().fetchSemanticsNode().size.width.toFloat(), width.pxOrElse { 0 }.toFloat(), 4f)
+        assertTrue("$height", height.pxOrElse { Int.MAX_VALUE } >= 2 * width.pxOrElse { 0 })
+    }
+
+    @Test
+    fun `links in the names of sections can be tapped`() {
+        val links = mutableListOf<LinkTarget>()
+        val link = Span.Link("/document-x", words("Document X"))
+        show(Block.Heading(2, listOf(link)), Block.Paragraph(listOf(Span.Bold(listOf(link)), Span.Text(": Words."))), actions = actions(links::add))
+        val names = screen.onAllNodes(isHeading())
+        names.assertCountEquals(2)
+        names[0].performFirstLinkClick()
+        names[1].performFirstLinkClick()
+        assertEquals(List(2) { LinkTarget.File("document-x") }, links)
+    }
+
+    @Test
+    fun `redactions are a word in names and folds too`() {
+        show(Block.Heading(2, words("Addendum ███-1")), Block.Collapsible("+ Log ██", "-", emptyList()))
+        screen.onNodeWithText("Addendum redacted-1").assertIsDisplayed()
+        screen.onNodeWithText("+ Log redacted").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a link beside a redaction stays a link, also for TalkBack`() {
+        show(Block.Paragraph(listOf(Span.Text("Dr. ██ saw "), Span.Link("/scp-096", words("the ███ one")))))
+        val text = screen.onNodeWithText("Dr. redacted saw the redacted one").fetchSemanticsNode().config[SemanticsProperties.Text].single()
+        assertEquals(1, text.getLinkAnnotations(0, text.length).size)
+    }
+
+    @Test
+    fun `the card about a page of the wiki isn't hidden behind the picture`() {
+        val links = mutableListOf<LinkTarget>()
+        show(picture("wide.jpg", credit = PictureCredit("wide.jpg", "Ann Vale", sourceUrl = "https://scpwiki.com/art-hub")), actions = actions(links::add))
+        screen.onNodeWithContentDescription("Picture").performClick()
+        screen.onNodeWithText("scpwiki.com", useUnmergedTree = true).performClick()
+        assertEquals(listOf<LinkTarget>(LinkTarget.File("art-hub")), links)
+        screen.onNodeWithContentDescription("Close").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the text being read stays when a wide picture above it arrives`() {
+        var height = 0
+        stays("slow-wide.jpg", scrolled = 60) { list ->
+            val now = screen.runOnIdle { list.layoutInfo.visibleItemsInfo.first { it.index == 1 }.size }
+            if (height == 0) height = now
+            now < height
+        }
+    }
+
+    @Test
+    fun `the text being read stays when a picture above it fails`() {
+        stays("late.jpg") { screen.onAllNodesWithText("Try again").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
     fun `the text being read stays when a picture above it arrives`() {
-        val blocks = listOf(text("First."), picture("slow.jpg")) + List(40) { text("Paragraph $it.") }
+        var height = 0
+        stays("slow.jpg") { list ->
+            val now = screen.runOnIdle { list.layoutInfo.visibleItemsInfo.first { it.index == 1 }.size }
+            if (height == 0) height = now
+            now > height
+        }
+    }
+
+    private fun stays(name: String, scrolled: Int = 200, changed: (LazyListState) -> Boolean) {
+        // Enough above it, so the list can move up when the picture gets lower.
+        val blocks = listOf(text("First. ".repeat(200)), picture(name)) + List(40) { text("Paragraph $it.") }
         lateinit var list: LazyListState
         screen.setContent {
             list = rememberLazyListState()
@@ -128,14 +201,14 @@ class BlocksTest : ScreenTest() {
                 }
             }
         }
-        screen.onNodeWithText("Caption of slow.jpg").assertIsDisplayed()
-        screen.runOnIdle { list.dispatchRawDelta(250f) }
+        // The picture at the top, partly above the screen.
+        screen.runOnIdle { list.requestScrollToItem(1, scrolled) }
+        screen.onNodeWithText("Caption of $name").assertIsDisplayed()
+        changed(list)
         val before = screen.onNodeWithText("Paragraph 1.").getBoundsInRoot().top
-        val height = screen.runOnIdle { list.layoutInfo.visibleItemsInfo.first { it.index == 1 }.size }
         pictures.arrive.complete(Unit)
-        fun now() = screen.runOnIdle { list.layoutInfo.visibleItemsInfo.first { it.index == 1 }.size }
-        repeat(100) { if (now() == height) Thread.sleep(20) }
-        assertTrue("the picture never came", now() > height)
+        repeat(100) { if (!changed(list)) Thread.sleep(20) }
+        assertTrue("nothing happened", changed(list))
         assertEquals(before.value, screen.onNodeWithText("Paragraph 1.").getBoundsInRoot().top.value, 1f)
     }
 }

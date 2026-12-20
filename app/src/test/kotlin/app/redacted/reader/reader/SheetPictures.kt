@@ -7,6 +7,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.LayoutDirection
 import app.redacted.reader.model.ReaderTheme
 import app.redacted.reader.model.Section
 import app.redacted.reader.screenshots.Screenshots
@@ -33,6 +34,9 @@ class SheetPictures : Screenshots() {
 
     @Test
     fun lightLarge() = screenshot("sheet-light-200", fontScale = 2f) { Sheet(SheetTab.LIGHT) }
+
+    @Test
+    fun rightToLeft() = screenshot("sheet-outline-rtl", direction = LayoutDirection.Rtl) { Sheet(SheetTab.OUTLINE) }
 
     @Test
     fun place() = screenshot("place-bar") {

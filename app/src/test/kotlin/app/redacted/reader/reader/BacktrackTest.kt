@@ -1,5 +1,6 @@
 package app.redacted.reader.reader
 
+import androidx.compose.runtime.saveable.SaverScope
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -34,6 +35,16 @@ class BacktrackTest {
         assertTrue(backtrack.canGoBack)
         backtrack.read(0.6f)
         assertFalse(backtrack.canGoBack)
+    }
+
+    @Test
+    fun `turning the phone forgets neither the jumps nor how far was read`() {
+        backtrack.jumped(Place(3, 0.25f, listOf("3", "3.1")))
+        backtrack.read(1.8f)
+        val restored = with(Backtrack.Saver) { restore(SaverScope { true }.save(backtrack)!!)!! }
+        restored.read(0.3f)
+        assertFalse(restored.canGoBack)
+        assertEquals(Place(3, 0.25f, listOf("3", "3.1")), with(Backtrack.Saver) { restore(SaverScope { true }.save(backtrack)!!)!! }.back())
     }
 
     @Test

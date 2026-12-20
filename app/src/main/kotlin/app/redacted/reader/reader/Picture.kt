@@ -35,7 +35,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -47,14 +50,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
 import app.redacted.reader.model.Block
+import app.redacted.reader.model.LinkTarget
 import app.redacted.reader.model.PictureAddress
 import app.redacted.reader.model.PictureCredit
 import app.redacted.reader.model.pictureAddress
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
+import coil3.request.ImageRequest
+import coil3.size.Precision
+import coil3.size.SizeResolver
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import coil3.size.Size as CoilSize
 import java.net.URI
 import java.net.URISyntaxException
+import kotlin.math.roundToInt
 
 /** Loads the pictures of articles. Null in previews and tests that need none. */
 val LocalPictures = staticCompositionLocalOf<ImageLoader?> { null }
@@ -93,13 +104,20 @@ private fun Loaded(picture: Block.Image, address: PictureAddress, actions: Block
     var loading by remember(tries) { mutableStateOf(true) }
     var alone by rememberSaveable { mutableStateOf(false) }
     val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
-    if (failed) return CannotShow(onRetry = { tries++ })
+    val room = proportions.coerceIn(Proportions)
+    // As high as the picture would be, so the text below stays where it is.
+    if (failed) return CannotShow(onRetry = { tries++ }, Modifier.atLeast(room))
 
     val description = picture.altText ?: stringResource(R.string.picture)
-    Box(Modifier.onPlaced { place[0] = it }.fillMaxWidth().aspectRatio(proportions.coerceIn(Proportions)), Alignment.Center) {
+    val context = LocalContext.current
+    val width = remember { FullWidth() }
+    val request = remember(context, address) {
+        ImageRequest.Builder(context).data(address.url).size(width).precision(Precision.INEXACT).build()
+    }
+    Box(Modifier.onSizeChanged { width.pixels.value = it.width }.onPlaced { place[0] = it }.fillMaxWidth().aspectRatio(room), Alignment.Center) {
         key(tries) {
             AsyncImage(
-                model = address.url,
+                model = request,
                 contentDescription = null,
                 imageLoader = loader,
                 modifier = Modifier.fillMaxSize().then(
@@ -128,13 +146,32 @@ private fun Loaded(picture: Block.Image, address: PictureAddress, actions: Block
         val label = stringResource(R.string.loading)
         if (loading) CircularProgressIndicator(Modifier.semantics { contentDescription = label })
     }
-    if (alone) PictureScreen(address.url, description, picture.credit, loader, actions.onLink) { alone = false }
+    if (alone) {
+        val onLink = { target: LinkTarget ->
+            // The card about a page of the wiki comes up on the page, behind this picture.
+            if (target is LinkTarget.File) alone = false
+            actions.onLink(target)
+        }
+        PictureScreen(address.url, description, picture.credit, loader, onLink) { alone = false }
+    }
+}
+
+/** Asks for a picture in full width: its proportions, and so its height, are known only once it is there. */
+private class FullWidth : SizeResolver {
+    val pixels = MutableStateFlow(0)
+
+    override suspend fun size() = pixels.first { it > 0 }.let { CoilSize(it, (it / Proportions.start).toInt()) }
+}
+
+private fun Modifier.atLeast(proportions: Float) = layout { measurable, constraints ->
+    val content = measurable.measure(constraints.copy(minHeight = (constraints.maxWidth / proportions).roundToInt()))
+    layout(content.width, content.height) { content.place(0, 0) }
 }
 
 private fun Size.proportions(): Float? = if (isSpecified && width > 0 && height > 0) width / height else null
 
 @Composable
-private fun CannotShow(onRetry: (() -> Unit)?) = Message {
+private fun CannotShow(onRetry: (() -> Unit)?, modifier: Modifier = Modifier) = Message(modifier) {
     Text(stringResource(R.string.no_picture), textAlign = TextAlign.Center)
     if (onRetry != null) TextButton(onRetry) { Text(stringResource(R.string.try_again)) }
 }
@@ -154,8 +191,8 @@ private fun Elsewhere(host: String, onShow: () -> Unit, onAlways: () -> Unit) = 
 }
 
 @Composable
-private fun Message(content: @Composable () -> Unit) = Column(
-    Modifier.fillMaxWidth().heightIn(min = 160.dp).padding(20.dp),
+private fun Message(modifier: Modifier = Modifier, content: @Composable () -> Unit) = Column(
+    modifier.fillMaxWidth().heightIn(min = 160.dp).padding(20.dp),
     Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
     Alignment.CenterHorizontally,
 ) { content() }

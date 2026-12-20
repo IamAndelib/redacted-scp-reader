@@ -43,6 +43,7 @@ import app.redacted.reader.model.linkTarget
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
+import coil3.size.Precision
 
 private const val CLOSEST = 6f
 private const val DOUBLE_TAP = 2.5f
@@ -72,7 +73,7 @@ internal fun PictureScreen(
     val context = LocalContext.current
     Box(Modifier.fillMaxSize().background(Color.Black).onSizeChanged { room = it }) {
         AsyncImage(
-            model = remember(url) { ImageRequest.Builder(context).data(url).size(SHARPEST, SHARPEST).build() },
+            model = remember(url) { ImageRequest.Builder(context).data(url).size(SHARPEST, SHARPEST).precision(Precision.INEXACT).build() },
             contentDescription = description,
             imageLoader = loader,
             modifier = Modifier.fillMaxSize()

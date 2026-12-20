@@ -44,7 +44,7 @@ internal fun TopBar(name: String, label: ClassLabel?, onBack: () -> Unit, onSett
     if (label != null) Icon(painterResource(label.main.symbol), className(label), Modifier.size(18.dp))
     Text(
         name,
-        Modifier.weight(1f, fill = false).padding(end = 4.dp).semantics { heading() },
+        Modifier.weight(1f, fill = false).padding(end = 4.dp).semantics { heading() }.spokenAs(name),
         fontFamily = FactFont,
         fontSize = 15.sp,
         fontWeight = FontWeight.SemiBold,

@@ -47,6 +47,7 @@ import app.redacted.reader.model.Block
 import app.redacted.reader.model.LinkTarget
 import app.redacted.reader.model.Span
 import app.redacted.reader.model.isFact
+import app.redacted.reader.model.mapText
 import app.redacted.reader.model.named
 import app.redacted.reader.model.plainText
 
@@ -75,13 +76,13 @@ data class BlockActions(
 @Composable
 fun BlockView(block: Block, actions: BlockActions, modifier: Modifier = Modifier) {
     when (block) {
-        is Block.Heading -> SectionName(block.spans.plainText().trim(), modifier)
+        is Block.Heading -> SectionName(block.spans, actions, modifier)
         is Block.Paragraph -> Paragraph(block, actions, modifier)
         is Block.Quote -> Quote(block, actions, modifier)
         is Block.ListBlock -> BulletList(block, actions, modifier)
         is Block.Collapsible -> Fold(block, actions, modifier)
         is Block.Image -> Picture(block, actions, modifier)
-        is Block.Code -> Text(block.text, modifier, fontFamily = FactFont, fontSize = 14.sp)
+        is Block.Code -> Text(block.text, modifier.spokenAs(block.text), fontFamily = FactFont, fontSize = 14.sp)
         Block.Divider -> HorizontalDivider(modifier.padding(vertical = 8.dp))
         is Block.Table, is Block.Tabs, is Block.Footnotes, is Block.Unsupported -> NotYet(actions, modifier)
     }
@@ -108,7 +109,7 @@ private fun Paragraph(block: Block.Paragraph, actions: BlockActions, modifier: M
     val named = if (LocalQuoted.current) null else remember(block) { block.named() }
     when {
         named != null -> Column(modifier, Arrangement.spacedBy(8.dp)) {
-            SectionName(named.name)
+            SectionName(named.title, actions)
             if (named.rest.plainText().isNotBlank()) SpanText(named.rest, actions)
         }
         block.isFact() -> SpanText(block.spans, actions, modifier, FactText.copy(MaterialTheme.colorScheme.onSurfaceVariant))
@@ -116,15 +117,7 @@ private fun Paragraph(block: Block.Paragraph, actions: BlockActions, modifier: M
     }
 }
 
-/** In capitals, but read out as it is written. */
-@Composable
-private fun SectionName(name: String, modifier: Modifier = Modifier) = Text(
-    name.uppercase(),
-    modifier.padding(top = 8.dp).semantics {
-        heading()
-        text = AnnotatedString(name)
-    },
-    color = MaterialTheme.colorScheme.onSurfaceVariant,
+private val SectionText = TextStyle(
     fontFamily = FactFont,
     fontSize = 12.sp,
     lineHeight = 18.sp,
@@ -132,18 +125,41 @@ private fun SectionName(name: String, modifier: Modifier = Modifier) = Text(
     letterSpacing = 1.2.sp,
 )
 
+/** In capitals, but read out as it is written. */
+@Composable
+private fun SectionName(name: List<Span>, actions: BlockActions, modifier: Modifier = Modifier) = SpanText(
+    remember(name) { name.mapText { it.uppercase() } },
+    actions,
+    modifier.padding(top = 8.dp).semantics { heading() },
+    SectionText.copy(MaterialTheme.colorScheme.onSurfaceVariant),
+    aloud = name,
+)
+
+/** [aloud] is what a screen reader says when it isn't what is drawn. */
 @Composable
 internal fun SpanText(
     spans: List<Span>,
     actions: BlockActions,
     modifier: Modifier = Modifier,
     style: TextStyle = BookText,
+    aloud: List<Span> = spans,
 ) {
     val link = SpanStyle(MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline)
     val bar = SpanStyle(style.color.takeOrElse { LocalContentColor.current })
     val drawn = remember(spans, link, bar, actions.onLink) { spans.toAnnotatedString(link, bar, actions.onLink) }
-    val aloud = if (hasBars(drawn.text)) spoken(drawn.text, stringResource(R.string.redacted)) else null
-    Text(drawn, if (aloud == null) modifier else modifier.semantics { text = AnnotatedString(aloud) }, style = style)
+    val redacted = stringResource(R.string.redacted)
+    val said = remember(spans, aloud, redacted, actions.onLink) {
+        if (aloud === spans && !hasBars(drawn.text)) null else aloud.mapText { spoken(it, redacted) }.toAnnotatedString(onLink = actions.onLink)
+    }
+    Text(drawn, if (said == null) modifier else modifier.semantics { text = said }, style = style)
+}
+
+/** For names that aren't part of the text: what a screen reader says when bars of █ are in them. */
+@Composable
+internal fun Modifier.spokenAs(written: String): Modifier {
+    if (!hasBars(written)) return this
+    val said = AnnotatedString(spoken(written, stringResource(R.string.redacted)))
+    return semantics { text = said }
 }
 
 @Composable
@@ -181,9 +197,10 @@ private fun Fold(fold: Block.Collapsible, actions: BlockActions, modifier: Modif
     val open = folds.isOpen(path)
     val state = stringResource(if (open) R.string.fold_open else R.string.fold_closed)
     Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, Corner)) {
+        val label = (if (open) fold.hideLabel else fold.showLabel).ifBlank { stringResource(R.string.fold_unnamed) }
         Text(
-            (if (open) fold.hideLabel else fold.showLabel).ifBlank { stringResource(R.string.fold_unnamed) },
-            Modifier.fillMaxWidth()
+            label,
+            Modifier.spokenAs(label).fillMaxWidth()
                 .clickable(role = Role.Button) { folds.turn(path) }
                 .semantics { stateDescription = state }
                 .heightIn(min = 48.dp)

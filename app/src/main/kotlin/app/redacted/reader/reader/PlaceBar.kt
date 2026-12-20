@@ -42,6 +42,9 @@ internal fun PlaceBar(section: String, minutesLeft: Int, onOutline: () -> Unit) 
     }
 }
 
+/** Room the button takes, so nothing at the end stays under it. */
+internal val BacktrackHeight = 72.dp
+
 /** Back to where the last jump started. */
 @Composable
 internal fun BacktrackButton(onClick: () -> Unit) =

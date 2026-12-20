@@ -22,11 +22,20 @@ class Folds(open: List<String> = emptyList()) {
         if (!open.remove(path.key())) open.add(path.key())
     }
 
-    /** Opens every fold on the way to [path]. [onFound] gets its height on the screen as soon as it is drawn. */
-    fun reveal(path: List<Int>, onFound: (Float) -> Unit) {
-        (1..path.size).map { path.take(it) }.filterNot(::isOpen).forEach { open.add(it.key()) }
+    /**
+     * Opens every fold on the way to [path] and returns the ones that were closed. [onFound] gets its height on the screen
+     * as soon as it is drawn.
+     */
+    fun reveal(path: List<Int>, onFound: (Float) -> Unit): List<String> {
+        val closed = (1..path.size).map { path.take(it).key() }.filterNot(open::contains)
+        open.addAll(closed)
         this.onFound = onFound
         target = path.takeIf { it.size > 1 }
+        return closed
+    }
+
+    fun close(folds: List<String>) {
+        open.removeAll(folds)
     }
 
     fun mark(path: List<Int>): Modifier = if (target != path) Modifier else Modifier.onGloballyPositioned {

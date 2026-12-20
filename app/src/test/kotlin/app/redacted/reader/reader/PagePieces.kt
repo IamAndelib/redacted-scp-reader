@@ -13,6 +13,7 @@ import coil3.Uri
 import coil3.decode.DataSource
 import coil3.fetch.Fetcher
 import coil3.fetch.ImageFetchResult
+import coil3.size.Size
 import kotlinx.coroutines.CompletableDeferred
 
 internal fun words(text: String) = listOf(Span.Text(text))
@@ -22,18 +23,21 @@ internal fun text(text: String) = Block.Paragraph(words(text))
 internal fun picture(name: String, caption: String = "Caption of $name", credit: PictureCredit? = null, server: String = "scp-wiki.wdfiles.com") =
     Block.Image("https://$server/$name", listOf(Span.Text(caption)), credit)
 
-/** Pictures without a network: "wide.jpg" is 2:1, "tall.jpg" 1:2, "slow.jpg" waits for [arrive], anything else fails. */
+/** Pictures without a network: "wide.jpg" is 2:1, "tall.jpg" 1:2, "slow.jpg" waits for [arrive], "late.jpg" too and then fails like anything else. */
 internal class MadeUpPictures(context: Context) {
     val asked = mutableListOf<String>()
+    val sizes = mutableListOf<Size>()
     val arrive = CompletableDeferred<Unit>()
     val loader = ImageLoader.Builder(context).memoryCache(null).diskCache(null).components {
         add(
-            Fetcher.Factory<Uri> { uri, _, _ ->
+            Fetcher.Factory<Uri> { uri, options, _ ->
                 Fetcher {
                     val name = uri.toString().substringAfterLast('/')
                     asked += uri.toString()
-                    if (name == "slow.jpg") arrive.await()
+                    sizes += options.size
+                    if (name in listOf("slow.jpg", "slow-wide.jpg", "late.jpg")) arrive.await()
                     val (width, height) = when (name) {
+                        "slow-wide.jpg" -> 900 to 200
                         "wide.jpg" -> 600 to 300
                         "tall.jpg", "slow.jpg" -> 300 to 600
                         else -> error("Not a picture")

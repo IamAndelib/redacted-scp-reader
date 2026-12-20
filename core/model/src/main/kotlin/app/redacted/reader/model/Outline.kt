@@ -3,8 +3,8 @@ package app.redacted.reader.model
 /** A part of an article with a name. [path] leads to its block: the place in the article, then the place in each fold. */
 data class Section(val title: String, val path: List<Int>)
 
-/** A paragraph that starts with the name of a section, taken apart. */
-data class NamedText(val name: String, val rest: List<Span>)
+/** A paragraph that starts with the name of a section, taken apart. [title] is the name as it is written, with its links. */
+data class NamedText(val name: String, val rest: List<Span>, val title: List<Span> = listOf(Span.Text(name)))
 
 /** Most articles have no headings: they start a paragraph with a bold "Description:" instead. */
 private val KnownName = Regex(
@@ -36,9 +36,10 @@ private fun sections(blocks: List<Block>, above: List<Int>): List<Section> = blo
 fun Block.Paragraph.named(): NamedText? {
     val first = spans.firstOrNull() as? Span.Bold ?: return null
     val name = knownName(first.spans.plainText()) ?: return null
+    val title = first.spans.trimName()
     val rest = spans.drop(1).dropWhile { it == Span.LineBreak || (it is Span.Text && it.text.isSeparator()) }
-    val start = rest.firstOrNull() as? Span.Text ?: return NamedText(name, rest)
-    return NamedText(name, listOf(Span.Text(start.text.trimStart(':', ' ', '\u00A0', '\n'))) + rest.drop(1))
+    val start = rest.firstOrNull() as? Span.Text ?: return NamedText(name, rest, title)
+    return NamedText(name, listOf(Span.Text(start.text.trimStart(':', ' ', '\u00A0', '\n'))) + rest.drop(1), title)
 }
 
 private val FactName = Regex("""(?:item|object|scp)\s*(?:#|no\.|number|class(?:ification)?)\W*""", RegexOption.IGNORE_CASE)
@@ -49,6 +50,19 @@ fun Block.Paragraph.isFact(): Boolean {
     val name = (spans.firstOrNull() as? Span.Bold)?.spans?.plainText()?.trim() ?: return false
     return FactName.matches(name) && spans.plainText().length <= LONGEST_FACT
 }
+
+/** Without the colon at the end, also when a link or another style is around it. */
+private fun List<Span>.trimName(): List<Span> = dropLast(1) + listOfNotNull(
+    when (val last = lastOrNull()) {
+        is Span.Text -> last.copy(text = last.text.trimEnd(':', ' ', '\u00A0'))
+        is Span.Bold -> last.copy(spans = last.spans.trimName())
+        is Span.Italic -> last.copy(spans = last.spans.trimName())
+        is Span.Strike -> last.copy(spans = last.spans.trimName())
+        is Span.Underline -> last.copy(spans = last.spans.trimName())
+        is Span.Link -> last.copy(spans = last.spans.trimName())
+        else -> last
+    },
+)
 
 private fun String.isSeparator() = all { it == ':' || it.isWhitespace() }
 

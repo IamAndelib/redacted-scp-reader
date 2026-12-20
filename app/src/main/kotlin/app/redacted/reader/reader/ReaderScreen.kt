@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,14 +47,18 @@ fun ReaderScreen(
     val reference by viewModel.reference.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var paper by remember { mutableStateOf(Rect.Zero) }
-    val grown by animateFloatAsState(if (stage == Stage.READING) 1f else 0f, tween(GROW, easing = Arrive), label = "page")
-    if (grown < 1f) OpeningScreen(slug, state, shown, onRead, onBack, viewModel::load) { paper = it }
-    if (grown > 0f) {
-        Box(Modifier.fillMaxSize().growFrom({ paper }, { grown })) {
+    val grown = animateFloatAsState(if (stage == Stage.READING) 1f else 0f, tween(GROW, easing = Arrive), label = "page")
+    val opening by remember { derivedStateOf { grown.value < 1f } }
+    val reading by remember { derivedStateOf { grown.value > 0f } }
+    if (opening) OpeningScreen(slug, state, shown, onRead, onBack, viewModel::load) { paper = it }
+    // Without the settings the page would show up in the wrong color first.
+    val known = settings
+    if (reading && known != null) {
+        Box(Modifier.fillMaxSize().growFrom({ paper }, { grown.value })) {
             ReadingPage(
                 fileName(slug),
                 state,
-                settings,
+                known,
                 viewModel::change,
                 onBack,
                 viewModel::load,

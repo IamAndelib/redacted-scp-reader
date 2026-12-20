@@ -50,8 +50,8 @@ class ReaderViewModel @AssistedInject constructor(
     private val saved: SavedStateHandle,
     @Assisted private val slug: String,
 ) : ViewModel() {
-    val settings: StateFlow<ReaderSettings> =
-        settingsSource.settings.stateIn(viewModelScope, SharingStarted.Eagerly, ReaderSettings())
+    /** Null until they are read. */
+    val settings: StateFlow<ReaderSettings?> = settingsSource.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     private val current = MutableStateFlow<ReaderState>(ReaderState.Loading)
     val state: StateFlow<ReaderState> = current.asStateFlow()
     private var loading: Job? = null

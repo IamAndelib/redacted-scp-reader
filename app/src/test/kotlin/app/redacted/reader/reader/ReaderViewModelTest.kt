@@ -12,6 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -34,6 +35,15 @@ class ReaderViewModelTest {
     private val settings = object : SettingsSource {
         override val settings = MutableStateFlow(ReaderSettings())
         override suspend fun update(change: (ReaderSettings) -> ReaderSettings) = settings.update(change)
+    }
+
+    @Test
+    fun `says that the settings aren't there yet, instead of showing a wrong color`() {
+        val late = object : SettingsSource {
+            override val settings = emptyFlow<ReaderSettings>()
+            override suspend fun update(change: (ReaderSettings) -> ReaderSettings) = Unit
+        }
+        assertNull(ReaderViewModel({ ArticleResult.NotFound }, late, SavedStateHandle(), "scp-173").settings.value)
     }
 
     private fun reader(saved: SavedStateHandle = SavedStateHandle(), source: ArticleSource) = ReaderViewModel(source, settings, saved, "scp-173")

@@ -66,7 +66,8 @@ fun BlockActions.holding(list: LazyListState, item: Int): BlockActions = copy(
         val seen = picture.boundsInWindow()
         val startsAbove = seen.isEmpty || picture.positionInWindow().y < seen.top - 1
         if (item == list.firstVisibleItemIndex && startsAbove) {
-            list.requestScrollToItem(item, (list.firstVisibleItemScrollOffset + more.roundToInt()).coerceAtLeast(0))
+            // Below zero when the picture is lower than its room was: then what is above it comes into view.
+            list.requestScrollToItem(item, list.firstVisibleItemScrollOffset + more.roundToInt())
         }
     },
 )

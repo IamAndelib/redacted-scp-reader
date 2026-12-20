@@ -39,7 +39,7 @@ class PictureAddressTest {
     @Test
     fun `refuses everything that isn't a plain web address`() = listOf(
         "", " ", "data:image/png;base64,AAAA", "file:///sdcard/a.jpg", "content://media/1", "javascript:alert(1)", "ftp://example.org/a.jpg",
-        "https://user@scp-wiki.wdfiles.com/a.jpg", "https://scp-wiki.wdfiles.com:8443/a.jpg", "https:///a.jpg",
+        "https://example.org//", "https://example.org//?a", "https://example.org///", "https://user@scp-wiki.wdfiles.com/a.jpg", "https://scp-wiki.wdfiles.com:8443/a.jpg", "https:///a.jpg",
     ).forEach { assertNull(it, pictureAddress(it)) }
 
     @Test

@@ -26,6 +26,7 @@ import androidx.navigation.toRoute
 import app.redacted.reader.archive.ArchiveScreen
 import app.redacted.reader.evidence.EvidenceScreen
 import app.redacted.reader.orientation.OrientationScreen
+import app.redacted.reader.reader.LocalBarIcons
 import app.redacted.reader.reader.ReaderScreen
 import app.redacted.reader.reader.Stage
 import app.redacted.reader.site.SiteScreen
@@ -58,6 +59,7 @@ private enum class TopTab(val route: Any, @param:StringRes val label: Int, @para
 
 @Composable
 fun ReaderApp() {
+    LocalBarIcons.current.Apply()
     val navController = rememberNavController()
     NavHost(
         navController,

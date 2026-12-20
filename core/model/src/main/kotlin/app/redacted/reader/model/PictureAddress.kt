@@ -30,6 +30,8 @@ fun pictureAddress(src: String): PictureAddress? {
     }
     if (address.rawUserInfo != null || (address.port != -1 && address.port != plainPort)) return null
     if (!PublicName.matches(host) || PrivateNames.any(host::endsWith)) return null
-    val path = URI(address.rawPath.orEmpty().ifEmpty { "/" } + address.rawQuery?.let { "?$it" }.orEmpty()).toASCIIString()
-    return PictureAddress("https://$host$path", host, onWiki = WikiServers.any(host::endsWith))
+    val path = address.rawPath.orEmpty().ifEmpty { "/" } + address.rawQuery?.let { "?$it" }.orEmpty()
+    // Two slashes at the start would read as the name of another server.
+    if (path.startsWith("//")) return null
+    return PictureAddress("https://$host" + URI(path).toASCIIString(), host, onWiki = WikiServers.any(host::endsWith))
 }

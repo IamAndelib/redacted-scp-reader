@@ -92,7 +92,7 @@ private fun FileLine(reference: Reference) = Row(horizontalArrangement = Arrange
             fontWeight = FontWeight.SemiBold,
             letterSpacing = 1.2.sp,
         )
-        Text(name, Modifier.semantics { heading() }, fontFamily = BookFont, fontSize = 27.sp, lineHeight = 33.sp, fontWeight = FontWeight.SemiBold)
+        Text(name, Modifier.padding(end = 36.dp).semantics { heading() }, fontFamily = BookFont, fontSize = 27.sp, lineHeight = 33.sp, fontWeight = FontWeight.SemiBold)
         val facts = when (val state = reference.state) {
             ReaderState.Loading -> stringResource(R.string.retrieving)
             is ReaderState.Problem -> stringResource(state.kind.message)

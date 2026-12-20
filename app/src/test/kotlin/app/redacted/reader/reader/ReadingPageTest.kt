@@ -1,5 +1,6 @@
 package app.redacted.reader.reader
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -8,6 +9,9 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -15,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
@@ -79,6 +84,61 @@ class ReadingPageTest : ScreenTest() {
         isAtTop("Addendum")
         screen.onNodeWithText("Backtrack").performClick()
         isAtTop("Special Containment Procedures")
+    }
+
+    @Test
+    fun `Backtrack closes the fold again that the jump opened`() {
+        val log = Block.Collapsible("+ Interview Log", "- Close", List(20) { text("Line $it. " + "It hums. ".repeat(30)) } + bold("Addendum:"))
+        open(article.copy(blocks = listOf(log) + filler("Last")))
+        screen.onNodeWithTag("article").performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 60f) }
+        val before = screen.onNodeWithText("Last 0.", substring = true).getBoundsInRoot().top
+        outline()
+        screen.onNodeWithText("Addendum").performClick()
+        isAtTop("Addendum")
+        screen.onNodeWithText("Backtrack").performClick()
+        assertEquals(before.value, screen.onNodeWithText("Last 0.", substring = true).getBoundsInRoot().top.value, 2f)
+    }
+
+    @Test
+    fun `at the end, reading on hides the bar too`() {
+        open(article.copy(blocks = listOf(bold("Description:")) + filler("Word") + bold("Addendum:")))
+        outline()
+        screen.onNodeWithText("Addendum").performClick()
+        screen.onNodeWithText("min left", substring = true).assertIsDisplayed()
+        repeat(2) { screen.onNodeWithTag("article").performTouchInput { swipeUp(startY = centerY) } }
+        screen.onNodeWithText("min left", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `the page on top decides the color of the clock, also while the one below leaves`() {
+        var first by mutableStateOf(true)
+        var second by mutableStateOf(false)
+        val icons = BarIcons()
+        screen.setContent {
+            CompositionLocalProvider(LocalBarIcons provides icons) {
+                listOf(first to ReaderTheme.DARK, second to ReaderTheme.SEPIA).forEach { (shown, theme) ->
+                    if (shown) RedactedTheme { ReadingPage("", ReaderState.Loading, ReaderSettings(theme), {}, {}, {}, {}, {}, {}) }
+                }
+            }
+        }
+        assertEquals(false, icons.onLight)
+        screen.runOnIdle { second = true }
+        assertEquals(true, screen.runOnIdle { icons.onLight })
+        screen.runOnIdle { first = false }
+        assertEquals(true, screen.runOnIdle { icons.onLight })
+        screen.runOnIdle { second = false }
+        assertEquals(null, screen.runOnIdle { icons.onLight })
+    }
+
+    @Test
+    fun `nothing lies over the last button`() {
+        open(article.copy(title = "A Tale", blocks = filler("Word").take(3) + bold("Addendum:")))
+        screen.onNode(hasText("A Tale") and isHeading() and hasAnyAncestor(hasTestTag("article"))).assertIsDisplayed()
+        outline()
+        screen.onNode(hasText("Addendum") and hasClickAction()).performClick()
+        repeat(2) { screen.onNodeWithTag("article").performTouchInput { swipeUp(startY = centerY) } }
+        val button = screen.onNodeWithText("Back to Site").assertIsDisplayed().getBoundsInRoot()
+        assertTrue(screen.onNodeWithText("Backtrack").getBoundsInRoot().top >= button.bottom)
     }
 
     @Test

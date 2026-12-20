@@ -22,6 +22,19 @@ the blocks. This is what lets the reader change fonts and colors, split text int
   types can be added without breaking installed apps.
 - An article keeps its credits, source and license with it, because showing them is a condition of using it.
 
+## How a file is opened and read
+
+`ReaderScreen` is one screen with two stages. A file opened from the app starts with its folder and the summary
+(`OpeningScreen`), and the page grows out of the summary (`ReadingPage`). A link inside a file shows a card first
+(`CrossReference`) and leads straight to the text.
+
+- **The place** (`ReadingPlace`) is a block and how much of it is already read, not a number of pixels. So it stays the
+  same place when the phone is turned, the text gets larger or Android closes the app. A picture that arrives above the
+  text being read moves the list by as much as it grew.
+- **Sections** (`outline` in `core:model`) come from headings and from paragraphs that start with a bold name. A section
+  is known by the way to it, through folds. `Folds` keeps which ones are open, so a jump can open them.
+- **Backtrack** remembers the last 20 jumps, until the reader has read on for two screens.
+
 ## How it looks
 
 Colors, fonts and class symbols live in `core:designsystem` only. `RedactedTheme` is the look of the app, `PageTheme` the

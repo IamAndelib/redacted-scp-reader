@@ -125,3 +125,16 @@ fun List<Span>.plainText(): String = joinToString("") { span ->
         Span.LineBreak -> "\n"
     }
 }
+
+/** The same spans with every piece of text changed. Links and formatting stay. */
+fun List<Span>.mapText(change: (String) -> String): List<Span> = map { span ->
+    when (span) {
+        is Span.Text -> Span.Text(change(span.text))
+        is Span.Bold -> Span.Bold(span.spans.mapText(change))
+        is Span.Italic -> Span.Italic(span.spans.mapText(change))
+        is Span.Strike -> Span.Strike(span.spans.mapText(change))
+        is Span.Underline -> Span.Underline(span.spans.mapText(change))
+        is Span.Link -> Span.Link(span.href, span.spans.mapText(change))
+        is Span.FootnoteRef, Span.LineBreak, Span.Unsupported -> span
+    }
+}

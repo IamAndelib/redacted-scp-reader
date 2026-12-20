@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -34,13 +35,15 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.redacted.reader.designsystem.BookFont
 import app.redacted.reader.model.Article
 import app.redacted.reader.model.LinkTarget
 import app.redacted.reader.model.ReaderSettings
 import app.redacted.reader.model.Section
-import app.redacted.reader.model.minutes
+import app.redacted.reader.model.minutesLeft
 import app.redacted.reader.model.outline
 import kotlinx.coroutines.launch
 
@@ -72,11 +75,18 @@ internal fun ArticleView(
     val scope = rememberCoroutineScope()
 
     fun jump(section: Section) {
-        backtrack.jumped(place.here)
+        val opened = folds.reveal(section.path) { place.list.dispatchRawDelta(it - top[0]) }
+        backtrack.jumped(place.here.copy(opened = opened))
         barShows = true
         onSheet(null)
-        folds.reveal(section.path) { place.list.dispatchRawDelta(it - top[0]) }
         scope.launch { place.goTo(Place(section.path.first() + titles, 0f)) }
+    }
+
+    suspend fun goBack(to: Place) {
+        folds.close(to.opened)
+        // The closed fold has its old height again after it was drawn.
+        if (to.opened.isNotEmpty()) repeat(2) { withFrameNanos { } }
+        place.goTo(to)
     }
 
     val actions = remember(article, settings.otherPictures) {
@@ -96,7 +106,8 @@ internal fun ArticleView(
     val reading = remember {
         object : NestedScrollConnection {
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                val screens = -consumed.y / place.list.layoutInfo.viewportSize.height.coerceAtLeast(1)
+                // At the end nothing moves anymore, but the finger still reads on.
+                val screens = -(consumed.y + available.y) / place.list.layoutInfo.viewportSize.height.coerceAtLeast(1)
                 backtrack.read(screens)
                 if (screens != 0f) barShows = screens < 0
                 return Offset.Zero
@@ -108,13 +119,13 @@ internal fun ArticleView(
             LazyColumn(
                 Modifier.fillMaxSize().testTag("article").nestedScroll(reading).onPlaced { top[0] = it.positionInWindow().y },
                 place.list,
-                PaddingValues(horizontal = 24.dp, vertical = 24.dp),
+                PaddingValues(start = 24.dp, end = 24.dp, top = 24.dp, bottom = if (backtrack.canGoBack) 24.dp + BacktrackHeight else 24.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 val width = Modifier.widthIn(max = WidestText).fillMaxWidth()
                 if (titles > 0) {
-                    item(key = "title") { Text(article.title, width, fontFamily = BookFont, style = MaterialTheme.typography.headlineLarge) }
+                    item(key = "title") { Text(article.title, width.semantics { heading() }.spokenAs(article.title), fontFamily = BookFont, style = MaterialTheme.typography.headlineLarge) }
                 }
                 itemsIndexed(article.blocks, key = { index, _ -> index }) { index, block ->
                     CompositionLocalProvider(LocalPath provides listOf(index)) {
@@ -126,13 +137,14 @@ internal fun ArticleView(
         }
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             AnimatedVisibility(backtrack.canGoBack, enter = fadeIn(), exit = fadeOut()) {
-                BacktrackButton { backtrack.back()?.let { scope.launch { place.goTo(it) } } }
+                BacktrackButton { backtrack.back()?.let { scope.launch { goBack(it) } } }
             }
             AnimatedVisibility(barShows, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
-                val left by remember(article, titles) {
-                    derivedStateOf { minutes(article.blocks.drop((place.list.firstVisibleItemIndex - titles).coerceAtLeast(0))) }
+                val left = remember(article) { minutesLeft(article.blocks) }
+                val now by remember(left, titles) {
+                    derivedStateOf { left[(place.list.firstVisibleItemIndex - titles).coerceIn(left.indices)] }
                 }
-                PlaceBar(current?.title ?: article.title, left) { onSheet(SheetTab.OUTLINE) }
+                PlaceBar(current?.title ?: article.title, now) { onSheet(SheetTab.OUTLINE) }
             }
         }
     }

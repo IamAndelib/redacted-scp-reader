@@ -4,7 +4,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.model.Scheme
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -23,10 +25,11 @@ abstract class Screenshots {
         scheme: Scheme = Scheme.NIGHT_SHIFT,
         dark: Boolean = true,
         fontScale: Float = 1f,
+        direction: LayoutDirection = LayoutDirection.Ltr,
         content: @Composable () -> Unit,
     ) = captureRoboImage("${System.getProperty("screenshots")}/$name.png") {
         val density = LocalDensity.current.density
-        CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) {
+        CompositionLocalProvider(LocalDensity provides Density(density, fontScale), LocalLayoutDirection provides direction) {
             RedactedTheme(scheme, dark) { Surface(content = content) }
         }
     }

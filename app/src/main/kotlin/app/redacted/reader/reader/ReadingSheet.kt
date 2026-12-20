@@ -32,9 +32,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -147,7 +149,7 @@ private fun ColumnScope.Outline(sections: List<Section>, current: Section?, onJu
             }
             Text(
                 section.title,
-                Modifier.weight(1f).padding(vertical = 8.dp),
+                Modifier.weight(1f).spokenAs(section.title).padding(vertical = 8.dp),
                 fontSize = 16.sp,
                 lineHeight = 22.sp,
                 fontWeight = if (index == here) FontWeight.Bold else FontWeight.Normal,
@@ -162,6 +164,8 @@ private fun ColumnScope.Outline(sections: List<Section>, current: Section?, onJu
 @Composable
 private fun Light(theme: ReaderTheme?, onTheme: (ReaderTheme?) -> Unit) = Column(Modifier.selectableGroup(), Arrangement.spacedBy(12.dp)) {
     val colors = MaterialTheme.colorScheme
+    // Larger than this it would not fit into a swatch.
+    val letters = with(LocalDensity.current) { minOf(17.sp.toPx(), 24.dp.toPx()).toSp() }
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
         ReaderTheme.entries.forEach {
             val name = stringResource(it.label)
@@ -174,7 +178,7 @@ private fun Light(theme: ReaderTheme?, onTheme: (ReaderTheme?) -> Unit) = Column
                     .heightIn(min = 52.dp),
                 Alignment.Center,
             ) {
-                Text(stringResource(R.string.letters), color = it.text, fontFamily = BookFont, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(stringResource(R.string.letters), Modifier.clearAndSetSemantics {}, color = it.text, fontFamily = BookFont, fontSize = letters, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
         }
     }

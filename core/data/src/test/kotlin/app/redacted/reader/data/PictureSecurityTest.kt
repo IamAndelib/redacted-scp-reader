@@ -104,7 +104,7 @@ class PictureSecurityTest {
         forward("https://c.example.org/b.jpg")
         server.answer(body = "picture")
         assertEquals("picture", client().get("https://$OTHER/a.jpg").use { it.body.string() })
-        listOf("https://127.0.0.1/a", "https://[::1]/a", "https://localhost/a", "https://192.168.1.1/a", "http://10.0.2.2/a").forEach {
+        listOf("https://127.0.0.1/a", "https://[::1]/a", "https://localhost/a", "https://192.168.1.1/a", "http://10.0.2.2/a", "https://c.example.org//").forEach {
             val before = server.requestCount
             forward(it)
             refused("https://$OTHER/a.jpg")
@@ -116,7 +116,7 @@ class PictureSecurityTest {
     fun `a name that leads into the reader's network is refused`() {
         listOf(
             "127.0.0.1", "10.0.0.1", "172.16.0.1", "192.168.1.1", "169.254.169.254", "100.64.0.1", "0.0.0.0", "224.0.0.1", "198.18.0.1",
-            "240.0.0.1", "::1", "::", "fe80::1", "fd00::1", "ff02::1", "64:ff9b::c0a8:101", "::ffff:192.168.1.1",
+            "240.0.0.1", "::1", "::", "fe80::1", "fd00::1", "ff02::1", "64:ff9b::c0a8:101", "64:ff9b:1::c0a8:101", "2002:c0a8:101::1", "::c0a8:101", "::ffff:192.168.1.1",
         ).forEach {
             names[OTHER] = it
             refused("https://$OTHER/a.jpg")
@@ -185,6 +185,16 @@ class PictureSecurityTest {
         now = 60_000
         server.answer(body = "picture")
         assertEquals(200, client.get("https://$WIKI/a.jpg").use { it.code })
+    }
+
+    @Test
+    fun `a forward from elsewhere doesn't get around the pause`() {
+        val client = client()
+        server.answer(429, "", "Retry-After" to "60")
+        client.get("https://$WIKI/a.jpg").close()
+        forward("https://$WIKI/a.jpg")
+        refused("https://$OTHER/a.jpg", client)
+        assertEquals(2, server.requestCount)
     }
 
     @Test

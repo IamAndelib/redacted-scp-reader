@@ -60,9 +60,9 @@ private class PictureRules(private val pause: Pause, private val standIn: HttpUr
         val asked = chain.request()
         if (!asked.url.isHttps) throw IOException("Not encrypted")
         var address = allowed(asked.url)
-        val onWiki = address.onWiki
-        if (onWiki && pause.isOn) throw IOException("The wiki asked to be left alone")
         repeat(MAX_FORWARDS + 1) {
+            val onWiki = address.onWiki
+            if (onWiki && pause.isOn) throw IOException("The wiki asked to be left alone")
             val plain = Request.Builder().url(target(address)).header("User-Agent", asked.header("User-Agent").orEmpty()).build()
             val response = chain.proceed(plain)
             if (!response.isRedirect) {
@@ -125,6 +125,7 @@ internal fun isPublic(address: InetAddress): Boolean {
         }
         is Inet6Address -> when {
             bytes[0] and 0xFE == 0xFC -> false
+            OldInNew.any { bytes.subList(0, it.size) == it } -> false
             // Mobile networks without old addresses write them inside a new one.
             bytes.take(12) == NAT64 -> isPublic(InetAddress.getByAddress(address.address.copyOfRange(12, 16)))
             else -> true
@@ -132,6 +133,9 @@ internal fun isPublic(address: InetAddress): Boolean {
         else -> false
     }
 }
+
+/** Other ways to write an old address inside a new one: ::/96, 2002::/16 and 64:ff9b:1::/48. Nobody needs them for pictures. */
+private val OldInNew = listOf(List(12) { 0 }, listOf(0x20, 0x02), listOf(0x00, 0x64, 0xFF, 0x9B, 0x00, 0x01))
 
 /** 64:ff9b::/96 */
 private val NAT64 = listOf(0x00, 0x64, 0xFF, 0x9B, 0, 0, 0, 0, 0, 0, 0, 0)

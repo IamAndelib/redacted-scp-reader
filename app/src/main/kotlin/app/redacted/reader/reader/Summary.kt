@@ -18,6 +18,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -28,7 +29,9 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
@@ -54,16 +57,16 @@ internal fun Summary(article: Article, modifier: Modifier = Modifier) {
         Arrangement.spacedBy(14.dp),
     ) {
         Column(Modifier.semantics { heading() }) {
-            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), Arrangement.SpaceBetween) {
-                listOf(stringResource(R.string.summary), fileName(article.slug)).forEach {
-                    Text(it, color = PaperInk, fontFamily = FactFont, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
-                }
+            val style = TextStyle(PaperInk, 13.sp, FontWeight.SemiBold, fontFamily = FactFont, letterSpacing = 1.sp)
+            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), Arrangement.spacedBy(16.dp)) {
+                Text(stringResource(R.string.summary), style = style)
+                Text(fileName(article.slug), Modifier.weight(1f), textAlign = TextAlign.End, style = style)
             }
             HorizontalDivider(thickness = 2.dp, color = PaperInk)
         }
         article.classes.firstOrNull()?.let { ClassLine(it) }
-        val sections = outline(article.blocks).size
-        val pictures = pictures(article.blocks).size
+        val sections = remember(article) { outline(article.blocks).size }
+        val pictures = remember(article) { pictures(article.blocks).size }
         if (sections > 0 || pictures > 0) {
             DashedLine()
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
