@@ -4,15 +4,28 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import app.redacted.reader.model.Scheme
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ThemeTest {
     /** A role that isn't set falls back to Material's purple, which then shows up in some component. */
     @Test
-    fun `no color of Material's own palette is left`() {
-        assertEquals(emptyList<String>(), leftovers(DarkColors, darkColorScheme()))
-        assertEquals(emptyList<String>(), leftovers(LightColors, lightColorScheme()))
+    fun `no color of Material's own palette is left`() = Scheme.entries.forEach { scheme ->
+        assertEquals("$scheme", emptyList<String>(), leftovers(scheme.colors(dark = true), darkColorScheme()))
+        assertEquals("$scheme", emptyList<String>(), leftovers(scheme.colors(dark = false), lightColorScheme()))
+    }
+
+    @Test
+    fun `text is readable in every scheme`() = everyLook { look, colors ->
+        with(colors) {
+            listOf(background, surface, surfaceContainer, surfaceContainerHigh).forEach { behind ->
+                assertReadable("$look text", onSurface, behind)
+                assertReadable("$look second text", onSurfaceVariant, behind)
+                assertReadable("$look accent", primary, behind)
+            }
+            assertReadable("$look button", onPrimary, primary)
+        }
     }
 
     private fun leftovers(ours: ColorScheme, defaults: ColorScheme): List<String> {
