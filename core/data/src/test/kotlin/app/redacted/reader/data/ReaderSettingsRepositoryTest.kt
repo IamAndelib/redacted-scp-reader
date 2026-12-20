@@ -1,0 +1,49 @@
+package app.redacted.reader.data
+
+import androidx.datastore.preferences.core.edit
+import app.redacted.reader.model.ReaderSettings
+import app.redacted.reader.model.ReaderTheme
+import app.redacted.reader.model.ReadingMode
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+class ReaderSettingsRepositoryTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private fun TestScope.store() =
+        settingsStore(backgroundScope) { folder.root.resolve("test.preferences_pb") }
+
+    @Test
+    fun `starts with the defaults`() = runTest {
+        assertEquals(ReaderSettings(), ReaderSettingsRepository(store()).settings.first())
+    }
+
+    @Test
+    fun `saves a change and keeps the text size readable`() = runTest {
+        val repository = ReaderSettingsRepository(store())
+        repository.update { it.copy(theme = ReaderTheme.SEPIA, mode = ReadingMode.PAGES, textSize = 99) }
+        assertEquals(ReaderSettings(ReaderTheme.SEPIA, ReadingMode.PAGES, 30), repository.settings.first())
+    }
+
+    @Test
+    fun `ignores a saved theme it doesn't know`() = runTest {
+        val store = store()
+        store.edit { it[ReaderSettingsRepository.THEME] = "HOLOGRAM" }
+        assertEquals(ReaderTheme.DARK, ReaderSettingsRepository(store).settings.first().theme)
+    }
+
+    @Test
+    fun `starts over when the saved file is damaged`() = runTest {
+        val file = folder.root.resolve("damaged.preferences_pb").apply { writeBytes(ByteArray(64) { 0xFF.toByte() }) }
+        val repository = ReaderSettingsRepository(settingsStore(backgroundScope) { file })
+        assertEquals(ReaderSettings(), repository.settings.first())
+        repository.update { it.copy(textSize = 20) }
+        assertEquals(20, repository.settings.first().textSize)
+    }
+}

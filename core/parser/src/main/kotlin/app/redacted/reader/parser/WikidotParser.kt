@@ -1,0 +1,159 @@
+package app.redacted.reader.parser
+
+import app.redacted.reader.model.Block
+import app.redacted.reader.model.Span
+import org.jsoup.Jsoup
+import org.jsoup.nodes.Element
+import org.jsoup.nodes.Node
+import org.jsoup.nodes.TextNode
+
+/**
+ * Turns the HTML of a Wikidot page (its `#page-content`) into [Block]s.
+ *
+ * A first version: text, headings, quotes, lists, dividers, pictures and collapsibles. Everything else becomes
+ * [Block.Unsupported], so nothing disappears without a trace.
+ */
+class WikidotParser {
+    fun parse(html: String): List<Block> {
+        val body = Jsoup.parse(html).body()
+        return blocks(body.selectFirst("#page-content") ?: body)
+    }
+
+    /** Wikidot puts loose text next to block elements, so runs of inline nodes are gathered into paragraphs. */
+    private fun blocks(parent: Element): List<Block> = blocks(parent.childNodes())
+
+    private fun blocks(nodes: List<Node>): List<Block> {
+        val result = mutableListOf<Block>()
+        val inline = mutableListOf<Node>()
+        fun flush() {
+            paragraph(spans(inline))?.let(result::add)
+            inline.clear()
+        }
+        for (node in nodes) {
+            if (node is Element && !node.isInline()) {
+                flush()
+                result += block(node)
+            } else {
+                inline += node
+            }
+        }
+        flush()
+        return result
+    }
+
+    private fun block(element: Element): List<Block> = when (element.normalName()) {
+        "p" -> blocks(element)
+        "h1", "h2", "h3", "h4", "h5", "h6" ->
+            if (element.holdsOnlyText()) {
+                listOf(Block.Heading(element.normalName().drop(1).toInt(), spans(element.childNodes()).trimmed()))
+            } else {
+                listOf(Block.Unsupported(element.outerHtml()))
+            }
+        "hr" -> listOf(Block.Divider)
+        "blockquote" -> listOf(Block.Quote(blocks(element)))
+        "ul", "ol" -> listOf(Block.ListBlock(element.normalName() == "ol", element.children().map(::item)))
+        "div" -> div(element)
+        else -> listOf(Block.Unsupported(element.outerHtml()))
+    }
+
+    /** Wikidot sometimes puts a nested list next to the items instead of inside one. */
+    private fun item(element: Element): List<Block> =
+        if (element.normalName() == "li") blocks(element) else block(element)
+
+    private fun div(element: Element): List<Block> = when {
+        // The license box is page information, not part of the story. Reading it comes with the metadata.
+        element.hasClass("licensebox") || element.hasClass("creditRate") -> emptyList()
+        element.hasClass("collapsible-block") -> listOf(collapsible(element))
+        element.hasClass("scp-image-block") -> listOf(image(element))
+        element.hasClass("blockquote") -> listOf(Block.Quote(blocks(element)))
+        element.classNames().isEmpty() -> blocks(element)
+        else -> listOf(Block.Unsupported(element.outerHtml()))
+    }
+
+    private fun collapsible(element: Element): Block {
+        if (element.selectFirst(".collapsible-block-content") == null) return Block.Unsupported(element.outerHtml())
+        return Block.Collapsible(
+            showLabel = element.selectFirst(".collapsible-block-folded .collapsible-block-link")?.text().orEmpty(),
+            hideLabel = element.selectFirst(".collapsible-block-unfolded-link .collapsible-block-link")?.text().orEmpty(),
+            blocks = blocks(collapsibleContent(element)),
+        )
+    }
+
+    /** Everything but the links. A tag closed in the wrong place can leave text beside the content box. */
+    private fun collapsibleContent(element: Element): List<Node> = element.childNodes().flatMap { node ->
+        when {
+            node !is Element -> listOf(node)
+            node.hasClass("collapsible-block-folded") || node.hasClass("collapsible-block-unfolded-link") -> emptyList()
+            node.hasClass("collapsible-block-unfolded") -> collapsibleContent(node)
+            node.hasClass("collapsible-block-content") -> node.childNodes()
+            else -> listOf(node)
+        }
+    }
+
+    private fun image(element: Element): Block {
+        val caption = element.selectFirst(".scp-image-caption")
+        val src = element.select("img").singleOrNull()?.attr("src").orEmpty()
+        val complete = element.text() == caption?.text().orEmpty() && caption?.holdsOnlyText(besides = "p") != false
+        if (src.isBlank() || !complete) return Block.Unsupported(element.outerHtml())
+        return Block.Image(src, caption?.let(::captionSpans).orEmpty())
+    }
+
+    private fun captionSpans(caption: Element): List<Span> {
+        val paragraphs = caption.select("p").ifEmpty { listOf(caption) }
+        return paragraphs.map { spans(it.childNodes()).trimmed() }.filter { it.isNotEmpty() }
+            .reduceOrNull { all, next -> all + Span.LineBreak + next }.orEmpty()
+    }
+
+    private fun spans(nodes: List<Node>): List<Span> = nodes.flatMap { node ->
+        when (node) {
+            is TextNode -> listOf(Span.Text(node.text()))
+            is Element -> span(node)
+            else -> emptyList()
+        }
+    }
+
+    private fun span(element: Element): List<Span> {
+        val inner = { spans(element.childNodes()) }
+        return when (element.normalName()) {
+            "br" -> listOf(Span.LineBreak)
+            "strong", "b" -> listOf(Span.Bold(inner()))
+            "em", "i" -> listOf(Span.Italic(inner()))
+            "s", "del" -> listOf(Span.Strike(inner()))
+            "u" -> listOf(Span.Underline(inner()))
+            "a" -> listOf(Span.Link(element.attr("href"), inner()))
+            "sup" -> if (element.hasClass("footnoteref")) {
+                listOf(Span.FootnoteRef(element.text().trim().toIntOrNull() ?: 0))
+            } else {
+                inner()
+            }
+            else -> inner()
+        }
+    }
+
+    private fun paragraph(spans: List<Span>): Block? {
+        val trimmed = spans.trimmed()
+        return if (trimmed.isEmpty()) null else Block.Paragraph(trimmed)
+    }
+
+    /** Drops the blanks and line breaks that HTML leaves around a paragraph. */
+    private fun List<Span>.trimmed(): List<Span> {
+        val blank = { span: Span -> span == Span.LineBreak || (span is Span.Text && span.text.isBlank()) }
+        val result = dropWhile(blank).dropLastWhile(blank).toMutableList()
+        (result.firstOrNull() as? Span.Text)?.let { result[0] = Span.Text(it.text.trimStart()) }
+        (result.lastOrNull() as? Span.Text)?.let { result[result.lastIndex] = Span.Text(it.text.trimEnd()) }
+        return result
+    }
+
+    /** An inline tag that holds a block, such as a span around a table, is a block too. */
+    private fun Element.isInline(): Boolean = normalName() in INLINE && select("*").all { it.normalName() in INLINE }
+
+    private fun Element.holdsOnlyText(besides: String? = null): Boolean =
+        children().all { child -> if (child.normalName() == besides) child.holdsOnlyText() else child.isInline() }
+
+    private companion object {
+        val INLINE = setOf(
+            "a", "abbr", "b", "big", "br", "cite", "code", "del", "em", "font", "i", "ins", "kbd", "mark", "q", "s",
+            "small", "span", "strong", "sub", "sup", "tt", "u", "wbr",
+        )
+    }
+}

@@ -1,0 +1,95 @@
+package app.redacted.reader.model
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/**
+ * One wiki page, already converted from HTML. [slug] identifies it, as in `scpwiki.com/<slug>`. Numbers can't: SCP-4000
+ * lives at `taboo`, and dozens of pages share the number 001.
+ */
+@Serializable
+data class Article(
+    val slug: String,
+    val title: String,
+    val sourceUrl: String,
+    val type: ArticleType = ArticleType.OTHER,
+    val flags: Set<ArticleFlag> = emptySet(),
+    /** The name an SCP goes by, e.g. "The Sculpture". */
+    val altTitle: String? = null,
+    /** The number as written, e.g. "173" or "3000-J". */
+    val displayNumber: String? = null,
+    val series: String? = null,
+    val classes: List<ClassLabel> = emptyList(),
+    val acs: Acs? = null,
+    val tags: List<String> = emptyList(),
+    val rating: Int? = null,
+    val credits: List<Credit> = emptyList(),
+    val license: String = "CC BY-SA 3.0",
+    val createdAt: String? = null,
+    val updatedAt: String? = null,
+    /** Only the warnings that are switched on: the wiki's warning box also lists the others, hidden. */
+    val contentWarnings: List<String> = emptyList(),
+    /** The page this one belongs to, for supplements and for the later parts of a long article. */
+    val parentSlug: String? = null,
+    val blocks: List<Block> = emptyList(),
+    /** Version of this format, so an app can tell when an article needs a newer one. */
+    val schemaVersion: Int = SCHEMA_VERSION,
+) {
+    companion object {
+        const val SCHEMA_VERSION = 1
+    }
+}
+
+/** Who made the page. It isn't always the account that created it: many old pages were reposted for their author. */
+@Serializable
+data class Credit(val name: String, val role: CreditRole = CreditRole.AUTHOR)
+
+@Serializable
+enum class CreditRole { AUTHOR, REWRITE, TRANSLATOR, MAINTAINER, SUBMITTER }
+
+@Serializable
+enum class ArticleType { SCP, TALE, GOI_FORMAT, HUB, SUPPLEMENT, LOG, ART, GUIDE, OTHER }
+
+/** What else is true about a page. Several can apply: a joke can also be a tale. */
+@Serializable(with = ArticleFlagSerializer::class)
+enum class ArticleFlag {
+    JOKE, EXPLAINED, ARCHIVED, DECOMMISSIONED, PROPOSAL_001, LOST_SERIES, ADULT, TRANSLATION, INTERACTIVE,
+
+    /** Parts of the article couldn't be fetched. It must never be shown as complete. */
+    PARTIAL,
+
+    /** A flag added after this version of the app. */
+    UNKNOWN,
+}
+
+/** An object class: one of the main ones, and the name the page uses when it is [ObjectClass.ESOTERIC]. */
+@Serializable
+data class ClassLabel(val main: ObjectClass = ObjectClass.ESOTERIC, val label: String? = null)
+
+/** The main object classes. The hundreds that authors invented are [ESOTERIC]. */
+@Serializable
+enum class ObjectClass { SAFE, EUCLID, KETER, THAUMIEL, APOLLYON, ARCHON, NEUTRALIZED, EXPLAINED, PENDING, ESOTERIC }
+
+/** The Anomaly Classification System bar that many newer articles carry. */
+@Serializable
+data class Acs(
+    val containment: ObjectClass = ObjectClass.ESOTERIC,
+    val clearanceLevel: Int? = null,
+    val secondaryClass: String? = null,
+    val disruption: DisruptionClass? = null,
+    val risk: RiskClass? = null,
+)
+
+@Serializable
+enum class DisruptionClass { DARK, VLAM, KENEQ, EKHI, AMIDA }
+
+@Serializable
+enum class RiskClass { NOTICE, CAUTION, WARNING, DANGER, CRITICAL }
+
+/** Where an image comes from and what it may be used for. Taken from the page's license box. */
+@Serializable
+data class ImageLicense(
+    val license: String,
+    val author: String? = null,
+    @SerialName("source") val sourceUrl: String? = null,
+)

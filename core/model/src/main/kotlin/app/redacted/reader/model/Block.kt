@@ -1,0 +1,121 @@
+package app.redacted.reader.model
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/** A piece of an article, from top to bottom. The reader draws these instead of the wiki's HTML. */
+@Serializable
+sealed interface Block {
+    @Serializable
+    @SerialName("heading")
+    data class Heading(val level: Int, val spans: List<Span>) : Block
+
+    @Serializable
+    @SerialName("paragraph")
+    data class Paragraph(val spans: List<Span>) : Block
+
+    @Serializable
+    @SerialName("image")
+    data class Image(val src: String, val caption: List<Span> = emptyList(), val license: ImageLicense? = null) : Block
+
+    @Serializable
+    @SerialName("quote")
+    data class Quote(val blocks: List<Block>) : Block
+
+    @Serializable
+    @SerialName("list")
+    data class ListBlock(val ordered: Boolean, val items: List<List<Block>>) : Block
+
+    @Serializable
+    @SerialName("table")
+    data class Table(val rows: List<List<TableCell>>) : Block
+
+    @Serializable
+    @SerialName("collapsible")
+    data class Collapsible(val showLabel: String, val hideLabel: String, val blocks: List<Block>) : Block
+
+    @Serializable
+    @SerialName("tabs")
+    data class Tabs(val tabs: List<Tab>) : Block
+
+    @Serializable
+    @SerialName("divider")
+    data object Divider : Block
+
+    @Serializable
+    @SerialName("code")
+    data class Code(val text: String) : Block
+
+    @Serializable
+    @SerialName("footnotes")
+    data class Footnotes(val notes: List<Footnote>) : Block
+
+    /** Something the parser can't convert yet. The reader offers the original page instead. */
+    @Serializable
+    @SerialName("unsupported")
+    data class Unsupported(val html: String) : Block
+}
+
+@Serializable
+data class TableCell(val blocks: List<Block>, val header: Boolean = false, val columnSpan: Int = 1, val rowSpan: Int = 1)
+
+@Serializable
+data class Tab(val title: String, val blocks: List<Block>)
+
+@Serializable
+data class Footnote(val number: Int, val spans: List<Span>)
+
+/** A run of text inside a [Block]. */
+@Serializable
+sealed interface Span {
+    @Serializable
+    @SerialName("text")
+    data class Text(val text: String) : Span
+
+    @Serializable
+    @SerialName("bold")
+    data class Bold(val spans: List<Span>) : Span
+
+    @Serializable
+    @SerialName("italic")
+    data class Italic(val spans: List<Span>) : Span
+
+    @Serializable
+    @SerialName("strike")
+    data class Strike(val spans: List<Span>) : Span
+
+    @Serializable
+    @SerialName("underline")
+    data class Underline(val spans: List<Span>) : Span
+
+    @Serializable
+    @SerialName("link")
+    data class Link(val href: String, val spans: List<Span>) : Span
+
+    @Serializable
+    @SerialName("footnote")
+    data class FootnoteRef(val number: Int) : Span
+
+    @Serializable
+    @SerialName("break")
+    data object LineBreak : Span
+
+    /** A kind of text added after this version of the app. */
+    @Serializable
+    @SerialName("unsupported")
+    data object Unsupported : Span
+}
+
+/** The text without its formatting, for search, reading time and screen readers. */
+fun List<Span>.plainText(): String = joinToString("") { span ->
+    when (span) {
+        is Span.Text -> span.text
+        is Span.Bold -> span.spans.plainText()
+        is Span.Italic -> span.spans.plainText()
+        is Span.Strike -> span.spans.plainText()
+        is Span.Underline -> span.spans.plainText()
+        is Span.Link -> span.spans.plainText()
+        is Span.FootnoteRef, Span.Unsupported -> ""
+        Span.LineBreak -> "\n"
+    }
+}

@@ -1,0 +1,28 @@
+#!/bin/bash
+# Checks rules about the codebase that the compiler can't. Exit code 1 if any is broken.
+cd "$(dirname "$0")/.." || exit 1
+failed=0
+# fail_if_found <what is wrong> <grep arguments...>
+fail_if_found() {
+  local message=$1 found
+  shift
+  found=$(grep -rnE --exclude-dir=build "$@" 2>/dev/null) || return 0
+  printf 'FAIL  %s\n%s\n\n' "$message" "$found"
+  failed=1
+}
+
+fail_if_found "core:model and core:parser must stay free of Android code" '^import (android|androidx)\.' core/model/src core/parser/src
+fail_if_found "Google Play services, Firebase and trackers are not allowed" \
+  'com\.google\.(android\.gms|firebase)|crashlytics|analytics' gradle/libs.versions.toml app/build.gradle.kts core/*/build.gradle.kts
+fail_if_found "Colors belong in core:designsystem" 'Color\(0x' app/src core/data/src
+fail_if_found "Text on screen belongs in strings.xml" 'Text\((text *= *)?"[A-Za-z]' --include='*.kt' app/src
+fail_if_found "Versions belong in gradle/libs.versions.toml" '([iI]mplementation|api|ksp)\("' --include='*.gradle.kts' app core
+fail_if_found "Actions must be pinned to a full commit" 'uses: [^@]*(@.{0,39}$|@[0-9a-f]{0,39}[^0-9a-f])' .github/workflows
+
+large=$(find app core docs tools -type f -size +500k -not -path '*/build/*')
+[[ -n $large ]] && { printf 'FAIL  Files over 500 KB\n%s\n\n' "$large"; failed=1; }
+keys=$(find . -regextype posix-extended -regex '.*\.(jks|keystore|p12)' -not -path './.gradle-home/*' -not -path '*/build/*')
+[[ -n $keys ]] && { printf 'FAIL  Signing keys in the project\n%s\n\n' "$keys"; failed=1; }
+
+[[ $failed == 0 ]] && echo "Codebase rules: all passed"
+exit "$failed"

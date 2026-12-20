@@ -1,0 +1,121 @@
+package app.redacted.reader.parser
+
+import app.redacted.reader.model.Block
+import app.redacted.reader.model.Span
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The HTML copies Wikidot's structure; the words are made up, so no wiki text is stored here. */
+class WikidotParserTest {
+    private fun parse(html: String) = WikidotParser().parse("""<div id="page-content">$html</div>""")
+
+    private fun text(value: String) = Span.Text(value)
+
+    @Test
+    fun `reads a labelled paragraph`() {
+        assertEquals(
+            listOf(Block.Paragraph(listOf(Span.Bold(listOf(text("Item #:"))), text(" SCP-0000")))),
+            parse("<p><strong>Item #:</strong> SCP-0000</p>"),
+        )
+    }
+
+    @Test
+    fun `reads a collapsible with what is inside it`() {
+        val html = """
+            <div class="collapsible-block">
+              <div class="collapsible-block-folded"><a class="collapsible-block-link">+ Open log</a></div>
+              <div class="collapsible-block-unfolded" style="display:none">
+                <div class="collapsible-block-unfolded-link"><a class="collapsible-block-link">- Close log</a></div>
+                <div class="collapsible-block-content"><p>One.</p><blockquote><p>Two.</p></blockquote></div>
+              </div>
+            </div>"""
+        assertEquals(
+            listOf(
+                Block.Collapsible(
+                    "+ Open log",
+                    "- Close log",
+                    listOf(
+                        Block.Paragraph(listOf(text("One."))),
+                        Block.Quote(listOf(Block.Paragraph(listOf(text("Two."))))),
+                    ),
+                ),
+            ),
+            parse(html),
+        )
+    }
+
+    @Test
+    fun `reads a picture and its caption`() {
+        val html = """<div class="scp-image-block block-right"><img src="https://example.org/a.jpg">
+            <div class="scp-image-caption"><p>A lamp.</p></div></div>"""
+        assertEquals(listOf(Block.Image("https://example.org/a.jpg", listOf(text("A lamp.")))), parse(html))
+    }
+
+    @Test
+    fun `keeps footnote numbers and links`() {
+        val html = """<p>It hums<sup class="footnoteref"><a href="javascript:;">2</a></sup> near <a href="/scp-0001">it</a></p>"""
+        assertEquals(
+            listOf(
+                Block.Paragraph(
+                    listOf(text("It hums"), Span.FootnoteRef(2), text(" near "), Span.Link("/scp-0001", listOf(text("it")))),
+                ),
+            ),
+            parse(html),
+        )
+    }
+
+    @Test
+    fun `leaves the license box out of the story`() {
+        assertEquals(emptyList<Block>(), parse("""<div class="licensebox"><p>Cite this page as</p></div>"""))
+    }
+
+    @Test
+    fun `marks what it can't convert instead of dropping it`() {
+        val block = parse("""<iframe src="https://example.org"></iframe>""").single()
+        assertTrue(block is Block.Unsupported && "iframe" in block.html)
+    }
+
+    @Test
+    fun `keeps a caption that has no paragraph, and separates several`() {
+        val bare = """<div class="scp-image-block"><img src="a.jpg"><div class="scp-image-caption">A lamp.</div></div>"""
+        assertEquals(listOf(Block.Image("a.jpg", listOf(text("A lamp.")))), parse(bare))
+        val two = """<div class="scp-image-block"><img src="a.jpg">
+            <div class="scp-image-caption"><p>One.</p><p>Two.</p></div></div>"""
+        assertEquals(listOf(Block.Image("a.jpg", listOf(text("One."), Span.LineBreak, text("Two.")))), parse(two))
+    }
+
+    @Test
+    fun `doesn't show a picture without an address`() {
+        assertTrue(parse("""<div class="scp-image-block"><img></div>""").single() is Block.Unsupported)
+    }
+
+    @Test
+    fun `doesn't lose a picture inside a heading or a caption`() {
+        val heading = parse("""<h2>Logo <img src="logo.png"></h2>""").single()
+        assertTrue(heading is Block.Unsupported && "logo.png" in heading.html)
+        val caption = parse(
+            """<div class="scp-image-block"><img src="a.jpg"><div class="scp-image-caption"><p>See <img src="b.png"></p></div></div>""",
+        ).single()
+        assertTrue(caption is Block.Unsupported && "b.png" in caption.html)
+    }
+
+    @Test
+    fun `doesn't lose list text outside the items`() {
+        val html = "<ul><li>One</li><ul><li>Nested</li></ul></ul>"
+        assertTrue("Nested" in parse(html).toString())
+    }
+
+    @Test
+    fun `keeps text that ended up beside the content of a folded section`() {
+        val html = """<div class="collapsible-block">
+            <div class="collapsible-block-folded"><a class="collapsible-block-link">Open</a></div>
+            <div class="collapsible-block-unfolded">
+              <div class="collapsible-block-unfolded-link"><a class="collapsible-block-link">Close</a></div>
+              <div class="collapsible-block-content"><p>Inside.</p></div>
+              <p>Beside.</p> Loose.
+            </div></div>"""
+        val expected = listOf("Inside.", "Beside.", "Loose.").map { Block.Paragraph(listOf(text(it))) }
+        assertEquals(listOf(Block.Collapsible("Open", "Close", expected)), parse(html))
+    }
+}
