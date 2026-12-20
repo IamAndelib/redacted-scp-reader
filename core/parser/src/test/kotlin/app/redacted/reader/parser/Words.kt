@@ -7,7 +7,9 @@ import org.jsoup.nodes.Element
 
 /** The license box and credit button are page information; footnote numbers are kept as numbers, not words. */
 private const val LEFT_OUT =
-    ".licensebox, .creditRate, sup.footnoteref, .page-rate-widget-box, script, style"
+    ".licensebox, .creditRate, sup.footnoteref, .page-rate-widget-box, script, style, " +
+        // The app writes its own heading and numbers for footnotes.
+        ".footnotes-footer > .title, .footnote-footer > a:first-child"
 
 /** The words of [html] that are in none of the [blocks]. */
 internal fun lostWords(html: String, blocks: List<Block>): List<String> {
@@ -55,5 +57,6 @@ private fun Block.text(): String = when (this) {
     is Block.Image -> caption.plainText()
     is Block.Unsupported -> Jsoup.parse(html).body().readable()
     is Block.Collapsible -> "$showLabel $hideLabel"
+    is Block.Footnotes -> notes.joinToString(" ") { it.spans.plainText() }
     else -> ""
 } + children().joinToString("") { " " + it.text() }

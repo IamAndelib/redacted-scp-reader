@@ -1,0 +1,111 @@
+package app.redacted.reader.reader
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.redacted.reader.R
+import app.redacted.reader.designsystem.BookFont
+import app.redacted.reader.designsystem.FactFont
+import app.redacted.reader.model.Block
+import app.redacted.reader.model.Footnote
+import kotlinx.coroutines.launch
+
+/** The notes where the page has them, usually at its end, so none is only behind a tap. */
+@Composable
+internal fun FootnoteList(block: Block.Footnotes, actions: BlockActions, modifier: Modifier = Modifier) {
+    Column(modifier.padding(top = 8.dp), Arrangement.spacedBy(10.dp)) {
+        Text(
+            stringResource(R.string.footnotes),
+            Modifier.semantics { heading() },
+            style = SectionText.copy(MaterialTheme.colorScheme.onSurfaceVariant),
+        )
+        block.notes.forEach { note ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("${note.number}.", Modifier.widthIn(min = 22.dp), fontFamily = FactFont, fontSize = 14.sp, lineHeight = 26.sp)
+                SpanText(note.spans, actions, style = BookText.copy(fontSize = 16.sp, lineHeight = 26.sp))
+            }
+        }
+    }
+}
+
+/** Comes up from below when a footnote's number is tapped: the words it belongs to, and the note. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun FootnoteCard(number: Int, words: String, note: Footnote?, actions: BlockActions, onClose: () -> Unit) {
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    val close = { scope.launch { sheet.hide() }.invokeOnCompletion { onClose() } }
+    // A link in the note leaves the card first.
+    val inside = remember(actions) { actions.copy(onLink = { close(); actions.onLink(it) }) }
+    ModalBottomSheet(
+        onClose,
+        sheetState = sheet,
+        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        dragHandle = null,
+    ) {
+        FootnoteContent(number, words, note, inside) { close() }
+    }
+}
+
+/** What the footnote card shows, apart from the sheet it lies on. */
+@Composable
+internal fun FootnoteContent(number: Int, words: String, note: Footnote?, actions: BlockActions, onClose: () -> Unit) {
+        Box {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp), Arrangement.spacedBy(12.dp)) {
+                Text(
+                    stringResource(R.string.footnote, number),
+                    Modifier.padding(end = 36.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    fontFamily = FactFont,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 1.2.sp,
+                )
+                if (words.isNotEmpty()) {
+                    Text(
+                        "“$words”",
+                        Modifier.padding(end = 36.dp).spokenAs(words),
+                        fontFamily = BookFont,
+                        fontSize = 24.sp,
+                        lineHeight = 30.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+                if (note == null) {
+                    Text(stringResource(R.string.footnote_missing), style = BookText)
+                } else {
+                    SpanText(note.spans, actions)
+                }
+            }
+            IconButton(onClose, Modifier.align(Alignment.TopEnd).padding(8.dp).size(48.dp)) {
+                Icon(painterResource(R.drawable.ic_close), stringResource(R.string.close))
+            }
+        }
+}

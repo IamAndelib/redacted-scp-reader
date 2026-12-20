@@ -1,6 +1,7 @@
 package app.redacted.reader.parser
 
 import app.redacted.reader.model.Block
+import app.redacted.reader.model.Footnote
 import app.redacted.reader.model.PictureCredit
 import app.redacted.reader.model.Span
 import org.jsoup.nodes.Document
@@ -97,8 +98,28 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         element.hasClass("collapsible-block") -> listOf(collapsible(element))
         element.hasClass("scp-image-block") -> listOf(image(element))
         element.hasClass("blockquote") -> listOf(Block.Quote(blocks(element)))
+        element.hasClass("footnotes-footer") -> listOf(footnotes(element))
         element.classNames().isEmpty() || element.hasClass("footer-wikiwalk-nav") -> blocks(element)
         else -> listOf(Block.Unsupported(element.outerHtml()))
+    }
+
+    /** The notes at the foot of a page. The page's own heading ("Footnotes") is left to the app. */
+    private fun footnotes(footer: Element): Block {
+        val notes = footer.children().filter { it.hasClass("footnote-footer") }.mapIndexed { index, note ->
+            val number = note.id().removePrefix("footnote-").toIntOrNull() ?: (index + 1)
+            val copy = note.clone()
+            // Each note starts with its number, linked back to the text, and ". ".
+            val first = copy.childNodes().firstOrNull { it !is TextNode || !it.isBlank }
+            if (first is Element && first.normalName() == "a" && first.text().trim() == number.toString()) {
+                val after = first.nextSibling()
+                first.remove()
+                if (after is TextNode) after.text(after.text().replaceFirst(Regex("""^\s*\.\s*"""), ""))
+            }
+            val paragraphs = blocks(copy)
+            if (paragraphs.any { it !is Block.Paragraph }) return Block.Unsupported(footer.outerHtml())
+            Footnote(number, paragraphs.flatMapIndexed { at, it -> (if (at > 0) listOf(Span.LineBreak) else emptyList()) + (it as Block.Paragraph).spans })
+        }
+        return if (notes.isEmpty()) Block.Unsupported(footer.outerHtml()) else Block.Footnotes(notes)
     }
 
     private fun collapsible(element: Element): Block {

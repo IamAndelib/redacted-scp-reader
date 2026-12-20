@@ -33,6 +33,10 @@
     <string name="minutes">%1$d min</string>
     <string name="cross_reference">CROSS-REFERENCE</string>
     <string name="next_file">NEXT FILE</string>
+    <string name="footnote">FOOTNOTE %1$d</string>
+    <string name="footnote_said">" (footnote %1$d)"</string>
+    <string name="footnotes">FOOTNOTES</string>
+    <string name="footnote_missing">This note isn’t on the page.</string>
     <string name="previous_file">PREVIOUS FILE</string>
     <string name="retrieving">Retrieving…</string>
     <string name="access_file">Access file</string>

@@ -1,5 +1,7 @@
 package app.redacted.reader.reader
 
+import androidx.compose.runtime.saveable.Saver
+import app.redacted.reader.model.footnotes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -67,6 +69,8 @@ internal fun ArticleView(
     val folds = rememberSaveable(saver = Folds.Saver) { Folds() }
     val backtrack = rememberSaveable(saver = Backtrack.Saver) { Backtrack() }
     var barShows by rememberSaveable { mutableStateOf(false) }
+    var note by rememberSaveable(stateSaver = NoteSaver) { mutableStateOf<Pair<Int, String>?>(null) }
+    val notes = remember(article) { footnotes(article.blocks) }
     val top = remember { floatArrayOf(0f) }
     // The number stands in the bar at the top already.
     val titles = if (JustNumber.matches(article.title)) 0 else 1
@@ -101,6 +105,7 @@ internal fun ArticleView(
             onOpenOriginal = { onWeb(article.sourceUrl) },
             showOthers = settings.otherPictures,
             onShowOthers = { onChange { it.copy(otherPictures = true) } },
+            onFootnote = { number, words -> note = number to words },
         )
     }
     val reading = remember {
@@ -148,6 +153,7 @@ internal fun ArticleView(
             }
         }
     }
+    note?.let { (number, words) -> FootnoteCard(number, words, notes[number], actions) { note = null } }
     if (sheet != null) {
         ReadingSheet(sheet, onSheet, sections, current, ::jump, settings.theme) { theme -> onChange { it.copy(theme = theme) } }
     }
@@ -156,3 +162,9 @@ internal fun ArticleView(
 /** The section that the block at [index] belongs to. Inside a fold nobody can tell, so there it is the fold's first. */
 internal fun List<Section>.at(index: Int): Section? = lastOrNull { it.path.first() <= index }
     ?.let { last -> first { it.path.first() == last.path.first() } }
+
+/** The open footnote card survives turning the phone. */
+private val NoteSaver = Saver<Pair<Int, String>?, String>(
+    save = { it?.let { (number, words) -> "$number;$words" } ?: "" },
+    restore = { saved -> saved.substringBefore(';').toIntOrNull()?.let { it to saved.substringAfter(';') } },
+)

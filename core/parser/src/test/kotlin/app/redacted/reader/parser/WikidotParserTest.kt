@@ -1,6 +1,7 @@
 package app.redacted.reader.parser
 
 import app.redacted.reader.model.Block
+import app.redacted.reader.model.Footnote
 import app.redacted.reader.model.Span
 import app.redacted.reader.model.plainText
 import org.junit.Assert.assertEquals
@@ -155,5 +156,36 @@ class WikidotParserTest {
         )) {
             assertTrue(frame, parse(frame).single() is Block.Unsupported)
         }
+    }
+
+    @Test
+    fun `reads footnotes with their numbers and what is in them`() {
+        val html = """
+            <p>The lamp hums.<sup class="footnoteref"><a id="footnoteref-1" href="javascript:;" class="footnoteref">1</a></sup></p>
+            <div class="footnotes-footer">
+              <div class="title">Footnotes</div>
+              <div class="footnote-footer" id="footnote-1"><a href="javascript:;">1</a>. Only at night.</div>
+              <div class="footnote-footer" id="footnote-2"><a href="javascript:;">2</a>. See <a href="/scp-0001">the other one</a>.</div>
+              <div class="footnote-footer" id="footnote-3"><a href="javascript:;">3</a>. First.<br>Second.</div>
+            </div>"""
+        assertEquals(
+            listOf(
+                Block.Paragraph(listOf(text("The lamp hums."), Span.FootnoteRef(1))),
+                Block.Footnotes(
+                    listOf(
+                        Footnote(1, listOf(text("Only at night."))),
+                        Footnote(2, listOf(text("See "), Span.Link("/scp-0001", listOf(text("the other one"))), text("."))),
+                        Footnote(3, listOf(text("First."), Span.LineBreak, text("Second."))),
+                    ),
+                ),
+            ),
+            parse(html),
+        )
+    }
+
+    @Test
+    fun `a footnote without a number of its own is still kept`() {
+        val notes = parse("""<div class="footnotes-footer"><div class="footnote-footer">Loose words.</div></div>""").single()
+        assertEquals(Block.Footnotes(listOf(Footnote(1, listOf(text("Loose words."))))), notes)
     }
 }

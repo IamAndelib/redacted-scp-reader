@@ -1,5 +1,9 @@
 package app.redacted.reader.reader
 
+import app.redacted.reader.model.Footnote
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -63,5 +67,18 @@ class ReadingPictures : Screenshots() {
             "Sixty characters are as long as the name of a file ever gets",
             null,
         )
+    }
+
+    @Test
+    fun footnotes() = listOf(true, false).forEach { dark ->
+        val note = Footnote(1, listOf(Span.Text("The room has no windows and no "), Span.Link("/scp-0001", words("water pipes")), Span.Text(".")))
+        screenshot("footnotes-${if (dark) "dark" else "light"}", dark = dark) {
+            Column {
+                Page(listOf(Block.Paragraph(listOf(Span.Text("One guard reported a smell of rain"), Span.FootnoteRef(1), Span.Text(". The room stays shut."))), Block.Footnotes(listOf(note, Footnote(2, words("Twice."))))))
+                Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)) {
+                    FootnoteContent(1, "a smell of rain", note, actions()) {}
+                }
+            }
+        }
     }
 }

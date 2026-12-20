@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.model.Article
 import app.redacted.reader.model.Block
+import app.redacted.reader.model.Footnote
 import app.redacted.reader.model.ReaderSettings
 import app.redacted.reader.model.ReaderTheme
 import app.redacted.reader.model.Span
@@ -47,7 +48,8 @@ class LegibilityTest : ScreenTest() {
 
     private val page = Lamp.copy(
         blocks = Lamp.blocks + Block.Paragraph(listOf(Span.Text("See "), Span.Link("/scp-174", listOf(Span.Text("the next file"))), Span.Text(". "))) +
-            Block.Quote(listOf(Block.Paragraph(listOf(Span.Text("It hums when nobody listens."))))),
+            Block.Quote(listOf(Block.Paragraph(listOf(Span.Text("It hums when nobody listens."), Span.FootnoteRef(1))))) +
+            Block.Footnotes(listOf(Footnote(1, listOf(Span.Text("Only at night."))))),
     )
 
     private fun contrast(a: Color, b: Color): Float {

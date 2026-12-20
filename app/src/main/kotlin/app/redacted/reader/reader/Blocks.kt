@@ -52,7 +52,7 @@ import app.redacted.reader.model.named
 import app.redacted.reader.model.plainText
 
 private val Corner = RoundedCornerShape(8.dp)
-private val BookText = TextStyle(fontFamily = BookFont, fontSize = 18.sp, lineHeight = 29.sp)
+internal val BookText = TextStyle(fontFamily = BookFont, fontSize = 18.sp, lineHeight = 29.sp)
 private val FactText = TextStyle(fontFamily = FactFont, fontSize = 13.sp, lineHeight = 21.sp)
 
 /** Every quote, list and fold takes some width. Beyond this many inside each other, no room is left for words. */
@@ -71,6 +71,8 @@ data class BlockActions(
     val onShowOthers: () -> Unit = {},
     /** A picture at this place is about to become so much higher. */
     val onResize: (LayoutCoordinates, more: Float) -> Unit = { _, _ -> },
+    /** A footnote's number was tapped: the number and the words it belongs to. */
+    val onFootnote: (number: Int, words: String) -> Unit = { _, _ -> },
 )
 
 @Composable
@@ -84,7 +86,8 @@ fun BlockView(block: Block, actions: BlockActions, modifier: Modifier = Modifier
         is Block.Image -> Picture(block, actions, modifier)
         is Block.Code -> Text(block.text, modifier.spokenAs(block.text), fontFamily = FactFont, fontSize = 14.sp)
         Block.Divider -> HorizontalDivider(modifier.padding(vertical = 8.dp))
-        is Block.Table, is Block.Tabs, is Block.Footnotes, is Block.Unsupported -> NotYet(actions, modifier)
+        is Block.Footnotes -> FootnoteList(block, actions, modifier)
+        is Block.Table, is Block.Tabs, is Block.Unsupported -> NotYet(actions, modifier)
     }
 }
 
@@ -117,7 +120,7 @@ private fun Paragraph(block: Block.Paragraph, actions: BlockActions, modifier: M
     }
 }
 
-private val SectionText = TextStyle(
+internal val SectionText = TextStyle(
     fontFamily = FactFont,
     fontSize = 12.sp,
     lineHeight = 18.sp,
@@ -146,10 +149,15 @@ internal fun SpanText(
 ) {
     val link = SpanStyle(MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline)
     val bar = SpanStyle(style.color.takeOrElse { LocalContentColor.current })
-    val drawn = remember(spans, link, bar, actions.onLink) { spans.toAnnotatedString(link, bar, actions.onLink) }
+    val drawn = remember(spans, link, bar, actions) { spans.toAnnotatedString(link, bar, actions.onFootnote, onLink = actions.onLink) }
     val redacted = stringResource(R.string.redacted)
-    val said = remember(spans, aloud, redacted, actions.onLink) {
-        if (aloud === spans && !hasBars(drawn.text)) null else aloud.mapText { spoken(it, redacted) }.toAnnotatedString(onLink = actions.onLink)
+    val footnote = stringResource(R.string.footnote_said)
+    val said = remember(spans, aloud, redacted, footnote, actions) {
+        if (aloud === spans && !hasBars(drawn.text) && !spans.hasFootnote()) {
+            null
+        } else {
+            aloud.mapText { spoken(it, redacted) }.toAnnotatedString(onFootnote = actions.onFootnote, footnote = { footnote.format(it) }, onLink = actions.onLink)
+        }
     }
     Text(drawn, if (said == null) modifier else modifier.semantics { text = said }, style = style)
 }
