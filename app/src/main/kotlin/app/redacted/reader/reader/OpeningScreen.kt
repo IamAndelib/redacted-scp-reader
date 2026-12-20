@@ -4,9 +4,13 @@ import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.Transition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -63,7 +67,8 @@ fun OpeningScreen(
     val motion = rememberFolderMotion(shown, ready = article != null)
     val page = MaterialTheme.colorScheme.background
     Box(Modifier.fillMaxSize().drawWithContent { drawRect(page, alpha = motion.dark.value); drawContent() }) {
-        Box(Modifier.safeDrawingPadding()) {
+        // Not the keyboard: it closes while the folder comes up, and would push it around.
+        Box(Modifier.windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))) {
             Desk(
                 motion,
                 back = { FolderBack(classLabel?.main) },

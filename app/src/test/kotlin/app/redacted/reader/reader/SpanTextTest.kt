@@ -1,7 +1,9 @@
 package app.redacted.reader.reader
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.BaselineShift
@@ -14,7 +16,11 @@ import org.junit.Test
 class SpanTextTest {
     private val opened = mutableListOf<LinkTarget>()
 
-    private fun draw(vararg spans: Span) = spans.toList().toAnnotatedString(onLink = opened::add)
+    private val bar = SpanStyle(Color.Red)
+
+    private fun draw(vararg spans: Span) = spans.toList().toAnnotatedString(redaction = bar, onLink = opened::add)
+
+    private fun AnnotatedString.bars() = spanStyles.filter { it.item == bar }.map { text.substring(it.start, it.end) }
 
     private fun AnnotatedString.links() = getLinkAnnotations(0, length)
 
@@ -43,6 +49,28 @@ class SpanTextTest {
         )
         text.links().map { it.item as LinkAnnotation.Clickable }.forEach { it.linkInteractionListener!!.onClick(it) }
         assertEquals(listOf(LinkTarget.File("scp-096"), LinkTarget.Web("https://example.org/a")), opened)
+    }
+
+    @Test
+    fun `a run of blocks becomes one bar`() {
+        val text = draw(Span.Text("Dr. █████ and █ left"))
+        assertEquals("Dr. █████ and █ left", text.text)
+        assertEquals(listOf("█████", "█"), text.bars())
+        assertEquals("Dr. redacted and redacted left", spoken(text.text))
+    }
+
+    @Test
+    fun `a bar inside a link and inside bold`() {
+        val text = draw(Span.Link("/scp-096", listOf(Span.Text("a ██"))), Span.Bold(listOf(Span.Text("███ b"))))
+        assertEquals(listOf("██", "███"), text.bars())
+        assertEquals(1, text.links().size)
+    }
+
+    @Test
+    fun `REDACTED in brackets stays text`() {
+        val text = draw(Span.Text("[REDACTED] and [DATA EXPUNGED]"))
+        assertEquals(emptyList<String>(), text.bars())
+        assertEquals("[REDACTED] and [DATA EXPUNGED]", spoken(text.text))
     }
 
     @Test

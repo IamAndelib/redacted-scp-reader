@@ -81,6 +81,7 @@ fun ReaderApp() {
                 onRead = { entry.savedStateHandle[STAGE] = Stage.READING },
                 onBack = { if (entry.isOnScreen()) navController.popBackStack() },
                 onOpen = { if (entry.isOnScreen()) navController.navigate(ReadFile(it)) },
+                onSite = { if (entry.isOnScreen()) navController.popBackStack(Tabs, inclusive = false) },
             )
         }
     }

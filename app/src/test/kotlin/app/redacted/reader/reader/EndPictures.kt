@@ -1,0 +1,38 @@
+package app.redacted.reader.reader
+
+import android.app.Application
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import app.redacted.reader.model.Article
+import app.redacted.reader.model.Block
+import app.redacted.reader.model.ClassLabel
+import app.redacted.reader.model.Credit
+import app.redacted.reader.model.CreditRole
+import app.redacted.reader.model.ObjectClass
+import app.redacted.reader.model.PictureCredit
+import app.redacted.reader.model.Span
+import app.redacted.reader.screenshots.Screenshots
+import org.junit.Test
+import org.robolectric.annotation.Config
+
+@Config(application = Application::class)
+class EndPictures : Screenshots() {
+    private val article = Article(
+        "scp-0000", "SCP-0000", "https://scpwiki.com/scp-0000",
+        classes = listOf(ClassLabel(ObjectClass.EUCLID)),
+        credits = listOf(Credit("Ann Vale", CreditRole.AUTHOR), Credit("Bo Reed", CreditRole.REWRITE)),
+        pictureCredits = listOf(PictureCredit("a.jpg", "Cy Lane", "CC BY 2.0", "https://photos.example.org/a"), PictureCredit("b.jpg")),
+        blocks = listOf(Block.Paragraph(listOf(Span.Link("/scp-096", words("one")), Span.Link("/scp-3000-j", words("two"))))),
+    )
+
+    @Test
+    fun end() = listOf(true, false).forEach { dark ->
+        screenshot("end-${if (dark) "dark" else "light"}", dark = dark) { EndOfFile(article, {}, {}, {}, Modifier.padding(24.dp)) }
+    }
+
+    @Test
+    fun unnamed() = screenshot("end-unnamed-200", fontScale = 2f) {
+        EndOfFile(article.copy(classes = emptyList(), credits = emptyList(), pictureCredits = emptyList()), {}, {}, {}, Modifier.padding(24.dp))
+    }
+}

@@ -4,11 +4,15 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelStore
 import app.redacted.reader.data.ArticleResult
 import app.redacted.reader.data.ArticleSource
+import app.redacted.reader.data.SettingsSource
 import app.redacted.reader.model.Article
+import app.redacted.reader.model.ReaderSettings
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -27,7 +31,12 @@ class ReaderViewModelTest {
     private val main = StandardTestDispatcher()
     private val article = Article("scp-173", "SCP-173", "https://scpwiki.com/scp-173")
 
-    private fun reader(saved: SavedStateHandle = SavedStateHandle(), source: ArticleSource) = ReaderViewModel(source, saved, "scp-173")
+    private val settings = object : SettingsSource {
+        override val settings = MutableStateFlow(ReaderSettings())
+        override suspend fun update(change: (ReaderSettings) -> ReaderSettings) = settings.update(change)
+    }
+
+    private fun reader(saved: SavedStateHandle = SavedStateHandle(), source: ArticleSource) = ReaderViewModel(source, settings, saved, "scp-173")
 
     @Before
     fun start() = Dispatchers.setMain(main)

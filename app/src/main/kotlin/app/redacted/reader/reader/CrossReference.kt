@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -23,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -85,7 +87,8 @@ private fun FileLine(reference: Reference) = Row(horizontalArrangement = Arrange
             Modifier.padding(end = 36.dp),
             color = MaterialTheme.colorScheme.primary,
             fontFamily = FactFont,
-            fontSize = 12.sp,
+            autoSize = with(LocalDensity.current) { TextAutoSize.StepBased(12.dp.toSp(), maxOf(12.sp.toPx(), 12.1.dp.toPx()).toSp()) },
+            maxLines = 1,
             fontWeight = FontWeight.SemiBold,
             letterSpacing = 1.2.sp,
         )

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -40,6 +41,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -48,8 +50,12 @@ import app.redacted.reader.model.ObjectClass
 
 /** A folder nobody has put a class on, or whose page isn't there yet. */
 private val NoClass = Color(0xFFA9A294)
-private val NoClassBack = lerp(Color(0xFF1C1509), NoClass, 0.52f)
-private val OnBlackButton = Color(0xFFF6F1E4)
+internal val NoClassBack = lerp(Color(0xFF1C1509), NoClass, 0.52f)
+/** How far the paper of a small folder can stick out at the top. */
+val PaperOut = 22.dp
+
+/** Paper white, for text on the black button and on a folder's back. */
+internal val OnFolderBack = Color(0xFFF6F1E4)
 
 /** For text on [paper]. */
 val PaperInk = OnClassColor
@@ -106,7 +112,7 @@ fun FolderButton(onClick: () -> Unit, modifier: Modifier = Modifier, content: @C
     onClick,
     modifier.fillMaxWidth().heightIn(min = 50.dp),
     shape = RoundedCornerShape(8.dp),
-    colors = ButtonDefaults.buttonColors(OnClassColor, OnBlackButton),
+    colors = ButtonDefaults.buttonColors(OnClassColor, OnFolderBack),
     content = content,
 )
 
@@ -115,11 +121,11 @@ fun FolderButton(onClick: () -> Unit, modifier: Modifier = Modifier, content: @C
  * only a [number] is written on it.
  */
 @Composable
-fun Folder(number: String?, objectClass: ObjectClass?, modifier: Modifier = Modifier) {
+fun Folder(number: String?, objectClass: ObjectClass?, modifier: Modifier = Modifier, paper: () -> Float = { 0f }) {
     val color by folderColor(objectClass)
     Box(modifier.size(84.dp, 66.dp).clearAndSetSemantics {}) {
         Back(objectClass, 5.dp, Modifier.padding(start = 12.dp, top = 2.dp).fillMaxWidth().height(40.dp))
-        Spacer(Modifier.padding(start = 18.dp, end = 5.dp, top = 5.dp).fillMaxWidth().height(30.dp).background(Color(0xFFE9E3D6)))
+        Spacer(Modifier.offset { IntOffset(0, (PaperOut * -paper()).roundToPx()) }.padding(start = 18.dp, end = 5.dp, top = 5.dp).fillMaxWidth().height(30.dp).background(Color(0xFFE9E3D6)))
         Spacer(Modifier.size(32.dp, 10.dp).drawBehind { drawTab({ color }, slope = 16.dp, radius = 5.dp) })
         Box(
             Modifier.padding(top = 10.dp).fillMaxWidth().height(56.dp).drawBehind { drawFront({ color }, 5.dp) }
@@ -133,7 +139,7 @@ fun Folder(number: String?, objectClass: ObjectClass?, modifier: Modifier = Modi
 }
 
 @Composable
-private fun folderColor(objectClass: ObjectClass?) = animateColorAsState(objectClass?.fill ?: NoClass, label = "folder")
+internal fun folderColor(objectClass: ObjectClass?) = animateColorAsState(objectClass?.fill ?: NoClass, label = "folder")
 
 @Composable
 private fun Back(objectClass: ObjectClass?, radius: Dp, modifier: Modifier) {
@@ -158,7 +164,7 @@ private fun Name(text: String, largest: Dp, smallest: Dp) = with(LocalDensity.cu
 }
 
 /** The tab, its slope at the end and a bit of the front, so no line shows between them. */
-private fun DrawScope.drawTab(color: () -> Color, slope: Dp, radius: Dp) = mirrored {
+internal fun DrawScope.drawTab(color: () -> Color, slope: Dp, radius: Dp) = mirrored {
     val (w, h, s, r) = listOf(size.width, size.height, slope.toPx(), radius.toPx())
     val bottom = h + r + 1
     val tab = Path().apply {

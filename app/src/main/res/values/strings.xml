@@ -59,6 +59,32 @@
     <string name="fold_closed">Closed</string>
     <string name="fold_unnamed">More</string>
     <string name="picture">Picture</string>
+    <string name="reading_settings">Reading settings</string>
+    <string name="letters" translatable="false">Aa</string>
+    <string name="outline">Outline</string>
+    <string name="no_sections">This file has no sections.</string>
+    <string name="section_read">Read</string>
+    <string name="you_are_here">You are here</string>
+    <string name="minutes_left">%1$d min left</string>
+    <string name="backtrack">Backtrack</string>
+    <string name="light">Light</string>
+    <string name="same_as_app">Same as the app</string>
+    <string name="page_light">White</string>
+    <string name="page_sepia">Sepia</string>
+    <string name="page_gray">Gray</string>
+    <string name="page_dark">Dark</string>
+    <string name="page_black">Black</string>
+    <string name="page_terminal">Terminal</string>
+    <string name="enlarge">Enlarge</string>
+    <string name="no_picture">This picture can’t be shown.</string>
+    <string name="picture_by">Picture by %1$s</string>
+    <string name="no_picture_author">The page doesn’t name who made this picture</string>
+    <string name="picture_source">from %1$s</string>
+    <string name="picture_from">Picture from %1$s</string>
+    <string name="picture_elsewhere">It isn’t on the wiki’s server. If you show it, %1$s sees your internet address, like any website you visit.</string>
+    <string name="show_picture">Show picture</string>
+    <string name="always_show">Always show these</string>
+    <string name="redacted">redacted</string>
     <string name="not_yet">This part can’t be shown yet.</string>
     <string name="open_original">Open the original</string>
     <string name="no_browser">There is no browser on this phone.</string>
@@ -68,6 +94,12 @@
     <string name="translated_by">Translated by %1$s</string>
     <string name="kept_by">Maintained by %1$s</string>
     <string name="no_author">The page doesn’t name its author.</string>
-    <string name="read_on_wiki">Read it on the wiki</string>
     <string name="license">License: %1$s</string>
+    <string name="of_picture">%1$s: %2$s</string>
+    <string name="picture_credits">Picture credits</string>
+    <string name="picture_credits_folded">Picture credits (%1$d)</string>
+    <string name="file_closed">File closed</string>
+    <string name="back_in_archive">Back in the archive.</string>
+    <string name="named_files">Named in this file</string>
+    <string name="back_to_site">Back to Site</string>
 </resources>

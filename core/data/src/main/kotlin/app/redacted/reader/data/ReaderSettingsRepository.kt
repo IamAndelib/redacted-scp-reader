@@ -17,14 +17,21 @@ import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/** Where the screens get the reader's settings. */
+interface SettingsSource {
+    val settings: Flow<ReaderSettings>
+
+    suspend fun update(change: (ReaderSettings) -> ReaderSettings)
+}
+
 /** The reader's settings, saved on the phone. */
 @Singleton
-class ReaderSettingsRepository @Inject constructor(private val store: DataStore<Preferences>) {
-    val settings: Flow<ReaderSettings> = store.data
+class ReaderSettingsRepository @Inject constructor(private val store: DataStore<Preferences>) : SettingsSource {
+    override val settings: Flow<ReaderSettings> = store.data
         .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
         .map(::read)
 
-    suspend fun update(change: (ReaderSettings) -> ReaderSettings) {
+    override suspend fun update(change: (ReaderSettings) -> ReaderSettings) {
         store.edit { saved ->
             val new = change(read(saved))
             new.theme?.let { saved[THEME] = it.name } ?: saved.remove(THEME)

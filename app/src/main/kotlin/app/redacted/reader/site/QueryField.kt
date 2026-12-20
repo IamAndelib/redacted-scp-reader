@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -27,6 +28,7 @@ import app.redacted.reader.model.slugFor
 fun QueryField(onOpen: (slug: String) -> Unit, modifier: Modifier = Modifier) {
     var typed by rememberSaveable { mutableStateOf("") }
     var wrong by rememberSaveable { mutableStateOf(false) }
+    val keyboard = LocalSoftwareKeyboardController.current
     OutlinedTextField(
         value = typed,
         onValueChange = {
@@ -43,7 +45,12 @@ fun QueryField(onOpen: (slug: String) -> Unit, modifier: Modifier = Modifier) {
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Go),
         keyboardActions = KeyboardActions(onGo = {
             val slug = slugFor(typed)
-            if (slug == null) wrong = true else onOpen(slug)
+            if (slug == null) {
+                wrong = true
+            } else {
+                keyboard?.hide()
+                onOpen(slug)
+            }
         }),
         singleLine = true,
         shape = RoundedCornerShape(8.dp),

@@ -1,0 +1,123 @@
+package app.redacted.reader.reader
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
+import app.redacted.reader.ScreenTest
+import app.redacted.reader.designsystem.RedactedTheme
+import app.redacted.reader.model.Article
+import app.redacted.reader.model.Block
+import app.redacted.reader.model.ReaderSettings
+import app.redacted.reader.model.ReaderTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ReadingPageTest : ScreenTest() {
+    private var settings by mutableStateOf(ReaderSettings())
+
+    private fun filler(name: String) = List(15) { text("$name $it. " + "It hums. ".repeat(30)) }
+
+    private val article = Article(
+        "scp-0000", "SCP-0000", "https://scpwiki.com/scp-0000",
+        blocks = listOf(bold("Special Containment Procedures:")) + filler("Procedure") + bold("Description:") + filler("Word") +
+            Block.Collapsible("+ Interview Log", "- Close", filler("Line") + bold("Addendum:") + filler("More")) + filler("Last"),
+    )
+
+    private fun open(article: Article = this.article) = StateRestorationTester(screen).apply {
+        setContent {
+            RedactedTheme {
+                ReadingPage("SCP-0000", ReaderState.Shown(article), settings, { settings = it(settings) }, {}, {}, {}, {}, {})
+            }
+        }
+    }
+
+    private fun outline() = screen.onNodeWithContentDescription("Reading settings").performClick().also { screen.onNodeWithText("Outline").performClick() }
+
+    private fun isAtTop(text: String) {
+        val top = screen.onNode(hasText(text) and isHeading()).assertIsDisplayed().getBoundsInRoot().top
+        assertTrue("$text is at $top", top > 50.dp && top < 130.dp)
+    }
+
+    @Test
+    fun `the outline shows where the reader is, and a jump leads there and back`() {
+        val restore = open()
+        outline()
+        screen.onNodeWithText("You are here").assertIsDisplayed()
+        screen.onNodeWithText("Description").assertHeightIsAtLeast(48.dp).performClick()
+        isAtTop("Description")
+        restore.emulateSavedInstanceStateRestore()
+        isAtTop("Description")
+        screen.onNodeWithText("Backtrack").assertHeightIsAtLeast(48.dp).performClick()
+        isAtTop("Special Containment Procedures")
+        screen.onNodeWithText("Backtrack").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a jump into a fold opens it`() {
+        open()
+        outline()
+        screen.onNodeWithText("Addendum").performClick()
+        isAtTop("Addendum")
+        screen.onNodeWithText("Backtrack").performClick()
+        isAtTop("Special Containment Procedures")
+    }
+
+    @Test
+    fun `the bar shows when looking back and hides when reading on`() {
+        open()
+        val page = screen.onNodeWithTag("article")
+        page.performTouchInput { swipeUp() }
+        screen.onNodeWithText("min left", substring = true).assertDoesNotExist()
+        page.performTouchInput { swipeUp() }
+        page.performTouchInput { swipeDown(endY = centerY) }
+        screen.onNodeWithText("min left", substring = true).assertIsDisplayed()
+        page.performTouchInput { swipeUp(startY = centerY) }
+        screen.onNodeWithText("min left", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `the page takes the color that is picked`() {
+        open()
+        screen.onNodeWithContentDescription("Reading settings").performClick()
+        screen.onNodeWithText("Same as the app").assertHeightIsAtLeast(48.dp).assertIsSelected()
+        screen.onNodeWithContentDescription("Sepia").assertHeightIsAtLeast(48.dp).performClick().assertIsSelected()
+        assertEquals(ReaderTheme.SEPIA, settings.theme)
+        screen.onNodeWithText("Same as the app").performClick()
+        assertEquals(null, settings.theme)
+    }
+
+    @Test
+    fun `a file without sections says so`() {
+        open(article.copy(blocks = listOf(text("It hums."))))
+        outline()
+        screen.onNodeWithText("This file has no sections.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the number has room beside the button`() {
+        open()
+        val name = screen.onNode(hasText("SCP-0000") and isHeading()).fetchSemanticsNode()
+        val layouts = mutableListOf<TextLayoutResult>()
+        name.config[SemanticsActions.GetTextLayoutResult].action!!(layouts)
+        assertFalse(layouts.single().isLineEllipsized(0))
+    }
+}

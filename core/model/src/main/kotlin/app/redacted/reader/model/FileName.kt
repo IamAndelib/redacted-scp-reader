@@ -14,7 +14,7 @@ fun pictures(blocks: List<Block>): List<Block.Image> =
     blocks.flatMap { if (it is Block.Image) listOf(it) else pictures(it.inside) }
 
 /** The blocks that this one holds. */
-private val Block.inside: List<Block>
+internal val Block.inside: List<Block>
     get() = when (this) {
         is Block.Quote -> blocks
         is Block.Collapsible -> blocks

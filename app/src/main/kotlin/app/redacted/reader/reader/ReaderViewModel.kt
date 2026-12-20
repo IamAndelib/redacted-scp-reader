@@ -7,15 +7,19 @@ import androidx.lifecycle.viewModelScope
 import app.redacted.reader.R
 import app.redacted.reader.data.ArticleResult
 import app.redacted.reader.data.ArticleSource
+import app.redacted.reader.data.SettingsSource
 import app.redacted.reader.model.Article
+import app.redacted.reader.model.ReaderSettings
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -42,9 +46,12 @@ data class Reference(val slug: String, val state: ReaderState)
 @HiltViewModel(assistedFactory = ReaderViewModel.Factory::class)
 class ReaderViewModel @AssistedInject constructor(
     private val articles: ArticleSource,
+    private val settingsSource: SettingsSource,
     private val saved: SavedStateHandle,
     @Assisted private val slug: String,
 ) : ViewModel() {
+    val settings: StateFlow<ReaderSettings> =
+        settingsSource.settings.stateIn(viewModelScope, SharingStarted.Eagerly, ReaderSettings())
     private val current = MutableStateFlow<ReaderState>(ReaderState.Loading)
     val state: StateFlow<ReaderState> = current.asStateFlow()
     private var loading: Job? = null
@@ -66,6 +73,10 @@ class ReaderViewModel @AssistedInject constructor(
         loading = viewModelScope.launch {
             current.value = stateOf(slug)
         }
+    }
+
+    fun change(settings: (ReaderSettings) -> ReaderSettings) {
+        viewModelScope.launch { settingsSource.update(settings) }
     }
 
     private suspend fun stateOf(slug: String): ReaderState = when (val result = articles.open(slug)) {

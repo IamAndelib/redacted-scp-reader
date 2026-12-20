@@ -30,6 +30,9 @@ internal object DataModule {
         settingsStore { context.preferencesDataStoreFile("reader_settings") }
 
     @Provides
+    fun settings(repository: ReaderSettingsRepository): SettingsSource = repository
+
+    @Provides
     @Singleton
     fun articles(@ApplicationContext context: Context, base: WikiBase): ArticleSource {
         return ArticleRepository {

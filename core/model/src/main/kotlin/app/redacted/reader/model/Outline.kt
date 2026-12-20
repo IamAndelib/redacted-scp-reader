@@ -41,6 +41,15 @@ fun Block.Paragraph.named(): NamedText? {
     return NamedText(name, listOf(Span.Text(start.text.trimStart(':', ' ', '\u00A0', '\n'))) + rest.drop(1))
 }
 
+private val FactName = Regex("""(?:item|object|scp)\s*(?:#|no\.|number|class(?:ification)?)\W*""", RegexOption.IGNORE_CASE)
+private const val LONGEST_FACT = 160
+
+/** Whether this is the line with the number or the class, as every file has. */
+fun Block.Paragraph.isFact(): Boolean {
+    val name = (spans.firstOrNull() as? Span.Bold)?.spans?.plainText()?.trim() ?: return false
+    return FactName.matches(name) && spans.plainText().length <= LONGEST_FACT
+}
+
 private fun String.isSeparator() = all { it == ':' || it.isWhitespace() }
 
 private fun knownName(text: String): String? =

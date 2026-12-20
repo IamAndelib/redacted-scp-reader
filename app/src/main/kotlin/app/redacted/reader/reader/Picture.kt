@@ -1,0 +1,175 @@
+package app.redacted.reader.reader
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.redacted.reader.R
+import app.redacted.reader.model.Block
+import app.redacted.reader.model.PictureAddress
+import app.redacted.reader.model.PictureCredit
+import app.redacted.reader.model.pictureAddress
+import coil3.ImageLoader
+import coil3.compose.AsyncImage
+import coil3.compose.AsyncImagePainter
+import java.net.URI
+import java.net.URISyntaxException
+
+/** Loads the pictures of articles. Null in previews and tests that need none. */
+val LocalPictures = staticCompositionLocalOf<ImageLoader?> { null }
+
+private val Frame = RoundedCornerShape(4.dp)
+
+/** Room for a picture whose proportions nobody knows yet. Very long or wide ones are shown whole, inside these limits. */
+private const val UNKNOWN = 1.5f
+private val Proportions = 0.4f..5f
+
+/** A picture with its caption and who made it. One that lies elsewhere than on the wiki waits for the reader's word. */
+@Composable
+internal fun Picture(picture: Block.Image, actions: BlockActions, modifier: Modifier) {
+    val address = remember(picture.src) { pictureAddress(picture.src) }
+    var wanted by rememberSaveable { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
+    Column(modifier.fillMaxWidth().clip(Frame).background(colors.surfaceContainer).border(1.dp, colors.outlineVariant, Frame)) {
+        when {
+            address == null -> CannotShow(onRetry = null)
+            address.onWiki || actions.showOthers || wanted -> Loaded(picture, address, actions)
+            else -> Elsewhere(address.host, { wanted = true }, actions.onShowOthers)
+        }
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), Arrangement.spacedBy(4.dp)) {
+            if (picture.caption.isNotEmpty()) SpanText(picture.caption, actions, style = MaterialTheme.typography.bodyMedium)
+            Text(creditLine(picture.credit), color = colors.onSurfaceVariant, fontSize = 12.sp, lineHeight = 18.sp)
+        }
+    }
+}
+
+@Composable
+private fun Loaded(picture: Block.Image, address: PictureAddress, actions: BlockActions) {
+    val loader = LocalPictures.current ?: return CannotShow(onRetry = null)
+    var proportions by rememberSaveable { mutableFloatStateOf(UNKNOWN) }
+    var tries by remember { mutableIntStateOf(0) }
+    var failed by remember(tries) { mutableStateOf(false) }
+    var loading by remember(tries) { mutableStateOf(true) }
+    var alone by rememberSaveable { mutableStateOf(false) }
+    val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    if (failed) return CannotShow(onRetry = { tries++ })
+
+    val description = picture.altText ?: stringResource(R.string.picture)
+    Box(Modifier.onPlaced { place[0] = it }.fillMaxWidth().aspectRatio(proportions.coerceIn(Proportions)), Alignment.Center) {
+        key(tries) {
+            AsyncImage(
+                model = address.url,
+                contentDescription = null,
+                imageLoader = loader,
+                modifier = Modifier.fillMaxSize().then(
+                    if (loading) {
+                        Modifier
+                    } else {
+                        Modifier.semantics { contentDescription = description }
+                            .clickable(onClickLabel = stringResource(R.string.enlarge), role = Role.Image) { alone = true }
+                    },
+                ),
+                onState = { state ->
+                    when (state) {
+                        is AsyncImagePainter.State.Success -> {
+                            loading = false
+                            state.painter.intrinsicSize.proportions()?.let { actual ->
+                                if (actual != proportions) place[0]?.let { actions.onResize(it, it.size.width / actual.coerceIn(Proportions) - it.size.height) }
+                                proportions = actual
+                            }
+                        }
+                        is AsyncImagePainter.State.Error -> failed = true
+                        else -> Unit
+                    }
+                },
+            )
+        }
+        val label = stringResource(R.string.loading)
+        if (loading) CircularProgressIndicator(Modifier.semantics { contentDescription = label })
+    }
+    if (alone) PictureScreen(address.url, description, picture.credit, loader, actions.onLink) { alone = false }
+}
+
+private fun Size.proportions(): Float? = if (isSpecified && width > 0 && height > 0) width / height else null
+
+@Composable
+private fun CannotShow(onRetry: (() -> Unit)?) = Message {
+    Text(stringResource(R.string.no_picture), textAlign = TextAlign.Center)
+    if (onRetry != null) TextButton(onRetry) { Text(stringResource(R.string.try_again)) }
+}
+
+@Composable
+private fun Elsewhere(host: String, onShow: () -> Unit, onAlways: () -> Unit) = Message {
+    Icon(painterResource(R.drawable.ic_picture), null, Modifier.size(28.dp))
+    Text(stringResource(R.string.picture_from, host), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+    Text(
+        stringResource(R.string.picture_elsewhere, host),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium,
+        textAlign = TextAlign.Center,
+    )
+    Button(onShow, Modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(6.dp)) { Text(stringResource(R.string.show_picture)) }
+    TextButton(onAlways, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.always_show)) }
+}
+
+@Composable
+private fun Message(content: @Composable () -> Unit) = Column(
+    Modifier.fillMaxWidth().heightIn(min = 160.dp).padding(20.dp),
+    Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+    Alignment.CenterHorizontally,
+) { content() }
+
+/** Who made it, its license and where it is from, as far as the page says. */
+@Composable
+internal fun creditLine(credit: PictureCredit?): String {
+    val author = credit?.author?.let { stringResource(R.string.picture_by, it) } ?: stringResource(R.string.no_picture_author)
+    val from = credit?.sourceHost()?.let { stringResource(R.string.picture_source, it) }
+    return listOfNotNull(author, credit?.license, from).joinToString(", ")
+}
+
+internal fun PictureCredit.sourceHost(): String? = try {
+    sourceUrl?.let { URI(it.trim()).host }?.removePrefix("www.")
+} catch (_: URISyntaxException) {
+    null
+}

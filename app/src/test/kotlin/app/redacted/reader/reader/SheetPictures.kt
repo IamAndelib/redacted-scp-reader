@@ -1,0 +1,44 @@
+package app.redacted.reader.reader
+
+import android.app.Application
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import app.redacted.reader.model.ReaderTheme
+import app.redacted.reader.model.Section
+import app.redacted.reader.screenshots.Screenshots
+import org.junit.Test
+import org.robolectric.annotation.Config
+
+@Config(application = Application::class)
+class SheetPictures : Screenshots() {
+    private val sections = listOf("Special Containment Procedures", "Description", "Interview Log 0000-A", "Addendum", "A name that is far longer than one line of the sheet")
+        .mapIndexed { index, name -> Section(name, listOf(index)) }
+
+    @Composable
+    private fun Sheet(tab: SheetTab, theme: ReaderTheme? = null) = Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Column(Modifier.fillMaxWidth()) { SheetContent(tab, {}, sections, sections[1], {}, theme) {} }
+    }
+
+    @Test
+    fun outline() = listOf(true, false).forEach { dark ->
+        screenshot("sheet-outline-${if (dark) "dark" else "light"}", dark = dark) { Sheet(SheetTab.OUTLINE) }
+    }
+
+    @Test
+    fun light() = screenshot("sheet-light") { Sheet(SheetTab.LIGHT, ReaderTheme.SEPIA) }
+
+    @Test
+    fun lightLarge() = screenshot("sheet-light-200", fontScale = 2f) { Sheet(SheetTab.LIGHT) }
+
+    @Test
+    fun place() = screenshot("place-bar") {
+        Column {
+            BacktrackButton {}
+            PlaceBar("Special Containment Procedures", 12) {}
+        }
+    }
+}

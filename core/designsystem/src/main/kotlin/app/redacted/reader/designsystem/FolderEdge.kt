@@ -1,0 +1,57 @@
+package app.redacted.reader.designsystem
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.unit.dp
+import app.redacted.reader.model.ObjectClass
+
+private val Strip = 8.dp
+private val Slope = 68.dp
+
+/** The top of the page: the edge of the folder it came from. [tab] lies on the class color, [end] on the folder's back. */
+@Composable
+fun FolderEdge(
+    objectClass: ObjectClass?,
+    modifier: Modifier = Modifier,
+    end: @Composable RowScope.() -> Unit = {},
+    tab: @Composable RowScope.() -> Unit,
+) {
+    val color by folderColor(objectClass)
+    val back by animateColorAsState(objectClass?.back ?: NoClassBack, label = "back")
+    Box(modifier.fillMaxWidth().heightIn(min = 58.dp).height(IntrinsicSize.Min).clipToBounds().background(back)) {
+        Spacer(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(Strip).background(color))
+        Row(Modifier.fillMaxHeight().padding(bottom = Strip), verticalAlignment = Alignment.CenterVertically) {
+            CompositionLocalProvider(LocalContentColor provides OnClassColor) {
+                Box(Modifier.weight(1f).padding(end = Slope)) {
+                    Row(
+                        Modifier.fillMaxHeight().drawBehind { drawTab({ color }, slope = Slope, radius = 0.dp) }.widthIn(min = 158.dp),
+                        Arrangement.spacedBy(6.dp),
+                        Alignment.CenterVertically,
+                        tab,
+                    )
+                }
+            }
+            CompositionLocalProvider(LocalContentColor provides OnFolderBack) { end() }
+        }
+    }
+}

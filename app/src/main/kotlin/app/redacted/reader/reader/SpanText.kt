@@ -18,17 +18,43 @@ import app.redacted.reader.model.linkTarget
 
 private val Underlined = SpanStyle(textDecoration = TextDecoration.Underline)
 
-/** The text as Compose draws it. [onLink] gets the target of a tapped link. */
+private val Bars = Regex("\u2588+")
+
+/**
+ * The text as Compose draws it. Runs of █ are black bars on paper: they get the style [redaction], also inside a link.
+ * [onLink] gets the target of a tapped link.
+ */
 fun List<Span>.toAnnotatedString(
     linkStyle: SpanStyle = Underlined,
+    redaction: SpanStyle = SpanStyle(),
     onLink: (LinkTarget) -> Unit,
-): AnnotatedString = buildAnnotatedString { add(this@toAnnotatedString, linkStyle, onLink) }
+): AnnotatedString = buildAnnotatedString { add(this@toAnnotatedString, linkStyle, redaction, onLink) }
 
-private fun AnnotatedString.Builder.add(spans: List<Span>, linkStyle: SpanStyle, onLink: (LinkTarget) -> Unit) {
-    fun styled(style: SpanStyle, inner: List<Span>) = withStyle(style) { add(inner, linkStyle, onLink) }
+/** What a screen reader says: "redacted" once, not the name of every block. */
+fun spoken(text: String, redacted: String = "redacted"): String = text.replace(Bars, redacted)
+
+internal fun hasBars(text: String) = Bars.containsMatchIn(text)
+
+private fun AnnotatedString.Builder.addText(text: String, redaction: SpanStyle) {
+    var done = 0
+    Bars.findAll(text).forEach { bar ->
+        append(text.substring(done, bar.range.first))
+        withStyle(redaction) { append(bar.value) }
+        done = bar.range.last + 1
+    }
+    append(text.substring(done))
+}
+
+private fun AnnotatedString.Builder.add(
+    spans: List<Span>,
+    linkStyle: SpanStyle,
+    redaction: SpanStyle,
+    onLink: (LinkTarget) -> Unit,
+) {
+    fun styled(style: SpanStyle, inner: List<Span>) = withStyle(style) { add(inner, linkStyle, redaction, onLink) }
     spans.forEach { span ->
         when (span) {
-            is Span.Text -> append(span.text)
+            is Span.Text -> addText(span.text, redaction)
             is Span.Bold -> styled(SpanStyle(fontWeight = FontWeight.Bold), span.spans)
             is Span.Italic -> styled(SpanStyle(fontStyle = FontStyle.Italic), span.spans)
             is Span.Strike -> styled(SpanStyle(textDecoration = TextDecoration.LineThrough), span.spans)
@@ -37,9 +63,9 @@ private fun AnnotatedString.Builder.add(spans: List<Span>, linkStyle: SpanStyle,
                 append(span.number.toString())
             }
             is Span.Link -> when (val target = linkTarget(span.href)) {
-                LinkTarget.None -> add(span.spans, linkStyle, onLink)
+                LinkTarget.None -> add(span.spans, linkStyle, redaction, onLink)
                 else -> withLink(LinkAnnotation.Clickable(span.href, TextLinkStyles(linkStyle)) { onLink(target) }) {
-                    add(span.spans, linkStyle, onLink)
+                    add(span.spans, linkStyle, redaction, onLink)
                 }
             }
             Span.LineBreak -> append("\n")
