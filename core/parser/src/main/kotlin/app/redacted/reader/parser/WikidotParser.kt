@@ -67,6 +67,7 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         "div" -> div(element)
         // Never visible on the wiki either.
         "script", "style" -> emptyList()
+        "iframe" -> if (element.isStyleFrame()) emptyList() else listOf(Block.Unsupported(element.outerHtml()))
         else -> listOf(Block.Unsupported(element.outerHtml()))
     }
 
@@ -189,4 +190,11 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
             "small", "span", "strong", "sub", "sup", "tt", "u", "wbr",
         )
     }
+}
+
+/** The wiki's hidden frame that only brings a page's look along. It holds no words. */
+private fun Element.isStyleFrame(): Boolean {
+    val address = attr("src").let { if (it.startsWith("//")) "https:$it" else it }
+    val hidden = attr("style").replace(" ", "").contains("display:none")
+    return hidden && address.substringBefore('?').let { it == "https://interwiki.scpwiki.com/styleFrame.html" || it == "http://interwiki.scpwiki.com/styleFrame.html" }
 }

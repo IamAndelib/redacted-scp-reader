@@ -28,6 +28,9 @@ class CorpusTest {
             var outlined = 0
             var pictures = 0
             var credited = 0
+            val kinds = mutableMapOf<String, Int>()
+            val alone = mutableMapOf<String, Int>()
+            val held = mutableListOf<Set<String>>()
             pages.forEach { (slug, page) ->
                 val html = page.jsonObject.getValue("raw_content").jsonPrimitive.content
                 val content = readHtml(html).body()
@@ -38,6 +41,10 @@ class CorpusTest {
                     if (it.credit?.license != null) credited++
                 }
                 if (blocks.none { it.hasUnsupported() }) whole++
+                val found = blocks.flatMap { it.unsupportedKinds() }.toSet()
+                found.forEach { kinds.merge(it, 1, Int::plus) }
+                found.singleOrNull()?.let { alone.merge(it, 1, Int::plus) }
+                if (found.isNotEmpty()) held += found
                 deepest = maxOf(deepest, blocks.depth())
                 val lost = lostWords(html, blocks)
                 if (lost.isNotEmpty()) losses += "$slug: ${lost.size} lost, such as ${lost.take(6)}"
@@ -46,6 +53,17 @@ class CorpusTest {
             allLosses += losses
             val enough = ENOUGH.getValue(file.name)
             println("  $outlined with two or more sections, $credited of $pictures pictures with a license")
+            println("  Not converted yet, pages with it (and pages held back by it alone):")
+            kinds.entries.sortedByDescending { it.value }.take(25).forEach { (kind, n) -> println("    $n (${alone[kind] ?: 0}) $kind") }
+            // Which kind to do next, so the most pages become whole.
+            val done = mutableSetOf<String>()
+            val steps = mutableListOf<String>()
+            while (steps.size < 15) {
+                val next = kinds.keys.filter { it !in done }.maxByOrNull { k -> held.count { (it - done - k).isEmpty() } } ?: break
+                done += next
+                steps += "$next → ${whole + held.count { (it - done).isEmpty() }}"
+            }
+            println("  In that order, whole pages: ${steps.joinToString(", ")}")
             assertTrue("${file.name}: sections in $outlined", outlined >= enough.first)
             assertTrue("${file.name}: licenses of $credited", credited >= enough.second)
         }

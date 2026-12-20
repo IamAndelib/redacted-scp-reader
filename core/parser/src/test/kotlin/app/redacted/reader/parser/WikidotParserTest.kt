@@ -140,4 +140,20 @@ class WikidotParserTest {
         val list = WikidotParser().parse("<ul>Before <b>all</b><li>One</li></ul>").single() as Block.ListBlock
         assertEquals(listOf("Before all", "One"), list.items.map { item -> item.joinToString { (it as Block.Paragraph).spans.plainText() } })
     }
+
+    @Test
+    fun `a hidden frame that only carries the look is no part of the page`() {
+        assertEquals(
+            listOf(Block.Paragraph(listOf(text("Before.")))),
+            parse("""<iframe src="//interwiki.scpwiki.com/styleFrame.html?priority=3" style="display: none"></iframe><p>Before.</p>"""),
+        )
+        // Shown, or from anywhere else: still offered as the original.
+        for (frame in listOf(
+            """<iframe src="//interwiki.scpwiki.com/styleFrame.html"></iframe>""",
+            """<iframe src="https://example.org/styleFrame.html" style="display: none"></iframe>""",
+            """<iframe src="/scp-0000/html/abc" style="display: none"></iframe>""",
+        )) {
+            assertTrue(frame, parse(frame).single() is Block.Unsupported)
+        }
+    }
 }

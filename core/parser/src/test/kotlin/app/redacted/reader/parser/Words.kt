@@ -18,6 +18,13 @@ internal fun lostWords(html: String, blocks: List<Block>): List<String> {
 
 internal fun Block.hasUnsupported(): Boolean = this is Block.Unsupported || children().any { it.hasUnsupported() }
 
+/** What kinds of parts couldn't be converted, by their outer tag and first class, such as `div.anom-bar-container`. */
+internal fun Block.unsupportedKinds(): Set<String> = if (this is Block.Unsupported) {
+    setOf(readHtml(html).body().children().firstOrNull()?.let { it.tagName() + (it.classNames().firstOrNull()?.let { c -> ".$c" } ?: "") } ?: "text")
+} else {
+    children().flatMap { it.unsupportedKinds() }.toSet()
+}
+
 internal fun List<Block>.pictures(): List<Block.Image> = flatMap { listOfNotNull(it as? Block.Image) + it.children().pictures() }
 
 /** How many quotes, lists and folds are inside each other. */
