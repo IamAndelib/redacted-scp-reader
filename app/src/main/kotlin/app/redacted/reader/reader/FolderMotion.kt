@@ -41,7 +41,9 @@ private val Fade = CubicBezierEasing(0.35f, 0f, 0.75f, 1f)
  */
 @Composable
 internal fun rememberFolderMotion(shown: Transition<EnterExitState>, ready: Boolean): FolderMotion {
-    val there = shown.currentState == EnterExitState.Visible
+    // A back swipe that is let go of leaves the screen on its way back from gone, with the folder already in its place.
+    val there = shown.currentState == EnterExitState.Visible ||
+        shown.currentState == EnterExitState.PostExit && shown.targetState == EnterExitState.Visible
     val rise by animateFloatAsState(if (ready && there) 1f else 0f, tween(RISE, easing = Arrive), label = "rise")
     @Composable
     fun part(come: FiniteAnimationSpec<Float>, go: (wait: Int) -> FiniteAnimationSpec<Float>) = shown.animateFloat(

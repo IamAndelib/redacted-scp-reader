@@ -41,12 +41,13 @@ import app.redacted.reader.designsystem.Folder
 import app.redacted.reader.model.fileName
 import app.redacted.reader.model.fileNumber
 import app.redacted.reader.model.minutes
+import app.redacted.reader.model.steps
 import kotlinx.coroutines.launch
 
 /** Comes up from below when the reader taps a link to another file: what it is, before leaving this one. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CrossReference(reference: Reference, onAccess: () -> Unit, onRetry: () -> Unit, onClose: () -> Unit) {
+fun CrossReference(reference: Reference, from: String, onAccess: () -> Unit, onRetry: () -> Unit, onClose: () -> Unit) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     ModalBottomSheet(
@@ -58,7 +59,7 @@ fun CrossReference(reference: Reference, onAccess: () -> Unit, onRetry: () -> Un
     ) {
         Box {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp), Arrangement.spacedBy(20.dp)) {
-                FileLine(reference)
+                FileLine(reference, from)
                 val problem = (reference.state as? ReaderState.Problem)?.kind
                 val action = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 if (problem == null) {
@@ -75,14 +76,20 @@ fun CrossReference(reference: Reference, onAccess: () -> Unit, onRetry: () -> Un
 }
 
 @Composable
-private fun FileLine(reference: Reference) = Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun FileLine(reference: Reference, from: String) = Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
     val article = (reference.state as? ReaderState.Shown)?.article
     val label = article?.classes?.firstOrNull()
     val name = fileName(reference.slug)
     Folder(fileNumber(reference.slug), label?.main)
     Column {
         Text(
-            stringResource(R.string.cross_reference),
+            stringResource(
+                when (steps(from, reference.slug)) {
+                    1 -> R.string.next_file
+                    -1 -> R.string.previous_file
+                    else -> R.string.cross_reference
+                },
+            ),
             // Room for the cross.
             Modifier.padding(end = 36.dp),
             color = MaterialTheme.colorScheme.primary,

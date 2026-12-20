@@ -32,6 +32,8 @@
     <string name="read">Read · %1$d min</string>
     <string name="minutes">%1$d min</string>
     <string name="cross_reference">CROSS-REFERENCE</string>
+    <string name="next_file">NEXT FILE</string>
+    <string name="previous_file">PREVIOUS FILE</string>
     <string name="retrieving">Retrieving…</string>
     <string name="access_file">Access file</string>
     <string name="close">Close</string>

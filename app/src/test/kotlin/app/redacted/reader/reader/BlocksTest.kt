@@ -80,7 +80,8 @@ class BlocksTest : ScreenTest() {
     @Test
     fun `a picture that can't be shown says so and keeps its caption`() {
         show(picture("broken.jpg"), Block.Image("file:///etc/hosts", words("Strange address")))
-        screen.onAllNodesWithText("This picture can’t be shown.").assertCountEquals(2)
+        // The loader answers from another thread.
+        screen.waitUntil(5000) { screen.onAllNodesWithText("This picture can’t be shown.").fetchSemanticsNodes().size == 2 }
         screen.onNodeWithText("Caption of broken.jpg").assertIsDisplayed()
         screen.onNodeWithText("Strange address").assertIsDisplayed()
         screen.onNodeWithText("Try again").performClick()

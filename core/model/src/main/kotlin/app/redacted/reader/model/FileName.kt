@@ -5,6 +5,12 @@ private val Numbered = Regex("""scp-(\d{2,5}(?:-[a-z0-9]{1,4})*)""")
 /** The number of a file by its address, such as 173 or 3000-J. Null for pages that go by a name. */
 fun fileNumber(slug: String): String? = Numbered.matchEntire(slug)?.run { groupValues[1].uppercase() }
 
+/** How many numbers lie from one file to another: 1 for the next. Null if either goes by a name or has a suffix. */
+fun steps(from: String, to: String): Int? {
+    val (a, b) = listOf(from, to).map { fileNumber(it)?.toIntOrNull() ?: return null }
+    return b - a
+}
+
 /** What a file is called before its page is there. */
 fun fileName(slug: String): String =
     fileNumber(slug)?.let { "SCP-$it" } ?: slug.replace('-', ' ').replaceFirstChar { it.uppercase() }

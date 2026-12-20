@@ -2,6 +2,7 @@ package app.redacted.reader.designsystem
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -112,7 +113,7 @@ fun RedactedTheme(
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(LocalScheme provides scheme) {
-        MaterialTheme(scheme.colors(dark), typography = AppTypography, content = content)
+        MaterialTheme(scheme.colors(dark), typography = AppTypography) { Inked(content) }
     }
 }
 
@@ -123,7 +124,13 @@ private val LocalScheme = staticCompositionLocalOf { Scheme.NIGHT_SHIFT }
 fun PageTheme(theme: ReaderTheme?, content: @Composable () -> Unit) {
     val scheme = LocalScheme.current
     val colors = if (theme == null) MaterialTheme.colorScheme else remember(theme, scheme) { theme.material(scheme) }
-    MaterialTheme(colors, content = content)
+    MaterialTheme(colors) { Inked(content) }
+}
+
+/** Without it, whatever isn't on a surface of its own is drawn black, also on a dark page. */
+@Composable
+private fun Inked(content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground, content)
 }
 
 internal fun ReaderTheme.material(scheme: Scheme): ColorScheme = with(colors(scheme)) {

@@ -19,8 +19,20 @@ class CrossReferenceTest : ScreenTest() {
     private var state by mutableStateOf<ReaderState>(ReaderState.Loading)
     private val taps = mutableListOf<String>()
 
-    private fun open(slug: String = "scp-131") = screen.setContent {
-        RedactedTheme { CrossReference(Reference(slug, state), { taps += "access" }, { taps += "again" }, { taps += "close" }) }
+    private fun open(slug: String = "scp-131", from: String = "scp-173") = screen.setContent {
+        RedactedTheme { CrossReference(Reference(slug, state), from, { taps += "access" }, { taps += "again" }, { taps += "close" }) }
+    }
+
+    @Test
+    fun `the file next to this one is called so, not a cross-reference`() {
+        var target by mutableStateOf("scp-131")
+        screen.setContent { RedactedTheme { CrossReference(Reference(target, state), "scp-173", {}, {}, {}) } }
+        screen.onNodeWithText("CROSS-REFERENCE").assertIsDisplayed()
+        for ((slug, label) in listOf("scp-174" to "NEXT FILE", "scp-172" to "PREVIOUS FILE")) {
+            screen.runOnUiThread { target = slug }
+            screen.onNodeWithText(label).assertIsDisplayed()
+            screen.onNodeWithText("CROSS-REFERENCE").assertDoesNotExist()
+        }
     }
 
     @Test

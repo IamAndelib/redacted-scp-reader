@@ -71,6 +71,7 @@ fun ReaderScreen(
     reference?.let {
         CrossReference(
             it,
+            from = slug,
             onAccess = {
                 viewModel.followReference()
                 onOpen(it.slug)

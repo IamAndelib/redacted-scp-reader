@@ -21,4 +21,19 @@ class FileNameTest {
         val blocks = listOf(image("a"), Block.Quote(listOf(Block.Collapsible("x", "y", listOf(image("b"))))), Block.ListBlock(false, listOf(listOf(image("c")))))
         assertEquals(listOf("a", "b", "c"), pictures(blocks).map { it.src })
     }
+
+    @Test
+    fun `the file after and before is a step away`() {
+        assertEquals(1, steps("scp-173", "scp-174"))
+        assertEquals(-1, steps("scp-1000", "scp-999"))
+        assertEquals(-1, steps("scp-010", "scp-009"))
+        assertEquals(828, steps("scp-173", "scp-1001"))
+    }
+
+    @Test
+    fun `pages with a name or a suffix aren't counted`() {
+        assertEquals(null, steps("scp-173", "the-sculpture"))
+        assertEquals(null, steps("scp-3000-j", "scp-3001"))
+        assertEquals(null, steps("scp-173", "scp-174-ex"))
+    }
 }

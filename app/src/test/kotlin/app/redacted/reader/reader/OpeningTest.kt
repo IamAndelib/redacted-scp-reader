@@ -1,8 +1,12 @@
 package app.redacted.reader.reader
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.core.SeekableTransitionState
+import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -119,5 +123,21 @@ class OpeningTest : ScreenTest() {
         assertTrue("$growing $shrinking", shrinking.first() < growing.last() * 1.2f && shrinking.last() < shrinking.first())
         screen.mainClock.advanceTimeBy(1000)
         screen.onNodeWithText("173").assertDoesNotExist()
+    }
+
+    @Test
+    fun `after a back swipe that was let go, the summary is out of its folder`() {
+        // Where Android leaves the screen then: on its way back from gone, the folder already in its place.
+        val shown = SeekableTransitionState(EnterExitState.PostExit)
+        screen.setContent {
+            RedactedTheme {
+                OpeningScreen("scp-173", ReaderState.Shown(Lamp), rememberTransition(shown), {}, {}, {})
+                LaunchedEffect(Unit) { shown.seekTo(1f, EnterExitState.Visible) }
+            }
+        }
+        screen.mainClock.advanceTimeBy(2000)
+        val summary = screen.onNodeWithText("SUMMARY").getBoundsInRoot()
+        val folder = screen.onNodeWithText("173").getBoundsInRoot()
+        assertTrue("summary at ${summary.top}, folder at ${folder.top}", summary.top < folder.top - 200.dp)
     }
 }
