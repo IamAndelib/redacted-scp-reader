@@ -16,6 +16,12 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures.compose = true
+    testOptions.unitTests.isIncludeAndroidResources = true
+}
+
+apply(from = rootProject.file("gradle/screenshots.gradle.kts"))
+androidComponents.onVariants { variant ->
+    variant.hostTests.values.forEach { it.sources.kotlin?.addStaticSourceDirectory(rootProject.file("gradle/screenshots").path) }
 }
 
 dependencies {
@@ -25,4 +31,7 @@ dependencies {
     implementation(libs.compose.ui.tooling.preview)
     debugImplementation(libs.compose.ui.tooling)
     testImplementation(libs.junit)
+    "androidForTests"(libs.robolectric.android)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi.compose)
 }
