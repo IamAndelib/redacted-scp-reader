@@ -1,0 +1,54 @@
+package app.redacted.reader.reader
+
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.BaselineShift
+import app.redacted.reader.model.LinkTarget
+import app.redacted.reader.model.Span
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SpanTextTest {
+    private val opened = mutableListOf<LinkTarget>()
+
+    private fun draw(vararg spans: Span) = spans.toList().toAnnotatedString(onLink = opened::add)
+
+    private fun AnnotatedString.links() = getLinkAnnotations(0, length)
+
+    @Test
+    fun `bold inside italic keeps both`() {
+        val text = draw(Span.Italic(listOf(Span.Text("a "), Span.Bold(listOf(Span.Text("b"))))))
+        assertEquals("a b", text.text)
+        val onB = text.spanStyles.filter { it.start <= 2 && it.end > 2 }.map { it.item }
+        assertTrue(onB.any { it.fontWeight == FontWeight.Bold })
+        assertTrue(onB.any { it.fontStyle == FontStyle.Italic })
+    }
+
+    @Test
+    fun `draws line breaks and footnote numbers`() {
+        val text = draw(Span.Text("One"), Span.FootnoteRef(2), Span.LineBreak, Span.Text("Two"))
+        assertEquals("One2\nTwo", text.text)
+        val raised = text.spanStyles.single { it.item.baselineShift == BaselineShift.Superscript }
+        assertEquals("2", text.text.substring(raised.start, raised.end))
+    }
+
+    @Test
+    fun `tapping a link says where it leads`() {
+        val text = draw(
+            Span.Link("/scp-096", listOf(Span.Text("file"))),
+            Span.Link("https://example.org/a", listOf(Span.Text("web"))),
+        )
+        text.links().map { it.item as LinkAnnotation.Clickable }.forEach { it.linkInteractionListener!!.onClick(it) }
+        assertEquals(listOf(LinkTarget.File("scp-096"), LinkTarget.Web("https://example.org/a")), opened)
+    }
+
+    @Test
+    fun `a link that leads nowhere is plain text`() {
+        val text = draw(Span.Link("javascript:;", listOf(Span.Text("x"))))
+        assertEquals("x", text.text)
+        assertEquals(0, text.links().size)
+    }
+}
