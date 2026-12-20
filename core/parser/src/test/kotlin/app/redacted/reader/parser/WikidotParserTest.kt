@@ -2,6 +2,7 @@ package app.redacted.reader.parser
 
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.Span
+import app.redacted.reader.model.plainText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -132,5 +133,11 @@ class WikidotParserTest {
             <p>« <a href="/scp-0001">SCP-0001</a> | SCP-0002</p></div></div>"""
         val link = Span.Link("/scp-0001", listOf(text("SCP-0001")))
         assertEquals(listOf(Block.Paragraph(listOf(text("« "), link, text(" | SCP-0002")))), parse(html))
+    }
+
+    @Test
+    fun `keeps loose text in a list`() {
+        val list = WikidotParser().parse("<ul>Before <b>all</b><li>One</li></ul>").single() as Block.ListBlock
+        assertEquals(listOf("Before all", "One"), list.items.map { item -> item.joinToString { (it as Block.Paragraph).spans.plainText() } })
     }
 }

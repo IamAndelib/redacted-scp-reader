@@ -1,8 +1,10 @@
 package app.redacted.reader.data
 
+import app.redacted.reader.model.isSlug
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Call
 import okhttp3.Callback
+import okhttp3.ConnectionSpec
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -31,11 +33,19 @@ internal sealed interface PageResult {
     data object Failed : PageResult
 }
 
-/** The connection to the wiki. It tells the wiki the app's name and version, nothing about the phone or the reader. */
-internal fun wikiHttp(version: String, callTimeout: Duration = 30.seconds): OkHttpClient = OkHttpClient.Builder()
+/**
+ * The connection to the wiki. It tells the wiki the app's name and version, nothing about the phone or the reader.
+ * With [encryptedOnly], an address without encryption is refused before anything is sent.
+ */
+internal fun wikiHttp(
+    version: String,
+    encryptedOnly: Boolean,
+    callTimeout: Duration = 30.seconds,
+): OkHttpClient = OkHttpClient.Builder()
     .connectTimeout(10.seconds)
     .callTimeout(callTimeout)
     .followRedirects(false)
+    .connectionSpecs(listOf(ConnectionSpec.MODERN_TLS) + if (encryptedOnly) emptyList() else listOf(ConnectionSpec.CLEARTEXT))
     .addInterceptor { chain ->
         chain.proceed(chain.request().newBuilder().header("User-Agent", "REDACTED-Reader/$version").build())
     }
@@ -48,8 +58,9 @@ internal class WikiClient(private val http: OkHttpClient, base: WikiBase, privat
     private var quietUntil = Long.MIN_VALUE
 
     suspend fun page(slug: String): PageResult {
+        if (!isSlug(slug)) return PageResult.NotFound
         if (clock() < quietUntil) return PageResult.Failed
-        var address = home.newBuilder().addPathSegment(slug).build()
+        var address = address(slug)
         repeat(MAX_FORWARDS + 1) {
             when (val answer = get(address)) {
                 is Answer.Done -> return answer.result
@@ -58,6 +69,8 @@ internal class WikiClient(private val http: OkHttpClient, base: WikiBase, privat
         }
         return PageResult.Failed
     }
+
+    private fun address(slug: String) = home.newBuilder().addPathSegment(slug).build()
 
     private sealed interface Answer {
         data class Done(val result: PageResult) : Answer
@@ -96,27 +109,39 @@ internal class WikiClient(private val http: OkHttpClient, base: WikiBase, privat
     }
 
     private fun page(address: HttpUrl, response: Response): PageResult =
-        if (response.body.source().request(MAX_BYTES + 1)) {
+        if (response.body.contentType()?.run { type == "text" && subtype == "html" } != true) {
+            PageResult.Failed
+        } else if (response.body.source().request(MAX_BYTES + 1)) {
             PageResult.Failed
         } else {
             PageResult.Page(address.pathSegments.last(), response.body.string())
         }
 
-    /** Only within the wiki: another server would learn who reads what. */
+    /** Only to another page of the wiki: another server would learn who reads what. */
     private fun forward(from: HttpUrl, response: Response): Answer {
         val to = response.header("Location")?.let(from::resolve)
-        val sameServer = to != null && to.scheme == from.scheme && to.host == from.host && to.port == from.port
-        return if (sameServer) Answer.Forward(to) else Answer.Done(PageResult.Failed)
+        val slug = to?.pathSegments?.singleOrNull()?.takeIf(::isSlug)
+        return if (slug != null && to == address(slug)) Answer.Forward(to) else Answer.Done(PageResult.Failed)
     }
 
     private fun pause(response: Response) {
-        val asked = response.header("Retry-After")?.trim()?.toLongOrNull()
+        val asked = response.header("Retry-After")?.trim()?.toLongOrNull() ?: secondsUntilDate(response)
         quietUntil = clock() + (asked?.coerceIn(0, MAX_PAUSE_SECONDS) ?: PAUSE_SECONDS) * 1000
     }
 
-    private fun problem(e: IOException): PageResult = when (e) {
-        is UnknownHostException, is ConnectException, is NoRouteToHostException -> PageResult.Offline
-        else -> PageResult.Failed
+    /** The wiki may also name a time. Its own clock counts, as the phone's can be wrong. */
+    private fun secondsUntilDate(response: Response): Long? {
+        val until = response.headers.getDate("Retry-After") ?: return null
+        val now = response.headers.getDate("Date") ?: return null
+        return (until.time - now.time) / 1000
+    }
+
+    /** A server can have several addresses. [e] is the failure of one, the others are in its suppressed list. */
+    private fun problem(e: IOException): PageResult {
+        val unreachable = (e.suppressed.asList() + e).all {
+            it is UnknownHostException || it is ConnectException || it is NoRouteToHostException
+        }
+        return if (unreachable) PageResult.Offline else PageResult.Failed
     }
 
     private companion object {

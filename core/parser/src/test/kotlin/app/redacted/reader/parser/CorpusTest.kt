@@ -23,14 +23,16 @@ class CorpusTest {
             val pages = Json.parseToJsonElement(file.readText()).jsonObject
             val losses = mutableListOf<String>()
             var whole = 0
+            var deepest = 0
             pages.forEach { (slug, page) ->
                 val html = page.jsonObject.getValue("raw_content").jsonPrimitive.content
                 val blocks = parser.parse(html)
                 if (blocks.none { it.hasUnsupported() }) whole++
+                deepest = maxOf(deepest, blocks.depth())
                 val lost = lostWords(html, blocks)
                 if (lost.isNotEmpty()) losses += "$slug: ${lost.size} lost, such as ${lost.take(6)}"
             }
-            println("${file.name}: ${pages.size} pages, $whole fully converted, ${losses.size} lose words")
+            println("${file.name}: ${pages.size} pages, $whole fully converted, ${losses.size} lose words, $deepest parts inside each other at most")
             allLosses += losses
         }
         assertEquals(allLosses.take(30).joinToString("\n"), 0, allLosses.size)

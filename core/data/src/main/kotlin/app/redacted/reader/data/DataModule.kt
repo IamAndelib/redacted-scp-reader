@@ -31,7 +31,9 @@ internal object DataModule {
     @Singleton
     fun articles(@ApplicationContext context: Context, base: WikiBase): ArticleSource {
         val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
-        return ArticleRepository(WikiClient(wikiHttp(version), base, SystemClock::elapsedRealtime))
+        return ArticleRepository {
+            WikiClient(wikiHttp(version, encryptedOnly = base.url.startsWith("https:")), base, SystemClock::elapsedRealtime)
+        }
     }
 }
 

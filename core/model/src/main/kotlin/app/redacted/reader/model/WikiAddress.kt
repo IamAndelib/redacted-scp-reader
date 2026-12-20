@@ -6,13 +6,16 @@ import java.net.URISyntaxException
 private const val WIKI = "https://scp-wiki.wikidot.com"
 private val WikiHosts = setOf("scp-wiki.wikidot.com", "scpwiki.com", "www.scpwiki.com")
 private val Number = Regex("""(?:scp[\s-]*)?0*(\d{1,4})((?:-[a-z0-9]+)*)""")
-private val Slug = Regex("[a-z0-9_-]+")
+private val Slug = Regex("[a-z0-9_-]{1,100}")
 
 /** The page a typed number stands for, such as `scp-049` for "SCP 49". Null when [input] isn't a number. */
 fun slugFor(input: String): String? {
     val (number, suffix) = Number.matchEntire(input.trim().lowercase())?.destructured ?: return null
     return "scp-${number.padStart(3, '0')}$suffix"
 }
+
+/** Whether [name] can be the name of a page. Anything else is never asked for. */
+fun isSlug(name: String): Boolean = Slug.matches(name)
 
 /** Where readers find the original page. */
 fun sourceUrl(slug: String): String = "https://scpwiki.com/$slug"
@@ -30,18 +33,21 @@ sealed interface LinkTarget {
 }
 
 fun linkTarget(href: String): LinkTarget {
-    if (href.isBlank() || href.startsWith("#")) return LinkTarget.None
+    val link = href.trim()
+    if (link.isEmpty() || link.startsWith("#")) return LinkTarget.None
     val address = try {
-        URI("$WIKI/").resolve(URI(href.trim()))
+        URI("$WIKI/").resolve(URI(link))
     } catch (_: URISyntaxException) {
         return LinkTarget.None
     }
     val host = address.host?.lowercase()
-    if (host == null || address.scheme?.lowercase() !in setOf("http", "https")) return LinkTarget.None
+    val scheme = address.scheme?.lowercase()
+    if (host == null || scheme !in setOf("http", "https")) return LinkTarget.None
     val page = address.path.orEmpty().removePrefix("/").lowercase()
-    return if (host in WikiHosts && address.query == null && Slug.matches(page)) {
+    return if (host in WikiHosts && address.query == null && isSlug(page)) {
         LinkTarget.File(page)
     } else {
-        LinkTarget.Web(address.toString())
+        // Android knows web addresses only by a scheme in small letters.
+        LinkTarget.Web(scheme + address.toString().drop(address.scheme.length))
     }
 }

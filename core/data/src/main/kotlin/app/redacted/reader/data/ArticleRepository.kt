@@ -23,7 +23,9 @@ fun interface ArticleSource {
 }
 
 /** Articles from the wiki, one at a time. The last ones stay in memory, so going back doesn't load them again. */
-internal class ArticleRepository(private val wiki: WikiClient) : ArticleSource {
+internal class ArticleRepository(connect: () -> WikiClient) : ArticleSource {
+    /** Preparing encryption takes long enough to make the screen stutter, so the first use is in the background. */
+    private val wiki by lazy(connect)
     private val converter = WikiPage()
     private val lock = Mutex()
     private val recent = object : LinkedHashMap<String, Article>(16, 0.75f, true) {
@@ -35,7 +37,7 @@ internal class ArticleRepository(private val wiki: WikiClient) : ArticleSource {
 
     override suspend fun open(slug: String): ArticleResult = lock.withLock {
         recent[forwards[slug] ?: slug]?.let { return@withLock ArticleResult.Ready(it) }
-        when (val page = wiki.page(slug)) {
+        when (val page = withContext(Dispatchers.IO) { wiki }.page(slug)) {
             is PageResult.Page -> convert(slug, page)
             PageResult.NotFound -> ArticleResult.NotFound
             PageResult.Offline -> ArticleResult.Offline

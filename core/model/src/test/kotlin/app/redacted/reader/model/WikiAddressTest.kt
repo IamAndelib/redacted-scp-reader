@@ -30,12 +30,13 @@ class WikiAddressTest {
         assertEquals(Web("https://scp-wiki.wikidot.com/forum/t-1"), linkTarget("/forum/t-1"))
         assertEquals(Web("https://scp-wiki.wikidot.com/system:page-tags"), linkTarget("/system:page-tags"))
         assertEquals(Web("https://example.org/a"), linkTarget("https://example.org/a"))
+        assertEquals(Web("https://example.org/A"), linkTarget("HTTPS://example.org/A"))
     }
 
     @Test
     fun `ignores links that lead nowhere or could do harm`() {
         listOf(
-            "", "#", "#toc0", "javascript:;", "JavaScript:alert(1)", "file:///etc/hosts", "intent://x",
+            "", "#", "#toc0", " #toc0", "javascript:;", "JavaScript:alert(1)", "file:///etc/hosts", "intent://x",
             "data:text/html,x", "ht tp://x",
         ).forEach { assertEquals(it, None, linkTarget(it)) }
     }

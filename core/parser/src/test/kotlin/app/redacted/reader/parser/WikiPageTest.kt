@@ -103,4 +103,13 @@ class WikiPageTest {
         assertNull(read(page().substringBefore("<div id=\"page-content\"")))
         assertNull(read(""))
     }
+
+    @Test
+    fun `the license of a picture isn't the license of the page`() {
+        val pictureOnly = """<div class="licensebox"><blockquote><p><strong>Filename:</strong> a.jpg, under
+            <a href="https://creativecommons.org/licenses/by/2.0/">CC BY</a></p></blockquote></div>"""
+        val article = read(page(box = pictureOnly))!!
+        assertEquals("CC BY-SA 3.0", article.license)
+        assertEquals(emptyList<Credit>(), article.credits)
+    }
 }

@@ -16,7 +16,7 @@ import java.util.concurrent.atomic.AtomicInteger
 class ArticleRepositoryTest {
     private val wiki = MockWebServer()
     private val repository by lazy {
-        ArticleRepository(WikiClient(wikiHttp("1"), WikiBase(wiki.url("/").toString())) { 0L })
+        ArticleRepository { WikiClient(wikiHttp("1", encryptedOnly = false), WikiBase(wiki.url("/").toString())) { 0L } }
     }
 
     @Before
@@ -68,7 +68,9 @@ class ArticleRepositoryTest {
         assertEquals(ArticleResult.NotFound, repository.open("scp-9999"))
         wiki.answer(500)
         assertEquals(ArticleResult.Failed, repository.open("scp-173"))
-        val offline = ArticleRepository(WikiClient(wikiHttp("1"), WikiBase("http://no-such-host.invalid/")) { 0L })
+        val offline = ArticleRepository {
+            WikiClient(wikiHttp("1", encryptedOnly = false), WikiBase("http://no-such-host.invalid/")) { 0L }
+        }
         assertEquals(ArticleResult.Offline, offline.open("scp-173"))
     }
 

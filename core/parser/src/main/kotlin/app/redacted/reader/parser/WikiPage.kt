@@ -7,7 +7,6 @@ import app.redacted.reader.model.Credit
 import app.redacted.reader.model.CreditRole
 import app.redacted.reader.model.ObjectClass
 import app.redacted.reader.model.sourceUrl
-import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 import java.time.Instant
@@ -18,11 +17,12 @@ class WikiPage {
 
     /** Null when [html] isn't a complete page. The line with the revision is near the end of every page. */
     fun article(html: String, slug: String): Article? {
-        val page = Jsoup.parse(html)
+        val page = readHtml(html)
         val content = page.selectFirst("#page-content") ?: return null
         val information = page.selectFirst("#page-info") ?: return null
         val tags = page.select(".page-tags a").map { it.text() }.filterNot { it.startsWith("_") }
-        val citation = content.selectFirst(".licensebox blockquote p")
+        // The box can name pictures too, each with a license of its own.
+        val citation = content.select(".licensebox blockquote p").find { BY.containsMatchIn(it.beginning()) }
         return Article(
             slug = slug,
             title = page.selectFirst("#page-title")?.text().orEmpty().ifEmpty { slug },
@@ -45,13 +45,16 @@ class WikiPage {
 
     /** The box cites the page as `"SCP-000" by A and B, rewritten by C, from the SCP Wiki`. */
     private fun credits(citation: Element): List<Credit> {
-        val by = BY.find(citation.text())?.groupValues?.get(1) ?: return emptyList()
+        val by = BY.find(citation.beginning())?.groupValues?.get(1) ?: return emptyList()
         val authors = by.split(ROLE).first()
         val later = ROLE.findAll(by).map { it.groupValues[1] }.zip(by.split(ROLE).drop(1).asSequence())
         return names(authors).map { Credit(it) } + later.flatMap { (did, who) ->
             names(who).map { Credit(it, if (did == "translated") CreditRole.TRANSLATOR else CreditRole.REWRITE) }
         }
     }
+
+    /** A citation is short. The limit keeps made-up ones from taking minutes to search. */
+    private fun Element.beginning() = text().take(5_000)
 
     private fun names(text: String) = text.split(BETWEEN_NAMES).map { it.trim() }.filter { it.isNotEmpty() }
 
@@ -61,11 +64,14 @@ class WikiPage {
 
     /** Wikidot writes times as a class: `time_` and the seconds since 1970. */
     private fun time(date: Element): String? = date.classNames().firstOrNull { it.startsWith("time_") }
-        ?.removePrefix("time_")?.toLongOrNull()?.let { Instant.ofEpochSecond(it).toString() }
+        ?.removePrefix("time_")?.toLongOrNull()?.takeIf { it in POSSIBLE_TIMES }?.let { Instant.ofEpochSecond(it).toString() }
 
     private companion object {
         /** What the footer of every page names, unless the page says otherwise. */
         const val WIKI_LICENSE = "CC BY-SA 3.0"
+
+        /** 1970 to 2100. */
+        val POSSIBLE_TIMES = 0..4_102_444_800
 
         val BY = Regex("""["”]\s*by (.+?), from the""")
         val ROLE = Regex(""",? (?:and |then )*(rewritten|translated) by """)

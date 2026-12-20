@@ -18,6 +18,9 @@ internal fun lostWords(html: String, blocks: List<Block>): List<String> {
 
 internal fun Block.hasUnsupported(): Boolean = this is Block.Unsupported || children().any { it.hasUnsupported() }
 
+/** How many quotes, lists and folds are inside each other. */
+internal fun List<Block>.depth(): Int = maxOfOrNull { if (it.children().isEmpty()) 0 else 1 + it.children().depth() } ?: 0
+
 private fun Element.readable(): String {
     select(LEFT_OUT).remove()
     // Some folded sections have the same "close" link above and below the text. The app keeps one.

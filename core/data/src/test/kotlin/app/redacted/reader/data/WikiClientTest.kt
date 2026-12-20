@@ -33,7 +33,7 @@ class WikiClientTest {
     fun stop() = wiki.close()
 
     private fun client(base: String = wiki.url("/").toString()) =
-        WikiClient(wikiHttp("1.2.3", callTimeout = 800.milliseconds), WikiBase(base)) { now }
+        WikiClient(wikiHttp("1.2.3", encryptedOnly = false, callTimeout = 800.milliseconds), WikiBase(base)) { now }
 
     @Test
     fun `gets a page and says only which app is asking`() = runBlocking {
@@ -94,7 +94,23 @@ class WikiClientTest {
         wiki.answer(503, "", "Retry-After" to "999999")
         client.page("scp-173")
         assertEquals(2, wiki.requestCount)
-        now += 600_000
+        now += 599_000
+        client.page("scp-173")
+        assertEquals(2, wiki.requestCount)
+        now += 1_000
+        wiki.answer(body = "back")
+        assertEquals(Page("scp-173", "back"), client.page("scp-173"))
+    }
+
+    @Test
+    fun `understands a date to come back at`() = runBlocking {
+        val client = client()
+        wiki.answer(503, "", "Date" to "Sun, 20 Dec 2026 12:00:00 GMT", "Retry-After" to "Sun, 20 Dec 2026 12:02:00 GMT")
+        client.page("scp-173")
+        now += 119_000
+        client.page("scp-173")
+        assertEquals(1, wiki.requestCount)
+        now += 1_000
         wiki.answer(body = "back")
         assertEquals(Page("scp-173", "back"), client.page("scp-173"))
     }
@@ -112,7 +128,7 @@ class WikiClientTest {
 
     @Test
     fun `refuses an answer that is cut off or far too long`() = runBlocking {
-        wiki.enqueue(MockResponse.Builder().body("x".repeat(200_000)).onResponseBody(SocketEffect.CloseSocket()).build())
+        wiki.enqueue(MockResponse.Builder().setHeader("Content-Type", "text/html").body("x".repeat(200_000)).onResponseBody(SocketEffect.CloseSocket()).build())
         assertEquals(Failed, client().page("scp-173"))
         wiki.answer(body = "x".repeat(5_000_001))
         assertEquals(Failed, client().page("scp-173"))
@@ -120,10 +136,14 @@ class WikiClientTest {
 
     @Test
     fun `stops when nobody waits for the page any more`() = runBlocking {
-        val patient = WikiClient(wikiHttp("1", callTimeout = 20.seconds), WikiBase(wiki.url("/").toString())) { now }
+        val http = wikiHttp("1", encryptedOnly = false, callTimeout = 20.seconds)
+        val patient = WikiClient(http, WikiBase(wiki.url("/").toString())) { now }
         wiki.enqueue(MockResponse.Builder().body("late").headersDelay(10, TimeUnit.SECONDS).build())
         val loading = async(start = CoroutineStart.UNDISPATCHED) { patient.page("scp-173") }
         wiki.takeRequest()
-        assertTrue(measureTime { loading.cancelAndJoin() } < 2.seconds)
+        assertEquals(1, http.dispatcher.runningCallsCount())
+        loading.cancelAndJoin()
+        val stopped = measureTime { while (http.dispatcher.runningCallsCount() > 0) Thread.sleep(10) }
+        assertTrue("$stopped", stopped < 2.seconds)
     }
 }

@@ -2,10 +2,17 @@ package app.redacted.reader.parser
 
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.Span
-import org.jsoup.Jsoup
+import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
 import org.jsoup.nodes.TextNode
+import org.jsoup.parser.Parser
+
+/** Real pages are up to 20 levels deep. What lies deeper than this moves up, so no page can exhaust the memory. */
+private const val DEEPEST = 40
+
+internal fun readHtml(html: String): Document =
+    Parser.htmlParser().apply { setMaxDepth(DEEPEST) }.parseInput(html, "")
 
 /**
  * Turns the HTML of a Wikidot page (its `#page-content`) into [Block]s.
@@ -15,7 +22,7 @@ import org.jsoup.nodes.TextNode
  */
 class WikidotParser {
     fun parse(html: String): List<Block> {
-        val body = Jsoup.parse(html).body()
+        val body = readHtml(html).body()
         return parse(body.selectFirst("#page-content") ?: body)
     }
 
@@ -53,16 +60,32 @@ class WikidotParser {
             }
         "hr" -> listOf(Block.Divider)
         "blockquote" -> listOf(Block.Quote(blocks(element)))
-        "ul", "ol" -> listOf(Block.ListBlock(element.normalName() == "ol", element.children().map(::item)))
+        "ul", "ol" -> listOf(Block.ListBlock(element.normalName() == "ol", items(element)))
         "div" -> div(element)
         // Never visible on the wiki either.
         "script", "style" -> emptyList()
         else -> listOf(Block.Unsupported(element.outerHtml()))
     }
 
-    /** Wikidot sometimes puts a nested list next to the items instead of inside one. */
-    private fun item(element: Element): List<Block> =
-        if (element.normalName() == "li") blocks(element) else block(element)
+    /** Wikidot sometimes puts a nested list or text next to the items instead of inside one. That becomes an item too. */
+    private fun items(list: Element): List<List<Block>> {
+        val result = mutableListOf<List<Block>>()
+        val loose = mutableListOf<Node>()
+        fun flush() {
+            blocks(loose).takeIf { it.isNotEmpty() }?.let(result::add)
+            loose.clear()
+        }
+        for (node in list.childNodes()) {
+            if (node is Element && node.normalName() == "li") {
+                flush()
+                result += blocks(node)
+            } else {
+                loose += node
+            }
+        }
+        flush()
+        return result
+    }
 
     private fun div(element: Element): List<Block> = when {
         // Page information, not part of the story: [WikiPage] reads it.

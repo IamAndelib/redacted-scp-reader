@@ -4,7 +4,7 @@
 |---|---|---|
 | `app` | Android app | The activity, the tabs, and one package per screen |
 | `core:designsystem` | Android library | Colors, themes and shared pieces such as the object class badge |
-| `core:data` | Android library | What is saved on the phone; later also downloads |
+| `core:data` | Android library | Fetching pages from the wiki, and what is saved on the phone |
 | `core:parser` | Plain Kotlin | Wikidot HTML → blocks |
 | `core:model` | Plain Kotlin | Articles, blocks, settings |
 
@@ -21,6 +21,25 @@ the blocks. This is what lets the reader change fonts and colors, split text int
 - Articles are stored as JSON (`ArticleJson`). An older app reads a block type it doesn't know as `Unsupported`, so new
   types can be added without breaking installed apps.
 - An article keeps its credits, source and license with it, because showing them is a condition of using it.
+
+## The connection to the wiki
+
+The app treats everything that arrives as if it could be hostile, also when it comes from the wiki itself.
+
+- **Encrypted only.** `res/xml/network.xml` and `wikiHttp` both refuse plain HTTP, and TLS older than 1.2. Only test
+  builds may read from the developer's own computer.
+- **Certificates are Android's job.** Only the phone's own list counts, not certificates the user or a company added.
+  There is no pinning: [Android advises against it](https://developer.android.com/privacy-and-security/security-ssl),
+  and the app would stop working whenever the wiki renews its certificate with another authority.
+- **One server.** Forwards are followed only to another page of the wiki. Links to other sites open in the browser, and
+  only `http` and `https` links do anything.
+- **Nothing about the reader is sent.** No cookies, no address of the previous page, no identifier. The wiki sees the
+  app's name and version, and like every website the reader's internet address.
+- **Limits.** 5 MB per page after unpacking, 30 seconds in total, 5 forwards, 40 levels of nesting. After an error the
+  app leaves the wiki alone for 30 seconds, or as long as it asks, up to 10 minutes.
+- **No web view.** Pages are never run, only read: scripts have nothing to run in.
+
+`WikiSecurityTest` and `HostilePageTest` try to break each of these.
 
 ## Versions
 

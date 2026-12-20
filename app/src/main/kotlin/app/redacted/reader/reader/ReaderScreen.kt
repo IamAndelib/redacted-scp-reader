@@ -18,9 +18,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -62,13 +60,12 @@ private val WidestText = 640.dp
 fun ReaderScreen(slug: String, onBack: () -> Unit, onOpen: (slug: String) -> Unit) {
     val viewModel = hiltViewModel<ReaderViewModel, ReaderViewModel.Factory> { it.create(slug) }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val place = rememberLazyListState()
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.safeDrawingPadding()) {
             TopBar((state as? ReaderState.Shown)?.article, onBack)
             when (val now = state) {
                 ReaderState.Loading -> Loading()
-                is ReaderState.Shown -> ArticleText(now.article, place, onOpen)
+                is ReaderState.Shown -> ArticleText(now.article, onOpen)
                 is ReaderState.Problem -> Problem(now.kind, onBack, viewModel::load)
             }
         }
@@ -122,7 +119,7 @@ private fun Problem(kind: ProblemKind, onBack: () -> Unit, onRetry: () -> Unit) 
 }
 
 @Composable
-private fun ArticleText(article: Article, place: LazyListState, onOpen: (slug: String) -> Unit) {
+private fun ArticleText(article: Article, onOpen: (slug: String) -> Unit) {
     val context = LocalContext.current
     val actions = remember(article, context) {
         BlockActions(
@@ -138,7 +135,7 @@ private fun ArticleText(article: Article, place: LazyListState, onOpen: (slug: S
     }
     LazyColumn(
         Modifier.fillMaxSize(),
-        place,
+        rememberReadingPlace(),
         PaddingValues(horizontal = 24.dp, vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

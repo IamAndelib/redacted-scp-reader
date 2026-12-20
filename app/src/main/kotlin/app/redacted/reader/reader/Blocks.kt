@@ -4,16 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -21,6 +16,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,6 +25,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -38,6 +38,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
@@ -47,6 +48,10 @@ import app.redacted.reader.model.Span
 
 private val Corner = RoundedCornerShape(8.dp)
 private val BookText = TextStyle(fontFamily = FontFamily.Serif, fontSize = 18.sp, lineHeight = 29.sp)
+
+/** Every quote, list and fold takes some width. Beyond this many inside each other, no room is left for words. */
+private const val DEEPEST = 6
+private val LocalDepth = compositionLocalOf { 0 }
 
 /** What can be tapped inside an article. */
 class BlockActions(val onLink: (LinkTarget) -> Unit, val onOpenOriginal: () -> Unit)
@@ -74,7 +79,11 @@ fun BlockView(block: Block, actions: BlockActions, modifier: Modifier = Modifier
 
 @Composable
 private fun BlockColumn(blocks: List<Block>, actions: BlockActions, modifier: Modifier = Modifier) {
-    Column(modifier, Arrangement.spacedBy(16.dp)) { blocks.forEach { BlockView(it, actions) } }
+    val depth = LocalDepth.current + 1
+    if (depth > DEEPEST) return NotYet(actions, modifier)
+    CompositionLocalProvider(LocalDepth provides depth) {
+        Column(modifier, Arrangement.spacedBy(16.dp)) { blocks.forEach { BlockView(it, actions) } }
+    }
 }
 
 @Composable
@@ -90,10 +99,15 @@ private fun SpanText(
 
 @Composable
 private fun Quote(quote: Block.Quote, actions: BlockActions, modifier: Modifier) {
-    Row(modifier.height(IntrinsicSize.Min)) {
-        Box(Modifier.width(4.dp).fillMaxHeight().background(MaterialTheme.colorScheme.outline))
-        BlockColumn(quote.blocks, actions, Modifier.padding(start = 16.dp, top = 4.dp, bottom = 4.dp))
-    }
+    val line = MaterialTheme.colorScheme.outline
+    BlockColumn(
+        quote.blocks,
+        actions,
+        modifier.drawBehind {
+            val x = if (layoutDirection == LayoutDirection.Ltr) 0f else size.width - 4.dp.toPx()
+            drawRect(line, Offset(x, 0f), Size(4.dp.toPx(), size.height))
+        }.padding(start = 20.dp, top = 4.dp, bottom = 4.dp),
+    )
 }
 
 @Composable
