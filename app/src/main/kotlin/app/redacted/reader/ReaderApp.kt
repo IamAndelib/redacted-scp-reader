@@ -49,7 +49,16 @@ private enum class TopTab(val route: Any, @param:StringRes val label: Int, @para
 @Composable
 fun ReaderApp() {
     val navController = rememberNavController()
-    NavHost(navController, startDestination = Tabs) {
+    NavHost(
+        navController,
+        startDestination = Tabs,
+        enterTransition = PageMotion.open,
+        exitTransition = PageMotion.cover,
+        popEnterTransition = PageMotion.uncover,
+        popExitTransition = PageMotion.close,
+        predictivePopEnterTransition = PageMotion.uncoverByHand,
+        predictivePopExitTransition = PageMotion.closeByHand,
+    ) {
         composable<Tabs> { entry ->
             TabScreens(onOpen = { if (entry.isOnScreen()) navController.navigate(ReadFile(it)) })
         }
@@ -90,7 +99,14 @@ private fun TabScreens(onOpen: (slug: String) -> Unit) {
             }
         },
     ) {
-        NavHost(navController, startDestination = Site) {
+        NavHost(
+            navController,
+            startDestination = Site,
+            enterTransition = PageMotion.showTab,
+            exitTransition = PageMotion.hideTab,
+            predictivePopEnterTransition = { PageMotion.showTab(this) },
+            predictivePopExitTransition = { PageMotion.hideTab(this) },
+        ) {
             composable<Site> { SiteScreen(onOpen) }
             composable<Archive> { ArchiveScreen() }
             composable<Orientation> { OrientationScreen() }
