@@ -52,6 +52,8 @@ private fun Block.children(): List<Block> = when (this) {
     is Block.Quote -> blocks
     is Block.ListBlock -> items.flatten()
     is Block.Collapsible -> blocks
+    is Block.Table -> rows.flatten().flatMap { it.blocks }
+    is Block.Tabs -> tabs.flatMap { it.blocks }
     else -> emptyList()
 }
 

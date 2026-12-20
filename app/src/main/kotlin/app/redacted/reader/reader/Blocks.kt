@@ -38,6 +38,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.redacted.reader.designsystem.BookFont
@@ -60,7 +61,10 @@ private const val DEEPEST = 6
 private val LocalDepth = compositionLocalOf { 0 }
 
 /** Quotes are someone else's words: nothing in them is the name of a section. */
-private val LocalQuoted = compositionLocalOf { false }
+internal val LocalQuoted = compositionLocalOf { false }
+
+/** The style of plain paragraphs here: the book's, or smaller inside a table. */
+internal val LocalBodyText = compositionLocalOf { BookText }
 
 /** What can happen inside an article. */
 data class BlockActions(
@@ -87,18 +91,26 @@ fun BlockView(block: Block, actions: BlockActions, modifier: Modifier = Modifier
         is Block.Code -> Text(block.text, modifier.spokenAs(block.text), fontFamily = FactFont, fontSize = 14.sp)
         Block.Divider -> HorizontalDivider(modifier.padding(vertical = 8.dp))
         is Block.Footnotes -> FootnoteList(block, actions, modifier)
-        is Block.Table, is Block.Tabs, is Block.Unsupported -> NotYet(actions, modifier)
+        is Block.Table -> TableView(block, actions, modifier)
+        is Block.Tabs, is Block.Unsupported -> NotYet(actions, modifier)
     }
 }
 
 @Composable
-private fun BlockColumn(blocks: List<Block>, actions: BlockActions, modifier: Modifier = Modifier) {
+private fun BlockColumn(blocks: List<Block>, actions: BlockActions, modifier: Modifier = Modifier) = BlockColumn(blocks, actions, modifier, 16.dp)
+
+/** The blocks of a table's cell, closer together. */
+@Composable
+internal fun BlockColumnTight(blocks: List<Block>, actions: BlockActions) = BlockColumn(blocks, actions, Modifier, 8.dp)
+
+@Composable
+private fun BlockColumn(blocks: List<Block>, actions: BlockActions, modifier: Modifier, gap: Dp) {
     val depth = LocalDepth.current + 1
     if (depth > DEEPEST) return NotYet(actions, modifier)
     CompositionLocalProvider(LocalDepth provides depth) {
         val path = LocalPath.current
         val folds = LocalFolds.current
-        Column(modifier, Arrangement.spacedBy(16.dp)) {
+        Column(modifier, Arrangement.spacedBy(gap)) {
             blocks.forEachIndexed { index, block ->
                 CompositionLocalProvider(LocalPath provides path + index) { BlockView(block, actions, folds.mark(path + index)) }
             }
@@ -116,7 +128,7 @@ private fun Paragraph(block: Block.Paragraph, actions: BlockActions, modifier: M
             if (named.rest.plainText().isNotBlank()) SpanText(named.rest, actions)
         }
         block.isFact() -> SpanText(block.spans, actions, modifier, FactText.copy(MaterialTheme.colorScheme.onSurfaceVariant))
-        else -> SpanText(block.spans, actions, modifier)
+        else -> SpanText(block.spans, actions, modifier, LocalBodyText.current)
     }
 }
 

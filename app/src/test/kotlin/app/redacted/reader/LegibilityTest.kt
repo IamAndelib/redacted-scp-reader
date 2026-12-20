@@ -1,5 +1,6 @@
 package app.redacted.reader
 
+import app.redacted.reader.model.TableCell
 import app.redacted.reader.model.ObjectClass
 import app.redacted.reader.model.RiskClass
 import app.redacted.reader.model.DisruptionClass
@@ -20,8 +21,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.unit.dp
@@ -54,7 +55,8 @@ class LegibilityTest : ScreenTest() {
         acs = Acs(ObjectClass.EUCLID, 2, null, DisruptionClass.VLAM, RiskClass.CAUTION),
         blocks = Lamp.blocks + Block.Paragraph(listOf(Span.Text("See "), Span.Link("/scp-174", listOf(Span.Text("the next file"))), Span.Text(". "))) +
             Block.Quote(listOf(Block.Paragraph(listOf(Span.Text("It hums when nobody listens."), Span.FootnoteRef(1))))) +
-            Block.Footnotes(listOf(Footnote(1, listOf(Span.Text("Only at night."))))),
+            Block.Footnotes(listOf(Footnote(1, listOf(Span.Text("Only at night."))))) +
+            Block.Table(listOf(listOf(TableCell(listOf(Block.Paragraph(listOf(Span.Text("Test")))), header = true)), listOf(TableCell(listOf(Block.Paragraph(listOf(Span.Link("/scp-0001", listOf(Span.Text("B-1"))))))))) ),
     )
 
     private fun contrast(a: Color, b: Color): Float {
@@ -121,7 +123,7 @@ class LegibilityTest : ScreenTest() {
             }
         }.toTypedArray(),
         then = { scene ->
-            screen.onNode(hasScrollAction()).performScrollToIndex(page.blocks.size)
+            screen.onNodeWithTag("article").performScrollToIndex(page.blocks.size)
             screen.waitForIdle()
             problems("$scene, at the end")
         },

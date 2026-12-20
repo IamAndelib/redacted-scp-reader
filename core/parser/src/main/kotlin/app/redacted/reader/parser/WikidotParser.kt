@@ -1,5 +1,6 @@
 package app.redacted.reader.parser
 
+import app.redacted.reader.model.TableCell
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.Footnote
 import app.redacted.reader.model.PictureCredit
@@ -78,11 +79,25 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         }
         "ul", "ol" -> listOf(Block.ListBlock(element.normalName() == "ol", items(element)))
         "div" -> div(element)
+        "table" -> table(element)
         // Never visible on the wiki either.
         "script", "style" -> emptyList()
         "iframe" -> if (element.isStyleFrame()) emptyList() else listOf(Block.Unsupported(element.outerHtml()))
         else -> listOf(Block.Unsupported(element.outerHtml()))
     }
+
+    /** Rows in the order the page shows them, from the table's head, body and foot alike. A table without cells shows nothing. */
+    private fun table(table: Element): List<Block> {
+        val rows = table.select("tr").filter { it.closest("table") == table }.map { row ->
+            row.children().filter { it.normalName() == "td" || it.normalName() == "th" }.map { cell ->
+                TableCell(blocks(cell), cell.normalName() == "th", cell.span("colspan"), cell.span("rowspan"))
+            }
+        }.filter { it.isNotEmpty() }
+        return if (rows.isEmpty()) emptyList() else listOf(Block.Table(rows))
+    }
+
+    /** How many columns or rows a cell takes. Browsers read what isn't a number as one, and stop at 1000. */
+    private fun Element.span(name: String) = attr(name).trim().toIntOrNull()?.takeIf { it > 0 }?.coerceAtMost(1000) ?: 1
 
     /** Wikidot sometimes puts a nested list or text next to the items instead of inside one. That becomes an item too. */
     private fun items(list: Element): List<List<Block>> {

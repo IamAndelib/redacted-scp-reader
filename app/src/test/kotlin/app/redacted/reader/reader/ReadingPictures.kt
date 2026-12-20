@@ -1,5 +1,6 @@
 package app.redacted.reader.reader
 
+import app.redacted.reader.model.TableCell
 import androidx.compose.foundation.layout.Box
 import app.redacted.reader.model.RiskClass
 import app.redacted.reader.model.DisruptionClass
@@ -111,4 +112,37 @@ class ReadingPictures : Screenshots() {
     fun classBarEsoteric() = screenshot("class-bar-esoteric") {
         Box(Modifier.padding(24.dp)) { ClassTiles(Acs(ObjectClass.ESOTERIC, 6, "Ticonderoga", DisruptionClass.AMIDA, RiskClass.CRITICAL), {}) }
     }
+
+    private fun cell(text: String, header: Boolean = false, columns: Int = 1) = TableCell(listOf(text(text)), header, columns)
+
+    private val tests = Block.Table(
+        listOf(listOf("Test", "Observers", "Light (lx)", "Time (s)", "Moved (m)").map { cell(it, true) }) +
+            listOf(
+                listOf("B-1", "2", "300", "60.0", "0.0"),
+                listOf("B-2", "1", "300", "60.0", "0.0"),
+                listOf("B-3", "2", "0", "1.0", "2.1"),
+                listOf("B-4", "0", "300", "—", "—"),
+            ).map { row -> row.map { cell(it) } } +
+            listOf(listOf(TableCell(listOf(Block.Paragraph(listOf(Span.Text("Seen by Dr. ██████, see "), Span.Link("/scp-0001", words("the log")), Span.Text(".")))), columnSpan = 5))),
+    )
+
+    @Test
+    fun table() = listOf(true, false).forEach { dark ->
+        screenshot("table-${if (dark) "dark" else "light"}", dark = dark) { Page(listOf(text("Table 1. Movement under different conditions."), tests)) }
+    }
+
+    @Test
+    fun wideTable() = screenshot("table-wide") {
+        Page(
+            listOf(
+                Block.Table(
+                    listOf(listOf(cell("Name", true)) + (1..6).map { cell("Column number $it", true) }) +
+                        listOf("Lamp", "Chair", "Door").map { name -> listOf(cell(name)) + (1..6).map { cell("A long cell, number $it") } },
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun tableLargeText() = screenshot("table-200", fontScale = 2f) { Page(listOf(tests)) }
 }
