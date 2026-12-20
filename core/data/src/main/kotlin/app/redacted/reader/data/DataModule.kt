@@ -1,6 +1,7 @@
 package app.redacted.reader.data
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
@@ -25,6 +26,13 @@ internal object DataModule {
     @Singleton
     fun readerSettings(@ApplicationContext context: Context): DataStore<Preferences> =
         settingsStore { context.preferencesDataStoreFile("reader_settings") }
+
+    @Provides
+    @Singleton
+    fun articles(@ApplicationContext context: Context, base: WikiBase): ArticleSource {
+        val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+        return ArticleRepository(WikiClient(wikiHttp(version), base, SystemClock::elapsedRealtime))
+    }
 }
 
 /** A damaged file is replaced by the defaults: losing settings is better than an app that won't open. */

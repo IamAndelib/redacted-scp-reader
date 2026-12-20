@@ -20,9 +20,12 @@ android {
 
 dependencies {
     api(project(":core:model"))
+    implementation(project(":core:parser"))
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.hilt.android)
+    implementation(libs.okhttp)
     ksp(libs.hilt.compiler)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.mockwebserver)
 }
