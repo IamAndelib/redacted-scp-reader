@@ -6,6 +6,8 @@ data class ReaderSettings(
     val theme: ReaderTheme? = null,
     val mode: ReadingMode = ReadingMode.SCROLL,
     val textSize: Int = 18,
+    /** Whether pictures from other servers than the wiki's load by themselves. Those servers learn who reads. */
+    val otherPictures: Boolean = false,
 ) {
     companion object {
         val TEXT_SIZES = 12..30

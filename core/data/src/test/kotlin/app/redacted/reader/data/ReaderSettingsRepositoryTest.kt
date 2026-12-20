@@ -9,7 +9,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -31,6 +33,14 @@ class ReaderSettingsRepositoryTest {
         val repository = ReaderSettingsRepository(store())
         repository.update { it.copy(theme = ReaderTheme.SEPIA, mode = ReadingMode.PAGES, textSize = 99) }
         assertEquals(ReaderSettings(ReaderTheme.SEPIA, ReadingMode.PAGES, 30), repository.settings.first())
+    }
+
+    @Test
+    fun `pictures from other servers wait until the reader says so`() = runTest {
+        val repository = ReaderSettingsRepository(store())
+        assertFalse(repository.settings.first().otherPictures)
+        repository.update { it.copy(otherPictures = true) }
+        assertTrue(repository.settings.first().otherPictures)
     }
 
     @Test

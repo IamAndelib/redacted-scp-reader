@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStoreFile
+import coil3.ImageLoader
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -16,6 +17,7 @@ import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import java.io.File
 import javax.inject.Singleton
 
@@ -30,11 +32,18 @@ internal object DataModule {
     @Provides
     @Singleton
     fun articles(@ApplicationContext context: Context, base: WikiBase): ArticleSource {
-        val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
         return ArticleRepository {
-            WikiClient(wikiHttp(version, encryptedOnly = base.url.startsWith("https:")), base, SystemClock::elapsedRealtime)
+            WikiClient(wikiHttp(context.version(), encryptedOnly = base.url.startsWith("https:")), base, SystemClock::elapsedRealtime)
         }
     }
+
+    @Provides
+    @Singleton
+    fun pictures(@ApplicationContext context: Context, base: WikiBase): ImageLoader = pictureLoader(context) {
+        pictureHttp(context.version(), SystemClock::elapsedRealtime, standIn = base.pictures?.toHttpUrl())
+    }
+
+    private fun Context.version() = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
 }
 
 /** A damaged file is replaced by the defaults: losing settings is better than an app that won't open. */

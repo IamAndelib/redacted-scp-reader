@@ -17,6 +17,8 @@ import dagger.hilt.components.SingletonComponent
 @InstallIn(SingletonComponent::class)
 object WikiHostModule {
     @Provides
-    fun wiki(@ApplicationContext context: Context) =
-        WikiBase(Settings.Global.getString(context.contentResolver, "redacted_wiki") ?: "https://scp-wiki.wikidot.com/")
+    fun wiki(@ApplicationContext context: Context): WikiBase {
+        val copy = Settings.Global.getString(context.contentResolver, "redacted_wiki")
+        return WikiBase(copy ?: "https://scp-wiki.wikidot.com/", pictures = copy)
+    }
 }

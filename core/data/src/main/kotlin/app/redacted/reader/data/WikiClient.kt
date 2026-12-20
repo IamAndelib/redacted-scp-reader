@@ -18,8 +18,11 @@ import kotlin.coroutines.resume
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/** The address of the wiki. Test builds can use a copy on the developer's computer. */
-data class WikiBase(val url: String)
+/**
+ * The address of the wiki. Test builds can use a copy on the developer's computer, and then set [pictures] too, because
+ * pictures have their own servers.
+ */
+data class WikiBase(val url: String, val pictures: String? = null)
 
 internal sealed interface PageResult {
     /** [slug] is where the page was found: the wiki forwards some numbers, such as 4000, to a page with another name. */
@@ -52,14 +55,13 @@ internal fun wikiHttp(
     .build()
 
 /** Fetches pages from the wiki, and leaves it alone for a while after an error. [clock] counts milliseconds. */
-internal class WikiClient(private val http: OkHttpClient, base: WikiBase, private val clock: () -> Long) {
+internal class WikiClient(private val http: OkHttpClient, base: WikiBase, clock: () -> Long) {
     private val home = base.url.toHttpUrl()
-    @Volatile
-    private var quietUntil = Long.MIN_VALUE
+    private val pause = Pause(clock)
 
     suspend fun page(slug: String): PageResult {
         if (!isSlug(slug)) return PageResult.NotFound
-        if (clock() < quietUntil) return PageResult.Failed
+        if (pause.isOn) return PageResult.Failed
         var address = address(slug)
         repeat(MAX_FORWARDS + 1) {
             when (val answer = get(address)) {
@@ -102,7 +104,7 @@ internal class WikiClient(private val http: OkHttpClient, base: WikiBase, privat
             response.code == 404 -> Answer.Done(PageResult.NotFound)
             response.isRedirect -> forward(address, response)
             else -> {
-                if (response.code == 429 || response.code >= 500) pause(response)
+                pause.after(response)
                 Answer.Done(PageResult.Failed)
             }
         }
@@ -124,18 +126,6 @@ internal class WikiClient(private val http: OkHttpClient, base: WikiBase, privat
         return if (slug != null && to == address(slug)) Answer.Forward(to) else Answer.Done(PageResult.Failed)
     }
 
-    private fun pause(response: Response) {
-        val asked = response.header("Retry-After")?.trim()?.toLongOrNull() ?: secondsUntilDate(response)
-        quietUntil = clock() + (asked?.coerceIn(0, MAX_PAUSE_SECONDS) ?: PAUSE_SECONDS) * 1000
-    }
-
-    /** The wiki may also name a time. Its own clock counts, as the phone's can be wrong. */
-    private fun secondsUntilDate(response: Response): Long? {
-        val until = response.headers.getDate("Retry-After") ?: return null
-        val now = response.headers.getDate("Date") ?: return null
-        return (until.time - now.time) / 1000
-    }
-
     /** A server can have several addresses. [e] is the failure of one, the others are in its suppressed list. */
     private fun problem(e: IOException): PageResult {
         val unreachable = (e.suppressed.asList() + e).all {
@@ -147,7 +137,5 @@ internal class WikiClient(private val http: OkHttpClient, base: WikiBase, privat
     private companion object {
         const val MAX_FORWARDS = 5
         const val MAX_BYTES = 5_000_000L
-        const val PAUSE_SECONDS = 30L
-        const val MAX_PAUSE_SECONDS = 600L
     }
 }

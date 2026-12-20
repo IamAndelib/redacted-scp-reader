@@ -46,9 +46,13 @@ The app treats everything that arrives as if it could be hostile, also when it c
   app's name and version, and like every website the reader's internet address.
 - **Limits.** 5 MB per page after unpacking, 30 seconds in total, 5 forwards, 40 levels of nesting. After an error the
   app leaves the wiki alone for 30 seconds, or as long as it asks, up to 10 minutes.
+- **Pictures** have a connection of their own, so a slow one never holds up a page: 10 MB each, two at a time, 100 MB kept
+  in the folder that Android may empty. A picture of the wiki is never forwarded to another server. Pictures on other
+  servers load only after the reader asks for them, because those servers learn who reads. No picture is loaded from an
+  address in the reader's own network.
 - **No web view.** Pages are never run, only read: scripts have nothing to run in.
 
-`WikiSecurityTest` and `HostilePageTest` try to break each of these.
+`WikiSecurityTest`, `PictureSecurityTest` and `HostilePageTest` try to break each of these.
 
 ## Versions
 

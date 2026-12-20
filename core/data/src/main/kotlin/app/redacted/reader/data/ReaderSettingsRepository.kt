@@ -3,6 +3,7 @@ package app.redacted.reader.data
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.IOException
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -28,6 +29,7 @@ class ReaderSettingsRepository @Inject constructor(private val store: DataStore<
             val new = change(read(saved))
             new.theme?.let { saved[THEME] = it.name } ?: saved.remove(THEME)
             saved[MODE] = new.mode.name
+            saved[OTHER_PICTURES] = new.otherPictures
             saved[TEXT_SIZE] = new.textSize.coerceIn(ReaderSettings.TEXT_SIZES)
         }
     }
@@ -39,12 +41,14 @@ class ReaderSettingsRepository @Inject constructor(private val store: DataStore<
             theme = ReaderTheme.entries.find { it.name == saved[THEME] },
             mode = ReadingMode.entries.find { it.name == saved[MODE] } ?: default.mode,
             textSize = saved[TEXT_SIZE]?.coerceIn(ReaderSettings.TEXT_SIZES) ?: default.textSize,
+            otherPictures = saved[OTHER_PICTURES] ?: default.otherPictures,
         )
     }
 
     internal companion object {
         val THEME = stringPreferencesKey("theme")
         val MODE = stringPreferencesKey("mode")
+        val OTHER_PICTURES = booleanPreferencesKey("other_pictures")
         val TEXT_SIZE = intPreferencesKey("text_size")
     }
 }

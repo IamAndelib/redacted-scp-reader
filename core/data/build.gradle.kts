@@ -20,8 +20,10 @@ android {
 
 dependencies {
     api(project(":core:model"))
+    api(libs.coil.core)
     implementation(project(":core:parser"))
     implementation(libs.androidx.datastore.preferences)
+    implementation(libs.coil.network.okhttp)
     implementation(libs.hilt.android)
     implementation(libs.okhttp)
     ksp(libs.hilt.compiler)
