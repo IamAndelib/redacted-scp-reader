@@ -33,7 +33,7 @@ class WikiPage {
             acs = acs,
             tags = tags,
             rating = rating(page),
-            credits = citation?.let(::credits).orEmpty(),
+            credits = citation?.let(::credits).orEmpty().ifEmpty { boxNames(content) },
             pictureCredits = pictureCredits,
             license = citation?.let(::license) ?: WIKI_LICENSE,
             updatedAt = information.selectFirst(".odate")?.let(::time),
@@ -57,6 +57,11 @@ class WikiPage {
 
     /** A citation is short. The limit keeps made-up ones from taking minutes to search. */
     private fun Element.beginning() = text().take(5_000)
+
+    /** The names in the boxes about the file: the author box, and the first part of the credit window. */
+    private fun boxNames(content: Element): List<Credit> =
+        content.select(".authorlink-wrapper .authorbox .printuser, #u-credit-view .credit.first .printuser")
+            .map { it.userName() }.filter { it.isNotEmpty() }.distinct().map { Credit(it) }
 
     private fun names(text: String) = text.split(BETWEEN_NAMES).map { it.trim() }.filter { it.isNotEmpty() }
 

@@ -7,7 +7,9 @@ import org.jsoup.nodes.Element
 
 /** The license box and credit button are page information; footnote numbers are kept as numbers, not words. */
 private const val LEFT_OUT =
-    ".licensebox, .creditRate, sup.footnoteref, .page-rate-widget-box, script, style, " +
+    ".licensebox, sup.footnoteref, .page-rate-widget-box, .rate-box-with-credit-button, script, style, " +
+        // The credit window's frame, the author box's button and the content warning's button.
+        "$CREDIT_WINDOW_PARTS, .authorlink-wrapper > a, .content-warning.creditRate, " +
         // The app writes its own heading and numbers for footnotes.
         ".footnotes-footer > .title, .footnote-footer > a:first-child"
 
@@ -53,7 +55,7 @@ private fun Block.children(): List<Block> = when (this) {
     else -> emptyList()
 }
 
-private fun Block.text(): String = when (this) {
+internal fun Block.text(): String = when (this) {
     is Block.Heading -> spans.plainText()
     is Block.Paragraph -> spans.plainText()
     is Block.Image -> caption.plainText()

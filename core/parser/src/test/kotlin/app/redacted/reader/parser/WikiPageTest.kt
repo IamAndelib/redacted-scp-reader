@@ -16,9 +16,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** The HTML copies the structure of a whole Wikidot page; the words are made up, so no wiki text is stored here. */
-class WikiPageTest {
-    private fun licenseBox(by: String, license: String = "by-sa/3.0") = """
+/** A license box citing the page as written [by]. */
+internal fun licenseBox(by: String, license: String = "by-sa/3.0") = """
         <div class="licensebox"><div class="collapsible-block">
           <div class="collapsible-block-folded"><a class="collapsible-block-link">License</a></div>
           <div class="collapsible-block-unfolded"><div class="collapsible-block-content"><p>Cite this page as:</p>
@@ -28,6 +27,8 @@ class WikiPageTest {
             <blockquote><p><strong>Author:</strong> a photographer, from the archive</p></blockquote>
           </div></div></div></div>"""
 
+/** The HTML copies the structure of a whole Wikidot page; the words are made up, so no wiki text is stored here. */
+class WikiPageTest {
     private fun page(box: String = licenseBox("Ann Vale"), tags: String = "scp euclid _cc statue") = """
         <html><head><title>SCP-0000 - SCP Foundation</title></head><body>
         <div id="side-bar"><p>Menu</p></div>

@@ -30,7 +30,15 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         return parse(body.selectFirst("#page-content") ?: body)
     }
 
-    internal fun parse(content: Element): List<Block> = blocks(content)
+    internal fun parse(content: Element): List<Block> {
+        about.clear()
+        val story = blocks(content)
+        // Notes by the authors (credits, thanks, licenses of pictures) are kept, folded, at the end.
+        return if (about.isEmpty()) story else story + Block.Collapsible("+ $ABOUT", "- $ABOUT", about.toList())
+    }
+
+    /** What the boxes about the file say, gathered while reading the page. */
+    private val about = mutableListOf<Block>()
 
     /** Wikidot puts loose text next to block elements, so runs of inline nodes are gathered into paragraphs. */
     private fun blocks(parent: Element): List<Block> = blocks(parent.childNodes())
@@ -64,6 +72,10 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
             }
         "hr" -> listOf(Block.Divider)
         "blockquote" -> listOf(Block.Quote(blocks(element)))
+        "ul" if element.hasClass("creditRate") -> {
+            element.select("#u-credit-view").forEach { about += creditView(it) }
+            emptyList()
+        }
         "ul", "ol" -> listOf(Block.ListBlock(element.normalName() == "ol", items(element)))
         "div" -> div(element)
         // Never visible on the wiki either.
@@ -95,6 +107,21 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
     private fun div(element: Element): List<Block> = when {
         // Page information, not part of the story: [WikiPage] reads it.
         PAGE_INFORMATION.any(element::hasClass) -> emptyList()
+        element.id() == "u-credit-view" -> {
+            about += creditView(element)
+            emptyList()
+        }
+        element.hasClass("creditRate") && element.hasClass("content-warning") && element.children().all { it.hasClass("content-warning-arrow") } -> emptyList()
+        element.hasClass("creditRate") -> {
+            element.select("#u-credit-view").forEach { about += creditView(it) }
+            emptyList()
+        }
+        element.hasClass("authorlink-wrapper") -> {
+            about += element.select(".authorbox").flatMap { box -> blocks(box.selectFirst(".authorcontent") ?: box) }
+            emptyList()
+        }
+        // A frame the wiki draws around a fold at the top of a page: what is in it stays where it is.
+        element.hasClass("info-container") -> blocks(element)
         element.hasClass("collapsible-block") -> listOf(collapsible(element))
         element.hasClass("scp-image-block") -> listOf(image(element))
         element.hasClass("blockquote") -> listOf(Block.Quote(blocks(element)))
@@ -104,6 +131,17 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         element.hasClass("anom-bar-esoteric") && element.children().size == 1 && element.child(0).hasClass("anom-bar-container") -> div(element.child(0))
         element.classNames().isEmpty() || element.hasClass("footer-wikiwalk-nav") -> blocks(element)
         else -> listOf(Block.Unsupported(element.outerHtml()))
+    }
+
+    /** The window that a page's credit button opens: what is in it, without its buttons, title and vote counts. */
+    private fun creditView(view: Element): List<Block> {
+        val box = view.selectFirst(".modalbox")?.clone() ?: return listOf(Block.Unsupported(view.outerHtml()))
+        box.select(CREDIT_WINDOW_PARTS).remove()
+        // Each part of the credits is only a frame around its text.
+        box.select("div.credit").forEach { it.unwrap() }
+        // The rules that framed the window's title and end.
+        box.children().filter { it.normalName() == "hr" && (it.previousElementSibling() == null || it.nextElementSibling() == null) }.forEach { it.remove() }
+        return blocks(box)
     }
 
     /** The notes at the foot of a page. The page's own heading ("Footnotes") is left to the app. */
@@ -171,6 +209,7 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
 
     private fun span(element: Element): List<Span> {
         val inner = { spans(element.childNodes()) }
+        if (element.isUserName()) return listOf(Span.Text(element.userName()))
         return when (element.normalName()) {
             "br" -> listOf(Span.LineBreak)
             "strong", "b" -> listOf(Span.Bold(inner()))
@@ -202,19 +241,30 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
     }
 
     /** An inline tag that holds a block, such as a span around a table, is a block too. */
-    private fun Element.isInline(): Boolean = normalName() in INLINE && select("*").all { it.normalName() in INLINE }
+    private fun Element.isInline(): Boolean = isUserName() || normalName() in INLINE && children().all { it.isInline() }
 
     private fun Element.holdsOnlyText(besides: String? = null): Boolean =
         children().all { child -> if (child.normalName() == besides) child.holdsOnlyText() else child.isInline() }
 
     private companion object {
-        val PAGE_INFORMATION = listOf("licensebox", "creditRate", "page-rate-widget-box")
+        val PAGE_INFORMATION = listOf("licensebox", "page-rate-widget-box", "rate-box-with-credit-button")
+        const val ABOUT = "About this file"
+
         val INLINE = setOf(
             "a", "abbr", "b", "big", "br", "cite", "code", "del", "em", "font", "i", "ins", "kbd", "mark", "q", "s",
             "small", "span", "strong", "sub", "sup", "tt", "u", "wbr",
         )
     }
 }
+
+/** A wiki account's name, with its small avatar picture in front. */
+internal fun Element.isUserName() = normalName() == "span" && hasClass("printuser")
+
+/** The name alone: the avatar is left out, and the account page isn't linked. */
+internal fun Element.userName() = (select("a").lastOrNull { it.text().isNotBlank() } ?: this).text().trim()
+
+/** The parts of the credit window that are only its frame: the buttons, the title, and how people voted. */
+internal const val CREDIT_WINDOW_PARTS = ".fader, .close-credits, .modalbox > div:first-child:has(> h2), table[class^=rate_]"
 
 /** The wiki's hidden frame that only brings a page's look along. It holds no words. */
 private fun Element.isStyleFrame(): Boolean {
