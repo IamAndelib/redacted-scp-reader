@@ -118,4 +118,19 @@ class WikidotParserTest {
         val expected = listOf("Inside.", "Beside.", "Loose.").map { Block.Paragraph(listOf(text(it))) }
         assertEquals(listOf(Block.Collapsible("Open", "Close", expected)), parse(html))
     }
+
+    @Test
+    fun `leaves out rating buttons and scripts`() {
+        val html = """<div style="text-align: right;"><div class="page-rate-widget-box"><span>rating: +1</span></div></div>
+            <p>One.</p><script>var a = 1</script><style>p { color: red }</style>"""
+        assertEquals(listOf(Block.Paragraph(listOf(text("One.")))), parse(html))
+    }
+
+    @Test
+    fun `keeps the links to the neighbours`() {
+        val html = """<div class="footer-wikiwalk-nav"><div style="text-align: center;">
+            <p>« <a href="/scp-0001">SCP-0001</a> | SCP-0002</p></div></div>"""
+        val link = Span.Link("/scp-0001", listOf(text("SCP-0001")))
+        assertEquals(listOf(Block.Paragraph(listOf(text("« "), link, text(" | SCP-0002")))), parse(html))
+    }
 }

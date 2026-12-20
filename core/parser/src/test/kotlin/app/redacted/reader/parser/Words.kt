@@ -1,0 +1,47 @@
+package app.redacted.reader.parser
+
+import app.redacted.reader.model.Block
+import app.redacted.reader.model.plainText
+import org.jsoup.Jsoup
+import org.jsoup.nodes.Element
+
+/** The license box and credit button are page information; footnote numbers are kept as numbers, not words. */
+private const val LEFT_OUT =
+    ".licensebox, .creditRate, sup.footnoteref, .page-rate-widget-box, script, style"
+
+/** The words of [html] that are in none of the [blocks]. */
+internal fun lostWords(html: String, blocks: List<Block>): List<String> {
+    val page = Jsoup.parse(html).body()
+    val before = (page.selectFirst("#page-content") ?: page).readable()
+    return before.words().toMutableList().apply { blocks.flatMap { it.text().words() }.forEach(::remove) }
+}
+
+internal fun Block.hasUnsupported(): Boolean = this is Block.Unsupported || children().any { it.hasUnsupported() }
+
+private fun Element.readable(): String {
+    select(LEFT_OUT).remove()
+    // Some folded sections have the same "close" link above and below the text. The app keeps one.
+    select(".collapsible-block-unfolded").forEach { section ->
+        val links = section.children().filter { it.hasClass("collapsible-block-unfolded-link") }
+        links.drop(1).filter { it.text() == links.first().text() }.forEach { it.remove() }
+    }
+    return text()
+}
+
+private fun String.words() = split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
+
+private fun Block.children(): List<Block> = when (this) {
+    is Block.Quote -> blocks
+    is Block.ListBlock -> items.flatten()
+    is Block.Collapsible -> blocks
+    else -> emptyList()
+}
+
+private fun Block.text(): String = when (this) {
+    is Block.Heading -> spans.plainText()
+    is Block.Paragraph -> spans.plainText()
+    is Block.Image -> caption.plainText()
+    is Block.Unsupported -> Jsoup.parse(html).body().readable()
+    is Block.Collapsible -> "$showLabel $hideLabel"
+    else -> ""
+} + children().joinToString("") { " " + it.text() }

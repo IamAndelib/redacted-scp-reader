@@ -16,8 +16,10 @@ import org.jsoup.nodes.TextNode
 class WikidotParser {
     fun parse(html: String): List<Block> {
         val body = Jsoup.parse(html).body()
-        return blocks(body.selectFirst("#page-content") ?: body)
+        return parse(body.selectFirst("#page-content") ?: body)
     }
+
+    internal fun parse(content: Element): List<Block> = blocks(content)
 
     /** Wikidot puts loose text next to block elements, so runs of inline nodes are gathered into paragraphs. */
     private fun blocks(parent: Element): List<Block> = blocks(parent.childNodes())
@@ -53,6 +55,8 @@ class WikidotParser {
         "blockquote" -> listOf(Block.Quote(blocks(element)))
         "ul", "ol" -> listOf(Block.ListBlock(element.normalName() == "ol", element.children().map(::item)))
         "div" -> div(element)
+        // Never visible on the wiki either.
+        "script", "style" -> emptyList()
         else -> listOf(Block.Unsupported(element.outerHtml()))
     }
 
@@ -61,12 +65,12 @@ class WikidotParser {
         if (element.normalName() == "li") blocks(element) else block(element)
 
     private fun div(element: Element): List<Block> = when {
-        // The license box is page information, not part of the story. Reading it comes with the metadata.
-        element.hasClass("licensebox") || element.hasClass("creditRate") -> emptyList()
+        // Page information, not part of the story: [WikiPage] reads it.
+        PAGE_INFORMATION.any(element::hasClass) -> emptyList()
         element.hasClass("collapsible-block") -> listOf(collapsible(element))
         element.hasClass("scp-image-block") -> listOf(image(element))
         element.hasClass("blockquote") -> listOf(Block.Quote(blocks(element)))
-        element.classNames().isEmpty() -> blocks(element)
+        element.classNames().isEmpty() || element.hasClass("footer-wikiwalk-nav") -> blocks(element)
         else -> listOf(Block.Unsupported(element.outerHtml()))
     }
 
@@ -151,6 +155,7 @@ class WikidotParser {
         children().all { child -> if (child.normalName() == besides) child.holdsOnlyText() else child.isInline() }
 
     private companion object {
+        val PAGE_INFORMATION = listOf("licensebox", "creditRate", "page-rate-widget-box")
         val INLINE = setOf(
             "a", "abbr", "b", "big", "br", "cite", "code", "del", "em", "font", "i", "ins", "kbd", "mark", "q", "s",
             "small", "span", "strong", "sub", "sup", "tt", "u", "wbr",
