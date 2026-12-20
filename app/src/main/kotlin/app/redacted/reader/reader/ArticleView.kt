@@ -1,5 +1,6 @@
 package app.redacted.reader.reader
 
+import app.redacted.reader.model.Block
 import androidx.compose.runtime.saveable.Saver
 import app.redacted.reader.model.footnotes
 import androidx.compose.animation.AnimatedVisibility
@@ -74,9 +75,10 @@ internal fun ArticleView(
     val top = remember { floatArrayOf(0f) }
     // The number stands in the bar at the top already.
     val named = !JustNumber.matches(article.title)
+    // Pages saved before class bars were kept in their place have the bar only as the page's class.
+    val bar = article.acs?.takeIf { article.blocks.none { it is Block.ClassBar } }
     // What stands above the first block: the class bar's tiles and the name.
-    val titles = listOf(article.acs != null, named).count { it }
-    var explained by rememberSaveable { mutableStateOf(false) }
+    val titles = listOf(bar != null, named).count { it }
     val sections = remember(article) { outline(article.blocks) }
     val current by remember(sections, titles) { derivedStateOf { sections.at(place.list.firstVisibleItemIndex - titles) } }
     val scope = rememberCoroutineScope()
@@ -132,7 +134,7 @@ internal fun ArticleView(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 val width = Modifier.widthIn(max = WidestText).fillMaxWidth()
-                article.acs?.let { acs -> item(key = "classes") { ClassTiles(acs, { explained = true }, width) } }
+                bar?.let { acs -> item(key = "classes") { ClassBarView(acs, width) } }
                 if (named) {
                     item(key = "title") { Text(article.title, width.semantics { heading() }.spokenAs(article.title), fontFamily = BookFont, style = MaterialTheme.typography.headlineLarge) }
                 }
@@ -157,7 +159,6 @@ internal fun ArticleView(
             }
         }
     }
-    article.acs?.takeIf { explained }?.let { DangerCard(it) { explained = false } }
     note?.let { (number, words) -> FootnoteCard(number, words, notes[number], actions) { note = null } }
     if (sheet != null) {
         ReadingSheet(sheet, onSheet, sections, current, ::jump, settings.theme) { theme -> onChange { it.copy(theme = theme) } }

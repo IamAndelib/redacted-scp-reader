@@ -1,5 +1,9 @@
 package app.redacted.reader.reader
 
+import app.redacted.reader.model.Block
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
@@ -56,5 +60,15 @@ class ClassBarTest : ScreenTest() {
     fun `a page without the bar has no tiles`() {
         read(Lamp)
         screen.onNode(hasContentDescription("Class:", substring = true)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `bars in the text show where they are, each once`() {
+        val later = Acs(ObjectClass.KETER, 5, null, DisruptionClass.AMIDA, RiskClass.CRITICAL)
+        read(Lamp.copy(acs = acs, blocks = listOf(Block.ClassBar(acs), text("It changed.")) + Lamp.blocks + Block.ClassBar(later)))
+        screen.onAllNodes(hasContentDescription("Class: Euclid", substring = true)).assertCountEquals(1)
+        screen.onNodeWithTag("article").performScrollToIndex(Lamp.blocks.size + 2)
+        screen.onNode(hasContentDescription("Class: Keter. Disruption: Amida, 5 of 5. Risk: Critical, 5 of 5. How dangerous?")).assertIsDisplayed().performClick()
+        screen.onNodeWithText("Risk: Critical, 5 of 5").assertIsDisplayed()
     }
 }

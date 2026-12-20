@@ -30,6 +30,14 @@ internal fun classBar(bar: Element): Acs? {
     )
 }
 
+/** An older class header (`div.scale`): the object class, and the level the page is cleared for. */
+internal fun classScale(scale: Element): Acs? {
+    val word = scale.selectFirst(".obj")?.classNames()?.firstOrNull { it != "obj" } ?: return null
+    val known = ObjectClass.entries.find { it.name.equals(word, true) }
+    val level = scale.selectFirst(".level-text")?.text()?.let { Regex("""(\d+)\s*/""").find(it)?.groupValues?.get(1)?.toIntOrNull() }
+    return Acs(known ?: ObjectClass.ESOTERIC, level, containmentName = if (known == null) word.capitalized() else null)
+}
+
 /** Authors leave fields of the bar's template unfilled, or write that there is none. */
 private fun String.isGiven() = isNotEmpty() && !startsWith("{$") && lowercase() !in setOf("none", "n/a", "na", "-", "—")
 

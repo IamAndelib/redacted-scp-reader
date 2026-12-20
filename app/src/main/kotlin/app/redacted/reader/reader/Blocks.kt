@@ -93,6 +93,7 @@ fun BlockView(block: Block, actions: BlockActions, modifier: Modifier = Modifier
         is Block.Footnotes -> FootnoteList(block, actions, modifier)
         is Block.Table -> TableView(block, actions, modifier)
         is Block.Tabs -> TabsView(block, actions, modifier)
+        is Block.ClassBar -> ClassBarView(block.acs, modifier)
         is Block.Unsupported -> NotYet(actions, modifier)
     }
 }

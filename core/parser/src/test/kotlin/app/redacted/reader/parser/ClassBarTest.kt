@@ -36,6 +36,25 @@ class ClassBarTest {
 
     private fun read(html: String) = classBar(readHtml(html).body().child(0))
 
+    private fun scale(name: String, level: String) = """
+        <div class="scale EN-base $name"><div class="class1"><div class="level-text"><span class="base false EN">$level/0000</span>LEVEL<span class="base false EN">$level/0000</span></div>
+          <div class="class-text">CLASSIFIED</div></div>
+          <div class="item1 EN"><div class="itemnum EN">Item #: SCP-0000</div><div class="objclass EN"><div class="obj $name"><div class="obj-text">$name</div></div></div></div></div>"""
+
+    @Test
+    fun `an older class header is read as the class and its level`() {
+        val blocks = WikidotParser().parse("""<div id="page-content">${scale("Keter", "1")}<p>It hums.</p>${scale("resplendent", "0")}</div>""")
+        assertEquals(Block.ClassBar(Acs(ObjectClass.KETER, 1)), blocks[0])
+        assertEquals(Block.ClassBar(Acs(ObjectClass.ESOTERIC, 0, containmentName = "Resplendent")), blocks[2])
+    }
+
+    @Test
+    fun `the page's class is the first bar's`() {
+        val page = """<html><body><div id="page-title">SCP-0000</div><div id="page-content">${scale("Safe", "2")}<p>It hums.</p>${scale("Keter", "4")}</div>
+            <div id="page-info">page revision: 1</div></body></html>"""
+        assertEquals(Acs(ObjectClass.SAFE, 2), WikiPage().article(page, "scp-0000")!!.acs)
+    }
+
     @Test
     fun `reads every part of the bar`() {
         assertEquals(
@@ -83,10 +102,15 @@ class ClassBarTest {
     }
 
     @Test
-    fun `once read, the bar is no part of the story, also when wrapped`() {
+    fun `every bar stays where it is, also when wrapped`() {
         val one = bar("clear-3 euclid none vlam caution", "euclid", "none", "vlam", "caution")
-        assertEquals(emptyList<Block>(), WikidotParser().parse("""<div id="page-content">$one</div>"""))
-        assertEquals(emptyList<Block>(), WikidotParser().parse("""<div id="page-content"><div class="anom-bar-esoteric">$one</div></div>"""))
+        val later = bar("clear-5 keter none amida critical", "keter", "none", "amida", "critical")
+        val euclid = Block.ClassBar(Acs(ObjectClass.EUCLID, 3, null, DisruptionClass.VLAM, RiskClass.CAUTION))
+        assertEquals(
+            listOf(euclid, Block.Paragraph(listOf(app.redacted.reader.model.Span.Text("It changed."))), Block.ClassBar(Acs(ObjectClass.KETER, 5, null, DisruptionClass.AMIDA, RiskClass.CRITICAL))),
+            WikidotParser().parse("""<div id="page-content">$one<p>It changed.</p>$later</div>"""),
+        )
+        assertEquals(listOf(euclid), WikidotParser().parse("""<div id="page-content"><div class="anom-bar-esoteric">$one</div></div>"""))
         val unread = WikidotParser().parse("""<div id="page-content">${bar("", "", "", "", "")}</div>""").single()
         assertTrue(unread is Block.Unsupported)
     }

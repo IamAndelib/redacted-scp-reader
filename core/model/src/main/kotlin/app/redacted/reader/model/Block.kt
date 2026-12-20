@@ -40,6 +40,11 @@ sealed interface Block {
     @SerialName("collapsible")
     data class Collapsible(val showLabel: String, val hideLabel: String, val blocks: List<Block>) : Block
 
+    /** An Anomaly Classification System bar, or an older class header, where the page has it. */
+    @Serializable
+    @SerialName("class-bar")
+    data class ClassBar(val acs: Acs) : Block
+
     @Serializable
     @SerialName("tabs")
     data class Tabs(val tabs: List<Tab>) : Block

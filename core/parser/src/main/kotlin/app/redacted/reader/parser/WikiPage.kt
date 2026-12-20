@@ -22,7 +22,7 @@ class WikiPage {
         // The box can name pictures too, each with a license of its own.
         val citation = content.select(".licensebox blockquote p").find { BY.containsMatchIn(it.beginning()) }
         val pictureCredits = pictureCredits(content)
-        val acs = content.selectFirst(".anom-bar-container")?.let(::classBar)
+        val acs = content.selectFirst(".anom-bar-container")?.let(::classBar) ?: content.selectFirst("div.scale")?.let(::classScale)
         return Article(
             slug = slug,
             title = page.selectFirst("#page-title")?.text().orEmpty().ifEmpty { slug },

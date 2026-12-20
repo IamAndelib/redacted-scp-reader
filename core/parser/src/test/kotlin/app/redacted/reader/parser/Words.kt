@@ -7,7 +7,7 @@ import org.jsoup.nodes.Element
 
 /** The license box and credit button are page information; footnote numbers are kept as numbers, not words. */
 private const val LEFT_OUT =
-    ".licensebox, sup.footnoteref, .page-rate-widget-box, .rate-box-with-credit-button, script, style, " +
+    ".licensebox, .preview, sup.footnoteref, .page-rate-widget-box, .rate-box-with-credit-button, script, style, " +
         // The credit window's frame, the author box's button and the content warning's button.
         "$CREDIT_WINDOW_PARTS, .authorlink-wrapper > a, .content-warning.creditRate, " +
         // The app writes its own heading and numbers for footnotes.
@@ -19,6 +19,13 @@ internal fun lostWords(html: String, blocks: List<Block>): List<String> {
     val before = (page.selectFirst("#page-content") ?: page).readable()
     return before.words().toMutableList().apply { blocks.flatMap { it.text().words() }.forEach(::remove) }
 }
+
+/** Every block, also those inside others. */
+internal fun List<Block>.everyBlock(): List<Block> = flatMap { listOf(it) + it.children().everyBlock() }
+
+/** The class bars and older class headers the app draws itself, so the word check leaves out their words. */
+internal fun readableBars(page: Element): Int =
+    page.select(".anom-bar-container").count { classBar(it) != null } + page.select("div.scale").count { classScale(it) != null }
 
 internal fun Block.hasUnsupported(): Boolean = this is Block.Unsupported || children().any { it.hasUnsupported() }
 
@@ -38,6 +45,9 @@ private fun Element.readable(): String {
     select(LEFT_OUT).remove()
     // A class bar that was read is shown as the class tiles, with the app's own labels.
     select(".anom-bar-container").filter { classBar(it) != null }.forEach { it.remove() }
+    select("div.scale").filter { classScale(it) != null }.forEach { it.remove() }
+    // A list fold's "show" and "hide" links touch each other; the app shows them as two labels.
+    select(".colmod-link-top a").forEach { it.after(" ") }
     // Some folded sections have the same "close" link above and below the text. The app keeps one.
     select(".collapsible-block-unfolded").forEach { section ->
         val links = section.children().filter { it.hasClass("collapsible-block-unfolded-link") }

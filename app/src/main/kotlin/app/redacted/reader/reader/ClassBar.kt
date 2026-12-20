@@ -27,6 +27,10 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,6 +60,14 @@ import app.redacted.reader.model.Acs
 import app.redacted.reader.model.DisruptionClass
 import app.redacted.reader.model.RiskClass
 import kotlinx.coroutines.launch
+
+/** The tiles, and the card that explains them when they are tapped. */
+@Composable
+internal fun ClassBarView(acs: Acs, modifier: Modifier = Modifier) {
+    var explained by rememberSaveable { mutableStateOf(false) }
+    ClassTiles(acs, { explained = true }, modifier)
+    if (explained) DangerCard(acs) { explained = false }
+}
 
 /** The class bar of the page: class, disruption and risk. One button, which explains them. */
 @Composable

@@ -1,5 +1,6 @@
 package app.redacted.reader.parser
 
+import app.redacted.reader.model.Block
 import app.redacted.reader.model.outline
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -55,6 +56,17 @@ class CorpusTest {
                 deepest = maxOf(deepest, blocks.depth())
                 val lost = lostWords(html, blocks)
                 if (lost.isNotEmpty()) losses += "$slug: ${lost.size} lost, such as ${lost.take(6)}"
+                // The word check leaves out what the app draws with its own labels; each of those must have its block.
+                val drawn = readableBars(content)
+                // A bar inside a part that isn't converted yet is behind "open the original", not lost.
+                val shown = blocks.everyBlock().sumOf { block ->
+                    when (block) {
+                        is Block.ClassBar -> 1
+                        is Block.Unsupported -> readableBars(readHtml(block.html).body())
+                        else -> 0
+                    }
+                }
+                if (drawn != shown) losses += "$slug: $drawn class bars on the page, $shown shown"
             }
             println("${file.name}: ${pages.size} pages, $whole fully converted, ${losses.size} lose words, $deepest parts inside each other at most")
             allLosses += losses
@@ -72,6 +84,7 @@ class CorpusTest {
             }
             println("  In that order, whole pages: ${steps.joinToString(", ")}")
             assertTrue("${file.name}: sections in $outlined", outlined >= enough.first)
+            assertTrue("${file.name}: only $whole pages whole, were ${WHOLE.getValue(file.name)}", whole >= WHOLE.getValue(file.name))
             assertTrue("${file.name}: licenses of $credited", credited >= enough.second)
         }
         assertEquals(allLosses.take(30).joinToString("\n"), 0, allLosses.size)
@@ -83,5 +96,8 @@ class CorpusTest {
          * 415 once the parts are converted that still aren't.
          */
         val ENOUGH = mapOf("content_series-1.json" to (980 to 360), "content_series-7.0.json" to (432 to 330))
+
+        /** Pages converted whole today: a change may add to these, never take away. */
+        val WHOLE = mapOf("content_series-1.json" to 936, "content_series-7.0.json" to 336)
     }
 }

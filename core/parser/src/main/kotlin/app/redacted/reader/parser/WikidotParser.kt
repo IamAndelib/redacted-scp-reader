@@ -73,6 +73,7 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
                 listOf(Block.Unsupported(element.outerHtml()))
             }
         "hr" -> listOf(Block.Divider)
+        "img" -> listOf(picture(element))
         "blockquote" -> listOf(Block.Quote(blocks(element)))
         "ul" if element.hasClass("creditRate") -> {
             element.select("#u-credit-view").forEach { about += creditView(it) }
@@ -139,6 +140,10 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         // A frame the wiki draws around a fold at the top of a page: what is in it stays where it is.
         element.hasClass("info-container") -> blocks(element)
         element.hasClass("collapsible-block") -> listOf(collapsible(element))
+        // Hidden on the page: it is what lists of pages show of this one.
+        element.hasClass("preview") -> emptyList()
+        // Frames that only give their text a look, such as an email's or a memo's.
+        FRAMES.any(element::hasClass) -> blocks(element)
         element.hasClass("scp-image-block") -> listOf(image(element))
         element.hasClass("blockquote") -> listOf(Block.Quote(blocks(element)))
         element.hasClass("footnotes-footer") -> listOf(footnotes(element))
@@ -146,8 +151,10 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         element.hasClass("yui-navset") -> listOf(tabs(element))
         // Pages that the wiki puts in here: what they hold is part of this one.
         element.hasClass("list-pages-box") || element.hasClass("list-pages-item") -> blocks(element)
-        // The class bar goes into the article's [Acs]; its words are labels the app writes itself.
-        element.hasClass("anom-bar-container") && classBar(element) != null -> emptyList()
+        // The class bar's words are labels the app writes itself.
+        element.hasClass("anom-bar-container") && classBar(element) != null -> listOf(Block.ClassBar(classBar(element)!!))
+        element.hasClass("scale") && classScale(element) != null -> listOf(Block.ClassBar(classScale(element)!!))
+        element.hasClass("colmod-block") -> listOf(listFold(element))
         element.hasClass("anom-bar-esoteric") && element.children().size == 1 && element.child(0).hasClass("anom-bar-container") -> div(element.child(0))
         element.classNames().isEmpty() || element.hasClass("footer-wikiwalk-nav") -> blocks(element)
         else -> listOf(Block.Unsupported(element.outerHtml()))
@@ -157,6 +164,14 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
     private fun code(box: Element): Block {
         val pre: Element = box.selectFirst("pre") ?: return Block.Unsupported(box.outerHtml())
         return Block.Code(pre.wholeText().trimEnd('\n'))
+    }
+
+    /** A fold made of a list: its two links say "show" and "hide", its content box holds the rest. */
+    private fun listFold(fold: Element): Block {
+        val links = fold.select(".colmod-link-top a")
+        val content: Element = fold.selectFirst(".colmod-content") ?: return Block.Unsupported(fold.outerHtml())
+        if (links.size != 2) return Block.Unsupported(fold.outerHtml())
+        return Block.Collapsible(links[0].text().trim(), links[1].text().trim(), blocks(content))
     }
 
     /** A row of tabs, each with its name and what it shows. If names and contents don't pair up, it is kept whole. */
@@ -199,7 +214,10 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
     }
 
     private fun collapsible(element: Element): Block {
-        if (element.selectFirst(".collapsible-block-content") == null) return Block.Unsupported(element.outerHtml())
+        // Some folds lack the box around their content; the text then sits next to the links.
+        val parts = element.selectFirst(".collapsible-block-content") != null ||
+            element.selectFirst(".collapsible-block-folded") != null && element.selectFirst(".collapsible-block-unfolded") != null
+        if (!parts) return Block.Unsupported(element.outerHtml())
         return Block.Collapsible(
             showLabel = element.selectFirst(".collapsible-block-folded .collapsible-block-link")?.text().orEmpty(),
             hideLabel = element.selectFirst(".collapsible-block-unfolded-link .collapsible-block-link")?.text().orEmpty(),
@@ -216,6 +234,13 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
             node.hasClass("collapsible-block-content") -> node.childNodes()
             else -> listOf(node)
         }
+    }
+
+    /** A picture on its own, without the wiki's box and caption. */
+    private fun picture(img: Element): Block {
+        val src = img.attr("src")
+        if (src.isBlank()) return Block.Unsupported(img.outerHtml())
+        return Block.Image(src, emptyList(), pictures.find(src), pictures.description(img.attr("alt"), src))
     }
 
     private fun image(element: Element): Block {
@@ -284,6 +309,10 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
     private companion object {
         val PAGE_INFORMATION = listOf("licensebox", "page-rate-widget-box", "rate-box-with-credit-button")
         const val ABOUT = "About this file"
+        val FRAMES = listOf(
+            "u-faq", "collection", "email", "email-example", "tofrom", "page", "addendum", "paper", "document", "raisa_memo",
+            "report-box", "jotting", "notation", "danke", "limit", "modal",
+        )
 
         val INLINE = setOf(
             "a", "abbr", "b", "big", "br", "cite", "code", "del", "em", "font", "i", "ins", "kbd", "mark", "q", "s",
