@@ -1,0 +1,45 @@
+package app.redacted.reader.model
+
+import app.redacted.reader.model.LinkTarget.File
+import app.redacted.reader.model.LinkTarget.None
+import app.redacted.reader.model.LinkTarget.Web
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class WikiAddressTest {
+    @Test
+    fun `understands how people write a number`() {
+        mapOf(
+            "173" to "scp-173", " scp 49 " to "scp-049", "SCP-0087" to "scp-087", "5" to "scp-005",
+            "1730-j" to "scp-1730-j", "scp173" to "scp-173", "6000" to "scp-6000", "001" to "scp-001",
+        ).forEach { (typed, slug) -> assertEquals(typed, slug, slugFor(typed)) }
+    }
+
+    @Test
+    fun `refuses what is no number`() {
+        listOf("", "  ", "plague", "12345", "-5", "173; drop", "../173").forEach { assertNull(it, slugFor(it)) }
+    }
+
+    @Test
+    fun `tells files of the wiki from other pages`() {
+        assertEquals(File("scp-096"), linkTarget("/scp-096"))
+        assertEquals(File("scp-096"), linkTarget("/SCP-096"))
+        assertEquals(File("taboo"), linkTarget("http://www.scpwiki.com/taboo#toc1"))
+        assertEquals(File("scp-096"), linkTarget("https://scp-wiki.wikidot.com/scp-096"))
+        assertEquals(Web("https://scp-wiki.wikidot.com/forum/t-1"), linkTarget("/forum/t-1"))
+        assertEquals(Web("https://scp-wiki.wikidot.com/system:page-tags"), linkTarget("/system:page-tags"))
+        assertEquals(Web("https://example.org/a"), linkTarget("https://example.org/a"))
+    }
+
+    @Test
+    fun `ignores links that lead nowhere or could do harm`() {
+        listOf(
+            "", "#", "#toc0", "javascript:;", "JavaScript:alert(1)", "file:///etc/hosts", "intent://x",
+            "data:text/html,x", "ht tp://x",
+        ).forEach { assertEquals(it, None, linkTarget(it)) }
+    }
+
+    @Test
+    fun `knows the address of a file`() = assertEquals("https://scpwiki.com/scp-173", sourceUrl("scp-173"))
+}
