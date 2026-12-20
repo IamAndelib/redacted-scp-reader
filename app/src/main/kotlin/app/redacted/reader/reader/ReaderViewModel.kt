@@ -1,7 +1,10 @@
 package app.redacted.reader.reader
 
+import androidx.annotation.StringRes
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.redacted.reader.R
 import app.redacted.reader.data.ArticleResult
 import app.redacted.reader.data.ArticleSource
 import app.redacted.reader.model.Article
@@ -13,6 +16,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 sealed interface ReaderState {
@@ -23,19 +27,36 @@ sealed interface ReaderState {
     data class Problem(val kind: ProblemKind) : ReaderState
 }
 
-enum class ProblemKind { NOT_FOUND, OFFLINE, FAILED }
+enum class ProblemKind(@param:StringRes val message: Int) {
+    NOT_FOUND(R.string.problem_not_found),
+    OFFLINE(R.string.problem_offline),
+    FAILED(R.string.problem_failed),
+}
+
+/** A file is opened at its summary, or at its text when the reader has seen what it is. */
+enum class Stage { SUMMARY, READING }
+
+/** Another file that a link in this one leads to. */
+data class Reference(val slug: String, val state: ReaderState)
 
 @HiltViewModel(assistedFactory = ReaderViewModel.Factory::class)
 class ReaderViewModel @AssistedInject constructor(
     private val articles: ArticleSource,
+    private val saved: SavedStateHandle,
     @Assisted private val slug: String,
 ) : ViewModel() {
     private val current = MutableStateFlow<ReaderState>(ReaderState.Loading)
     val state: StateFlow<ReaderState> = current.asStateFlow()
     private var loading: Job? = null
+    private val card = MutableStateFlow<Reference?>(null)
+
+    /** What the card about a link shows, null when there is no card. */
+    val reference: StateFlow<Reference?> = card.asStateFlow()
+    private var referring: Job? = null
 
     init {
         load()
+        saved.get<String>(REFERENCE)?.let(::refer)
     }
 
     /** Loads the file, again after a problem. While it is loading, nothing more happens. */
@@ -43,17 +64,45 @@ class ReaderViewModel @AssistedInject constructor(
         if (loading?.isActive == true) return
         current.value = ReaderState.Loading
         loading = viewModelScope.launch {
-            current.value = when (val result = articles.open(slug)) {
-                is ArticleResult.Ready -> ReaderState.Shown(result.article)
-                ArticleResult.NotFound -> ReaderState.Problem(ProblemKind.NOT_FOUND)
-                ArticleResult.Offline -> ReaderState.Problem(ProblemKind.OFFLINE)
-                ArticleResult.Failed -> ReaderState.Problem(ProblemKind.FAILED)
-            }
+            current.value = stateOf(slug)
         }
+    }
+
+    private suspend fun stateOf(slug: String): ReaderState = when (val result = articles.open(slug)) {
+        is ArticleResult.Ready -> ReaderState.Shown(result.article)
+        ArticleResult.NotFound -> ReaderState.Problem(ProblemKind.NOT_FOUND)
+        ArticleResult.Offline -> ReaderState.Problem(ProblemKind.OFFLINE)
+        ArticleResult.Failed -> ReaderState.Problem(ProblemKind.FAILED)
+    }
+
+    /** Shows the card about another file, or tries again to load it. */
+    fun refer(to: String) {
+        referring?.cancel()
+        saved[REFERENCE] = to
+        card.value = Reference(to, ReaderState.Loading)
+        referring = viewModelScope.launch {
+            val state = stateOf(to)
+            card.update { if (it?.slug == to) Reference(to, state) else it }
+        }
+    }
+
+    fun closeReference() {
+        referring?.cancel()
+        followReference()
+    }
+
+    /** The reader goes to that file. It goes on loading, and its own screen gets what comes of it. */
+    fun followReference() {
+        saved.remove<String>(REFERENCE)
+        card.value = null
     }
 
     @AssistedFactory
     interface Factory {
         fun create(slug: String): ReaderViewModel
+    }
+
+    private companion object {
+        const val REFERENCE = "reference"
     }
 }

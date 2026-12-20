@@ -40,12 +40,18 @@ android {
     }
 
     buildFeatures.compose = true
+    testOptions.unitTests.isIncludeAndroidResources = true
 
     // Google's encrypted dependency list in the APK can't be reproduced, and F-Droid rejects it.
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false
     }
+}
+
+apply(from = rootProject.file("gradle/screenshots.gradle.kts"))
+androidComponents.onVariants { variant ->
+    variant.hostTests.values.forEach { it.sources.kotlin?.addStaticSourceDirectory(rootProject.file("gradle/screenshots").path) }
 }
 
 dependencies {
@@ -63,4 +69,8 @@ dependencies {
     ksp(libs.hilt.compiler)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    "androidForTests"(libs.robolectric.android)
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi.compose)
 }

@@ -1,0 +1,142 @@
+package app.redacted.reader.reader
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.redacted.reader.R
+import app.redacted.reader.designsystem.FactFont
+import app.redacted.reader.designsystem.OnClassColor
+import app.redacted.reader.designsystem.PaperInk
+import app.redacted.reader.designsystem.PaperQuiet
+import app.redacted.reader.designsystem.fill
+import app.redacted.reader.designsystem.paper
+import app.redacted.reader.designsystem.symbol
+import app.redacted.reader.model.Article
+import app.redacted.reader.model.ClassLabel
+import app.redacted.reader.model.ObjectClass
+import app.redacted.reader.model.fileName
+import app.redacted.reader.model.outline
+import app.redacted.reader.model.pictures
+
+/** What to know about a file before reading it. Only what its page says: what is missing is left out. */
+@Composable
+internal fun Summary(article: Article, modifier: Modifier = Modifier) {
+    Column(
+        modifier.fillMaxWidth().paper().verticalScroll(rememberScrollState()).padding(18.dp).padding(bottom = 40.dp),
+        Arrangement.spacedBy(14.dp),
+    ) {
+        Column(Modifier.semantics { heading() }) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), Arrangement.SpaceBetween) {
+                listOf(stringResource(R.string.summary), fileName(article.slug)).forEach {
+                    Text(it, color = PaperInk, fontFamily = FactFont, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
+                }
+            }
+            HorizontalDivider(thickness = 2.dp, color = PaperInk)
+        }
+        article.classes.firstOrNull()?.let { ClassLine(it) }
+        val sections = outline(article.blocks).size
+        val pictures = pictures(article.blocks).size
+        if (sections > 0 || pictures > 0) {
+            DashedLine()
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Quiet(stringResource(R.string.in_this_file))
+                if (sections > 0) Fact(pluralStringResource(R.plurals.sections, sections, sections))
+                if (pictures > 0) Fact(pluralStringResource(R.plurals.pictures, pictures, pictures))
+            }
+        }
+        DashedLine()
+        Column {
+            val authors = article.credits.map { it.name }.distinct().joinToString()
+            Quiet(if (authors.isEmpty()) article.license else stringResource(R.string.by_line, authors, article.license))
+            Quiet(article.sourceUrl.substringAfter("://"))
+        }
+    }
+}
+
+@Composable
+private fun ClassLine(label: ClassLabel) = Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Box(Modifier.size(52.dp).background(label.main.fill, RoundedCornerShape(4.dp)), Alignment.Center) {
+        Icon(painterResource(label.main.symbol), null, Modifier.size(30.dp), OnClassColor)
+    }
+    Column {
+        Text(className(label), color = PaperInk, fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold)
+        Quiet(stringResource(label.main.about))
+    }
+}
+
+@Composable
+private fun Fact(text: String) = Text(text, color = PaperInk, fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
+
+@Composable
+private fun Quiet(text: String) = Text(text, color = PaperQuiet, fontSize = 13.sp, lineHeight = 20.sp)
+
+@Composable
+private fun DashedLine() = Spacer(
+    Modifier.fillMaxWidth().height(1.dp).drawBehind {
+        val dash = 4.dp.toPx()
+        drawLine(PaperQuiet, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash)))
+    },
+)
+
+/** The class as the page calls it, when it is one that its author made up. */
+@Composable
+internal fun className(label: ClassLabel): String = label.label?.trim()?.takeIf { it.isNotEmpty() && label.main == ObjectClass.ESOTERIC }
+    ?: stringResource(label.main.title)
+
+@get:StringRes
+private val ObjectClass.title: Int
+    get() = when (this) {
+        ObjectClass.SAFE -> R.string.class_safe
+        ObjectClass.EUCLID -> R.string.class_euclid
+        ObjectClass.KETER -> R.string.class_keter
+        ObjectClass.THAUMIEL -> R.string.class_thaumiel
+        ObjectClass.APOLLYON -> R.string.class_apollyon
+        ObjectClass.ARCHON -> R.string.class_archon
+        ObjectClass.NEUTRALIZED -> R.string.class_neutralized
+        ObjectClass.EXPLAINED -> R.string.class_explained
+        ObjectClass.PENDING -> R.string.class_pending
+        ObjectClass.ESOTERIC -> R.string.class_esoteric
+    }
+
+@get:StringRes
+private val ObjectClass.about: Int
+    get() = when (this) {
+        ObjectClass.SAFE -> R.string.about_safe
+        ObjectClass.EUCLID -> R.string.about_euclid
+        ObjectClass.KETER -> R.string.about_keter
+        ObjectClass.THAUMIEL -> R.string.about_thaumiel
+        ObjectClass.APOLLYON -> R.string.about_apollyon
+        ObjectClass.ARCHON -> R.string.about_archon
+        ObjectClass.NEUTRALIZED -> R.string.about_neutralized
+        ObjectClass.EXPLAINED -> R.string.about_explained
+        ObjectClass.PENDING -> R.string.about_pending
+        ObjectClass.ESOTERIC -> R.string.about_esoteric
+    }

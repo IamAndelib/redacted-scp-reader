@@ -1,0 +1,123 @@
+package app.redacted.reader.reader
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.width
+import app.redacted.reader.ScreenTest
+import app.redacted.reader.designsystem.RedactedTheme
+import app.redacted.reader.model.Article
+import app.redacted.reader.model.Block
+import app.redacted.reader.model.ClassLabel
+import app.redacted.reader.model.Credit
+import app.redacted.reader.model.ObjectClass
+import app.redacted.reader.model.Span
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.robolectric.annotation.Config
+
+internal fun bold(text: String) = Block.Paragraph(listOf(Span.Bold(listOf(Span.Text(text))), Span.Text(" It hums.")))
+
+internal val Lamp = Article(
+    "scp-173", "SCP-173", "https://scpwiki.com/scp-173", classes = listOf(ClassLabel(ObjectClass.EUCLID)), credits = listOf(Credit("Ann Vale")),
+    blocks = listOf(bold("Special Containment Procedures:"), bold("Description:"), Block.Image("a.jpg")),
+)
+
+class OpeningTest : ScreenTest() {
+    private var state by mutableStateOf<ReaderState>(ReaderState.Loading)
+    private var there by mutableStateOf(true)
+    private val taps = mutableListOf<String>()
+
+    private fun open(slug: String = "scp-173") = screen.setContent {
+        RedactedTheme {
+            AnimatedVisibility(there, enter = EnterTransition.None, exit = ExitTransition.None) {
+                OpeningScreen(slug, state, transition, { taps += "read" }, { taps += "back" }, { taps += "again" })
+            }
+        }
+    }
+
+    @Test
+    fun `the folder shows the number before the page is there`() {
+        open()
+        screen.onNodeWithText("173").assertIsDisplayed()
+        screen.onNodeWithText("SUMMARY").assertDoesNotExist()
+        screen.onNodeWithText("Read", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `the summary says what is in the file`() {
+        open()
+        state = ReaderState.Shown(Lamp)
+        listOf("SUMMARY", "Euclid", "Has to be watched", "2 sections", "1 picture", "by Ann Vale · CC BY-SA 3.0", "scpwiki.com/scp-173")
+            .forEach { screen.onNodeWithText(it).assertIsDisplayed() }
+        screen.onNodeWithText("Read · 1 min").assertIsDisplayed().assertHeightIsAtLeast(48.dp).performClick()
+        assertEquals(listOf("read"), taps)
+    }
+
+    @Test
+    @Config(qualifiers = "w740dp-h360dp-land-xhdpi")
+    fun `it also fits a phone held sideways`() {
+        open()
+        state = ReaderState.Shown(Lamp)
+        listOf("173", "SUMMARY", "Euclid", "Read · 1 min").forEach { screen.onNodeWithText(it).assertIsDisplayed() }
+    }
+
+    @Test
+    fun `a file without class says nothing about one`() {
+        state = ReaderState.Shown(Lamp.copy(classes = emptyList(), credits = emptyList(), blocks = listOf(Block.Paragraph(listOf(Span.Text("It hums."))))))
+        open()
+        screen.onNodeWithText("Read · 1 min").assertIsDisplayed()
+        screen.onNodeWithText("FILE").assertIsDisplayed()
+        screen.onAllNodesWithText("class", substring = true, ignoreCase = true).fetchSemanticsNodes().let { assertTrue(it.isEmpty()) }
+        screen.onNodeWithText("In this file").assertDoesNotExist()
+        screen.onNodeWithText("CC BY-SA 3.0").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a problem shows in the folder's place and keeps its messages`() {
+        open()
+        state = ReaderState.Problem(ProblemKind.OFFLINE)
+        screen.onNodeWithText("No internet connection", substring = true).assertIsDisplayed()
+        screen.onNodeWithText("Try again").performClick()
+        state = ReaderState.Problem(ProblemKind.NOT_FOUND)
+        screen.onNodeWithText("There is no file with this number.").assertIsDisplayed()
+        screen.onNodeWithText("Back").performClick()
+        assertEquals(listOf("again", "back"), taps)
+    }
+
+    @Test
+    fun `going back during the opening runs it backwards from there`() {
+        there = false
+        open()
+        screen.mainClock.autoAdvance = false
+        fun width() = screen.onNodeWithText("173").getBoundsInRoot().width.value
+        fun turn(to: Boolean) {
+            screen.runOnUiThread {
+                there = to
+                Snapshot.sendApplyNotifications()
+            }
+            screen.mainClock.advanceTimeBy(64)
+        }
+        turn(true)
+        val growing = List(8) { screen.mainClock.advanceTimeBy(16); width() }
+        assertTrue("$growing", growing.last() > growing.first())
+        turn(false)
+        val shrinking = List(6) { width().also { screen.mainClock.advanceTimeBy(16) } }
+        assertEquals(shrinking.sortedDescending(), shrinking)
+        assertTrue("$growing $shrinking", shrinking.first() < growing.last() * 1.2f && shrinking.last() < shrinking.first())
+        screen.mainClock.advanceTimeBy(1000)
+        screen.onNodeWithText("173").assertDoesNotExist()
+    }
+}

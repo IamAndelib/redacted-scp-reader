@@ -4,6 +4,10 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.core.Transition
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,9 +34,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.geometry.toRect
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -57,20 +68,53 @@ import app.redacted.reader.model.LinkTarget
 /** Lines longer than this are hard to follow, so wide screens keep a margin. */
 private val WidestText = 640.dp
 
+/** A file: its summary in a folder, then its text. [shown] is the screen's own coming and going. */
 @Composable
-fun ReaderScreen(slug: String, onBack: () -> Unit, onOpen: (slug: String) -> Unit) {
+fun ReaderScreen(
+    slug: String,
+    stage: Stage,
+    shown: Transition<EnterExitState>,
+    onRead: () -> Unit,
+    onBack: () -> Unit,
+    onOpen: (slug: String) -> Unit,
+) {
     val viewModel = hiltViewModel<ReaderViewModel, ReaderViewModel.Factory> { it.create(slug) }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    Surface(Modifier.fillMaxSize()) {
-        Column(Modifier.safeDrawingPadding()) {
-            TopBar((state as? ReaderState.Shown)?.article, onBack)
-            when (val now = state) {
-                ReaderState.Loading -> Loading()
-                is ReaderState.Shown -> ArticleText(now.article, onOpen)
-                is ReaderState.Problem -> Problem(now.kind, onBack, viewModel::load)
+    val reference by viewModel.reference.collectAsStateWithLifecycle()
+    var paper by remember { mutableStateOf(Rect.Zero) }
+    val grown by animateFloatAsState(if (stage == Stage.READING) 1f else 0f, tween(GROW, easing = Arrive), label = "page")
+    if (grown < 1f) OpeningScreen(slug, state, shown, onRead, onBack, viewModel::load) { paper = it }
+    if (grown > 0f) {
+        Surface(Modifier.fillMaxSize().growFrom({ paper }, { grown })) {
+            Column(Modifier.safeDrawingPadding()) {
+                TopBar((state as? ReaderState.Shown)?.article, onBack)
+                when (val now = state) {
+                    ReaderState.Loading -> Loading()
+                    is ReaderState.Shown -> ArticleText(now.article, viewModel::refer)
+                    is ReaderState.Problem -> Problem(now.kind, onBack, viewModel::load)
+                }
             }
         }
     }
+    reference?.let {
+        CrossReference(
+            it,
+            onAccess = {
+                viewModel.followReference()
+                onOpen(it.slug)
+            },
+            onRetry = { viewModel.refer(it.slug) },
+            onClose = viewModel::closeReference,
+        )
+    }
+}
+
+/** The page starts as large as the summary and grows until it fills the screen. */
+private fun Modifier.growFrom(start: () -> Rect, grown: () -> Float) = drawWithContent {
+    val part = grown()
+    if (part >= 1f) return@drawWithContent drawContent()
+    val now = lerp(start(), size.toRect(), part)
+    clipRect(now.left, now.top, now.right, now.bottom) { this@drawWithContent.drawContent() }
 }
 
 /** In the color of the object class, like the edge of a folder. */
@@ -105,12 +149,7 @@ private fun Problem(kind: ProblemKind, onBack: () -> Unit, onRetry: () -> Unit) 
         Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         Alignment.CenterHorizontally,
     ) {
-        val text = when (kind) {
-            ProblemKind.NOT_FOUND -> R.string.problem_not_found
-            ProblemKind.OFFLINE -> R.string.problem_offline
-            ProblemKind.FAILED -> R.string.problem_failed
-        }
-        Text(stringResource(text), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(kind.message), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge)
         if (kind == ProblemKind.NOT_FOUND) {
             Button(onBack) { Text(stringResource(R.string.back)) }
         } else {
@@ -120,13 +159,13 @@ private fun Problem(kind: ProblemKind, onBack: () -> Unit, onRetry: () -> Unit) 
 }
 
 @Composable
-private fun ArticleText(article: Article, onOpen: (slug: String) -> Unit) {
+private fun ArticleText(article: Article, onRefer: (slug: String) -> Unit) {
     val context = LocalContext.current
     val actions = remember(article, context) {
         BlockActions(
             onLink = { target ->
                 when (target) {
-                    is LinkTarget.File -> onOpen(target.slug)
+                    is LinkTarget.File -> onRefer(target.slug)
                     is LinkTarget.Web -> context.openInBrowser(target.url)
                     LinkTarget.None -> Unit
                 }

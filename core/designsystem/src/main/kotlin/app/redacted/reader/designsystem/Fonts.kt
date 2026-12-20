@@ -10,6 +10,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 
 // One file holds every weight. `tools/fonts.sh` makes the files.
 private val Weights = listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold)
@@ -40,7 +41,7 @@ val FactFont = FontFamily(Weights.map { font(R.font.jetbrains_mono, it) })
 val PlainFont = FontFamily(Weights.map { font(R.font.inter, it) })
 
 internal val AppTypography = Typography().run {
-    fun TextStyle.plain() = copy(fontFamily = PlainFont)
+    fun TextStyle.plain() = copy(fontFamily = PlainFont, letterSpacing = 0.sp)
     Typography(
         displayLarge.plain(), displayMedium.plain(), displaySmall.plain(),
         headlineLarge.plain(), headlineMedium.plain(), headlineSmall.plain(),

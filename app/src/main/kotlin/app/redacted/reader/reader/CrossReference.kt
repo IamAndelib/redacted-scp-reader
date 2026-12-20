@@ -1,0 +1,107 @@
+package app.redacted.reader.reader
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.redacted.reader.R
+import app.redacted.reader.designsystem.BookFont
+import app.redacted.reader.designsystem.FactFont
+import app.redacted.reader.designsystem.Folder
+import app.redacted.reader.model.fileName
+import app.redacted.reader.model.fileNumber
+import app.redacted.reader.model.minutes
+import kotlinx.coroutines.launch
+
+/** Comes up from below when the reader taps a link to another file: what it is, before leaving this one. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CrossReference(reference: Reference, onAccess: () -> Unit, onRetry: () -> Unit, onClose: () -> Unit) {
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    ModalBottomSheet(
+        onClose,
+        sheetState = sheet,
+        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        dragHandle = null,
+    ) {
+        Box {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp), Arrangement.spacedBy(20.dp)) {
+                FileLine(reference)
+                val problem = (reference.state as? ReaderState.Problem)?.kind
+                val action = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                if (problem == null) {
+                    Button(onAccess, action, shape = RoundedCornerShape(6.dp)) { Text(stringResource(R.string.access_file)) }
+                } else if (problem != ProblemKind.NOT_FOUND) {
+                    Button(onRetry, action, shape = RoundedCornerShape(6.dp)) { Text(stringResource(R.string.try_again)) }
+                }
+            }
+            IconButton({ scope.launch { sheet.hide() }.invokeOnCompletion { onClose() } }, Modifier.align(Alignment.TopEnd).padding(8.dp).size(48.dp)) {
+                Icon(painterResource(R.drawable.ic_close), stringResource(R.string.close))
+            }
+        }
+    }
+}
+
+@Composable
+private fun FileLine(reference: Reference) = Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
+    val article = (reference.state as? ReaderState.Shown)?.article
+    val label = article?.classes?.firstOrNull()
+    val name = fileName(reference.slug)
+    Folder(fileNumber(reference.slug), label?.main)
+    Column {
+        Text(
+            stringResource(R.string.cross_reference),
+            // Room for the cross.
+            Modifier.padding(end = 36.dp),
+            color = MaterialTheme.colorScheme.primary,
+            fontFamily = FactFont,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 1.2.sp,
+        )
+        Text(name, Modifier.semantics { heading() }, fontFamily = BookFont, fontSize = 27.sp, lineHeight = 33.sp, fontWeight = FontWeight.SemiBold)
+        val facts = when (val state = reference.state) {
+            ReaderState.Loading -> stringResource(R.string.retrieving)
+            is ReaderState.Problem -> stringResource(state.kind.message)
+            is ReaderState.Shown -> listOfNotNull(label?.let { className(it) }, stringResource(R.string.minutes, minutes(state.article.blocks))).joinToString(" · ")
+        }
+        Text(
+            facts,
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontFamily = FactFont,
+            fontSize = 14.sp,
+            lineHeight = 21.sp,
+        )
+    }
+}

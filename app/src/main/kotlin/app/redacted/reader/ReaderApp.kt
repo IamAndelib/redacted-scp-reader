@@ -13,6 +13,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -26,6 +27,7 @@ import app.redacted.reader.archive.ArchiveScreen
 import app.redacted.reader.evidence.EvidenceScreen
 import app.redacted.reader.orientation.OrientationScreen
 import app.redacted.reader.reader.ReaderScreen
+import app.redacted.reader.reader.Stage
 import app.redacted.reader.site.SiteScreen
 import kotlinx.serialization.Serializable
 
@@ -36,8 +38,16 @@ import kotlinx.serialization.Serializable
 @Serializable data object Orientation
 @Serializable data object Evidence
 
-/** One article, over the whole screen. */
-@Serializable data class ReadFile(val slug: String)
+/** One file, over the whole screen. With [summary], it opens at its folder. */
+@Serializable data class ReadFile(val slug: String, val summary: Boolean = false)
+
+private const val STAGE = "stage"
+
+/** Whether this is a file whose folder is still on screen. The folder moves by itself, so the screens stay in place. */
+internal fun NavBackStackEntry.showsFolder(): Boolean =
+    destination.hasRoute<ReadFile>() && savedStateHandle[STAGE] ?: startStage() == Stage.SUMMARY
+
+private fun NavBackStackEntry.startStage() = if (toRoute<ReadFile>().summary) Stage.SUMMARY else Stage.READING
 
 private enum class TopTab(val route: Any, @param:StringRes val label: Int, @param:DrawableRes val icon: Int) {
     SITE(Site, R.string.tab_site, R.drawable.ic_site),
@@ -60,11 +70,15 @@ fun ReaderApp() {
         predictivePopExitTransition = PageMotion.closeByHand,
     ) {
         composable<Tabs> { entry ->
-            TabScreens(onOpen = { if (entry.isOnScreen()) navController.navigate(ReadFile(it)) })
+            TabScreens(onOpen = { if (entry.isOnScreen()) navController.navigate(ReadFile(it, summary = true)) })
         }
         composable<ReadFile> { entry ->
+            val stage by entry.savedStateHandle.getStateFlow(STAGE, entry.startStage()).collectAsStateWithLifecycle()
             ReaderScreen(
                 slug = entry.toRoute<ReadFile>().slug,
+                stage,
+                shown = transition,
+                onRead = { entry.savedStateHandle[STAGE] = Stage.READING },
                 onBack = { if (entry.isOnScreen()) navController.popBackStack() },
                 onOpen = { if (entry.isOnScreen()) navController.navigate(ReadFile(it)) },
             )

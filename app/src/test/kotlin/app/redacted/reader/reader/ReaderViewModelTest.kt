@@ -1,5 +1,6 @@
 package app.redacted.reader.reader
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelStore
 import app.redacted.reader.data.ArticleResult
 import app.redacted.reader.data.ArticleSource
@@ -15,6 +16,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -23,6 +26,8 @@ import org.junit.Test
 class ReaderViewModelTest {
     private val main = StandardTestDispatcher()
     private val article = Article("scp-173", "SCP-173", "https://scpwiki.com/scp-173")
+
+    private fun reader(saved: SavedStateHandle = SavedStateHandle(), source: ArticleSource) = ReaderViewModel(source, saved, "scp-173")
 
     @Before
     fun start() = Dispatchers.setMain(main)
@@ -38,7 +43,7 @@ class ReaderViewModelTest {
             ArticleResult.Offline to ReaderState.Problem(ProblemKind.OFFLINE),
             ArticleResult.Failed to ReaderState.Problem(ProblemKind.FAILED),
         ).forEach { (result, state) ->
-            val viewModel = ReaderViewModel({ result }, "scp-173")
+            val viewModel = reader { result }
             assertEquals(ReaderState.Loading, viewModel.state.value)
             runCurrent()
             assertEquals(state, viewModel.state.value)
@@ -48,7 +53,7 @@ class ReaderViewModelTest {
     @Test
     fun `trying again loads again`() = runTest(main) {
         val answers = ArrayDeque(listOf(ArticleResult.Offline, ArticleResult.Ready(article)))
-        val viewModel = ReaderViewModel({ answers.removeFirst() }, "scp-173")
+        val viewModel = reader { answers.removeFirst() }
         runCurrent()
         viewModel.load()
         assertEquals(ReaderState.Loading, viewModel.state.value)
@@ -60,7 +65,7 @@ class ReaderViewModelTest {
     fun `tapping try again twice asks once`() = runTest(main) {
         var asked = 0
         val never = CompletableDeferred<ArticleResult>()
-        val viewModel = ReaderViewModel({ asked++; never.await() }, "scp-173")
+        val viewModel = reader { asked++; never.await() }
         runCurrent()
         viewModel.load()
         runCurrent()
@@ -71,10 +76,75 @@ class ReaderViewModelTest {
     fun `leaving the page stops loading`() = runTest(main) {
         var stopped = false
         val source = ArticleSource { try { awaitCancellation() } finally { stopped = true } }
-        val store = ViewModelStore().apply { put("reader", ReaderViewModel(source, "scp-173")) }
+        val store = ViewModelStore().apply { put("reader", reader(source = source)) }
         runCurrent()
         store.clear()
         runCurrent()
         assertTrue(stopped)
+    }
+
+    private val other = Article("scp-131", "SCP-131", "https://scpwiki.com/scp-131")
+
+    @Test
+    fun `a link shows its number at once, the rest follows`() = runTest(main) {
+        val page = CompletableDeferred<ArticleResult>()
+        val viewModel = reader { if (it == "scp-131") page.await() else ArticleResult.Ready(article) }
+        runCurrent()
+        viewModel.refer("scp-131")
+        assertEquals(Reference("scp-131", ReaderState.Loading), viewModel.reference.value)
+        page.complete(ArticleResult.Ready(other))
+        runCurrent()
+        assertEquals(Reference("scp-131", ReaderState.Shown(other)), viewModel.reference.value)
+        assertEquals(ReaderState.Shown(article), viewModel.state.value)
+    }
+
+    @Test
+    fun `a closed card stops loading`() = runTest(main) {
+        var stopped = false
+        val viewModel = reader { if (it == "scp-131") try { awaitCancellation() } finally { stopped = true } else ArticleResult.Ready(article) }
+        runCurrent()
+        viewModel.refer("scp-131")
+        runCurrent()
+        viewModel.closeReference()
+        runCurrent()
+        assertNull(viewModel.reference.value)
+        assertTrue(stopped)
+    }
+
+    @Test
+    fun `going to the file goes on loading, so it is fetched once`() = runTest(main) {
+        var stopped = false
+        val viewModel = reader { if (it == "scp-131") try { awaitCancellation() } finally { stopped = true } else ArticleResult.Ready(article) }
+        runCurrent()
+        viewModel.refer("scp-131")
+        runCurrent()
+        viewModel.followReference()
+        runCurrent()
+        assertNull(viewModel.reference.value)
+        assertFalse(stopped)
+    }
+
+    @Test
+    fun `the card is there again after Android closed the app`() = runTest(main) {
+        val saved = SavedStateHandle()
+        reader(saved) { ArticleResult.Ready(article) }.refer("scp-131")
+        val viewModel = reader(saved) { ArticleResult.Ready(if (it == "scp-131") other else article) }
+        runCurrent()
+        assertEquals(Reference("scp-131", ReaderState.Shown(other)), viewModel.reference.value)
+        viewModel.closeReference()
+        assertNull(reader(saved) { ArticleResult.Ready(article) }.reference.value)
+    }
+
+    @Test
+    fun `the card can try again`() = runTest(main) {
+        val answers = ArrayDeque(listOf(ArticleResult.Ready(article), ArticleResult.Offline, ArticleResult.Ready(other)))
+        val viewModel = reader { answers.removeFirst() }
+        runCurrent()
+        viewModel.refer("scp-131")
+        runCurrent()
+        assertEquals(ReaderState.Problem(ProblemKind.OFFLINE), viewModel.reference.value?.state)
+        viewModel.refer("scp-131")
+        runCurrent()
+        assertEquals(ReaderState.Shown(other), viewModel.reference.value?.state)
     }
 }
