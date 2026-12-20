@@ -6,7 +6,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import app.redacted.reader.model.ReaderTheme
 import app.redacted.reader.model.Scheme
 
 /** The nine colors a scheme is made of. [edge] outlines controls, [line] separates rows. */
@@ -99,12 +104,31 @@ private fun Palette.over(defaults: ColorScheme) = defaults.copy(
     surfaceContainerLow = card, surfaceContainer = card, surfaceContainerHigh = sheet, surfaceContainerHighest = sheet,
 )
 
-/** The look of the app. The page being read can have its own colors: [ReaderColors]. */
+/** The look of the app. The page being read can have its own colors: [PageTheme]. */
 @Composable
 fun RedactedTheme(
     scheme: Scheme = Scheme.NIGHT_SHIFT,
     dark: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
-    MaterialTheme(colorScheme = scheme.colors(dark), content = content)
+    CompositionLocalProvider(LocalScheme provides scheme) {
+        MaterialTheme(scheme.colors(dark), typography = AppTypography, content = content)
+    }
+}
+
+private val LocalScheme = staticCompositionLocalOf { Scheme.NIGHT_SHIFT }
+
+/** For the page being read, in the colors the reader picked. Without a choice it looks like the app around it. */
+@Composable
+fun PageTheme(theme: ReaderTheme?, content: @Composable () -> Unit) {
+    val scheme = LocalScheme.current
+    val colors = if (theme == null) MaterialTheme.colorScheme else remember(theme, scheme) { theme.material(scheme) }
+    MaterialTheme(colors, content = content)
+}
+
+internal fun ReaderTheme.material(scheme: Scheme): ColorScheme = with(colors(scheme)) {
+    Palette(
+        page, card, sheet = lerp(page, text, 0.12f), ink = text, mute = quiet,
+        line = lerp(page, text, 0.18f), edge = lerp(page, text, 0.5f), accent = link, onAccent = page,
+    ).over(if (isDark) darkColorScheme() else lightColorScheme())
 }

@@ -26,7 +26,7 @@ class ReaderSettingsRepository @Inject constructor(private val store: DataStore<
     suspend fun update(change: (ReaderSettings) -> ReaderSettings) {
         store.edit { saved ->
             val new = change(read(saved))
-            saved[THEME] = new.theme.name
+            new.theme?.let { saved[THEME] = it.name } ?: saved.remove(THEME)
             saved[MODE] = new.mode.name
             saved[TEXT_SIZE] = new.textSize.coerceIn(ReaderSettings.TEXT_SIZES)
         }
@@ -36,7 +36,7 @@ class ReaderSettingsRepository @Inject constructor(private val store: DataStore<
     private fun read(saved: Preferences): ReaderSettings {
         val default = ReaderSettings()
         return ReaderSettings(
-            theme = ReaderTheme.entries.find { it.name == saved[THEME] } ?: default.theme,
+            theme = ReaderTheme.entries.find { it.name == saved[THEME] },
             mode = ReadingMode.entries.find { it.name == saved[MODE] } ?: default.mode,
             textSize = saved[TEXT_SIZE]?.coerceIn(ReaderSettings.TEXT_SIZES) ?: default.textSize,
         )

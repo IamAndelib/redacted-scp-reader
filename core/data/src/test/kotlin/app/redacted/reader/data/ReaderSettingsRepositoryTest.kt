@@ -1,6 +1,7 @@
 package app.redacted.reader.data
 
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import app.redacted.reader.model.ReaderSettings
 import app.redacted.reader.model.ReaderTheme
 import app.redacted.reader.model.ReadingMode
@@ -8,6 +9,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -35,7 +37,22 @@ class ReaderSettingsRepositoryTest {
     fun `ignores a saved theme it doesn't know`() = runTest {
         val store = store()
         store.edit { it[ReaderSettingsRepository.THEME] = "HOLOGRAM" }
-        assertEquals(ReaderTheme.DARK, ReaderSettingsRepository(store).settings.first().theme)
+        assertNull(ReaderSettingsRepository(store).settings.first().theme)
+    }
+
+    @Test
+    fun `following the phone again forgets the choice`() = runTest {
+        val repository = ReaderSettingsRepository(store())
+        repository.update { it.copy(theme = ReaderTheme.SEPIA) }
+        repository.update { it.copy(theme = null) }
+        assertNull(repository.settings.first().theme)
+    }
+
+    @Test
+    fun `a choice saved by an earlier version is still read`() = runTest {
+        val store = store()
+        store.edit { it[stringPreferencesKey("theme")] = "TERMINAL" }
+        assertEquals(ReaderTheme.TERMINAL, ReaderSettingsRepository(store).settings.first().theme)
     }
 
     @Test

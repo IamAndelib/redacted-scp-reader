@@ -1,17 +1,48 @@
 package app.redacted.reader.designsystem
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import app.redacted.reader.model.ReaderTheme
+import app.redacted.reader.model.Scheme
 
-/** Page and text color while reading. */
-data class ReaderColors(val page: Color, val text: Color)
+/** The colors of the page while reading, when the reader has picked some. Otherwise it looks like the app. */
+data class ReaderColors(val page: Color, val text: Color, val quiet: Color, val link: Color, val card: Color)
 
-val ReaderTheme.colors: ReaderColors
+val ReaderTheme.page: Color
     get() = when (this) {
-        ReaderTheme.LIGHT -> ReaderColors(Color(0xFFFAF8F3), Color(0xFF1F1D1A))
-        ReaderTheme.SEPIA -> ReaderColors(Color(0xFFF3E7CF), Color(0xFF4A3B28))
-        ReaderTheme.GRAY -> ReaderColors(Color(0xFF3A3D42), Color(0xFFE6E3DD))
-        ReaderTheme.DARK -> ReaderColors(Color(0xFF121417), Color(0xFFE6E2DA))
-        ReaderTheme.BLACK -> ReaderColors(Color(0xFF000000), Color(0xFFCFCBC3))
-        ReaderTheme.TERMINAL -> ReaderColors(Color(0xFF050A06), Color(0xFF7CF29A))
+        ReaderTheme.LIGHT -> Color(0xFFFAF8F3)
+        ReaderTheme.SEPIA -> Color(0xFFF3E7CF)
+        ReaderTheme.GRAY -> Color(0xFF3A3D42)
+        ReaderTheme.DARK -> Color(0xFF121417)
+        ReaderTheme.BLACK -> Color(0xFF000000)
+        ReaderTheme.TERMINAL -> Color(0xFF050A06)
     }
+
+val ReaderTheme.text: Color
+    get() = when (this) {
+        ReaderTheme.LIGHT -> Color(0xFF1F1D1A)
+        ReaderTheme.SEPIA -> Color(0xFF3E3022)
+        ReaderTheme.GRAY -> Color(0xFFF0EDE7)
+        ReaderTheme.DARK -> Color(0xFFE6E2DA)
+        ReaderTheme.BLACK -> Color(0xFFCFCBC3)
+        ReaderTheme.TERMINAL -> Color(0xFF7CF29A)
+    }
+
+internal val ReaderTheme.isDark: Boolean get() = page.luminance() < 0.18f
+
+/** Links keep the accent of the [scheme], as far as it can be read on this page. */
+fun ReaderTheme.colors(scheme: Scheme): ReaderColors {
+    val card = lerp(page, text, 0.07f)
+    fun readable(color: Color) = generateSequence(0f) { it + 0.05f }.map { lerp(color, text, it.coerceAtMost(1f)) }
+        .first { it == text || (contrast(it, page) >= 4.5 && contrast(it, card) >= 4.5) }
+    return ReaderColors(
+        page, text, quiet = readable(lerp(page, text, 0.6f)), link = readable(scheme.colors(isDark).primary), card,
+    )
+}
+
+/** Contrast as WCAG defines it: 1 is none, 21 is black on white. */
+internal fun contrast(a: Color, b: Color): Double {
+    val (dark, light) = listOf(a.luminance(), b.luminance()).sorted()
+    return (light + 0.05) / (dark + 0.05)
+}

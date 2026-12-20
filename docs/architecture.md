@@ -22,6 +22,15 @@ the blocks. This is what lets the reader change fonts and colors, split text int
   types can be added without breaking installed apps.
 - An article keeps its credits, source and license with it, because showing them is a condition of using it.
 
+## How it looks
+
+Colors, fonts and class symbols live in `core:designsystem` only. `RedactedTheme` is the look of the app, `PageTheme` the
+page being read, which can have a color of its own.
+
+- **Literata** is for the story, **JetBrains Mono** for facts from the archive, **Inter** for buttons and the rest. All
+  three are under the SIL Open Font License (`docs/fonts`). `tools/fonts.sh` makes the files in the app.
+- **Pictures of screens** are compared in tests, without a phone: see `gradle/screenshots.gradle.kts`.
+
 ## The connection to the wiki
 
 The app treats everything that arrives as if it could be hostile, also when it comes from the wiki itself.

@@ -40,12 +40,13 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.redacted.reader.designsystem.BookFont
+import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.R
 import app.redacted.reader.designsystem.OnClassColor
 import app.redacted.reader.designsystem.fill
@@ -85,7 +86,7 @@ private fun TopBar(article: Article?, onBack: () -> Unit) {
         Alignment.CenterVertically,
     ) {
         IconButton(onBack) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back), tint = ink) }
-        if (objectClass != null) Text(objectClass.name, color = ink, fontFamily = FontFamily.Monospace)
+        if (objectClass != null) Text(objectClass.name, color = ink, fontFamily = FactFont)
     }
 }
 
@@ -145,7 +146,7 @@ private fun ArticleText(article: Article, onOpen: (slug: String) -> Unit) {
             Text(
                 article.title,
                 width.semantics { heading() },
-                fontFamily = FontFamily.Serif,
+                fontFamily = BookFont,
                 style = MaterialTheme.typography.headlineLarge,
             )
         }
@@ -162,7 +163,7 @@ private fun EndOfFile(article: Article, onWeb: (url: String) -> Unit, modifier: 
         Text(
             stringResource(R.string.end_of_file),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontFamily = FontFamily.Monospace,
+            fontFamily = FactFont,
             style = MaterialTheme.typography.labelMedium,
         )
         if (article.credits.isEmpty()) UnnamedAuthor()

@@ -35,19 +35,20 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.redacted.reader.designsystem.BookFont
+import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.R
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.LinkTarget
 import app.redacted.reader.model.Span
 
 private val Corner = RoundedCornerShape(8.dp)
-private val BookText = TextStyle(fontFamily = FontFamily.Serif, fontSize = 18.sp, lineHeight = 29.sp)
+private val BookText = TextStyle(fontFamily = BookFont, fontSize = 18.sp, lineHeight = 29.sp)
 
 /** Every quote, list and fold takes some width. Beyond this many inside each other, no room is left for words. */
 private const val DEEPEST = 6
@@ -64,14 +65,14 @@ fun BlockView(block: Block, actions: BlockActions, modifier: Modifier = Modifier
             actions,
             modifier.padding(top = 12.dp).semantics { heading() },
             MaterialTheme.typography.run { if (block.level <= 2) headlineSmall else titleLarge }
-                .copy(fontFamily = FontFamily.Serif),
+                .copy(fontFamily = BookFont),
         )
         is Block.Paragraph -> SpanText(block.spans, actions, modifier)
         is Block.Quote -> Quote(block, actions, modifier)
         is Block.ListBlock -> BulletList(block, actions, modifier)
         is Block.Collapsible -> Fold(block, actions, modifier)
         is Block.Image -> Picture(block, actions, modifier)
-        is Block.Code -> Text(block.text, modifier, fontFamily = FontFamily.Monospace, fontSize = 14.sp)
+        is Block.Code -> Text(block.text, modifier, fontFamily = FactFont, fontSize = 14.sp)
         Block.Divider -> HorizontalDivider(modifier.padding(vertical = 8.dp))
         is Block.Table, is Block.Tabs, is Block.Footnotes, is Block.Unsupported -> NotYet(actions, modifier)
     }

@@ -1,11 +1,12 @@
 package app.redacted.reader.designsystem
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import app.redacted.reader.model.ObjectClass
 import app.redacted.reader.model.Scheme
 
 /** For text and symbols on [fill]. */
-val OnClassColor = Color(0xFF111111)
+val OnClassColor = Color(0xFF17191C)
 
 /**
  * The color of an object class, the same in every scheme. Some look alike to color-blind readers, so it always comes with
@@ -23,6 +24,15 @@ val ObjectClass.fill: Color
         ObjectClass.EXPLAINED -> Color(0xFFB5D46E)
         ObjectClass.PENDING -> Color(0xFFD8C3F0)
         ObjectClass.ESOTERIC -> Color(0xFFC7B8A0)
+    }
+
+/** The inside of a folder's back: the same color, muddy and darker. */
+val ObjectClass.back: Color
+    get() = when (this) {
+        ObjectClass.SAFE -> Color(0xFF47776A)
+        ObjectClass.EUCLID -> Color(0xFF8A6A2C)
+        ObjectClass.KETER -> Color(0xFF8C443A)
+        else -> lerp(Color(0xFF1C1509), fill, 0.52f)
     }
 
 /** The class color for text and lines on the page. On light pages the bright tone would be too pale. */

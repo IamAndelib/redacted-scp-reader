@@ -4,6 +4,7 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import app.redacted.reader.model.ReaderTheme
 import app.redacted.reader.model.Scheme
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -25,6 +26,14 @@ class ThemeTest {
                 assertReadable("$look accent", primary, behind)
             }
             assertReadable("$look button", onPrimary, primary)
+        }
+    }
+
+    @Test
+    fun `a page in a color of its own leaves nothing of Material's palette either`() = Scheme.entries.forEach { scheme ->
+        ReaderTheme.entries.forEach { theme ->
+            val standard = if (theme.isDark) darkColorScheme() else lightColorScheme()
+            assertEquals("$theme in $scheme", emptyList<String>(), leftovers(theme.material(scheme), standard))
         }
     }
 
