@@ -1,5 +1,6 @@
 package app.redacted.reader.parser
 
+import app.redacted.reader.model.Tab
 import app.redacted.reader.model.TableCell
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.Footnote
@@ -141,11 +142,30 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         element.hasClass("scp-image-block") -> listOf(image(element))
         element.hasClass("blockquote") -> listOf(Block.Quote(blocks(element)))
         element.hasClass("footnotes-footer") -> listOf(footnotes(element))
+        element.hasClass("code") -> listOf(code(element))
+        element.hasClass("yui-navset") -> listOf(tabs(element))
+        // Pages that the wiki puts in here: what they hold is part of this one.
+        element.hasClass("list-pages-box") || element.hasClass("list-pages-item") -> blocks(element)
         // The class bar goes into the article's [Acs]; its words are labels the app writes itself.
         element.hasClass("anom-bar-container") && classBar(element) != null -> emptyList()
         element.hasClass("anom-bar-esoteric") && element.children().size == 1 && element.child(0).hasClass("anom-bar-container") -> div(element.child(0))
         element.classNames().isEmpty() || element.hasClass("footer-wikiwalk-nav") -> blocks(element)
         else -> listOf(Block.Unsupported(element.outerHtml()))
+    }
+
+    /** Code as it was typed: every line and space, without the wiki's colours. */
+    private fun code(box: Element): Block {
+        val pre: Element = box.selectFirst("pre") ?: return Block.Unsupported(box.outerHtml())
+        return Block.Code(pre.wholeText().trimEnd('\n'))
+    }
+
+    /** A row of tabs, each with its name and what it shows. If names and contents don't pair up, it is kept whole. */
+    private fun tabs(view: Element): Block {
+        val names = view.selectFirst("ul.yui-nav")?.children()?.map { it.text().trim() }.orEmpty()
+        val content: Element? = view.selectFirst("div.yui-content")
+        val contents = content?.children().orEmpty()
+        if (names.isEmpty() || names.size != contents.size) return Block.Unsupported(view.outerHtml())
+        return Block.Tabs(names.zip(contents) { name, content -> Tab(name, blocks(content)) })
     }
 
     /** The window that a page's credit button opens: what is in it, without its buttons, title and vote counts. */

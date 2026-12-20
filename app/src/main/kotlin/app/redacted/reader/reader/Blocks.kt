@@ -88,16 +88,21 @@ fun BlockView(block: Block, actions: BlockActions, modifier: Modifier = Modifier
         is Block.ListBlock -> BulletList(block, actions, modifier)
         is Block.Collapsible -> Fold(block, actions, modifier)
         is Block.Image -> Picture(block, actions, modifier)
-        is Block.Code -> Text(block.text, modifier.spokenAs(block.text), fontFamily = FactFont, fontSize = 14.sp)
+        is Block.Code -> CodeView(block, modifier)
         Block.Divider -> HorizontalDivider(modifier.padding(vertical = 8.dp))
         is Block.Footnotes -> FootnoteList(block, actions, modifier)
         is Block.Table -> TableView(block, actions, modifier)
-        is Block.Tabs, is Block.Unsupported -> NotYet(actions, modifier)
+        is Block.Tabs -> TabsView(block, actions, modifier)
+        is Block.Unsupported -> NotYet(actions, modifier)
     }
 }
 
 @Composable
 private fun BlockColumn(blocks: List<Block>, actions: BlockActions, modifier: Modifier = Modifier) = BlockColumn(blocks, actions, modifier, 16.dp)
+
+/** What a chosen tab holds. */
+@Composable
+internal fun TabContent(blocks: List<Block>, actions: BlockActions) = BlockColumn(blocks, actions)
 
 /** The blocks of a table's cell, closer together. */
 @Composable

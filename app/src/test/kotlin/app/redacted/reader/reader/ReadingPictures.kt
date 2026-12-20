@@ -1,5 +1,6 @@
 package app.redacted.reader.reader
 
+import app.redacted.reader.model.Tab
 import app.redacted.reader.model.TableCell
 import androidx.compose.foundation.layout.Box
 import app.redacted.reader.model.RiskClass
@@ -145,4 +146,16 @@ class ReadingPictures : Screenshots() {
 
     @Test
     fun tableLargeText() = screenshot("table-200", fontScale = 2f) { Page(listOf(tests)) }
+
+    @Test
+    fun codeAndTabs() = listOf(true, false).forEach { dark ->
+        screenshot("code-tabs-${if (dark) "dark" else "light"}", dark = dark) {
+            Page(
+                listOf(
+                    Block.Tabs((1..5).map { Tab("B-$it", listOf(text("Test B-$it: the lamp hums for ${it * 10} seconds."))) }),
+                    Block.Code("if (lamp.hums && nobody.listens) { room.seal(); log.write(\"sealed\") }\nend"),
+                ),
+            )
+        }
+    }
 }

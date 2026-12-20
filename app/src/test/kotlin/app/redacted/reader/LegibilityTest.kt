@@ -1,5 +1,6 @@
 package app.redacted.reader
 
+import app.redacted.reader.model.Tab
 import app.redacted.reader.model.TableCell
 import app.redacted.reader.model.ObjectClass
 import app.redacted.reader.model.RiskClass
@@ -56,6 +57,8 @@ class LegibilityTest : ScreenTest() {
         blocks = Lamp.blocks + Block.Paragraph(listOf(Span.Text("See "), Span.Link("/scp-174", listOf(Span.Text("the next file"))), Span.Text(". "))) +
             Block.Quote(listOf(Block.Paragraph(listOf(Span.Text("It hums when nobody listens."), Span.FootnoteRef(1))))) +
             Block.Footnotes(listOf(Footnote(1, listOf(Span.Text("Only at night."))))) +
+            Block.Tabs(listOf(Tab("Log", listOf(Block.Paragraph(listOf(Span.Text("It hums."))))), Tab("Notes", emptyList()))) +
+            Block.Code("hum()") +
             Block.Table(listOf(listOf(TableCell(listOf(Block.Paragraph(listOf(Span.Text("Test")))), header = true)), listOf(TableCell(listOf(Block.Paragraph(listOf(Span.Link("/scp-0001", listOf(Span.Text("B-1"))))))))) ),
     )
 
@@ -73,6 +76,11 @@ class LegibilityTest : ScreenTest() {
             val semantics = node.fetchSemanticsNode()
             val box = node.getBoundsInRoot()
             if (box.right - box.left < 2.dp || box.bottom - box.top < 2.dp || box.left < root.left || box.top < root.top || box.right > root.right || box.bottom > root.bottom) {
+                return@mapNotNull null
+            }
+            // Partly scrolled out of sight: what shows may be only an edge. The walk down the page shows it whole elsewhere.
+            val density = semantics.layoutInfo.density.density
+            if ((box.bottom - box.top).value * density < semantics.size.height - 1 || (box.right - box.left).value * density < semantics.size.width - 1) {
                 return@mapNotNull null
             }
             val pixels = node.captureToImage().toPixelMap()
@@ -114,7 +122,7 @@ class LegibilityTest : ScreenTest() {
     )
 
     @Test
-    fun `the page can be read in every color, from top to end`() = check(
+    fun `the page can be read in every color, all the way down`() = check(
         *(listOf<ReaderTheme?>(null) + ReaderTheme.entries).flatMap { theme ->
             listOf(true, false).filter { theme == null || it }.map { dark ->
                 "page ${theme ?: if (dark) "app dark" else "app light"}" to @Composable {
@@ -123,9 +131,12 @@ class LegibilityTest : ScreenTest() {
             }
         }.toTypedArray(),
         then = { scene ->
-            screen.onNodeWithTag("article").performScrollToIndex(page.blocks.size)
-            screen.waitForIdle()
-            problems("$scene, at the end")
+            // Every block comes to the top once, so each is seen whole at least once.
+            (1..page.blocks.size + 1).flatMap { index ->
+                screen.onNodeWithTag("article").performScrollToIndex(index)
+                screen.waitForIdle()
+                problems("$scene, at block $index")
+            }.distinct()
         },
     )
 

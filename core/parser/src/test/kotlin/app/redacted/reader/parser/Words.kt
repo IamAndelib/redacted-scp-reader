@@ -63,6 +63,8 @@ internal fun Block.text(): String = when (this) {
     is Block.Image -> caption.plainText()
     is Block.Unsupported -> Jsoup.parse(html).body().readable()
     is Block.Collapsible -> "$showLabel $hideLabel"
+    is Block.Code -> text
+    is Block.Tabs -> tabs.joinToString(" ") { it.title }
     is Block.Footnotes -> notes.joinToString(" ") { it.spans.plainText() }
     else -> ""
 } + children().joinToString("") { " " + it.text() }
