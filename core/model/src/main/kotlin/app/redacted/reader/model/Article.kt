@@ -24,6 +24,8 @@ data class Article(
     val tags: List<String> = emptyList(),
     val rating: Int? = null,
     val credits: List<Credit> = emptyList(),
+    /** Also of pictures that the article doesn't show, or shows as something else. */
+    val pictureCredits: List<PictureCredit> = emptyList(),
     val license: String = "CC BY-SA 3.0",
     val createdAt: String? = null,
     val updatedAt: String? = null,
@@ -86,10 +88,11 @@ enum class DisruptionClass { DARK, VLAM, KENEQ, EKHI, AMIDA }
 @Serializable
 enum class RiskClass { NOTICE, CAUTION, WARNING, DANGER, CRITICAL }
 
-/** Where an image comes from and what it may be used for. Taken from the page's license box. */
+/** What the page says about one of its pictures. Null where it says nothing. */
 @Serializable
-data class ImageLicense(
-    val license: String,
+data class PictureCredit(
+    val fileName: String,
     val author: String? = null,
+    val license: String? = null,
     @SerialName("source") val sourceUrl: String? = null,
 )

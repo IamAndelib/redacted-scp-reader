@@ -16,7 +16,13 @@ sealed interface Block {
 
     @Serializable
     @SerialName("image")
-    data class Image(val src: String, val caption: List<Span> = emptyList(), val license: ImageLicense? = null) : Block
+    data class Image(
+        val src: String,
+        val caption: List<Span> = emptyList(),
+        val credit: PictureCredit? = null,
+        /** What it shows, for readers who can't see it. */
+        val altText: String? = null,
+    ) : Block
 
     @Serializable
     @SerialName("quote")

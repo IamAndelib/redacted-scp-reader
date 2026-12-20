@@ -13,8 +13,6 @@ import java.time.Instant
 
 /** Turns a whole page of the wiki, as a browser gets it, into an [Article]. */
 class WikiPage {
-    private val parser = WikidotParser()
-
     /** Null when [html] isn't a complete page. The line with the revision is near the end of every page. */
     fun article(html: String, slug: String): Article? {
         val page = readHtml(html)
@@ -23,6 +21,7 @@ class WikiPage {
         val tags = page.select(".page-tags a").map { it.text() }.filterNot { it.startsWith("_") }
         // The box can name pictures too, each with a license of its own.
         val citation = content.select(".licensebox blockquote p").find { BY.containsMatchIn(it.beginning()) }
+        val pictureCredits = pictureCredits(content)
         return Article(
             slug = slug,
             title = page.selectFirst("#page-title")?.text().orEmpty().ifEmpty { slug },
@@ -33,9 +32,10 @@ class WikiPage {
             tags = tags,
             rating = rating(page),
             credits = citation?.let(::credits).orEmpty(),
+            pictureCredits = pictureCredits,
             license = citation?.let(::license) ?: WIKI_LICENSE,
             updatedAt = information.selectFirst(".odate")?.let(::time),
-            blocks = parser.parse(content),
+            blocks = WikidotParser(pictureCredits).parse(content),
         )
     }
 

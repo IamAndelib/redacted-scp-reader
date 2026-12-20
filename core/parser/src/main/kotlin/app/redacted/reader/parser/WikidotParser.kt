@@ -1,6 +1,7 @@
 package app.redacted.reader.parser
 
 import app.redacted.reader.model.Block
+import app.redacted.reader.model.PictureCredit
 import app.redacted.reader.model.Span
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
@@ -20,7 +21,9 @@ internal fun readHtml(html: String): Document =
  * A first version: text, headings, quotes, lists, dividers, pictures and collapsibles. Everything else becomes
  * [Block.Unsupported], so nothing disappears without a trace.
  */
-class WikidotParser {
+class WikidotParser(credits: List<PictureCredit> = emptyList()) {
+    private val pictures = PictureIndex(credits)
+
     fun parse(html: String): List<Block> {
         val body = readHtml(html).body()
         return parse(body.selectFirst("#page-content") ?: body)
@@ -119,10 +122,12 @@ class WikidotParser {
 
     private fun image(element: Element): Block {
         val caption = element.selectFirst(".scp-image-caption")
-        val src = element.select("img").singleOrNull()?.attr("src").orEmpty()
+        val picture = element.select("img").singleOrNull()
+        val src = picture?.attr("src").orEmpty()
         val complete = element.text() == caption?.text().orEmpty() && caption?.holdsOnlyText(besides = "p") != false
         if (src.isBlank() || !complete) return Block.Unsupported(element.outerHtml())
-        return Block.Image(src, caption?.let(::captionSpans).orEmpty())
+        val altText = picture?.attr("alt")?.let { pictures.description(it, src) }
+        return Block.Image(src, caption?.let(::captionSpans).orEmpty(), pictures.find(src), altText)
     }
 
     private fun captionSpans(caption: Element): List<Span> {

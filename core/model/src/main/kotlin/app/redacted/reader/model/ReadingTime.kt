@@ -1,0 +1,28 @@
+package app.redacted.reader.model
+
+import kotlin.math.roundToInt
+
+private const val WORDS_PER_MINUTE = 240.0
+private val Blank = Regex("\\s+")
+
+/** How long the article takes to read, at least a minute. */
+fun minutes(blocks: List<Block>): Int = (words(blocks) / WORDS_PER_MINUTE).roundToInt().coerceAtLeast(1)
+
+private fun words(blocks: List<Block>): Int = blocks.sumOf { block ->
+    when (block) {
+        is Block.Heading -> words(block.spans.plainText())
+        is Block.Paragraph -> words(block.spans.plainText())
+        is Block.Image -> words(block.caption.plainText())
+        is Block.Quote -> words(block.blocks)
+        is Block.ListBlock -> block.items.sumOf(::words)
+        is Block.Table -> block.rows.sumOf { row -> row.sumOf { words(it.blocks) } }
+        is Block.Collapsible -> words(block.blocks)
+        is Block.Tabs -> block.tabs.sumOf { words(it.blocks) }
+        is Block.Code -> words(block.text)
+        is Block.Footnotes -> block.notes.sumOf { words(it.spans.plainText()) }
+        Block.Divider, is Block.Unsupported -> 0
+    }
+}
+
+@JvmName("wordsOfText")
+private fun words(text: String): Int = text.split(Blank).count { it.isNotEmpty() }

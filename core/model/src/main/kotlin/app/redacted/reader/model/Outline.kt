@@ -1,0 +1,47 @@
+package app.redacted.reader.model
+
+/** A part of an article with a name. [path] leads to its block: the place in the article, then the place in each fold. */
+data class Section(val title: String, val path: List<Int>)
+
+/** A paragraph that starts with the name of a section, taken apart. */
+data class NamedText(val name: String, val rest: List<Span>)
+
+/** Most articles have no headings: they start a paragraph with a bold "Description:" instead. */
+private val KnownName = Regex(
+    """(?:(?:special|updated|revised|former|original|additional|supplementary) )*(?:containment procedures?|description|""" +
+        "addend(?:um|a)|appendix|history|discovery|recovery|background|incident|interview|experiment|test|exploration|" +
+        "document|note|update|summary|foreword|afterword|origin|acquisition)s?\\b.*",
+    RegexOption.IGNORE_CASE,
+)
+private const val LONGEST_NAME = 80
+
+/** What folds are called before and after their name: "+ Interview Log 1", "[Open Addendum]". */
+private val FoldMarks = Regex("""^[^\p{L}\p{N}]*(?:(?:open|show|access|view|display|click (?:here )?(?:to|for)) )*|[^\p{L}\p{N})]*$""", RegexOption.IGNORE_CASE)
+
+/** The sections of an article, also those inside folds. */
+fun outline(blocks: List<Block>): List<Section> = sections(blocks, emptyList())
+
+private fun sections(blocks: List<Block>, above: List<Int>): List<Section> = blocks.flatMapIndexed { index, block ->
+    val path = above + index
+    fun section(title: String?) = listOfNotNull(title?.takeIf { it.isNotBlank() }?.let { Section(it, path) })
+    when (block) {
+        is Block.Heading -> section(block.spans.plainText().trim())
+        is Block.Paragraph -> section(block.named()?.name)
+        is Block.Collapsible -> section(knownName(block.showLabel.replace(FoldMarks, ""))) + sections(block.blocks, path)
+        else -> emptyList()
+    }
+}
+
+/** Null when the paragraph doesn't start with the name of a section. */
+fun Block.Paragraph.named(): NamedText? {
+    val first = spans.firstOrNull() as? Span.Bold ?: return null
+    val name = knownName(first.spans.plainText()) ?: return null
+    val rest = spans.drop(1).dropWhile { it == Span.LineBreak || (it is Span.Text && it.text.isSeparator()) }
+    val start = rest.firstOrNull() as? Span.Text ?: return NamedText(name, rest)
+    return NamedText(name, listOf(Span.Text(start.text.trimStart(':', ' ', '\u00A0', '\n'))) + rest.drop(1))
+}
+
+private fun String.isSeparator() = all { it == ':' || it.isWhitespace() }
+
+private fun knownName(text: String): String? =
+    text.trim().trimEnd(':', ' ', '\u00A0').takeIf { it.length <= LONGEST_NAME && KnownName.matches(it) }

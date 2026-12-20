@@ -18,6 +18,8 @@ internal fun lostWords(html: String, blocks: List<Block>): List<String> {
 
 internal fun Block.hasUnsupported(): Boolean = this is Block.Unsupported || children().any { it.hasUnsupported() }
 
+internal fun List<Block>.pictures(): List<Block.Image> = flatMap { listOfNotNull(it as? Block.Image) + it.children().pictures() }
+
 /** How many quotes, lists and folds are inside each other. */
 internal fun List<Block>.depth(): Int = maxOfOrNull { if (it.children().isEmpty()) 0 else 1 + it.children().depth() } ?: 0
 
