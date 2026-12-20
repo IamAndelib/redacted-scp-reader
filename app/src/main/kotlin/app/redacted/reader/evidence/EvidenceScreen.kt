@@ -1,8 +1,8 @@
-package app.redacted.reader.home
+package app.redacted.reader.evidence
 
 import androidx.compose.runtime.Composable
 import app.redacted.reader.DraftScreen
 import app.redacted.reader.R
 
 @Composable
-fun HomeScreen() = DraftScreen(R.string.tab_home, R.string.home_draft)
+fun EvidenceScreen() = DraftScreen(R.string.tab_evidence, R.string.evidence_draft)

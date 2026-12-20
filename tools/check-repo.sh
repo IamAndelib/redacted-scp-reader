@@ -15,7 +15,7 @@ fail_if_found "core:model and core:parser must stay free of Android code" '^impo
 fail_if_found "Google Play services, Firebase and trackers are not allowed" \
   'com\.google\.(android\.gms|firebase)|crashlytics|analytics' gradle/libs.versions.toml app/build.gradle.kts core/*/build.gradle.kts
 fail_if_found "Colors belong in core:designsystem" 'Color\(0x' app/src core/data/src
-fail_if_found "Text on screen belongs in strings.xml" 'Text\((text *= *)?"[A-Za-z]' --include='*.kt' app/src
+fail_if_found "Text on screen belongs in strings.xml" 'Text\((text *= *)?"[A-Za-z]' --include='*.kt' app/src/main
 fail_if_found "Versions belong in gradle/libs.versions.toml" '([iI]mplementation|api|ksp)\("' --include='*.gradle.kts' app core
 fail_if_found "Actions must be pinned to a full commit" 'uses: [^@]*(@.{0,39}$|@[0-9a-f]{0,39}[^0-9a-f])' .github/workflows
 

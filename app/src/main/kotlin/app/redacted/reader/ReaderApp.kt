@@ -22,35 +22,37 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import app.redacted.reader.home.HomeScreen
-import app.redacted.reader.library.LibraryScreen
-import app.redacted.reader.offline.OfflineScreen
+import app.redacted.reader.archive.ArchiveScreen
+import app.redacted.reader.evidence.EvidenceScreen
 import app.redacted.reader.orientation.OrientationScreen
 import app.redacted.reader.reader.ReaderScreen
+import app.redacted.reader.site.SiteScreen
 import kotlinx.serialization.Serializable
 
 /** Everything with the tab bar. */
 @Serializable data object Tabs
-@Serializable data object Home
-@Serializable data object Library
+@Serializable data object Site
+@Serializable data object Archive
 @Serializable data object Orientation
-@Serializable data object Offline
+@Serializable data object Evidence
 
 /** One article, over the whole screen. */
 @Serializable data class ReadFile(val slug: String)
 
 private enum class TopTab(val route: Any, @param:StringRes val label: Int, @param:DrawableRes val icon: Int) {
-    HOME(Home, R.string.tab_home, R.drawable.ic_home),
-    LIBRARY(Library, R.string.tab_library, R.drawable.ic_library),
+    SITE(Site, R.string.tab_site, R.drawable.ic_site),
+    ARCHIVE(Archive, R.string.tab_archive, R.drawable.ic_archive),
     ORIENTATION(Orientation, R.string.tab_orientation, R.drawable.ic_orientation),
-    OFFLINE(Offline, R.string.tab_offline, R.drawable.ic_offline),
+    EVIDENCE(Evidence, R.string.tab_evidence, R.drawable.ic_evidence),
 }
 
 @Composable
 fun ReaderApp() {
     val navController = rememberNavController()
     NavHost(navController, startDestination = Tabs) {
-        composable<Tabs> { TabScreens() }
+        composable<Tabs> { entry ->
+            TabScreens(onOpen = { if (entry.isOnScreen()) navController.navigate(ReadFile(it)) })
+        }
         composable<ReadFile> { entry ->
             ReaderScreen(
                 slug = entry.toRoute<ReadFile>().slug,
@@ -66,7 +68,7 @@ private fun NavBackStackEntry.isOnScreen() = lifecycle.currentState == Lifecycle
 
 /** The tabs and the screens behind them: a bar at the bottom on phones, a rail at the side on wide screens. */
 @Composable
-private fun TabScreens() {
+private fun TabScreens(onOpen: (slug: String) -> Unit) {
     val navController = rememberNavController()
     val entry by navController.currentBackStackEntryAsState()
 
@@ -88,11 +90,11 @@ private fun TabScreens() {
             }
         },
     ) {
-        NavHost(navController, startDestination = Home) {
-            composable<Home> { HomeScreen() }
-            composable<Library> { LibraryScreen() }
+        NavHost(navController, startDestination = Site) {
+            composable<Site> { SiteScreen(onOpen) }
+            composable<Archive> { ArchiveScreen() }
             composable<Orientation> { OrientationScreen() }
-            composable<Offline> { OfflineScreen() }
+            composable<Evidence> { EvidenceScreen() }
         }
     }
 }
