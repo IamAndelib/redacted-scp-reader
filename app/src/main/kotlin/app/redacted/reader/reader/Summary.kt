@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -65,6 +66,14 @@ internal fun Summary(article: Article, modifier: Modifier = Modifier) {
             HorizontalDivider(thickness = 2.dp, color = PaperInk)
         }
         article.classes.firstOrNull()?.let { ClassLine(it) }
+        article.acs?.let { acs ->
+            if (acs.disruption != null || acs.risk != null) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    acs.disruption?.let { Level(stringResource(R.string.disruption), stringResource(it.title), it.ordinal + 1) }
+                    acs.risk?.let { Level(stringResource(R.string.risk), stringResource(it.title), it.ordinal + 1) }
+                }
+            }
+        }
         val sections = remember(article) { outline(article.blocks).size }
         val pictures = remember(article) { pictures(article.blocks).size }
         if (sections > 0 || pictures > 0) {
@@ -95,6 +104,18 @@ private fun ClassLine(label: ClassLabel) = Row(horizontalArrangement = Arrangeme
     }
 }
 
+/** One of the bar's scales: its name, the meter, and the step it is on. */
+@Composable
+private fun Level(name: String, value: String, step: Int) = Row(
+    Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+    Arrangement.spacedBy(12.dp),
+    Alignment.CenterVertically,
+) {
+    Text(name, Modifier.weight(1f), color = PaperInk, fontSize = 14.sp, lineHeight = 20.sp)
+    Meter(step, PaperInk, Modifier.clearAndSetSemantics {})
+    Text(value, Modifier.weight(1f), color = PaperInk, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
+}
+
 @Composable
 private fun Fact(text: String) = Text(text, color = PaperInk, fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
 
@@ -115,7 +136,7 @@ internal fun className(label: ClassLabel): String = label.label?.trim()?.takeIf 
     ?: stringResource(label.main.title)
 
 @get:StringRes
-private val ObjectClass.title: Int
+internal val ObjectClass.title: Int
     get() = when (this) {
         ObjectClass.SAFE -> R.string.class_safe
         ObjectClass.EUCLID -> R.string.class_euclid
@@ -130,7 +151,7 @@ private val ObjectClass.title: Int
     }
 
 @get:StringRes
-private val ObjectClass.about: Int
+internal val ObjectClass.about: Int
     get() = when (this) {
         ObjectClass.SAFE -> R.string.about_safe
         ObjectClass.EUCLID -> R.string.about_euclid

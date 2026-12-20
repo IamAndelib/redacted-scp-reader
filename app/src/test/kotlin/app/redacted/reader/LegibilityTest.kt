@@ -1,5 +1,9 @@
 package app.redacted.reader
 
+import app.redacted.reader.model.ObjectClass
+import app.redacted.reader.model.RiskClass
+import app.redacted.reader.model.DisruptionClass
+import app.redacted.reader.model.Acs
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -47,6 +51,7 @@ class LegibilityTest : ScreenTest() {
     }
 
     private val page = Lamp.copy(
+        acs = Acs(ObjectClass.EUCLID, 2, null, DisruptionClass.VLAM, RiskClass.CAUTION),
         blocks = Lamp.blocks + Block.Paragraph(listOf(Span.Text("See "), Span.Link("/scp-174", listOf(Span.Text("the next file"))), Span.Text(". "))) +
             Block.Quote(listOf(Block.Paragraph(listOf(Span.Text("It hums when nobody listens."), Span.FootnoteRef(1))))) +
             Block.Footnotes(listOf(Footnote(1, listOf(Span.Text("Only at night."))))),
@@ -99,7 +104,7 @@ class LegibilityTest : ScreenTest() {
             val mode = if (dark) "dark" else "light"
             listOf<Pair<String, @Composable () -> Unit>>(
                 "site, $mode" to { RedactedTheme(dark = dark) { SiteScreen {} } },
-                "summary, $mode" to { RedactedTheme(dark = dark) { Opening(ReaderState.Shown(Lamp)) } },
+                "summary, $mode" to { RedactedTheme(dark = dark) { Opening(ReaderState.Shown(page)) } },
                 "no internet, $mode" to { RedactedTheme(dark = dark) { Opening(ReaderState.Problem(ProblemKind.OFFLINE)) } },
                 "not found, $mode" to { RedactedTheme(dark = dark) { Opening(ReaderState.Problem(ProblemKind.NOT_FOUND)) } },
             )

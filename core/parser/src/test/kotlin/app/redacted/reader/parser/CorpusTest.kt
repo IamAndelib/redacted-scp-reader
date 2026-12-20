@@ -28,6 +28,8 @@ class CorpusTest {
             var outlined = 0
             var pictures = 0
             var credited = 0
+            var bars = 0
+            var barsRead = 0
             val kinds = mutableMapOf<String, Int>()
             val alone = mutableMapOf<String, Int>()
             val held = mutableListOf<Set<String>>()
@@ -35,6 +37,11 @@ class CorpusTest {
                 val html = page.jsonObject.getValue("raw_content").jsonPrimitive.content
                 val content = readHtml(html).body()
                 val blocks = WikidotParser(pictureCredits(content)).parse(content)
+                val bar: org.jsoup.nodes.Element? = content.selectFirst(".anom-bar-container")
+                if (bar != null) {
+                    bars++
+                    if (classBar(bar) != null) barsRead++
+                }
                 if (outline(blocks).size >= 2) outlined++
                 blocks.pictures().forEach {
                     pictures++
@@ -52,7 +59,7 @@ class CorpusTest {
             println("${file.name}: ${pages.size} pages, $whole fully converted, ${losses.size} lose words, $deepest parts inside each other at most")
             allLosses += losses
             val enough = ENOUGH.getValue(file.name)
-            println("  $outlined with two or more sections, $credited of $pictures pictures with a license")
+            println("  $outlined with two or more sections, $credited of $pictures pictures with a license, $barsRead of $bars class bars read")
             println("  Not converted yet, pages with it (and pages held back by it alone):")
             kinds.entries.sortedByDescending { it.value }.take(25).forEach { (kind, n) -> println("    $n (${alone[kind] ?: 0}) $kind") }
             // Which kind to do next, so the most pages become whole.

@@ -1,5 +1,9 @@
 package app.redacted.reader.reader
 
+import androidx.compose.foundation.layout.Box
+import app.redacted.reader.model.RiskClass
+import app.redacted.reader.model.DisruptionClass
+import app.redacted.reader.model.Acs
 import app.redacted.reader.model.Footnote
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -80,5 +84,31 @@ class ReadingPictures : Screenshots() {
                 }
             }
         }
+    }
+
+    private val bar = Acs(ObjectClass.EUCLID, 2, null, DisruptionClass.VLAM, RiskClass.CAUTION)
+
+    @Composable
+    private fun Bar(acs: Acs) = Column {
+        Page(listOf(fact("Item #:", "SCP-0000")))
+        Box(Modifier.padding(horizontal = 24.dp)) { ClassTiles(acs, {}) }
+        Surface(Modifier.padding(top = 18.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)) {
+            DangerContent(acs) {}
+        }
+    }
+
+    @Test
+    fun classBar() = listOf(true, false).forEach { dark -> screenshot("class-bar-${if (dark) "dark" else "light"}", dark = dark) { Bar(bar) } }
+
+    @Test
+    fun classBarLargeText() = screenshot("class-bar-200", fontScale = 2f) { Box(Modifier.padding(24.dp)) { ClassTiles(bar, {}) } }
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    fun classBarNarrow() = screenshot("class-bar-320") { Box(Modifier.padding(24.dp)) { ClassTiles(bar, {}) } }
+
+    @Test
+    fun classBarEsoteric() = screenshot("class-bar-esoteric") {
+        Box(Modifier.padding(24.dp)) { ClassTiles(Acs(ObjectClass.ESOTERIC, 6, "Ticonderoga", DisruptionClass.AMIDA, RiskClass.CRITICAL), {}) }
     }
 }

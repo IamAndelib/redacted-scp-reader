@@ -34,6 +34,8 @@ internal fun List<Block>.depth(): Int = maxOfOrNull { if (it.children().isEmpty(
 
 private fun Element.readable(): String {
     select(LEFT_OUT).remove()
+    // A class bar that was read is shown as the class tiles, with the app's own labels.
+    select(".anom-bar-container").filter { classBar(it) != null }.forEach { it.remove() }
     // Some folded sections have the same "close" link above and below the text. The app keeps one.
     select(".collapsible-block-unfolded").forEach { section ->
         val links = section.children().filter { it.hasClass("collapsible-block-unfolded-link") }

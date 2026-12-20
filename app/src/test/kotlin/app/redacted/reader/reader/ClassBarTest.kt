@@ -1,0 +1,60 @@
+package app.redacted.reader.reader
+
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
+import app.redacted.reader.ScreenTest
+import app.redacted.reader.designsystem.RedactedTheme
+import app.redacted.reader.model.Acs
+import app.redacted.reader.model.Article
+import app.redacted.reader.model.ClassLabel
+import app.redacted.reader.model.DisruptionClass
+import app.redacted.reader.model.ObjectClass
+import app.redacted.reader.model.ReaderSettings
+import app.redacted.reader.model.RiskClass
+import org.junit.Test
+
+class ClassBarTest : ScreenTest() {
+    private val acs = Acs(ObjectClass.EUCLID, 2, null, DisruptionClass.VLAM, RiskClass.CAUTION)
+
+    private fun read(article: Article) = screen.setContent {
+        RedactedTheme { ReadingPage("SCP-173", ReaderState.Shown(article), ReaderSettings(), {}, {}, {}, {}, {}, {}) }
+    }
+
+    @Test
+    fun `the page starts with the class, disruption and risk`() {
+        read(Lamp.copy(acs = acs))
+        // The words drawn on the tiles are in the screen pictures; a screen reader hears them written out.
+        screen.onNode(hasClickAction() and hasContentDescription("Class: Euclid. Disruption: Vlam, 2 of 5. Risk: Caution, 2 of 5. How dangerous?"))
+            .assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
+    fun `tapping them explains each, and the cross closes it`() {
+        read(Lamp.copy(acs = acs))
+        screen.onNode(hasContentDescription("Class:", substring = true)).performClick()
+        screen.onNodeWithText("How dangerous?").assertIsDisplayed()
+        listOf("Disruption: Vlam, 2 of 5", "A few people would notice if it got out.", "Risk: Caution, 2 of 5", "Can hurt you, but slowly.", "Has to be watched")
+            .forEach { screen.onNodeWithText(it).assertIsDisplayed() }
+        screen.onNodeWithContentDescription("Close").performClick()
+        screen.waitForIdle()
+        screen.onNodeWithText("How dangerous?").assertDoesNotExist()
+    }
+
+    @Test
+    fun `an esoteric class shows the name its page gives it`() {
+        read(Lamp.copy(classes = listOf(ClassLabel(ObjectClass.ESOTERIC, "Thaumiel")), acs = Acs(ObjectClass.ESOTERIC, 5, "Thaumiel", null, RiskClass.DANGER)))
+        screen.onNode(hasContentDescription("Class: Thaumiel. Risk: Danger, 4 of 5. How dangerous?")).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a page without the bar has no tiles`() {
+        read(Lamp)
+        screen.onNode(hasContentDescription("Class:", substring = true)).assertDoesNotExist()
+    }
+}

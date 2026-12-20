@@ -80,7 +80,13 @@ data class Acs(
     val secondaryClass: String? = null,
     val disruption: DisruptionClass? = null,
     val risk: RiskClass? = null,
-)
+    /** The containment class as written, when it isn't one of [ObjectClass], such as "Uncontained". */
+    val containmentName: String? = null,
+) {
+    /** The class to show: an esoteric one goes by the name its page gives it, else by its secondary class. */
+    val label: ClassLabel
+        get() = ClassLabel(containment, if (containment == ObjectClass.ESOTERIC) containmentName ?: secondaryClass else null)
+}
 
 @Serializable
 enum class DisruptionClass { DARK, VLAM, KENEQ, EKHI, AMIDA }

@@ -22,13 +22,15 @@ class WikiPage {
         // The box can name pictures too, each with a license of its own.
         val citation = content.select(".licensebox blockquote p").find { BY.containsMatchIn(it.beginning()) }
         val pictureCredits = pictureCredits(content)
+        val acs = content.selectFirst(".anom-bar-container")?.let(::classBar)
         return Article(
             slug = slug,
             title = page.selectFirst("#page-title")?.text().orEmpty().ifEmpty { slug },
             sourceUrl = sourceUrl(slug),
             type = type(tags),
             displayNumber = NUMBERED.matchEntire(slug)?.groupValues?.get(1)?.uppercase(),
-            classes = tags.mapNotNull(CLASSES::get).map { ClassLabel(it) },
+            classes = tags.mapNotNull(CLASSES::get).map { ClassLabel(it) }.ifEmpty { listOfNotNull(acs?.label) },
+            acs = acs,
             tags = tags,
             rating = rating(page),
             credits = citation?.let(::credits).orEmpty(),

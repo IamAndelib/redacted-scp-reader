@@ -99,6 +99,9 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         element.hasClass("scp-image-block") -> listOf(image(element))
         element.hasClass("blockquote") -> listOf(Block.Quote(blocks(element)))
         element.hasClass("footnotes-footer") -> listOf(footnotes(element))
+        // The class bar goes into the article's [Acs]; its words are labels the app writes itself.
+        element.hasClass("anom-bar-container") && classBar(element) != null -> emptyList()
+        element.hasClass("anom-bar-esoteric") && element.children().size == 1 && element.child(0).hasClass("anom-bar-container") -> div(element.child(0))
         element.classNames().isEmpty() || element.hasClass("footer-wikiwalk-nav") -> blocks(element)
         else -> listOf(Block.Unsupported(element.outerHtml()))
     }

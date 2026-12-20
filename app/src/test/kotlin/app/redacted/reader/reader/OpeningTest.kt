@@ -1,5 +1,8 @@
 package app.redacted.reader.reader
 
+import app.redacted.reader.model.RiskClass
+import app.redacted.reader.model.DisruptionClass
+import app.redacted.reader.model.Acs
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.SeekableTransitionState
@@ -68,6 +71,13 @@ class OpeningTest : ScreenTest() {
             .forEach { screen.onNodeWithText(it).assertIsDisplayed() }
         screen.onNodeWithText("Read · 1 min").assertIsDisplayed().assertHeightIsAtLeast(48.dp).performClick()
         assertEquals(listOf("read"), taps)
+    }
+
+    @Test
+    fun `the summary also says how disruptive and risky it is`() {
+        open()
+        state = ReaderState.Shown(Lamp.copy(acs = Acs(ObjectClass.EUCLID, 2, null, DisruptionClass.VLAM, RiskClass.CAUTION)))
+        listOf("Disruption", "Vlam", "Risk", "Caution").forEach { screen.onNodeWithText(it).assertIsDisplayed() }
     }
 
     @Test

@@ -1,5 +1,8 @@
 package app.redacted.reader.reader
 
+import app.redacted.reader.model.RiskClass
+import app.redacted.reader.model.DisruptionClass
+import app.redacted.reader.model.Acs
 import android.app.Application
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.runtime.Composable
@@ -41,5 +44,12 @@ class OpeningPictures : Screenshots() {
     @Test
     fun problem() = screenshot("opening-problem", fontScale = 1.3f) {
         Opening(ReaderState.Problem(ProblemKind.OFFLINE), "sixty-characters-are-as-long-as-the-name-of-a-file-ever-gets")
+    }
+
+    @Test
+    fun classBar() = listOf(true, false).forEach { dark ->
+        screenshot("opening-class-bar-${if (dark) "dark" else "light"}", dark = dark) {
+            Opening(ReaderState.Shown(Lamp.copy(acs = Acs(ObjectClass.EUCLID, 2, null, DisruptionClass.VLAM, RiskClass.CAUTION))))
+        }
     }
 }

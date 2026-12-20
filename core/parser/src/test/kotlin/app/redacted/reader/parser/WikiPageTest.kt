@@ -1,5 +1,8 @@
 package app.redacted.reader.parser
 
+import app.redacted.reader.model.RiskClass
+import app.redacted.reader.model.DisruptionClass
+import app.redacted.reader.model.Acs
 import app.redacted.reader.model.Article
 import app.redacted.reader.model.ArticleType
 import app.redacted.reader.model.Block
@@ -111,5 +114,17 @@ class WikiPageTest {
         val article = read(page(box = pictureOnly))!!
         assertEquals("CC BY-SA 3.0", article.license)
         assertEquals(emptyList<Credit>(), article.credits)
+    }
+
+    @Test
+    fun `reads the class bar, and takes the class from it when the tags name none`() {
+        val bar = """<div class="anom-bar-container clear-2 keter none ekhi warning"><div class="anom-bar"><div class="bottom-box"><div class="text-part">
+            <div class="main-class"><div class="contain-class"><div class="class-category">Containment Class:</div><div class="class-text">keter</div></div></div>
+            <div class="disrupt-class"><div class="class-text">ekhi</div></div><div class="risk-class"><div class="class-text">warning</div></div>
+            </div></div></div></div>"""
+        val article = read(page(box = bar + licenseBox("Ann Vale"), tags = "scp _cc"))!!
+        assertEquals(Acs(ObjectClass.KETER, 2, null, DisruptionClass.EKHI, RiskClass.WARNING), article.acs)
+        assertEquals(listOf(ClassLabel(ObjectClass.KETER)), article.classes)
+        assertEquals(listOf(ClassLabel(ObjectClass.EUCLID)), read(page(box = bar + licenseBox("Ann Vale")))!!.classes)
     }
 }

@@ -73,7 +73,10 @@ internal fun ArticleView(
     val notes = remember(article) { footnotes(article.blocks) }
     val top = remember { floatArrayOf(0f) }
     // The number stands in the bar at the top already.
-    val titles = if (JustNumber.matches(article.title)) 0 else 1
+    val named = !JustNumber.matches(article.title)
+    // What stands above the first block: the class bar's tiles and the name.
+    val titles = listOf(article.acs != null, named).count { it }
+    var explained by rememberSaveable { mutableStateOf(false) }
     val sections = remember(article) { outline(article.blocks) }
     val current by remember(sections, titles) { derivedStateOf { sections.at(place.list.firstVisibleItemIndex - titles) } }
     val scope = rememberCoroutineScope()
@@ -129,7 +132,8 @@ internal fun ArticleView(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 val width = Modifier.widthIn(max = WidestText).fillMaxWidth()
-                if (titles > 0) {
+                article.acs?.let { acs -> item(key = "classes") { ClassTiles(acs, { explained = true }, width) } }
+                if (named) {
                     item(key = "title") { Text(article.title, width.semantics { heading() }.spokenAs(article.title), fontFamily = BookFont, style = MaterialTheme.typography.headlineLarge) }
                 }
                 itemsIndexed(article.blocks, key = { index, _ -> index }) { index, block ->
@@ -153,6 +157,7 @@ internal fun ArticleView(
             }
         }
     }
+    article.acs?.takeIf { explained }?.let { DangerCard(it) { explained = false } }
     note?.let { (number, words) -> FootnoteCard(number, words, notes[number], actions) { note = null } }
     if (sheet != null) {
         ReadingSheet(sheet, onSheet, sections, current, ::jump, settings.theme) { theme -> onChange { it.copy(theme = theme) } }
