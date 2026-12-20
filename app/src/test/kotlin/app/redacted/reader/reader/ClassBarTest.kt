@@ -1,5 +1,6 @@
 package app.redacted.reader.reader
 
+import androidx.compose.ui.test.onAllNodesWithText
 import app.redacted.reader.model.Block
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.onNodeWithTag
@@ -70,5 +71,20 @@ class ClassBarTest : ScreenTest() {
         screen.onNodeWithTag("article").performScrollToIndex(Lamp.blocks.size + 2)
         screen.onNode(hasContentDescription("Class: Keter. Disruption: Amida, 5 of 5. Risk: Critical, 5 of 5. How dangerous?")).assertIsDisplayed().performClick()
         screen.onNodeWithText("Risk: Critical, 5 of 5").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a disruption or risk outside the system shows its word, without a level`() {
+        read(Lamp.copy(acs = Acs(ObjectClass.KETER, 3, disruptionName = "Glimmer", riskName = "Murky")))
+        screen.onNode(hasContentDescription("Class: Keter. Disruption: Glimmer. Risk: Murky. How dangerous?")).assertIsDisplayed().performClick()
+        screen.onNodeWithText("Disruption: Glimmer").assertIsDisplayed()
+        screen.onNodeWithText("Risk: Murky").assertIsDisplayed()
+        screen.onAllNodesWithText("A scale of the page’s own, not one of the five steps.").assertCountEquals(2)
+    }
+
+    @Test
+    fun `a bar the page keeps in a fold stays in the fold`() {
+        read(Lamp.copy(acs = acs, blocks = Lamp.blocks + Block.Collapsible("+ Open", "- Close", listOf(Block.ClassBar(acs)))))
+        screen.onNode(hasContentDescription("Class:", substring = true)).assertDoesNotExist()
     }
 }

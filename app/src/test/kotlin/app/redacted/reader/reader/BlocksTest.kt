@@ -1,5 +1,6 @@
 package app.redacted.reader.reader
 
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -37,6 +38,9 @@ import org.junit.Test
 
 class BlocksTest : ScreenTest() {
     private val pictures by lazy { MadeUpPictures(ApplicationProvider.getApplicationContext()) }
+
+    /** Pictures load away from the screen's thread; the test waits for them like a reader would. */
+    private fun loaded() = screen.apply { waitUntil(5000) { onAllNodesWithContentDescription("Picture").fetchSemanticsNodes().isNotEmpty() } }
 
     private fun show(vararg blocks: Block, actions: BlockActions = actions()) = screen.setContent {
         RedactedTheme { WithPictures(pictures) { Column { blocks.forEach { BlockView(it, actions) } } } }
@@ -98,14 +102,14 @@ class BlocksTest : ScreenTest() {
         screen.onNodeWithText("Always show these").performClick()
         assertEquals(1, always)
         screen.onNodeWithText("Show picture").performClick()
-        screen.onNodeWithContentDescription("Picture").assertIsDisplayed()
+        loaded().onNodeWithContentDescription("Picture").assertIsDisplayed()
         assertEquals(listOf("https://pictures.example.org/wide.jpg"), pictures.asked)
     }
 
     @Test
     fun `with always, it loads by itself`() {
         show(picture("wide.jpg", server = "pictures.example.org"), actions = actions(always = true))
-        screen.onNodeWithContentDescription("Picture").assertIsDisplayed()
+        loaded().onNodeWithContentDescription("Picture").assertIsDisplayed()
     }
 
     @Test
@@ -113,7 +117,7 @@ class BlocksTest : ScreenTest() {
         val links = mutableListOf<LinkTarget>()
         val credit = PictureCredit("wide.jpg", "Ann Vale", sourceUrl = "https://photos.example.org/1")
         show(picture("wide.jpg", credit = credit), actions = actions(links::add))
-        screen.onNodeWithContentDescription("Picture").performClick()
+        loaded().onNodeWithContentDescription("Picture").performClick()
         screen.onNodeWithText("photos.example.org", useUnmergedTree = true).performClick()
         assertEquals(listOf<LinkTarget>(LinkTarget.Web("https://photos.example.org/1")), links)
         screen.onNodeWithContentDescription("Close").performClick()
@@ -159,7 +163,7 @@ class BlocksTest : ScreenTest() {
     fun `the card about a page of the wiki isn't hidden behind the picture`() {
         val links = mutableListOf<LinkTarget>()
         show(picture("wide.jpg", credit = PictureCredit("wide.jpg", "Ann Vale", sourceUrl = "https://scpwiki.com/art-hub")), actions = actions(links::add))
-        screen.onNodeWithContentDescription("Picture").performClick()
+        loaded().onNodeWithContentDescription("Picture").performClick()
         screen.onNodeWithText("scpwiki.com", useUnmergedTree = true).performClick()
         assertEquals(listOf<LinkTarget>(LinkTarget.File("art-hub")), links)
         screen.onNodeWithContentDescription("Close").assertDoesNotExist()

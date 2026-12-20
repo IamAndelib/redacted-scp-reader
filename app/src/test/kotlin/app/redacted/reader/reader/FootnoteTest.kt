@@ -49,6 +49,14 @@ class FootnoteTest : ScreenTest() {
     }
 
     @Test
+    fun `a note holding a list shows it, in the card and at the end`() {
+        val list = Block.ListBlock(false, listOf(listOf(text("Ann")), listOf(text("Ben"))))
+        open(hums, Block.Footnotes(listOf(Footnote(1, words("Seen by:"), listOf(list)))))
+        screen.onNodeWithText("At night", substring = true).performFirstLinkClick()
+        screen.onAllNodesWithText("Ben").assertCountEquals(2)
+    }
+
+    @Test
     fun `a number without its note says so`() {
         open(Block.Paragraph(listOf(Span.Text("It hums"), Span.FootnoteRef(3))))
         screen.onNodeWithText("It hums", substring = true).performFirstLinkClick()

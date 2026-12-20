@@ -68,6 +68,17 @@ class OutlineTest {
     )
 
     @Test
+    fun `finds sections inside tabs, and a tab with a known name`() = assertEquals(
+        listOf(Section("Addendum 1", listOf(1, 0)), Section("Description", listOf(1, 1, 1))),
+        outline(
+            listOf(
+                Block.Divider,
+                Block.Tabs(listOf(Tab("Addendum 1", listOf(Block.Paragraph(listOf(text("a"))))), Tab("Log", listOf(Block.Divider, paragraph("Description:"))))),
+            ),
+        ),
+    )
+
+    @Test
     fun `separates the name from the text, without the colon`() {
         assertEquals(NamedText("Description", listOf(text("It hums."))), paragraph("Description:", " It hums.").named())
         assertEquals(NamedText("Description", listOf(text("It hums."))), paragraph("Description", ": It hums.").named())

@@ -56,6 +56,16 @@ class ClassBarTest {
     }
 
     @Test
+    fun `a disruption or risk outside the system keeps its written word`() {
+        assertEquals(
+            Acs(ObjectClass.KETER, 3, disruptionName = "Glimmer", riskName = "Murky"),
+            read(bar("clear-3 keter", "keter", "none", "glimmer", "murky")),
+        )
+        assertEquals(Acs(ObjectClass.SAFE, 3), read(bar("clear-3 safe", "safe", "null", "null", "{${'$'}risk-class}")))
+        assertEquals(Acs(ObjectClass.NEUTRALIZED, 2), read(bar("clear-2", "neutralised", "none", "none", "none")))
+    }
+
+    @Test
     fun `reads every part of the bar`() {
         assertEquals(
             Acs(ObjectClass.EUCLID, 3, null, DisruptionClass.VLAM, RiskClass.CAUTION),

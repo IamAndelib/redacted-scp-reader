@@ -74,7 +74,7 @@ data class TableCell(val blocks: List<Block>, val header: Boolean = false, val c
 data class Tab(val title: String, val blocks: List<Block>)
 
 @Serializable
-data class Footnote(val number: Int, val spans: List<Span>)
+data class Footnote(val number: Int, val spans: List<Span>, val more: List<Block> = emptyList())
 
 /** A run of text inside a [Block]. */
 @Serializable

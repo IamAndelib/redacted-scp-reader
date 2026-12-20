@@ -19,10 +19,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,14 +50,17 @@ internal fun CodeView(code: Block.Code, modifier: Modifier = Modifier) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TabsView(tabs: Block.Tabs, actions: BlockActions, modifier: Modifier = Modifier) {
-    var chosen by rememberSaveable(tabs) { mutableIntStateOf(0) }
+    // Kept with the folds, so a jump can choose a tab and a closed fold forgets nothing.
+    val folds = currentFolds()
+    val path = LocalPath.current
+    val chosen = folds.tab(path).coerceIn(0, (tabs.tabs.size - 1).coerceAtLeast(0))
     Column(modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
         FlowRow(Modifier.selectableGroup(), Arrangement.spacedBy(6.dp)) {
             tabs.tabs.forEachIndexed { index, tab ->
                 val selected = index == chosen
                 val colors = MaterialTheme.colorScheme
                 Box(
-                    Modifier.heightIn(min = 48.dp).selectable(selected, role = Role.Tab) { chosen = index },
+                    Modifier.heightIn(min = 48.dp).selectable(selected, role = Role.Tab) { folds.choose(path, index) },
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -79,7 +78,7 @@ internal fun TabsView(tabs: Block.Tabs, actions: BlockActions, modifier: Modifie
         }
         // Each tab has places of its own, so a fold opened in one doesn't open the one at the same place in another.
         tabs.tabs.getOrNull(chosen)?.let { tab ->
-            CompositionLocalProvider(LocalPath provides LocalPath.current + chosen) { TabContent(tab.blocks, actions) }
+            CompositionLocalProvider(LocalPath provides path + chosen) { TabContent(tab.blocks, actions) }
         }
     }
 }

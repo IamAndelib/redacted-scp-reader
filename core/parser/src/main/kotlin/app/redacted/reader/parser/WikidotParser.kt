@@ -34,13 +34,24 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
 
     internal fun parse(content: Element): List<Block> {
         about.clear()
+        warning = null
         val story = blocks(content)
         // Notes by the authors (credits, thanks, licenses of pictures) are kept, folded, at the end.
-        return if (about.isEmpty()) story else story + Block.Collapsible("+ $ABOUT", "- $ABOUT", about.toList())
+        val label = warning
+        return when {
+            // The page's own button says to read this first; it gets the button's words.
+            label != null && about.isNotEmpty() -> listOf(Block.Collapsible("+ $label", "- $label", about.toList())) + story
+            label != null -> listOf(Block.Paragraph(listOf(Span.Text(label)))) + story
+            about.isEmpty() -> story
+            else -> story + Block.Collapsible("+ $ABOUT", "- $ABOUT", about.toList())
+        }
     }
 
     /** What the boxes about the file say, gathered while reading the page. */
     private val about = mutableListOf<Block>()
+
+    /** The words of the page's content warning button, which opens the same window. */
+    private var warning: String? = null
 
     /** Wikidot puts loose text next to block elements, so runs of inline nodes are gathered into paragraphs. */
     private fun blocks(parent: Element): List<Block> = blocks(parent.childNodes())
@@ -128,7 +139,10 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
             about += creditView(element)
             emptyList()
         }
-        element.hasClass("creditRate") && element.hasClass("content-warning") && element.children().all { it.hasClass("content-warning-arrow") } -> emptyList()
+        element.hasClass("creditRate") && element.hasClass("content-warning") && element.children().all { it.hasClass("content-warning-arrow") } -> {
+            warning = warning ?: element.text().trim().ifEmpty { null }
+            emptyList()
+        }
         element.hasClass("creditRate") -> {
             element.select("#u-credit-view").forEach { about += creditView(it) }
             emptyList()
@@ -206,9 +220,10 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
                 first.remove()
                 if (after is TextNode) after.text(after.text().replaceFirst(Regex("""^\s*\.\s*"""), ""))
             }
-            val paragraphs = blocks(copy)
-            if (paragraphs.any { it !is Block.Paragraph }) return Block.Unsupported(footer.outerHtml())
-            Footnote(number, paragraphs.flatMapIndexed { at, it -> (if (at > 0) listOf(Span.LineBreak) else emptyList()) + (it as Block.Paragraph).spans })
+            val parts = blocks(copy)
+            // The words go into the line of the note; a list or a picture in it follows them.
+            val words = parts.takeWhile { it is Block.Paragraph }.map { (it as Block.Paragraph).spans }
+            Footnote(number, words.flatMapIndexed { at, it -> (if (at > 0) listOf(Span.LineBreak) else emptyList()) + it }, parts.drop(words.size))
         }
         return if (notes.isEmpty()) Block.Unsupported(footer.outerHtml()) else Block.Footnotes(notes)
     }

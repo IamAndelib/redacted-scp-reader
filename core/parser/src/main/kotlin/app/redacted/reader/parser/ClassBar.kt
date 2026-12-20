@@ -17,28 +17,34 @@ internal fun classBar(bar: Element): Acs? {
     val names = bar.classNames()
     val containWord = written("contain-class") ?: names.firstOrNull { name -> ObjectClass.entries.any { it.name.equals(name, true) } }
         ?: return null
-    val containment = ObjectClass.entries.find { it.name.equals(containWord, true) }
+    val containment = objectClass(containWord)
+    val disruptWord = written("disrupt-class") ?: names.firstOrNull { n -> DisruptionClass.entries.any { it.name.equals(n, true) } }
+    val riskWord = written("risk-class") ?: names.firstOrNull { n -> RiskClass.entries.any { it.name.equals(n, true) } }
     return Acs(
         containment = containment ?: ObjectClass.ESOTERIC,
         clearanceLevel = names.firstNotNullOfOrNull { Clearance.matchEntire(it)?.groupValues?.get(1)?.toInt() },
         secondaryClass = written("second-class")?.capitalized(),
-        disruption = (written("disrupt-class") ?: names.firstOrNull { n -> DisruptionClass.entries.any { it.name.equals(n, true) } })
-            ?.let { word -> DisruptionClass.entries.find { it.name.equals(word, true) } },
-        risk = (written("risk-class") ?: names.firstOrNull { n -> RiskClass.entries.any { it.name.equals(n, true) } })
-            ?.let { word -> RiskClass.entries.find { it.name.equals(word, true) } },
+        disruption = disruptWord?.let { word -> DisruptionClass.entries.find { it.name.equals(word, true) } },
+        risk = riskWord?.let { word -> RiskClass.entries.find { it.name.equals(word, true) } },
         containmentName = if (containment == null) containWord.capitalized() else null,
+        // A scale the page made up keeps its word, so it isn't lost.
+        disruptionName = disruptWord?.takeIf { word -> DisruptionClass.entries.none { it.name.equals(word, true) } }?.capitalized(),
+        riskName = riskWord?.takeIf { word -> RiskClass.entries.none { it.name.equals(word, true) } }?.capitalized(),
     )
 }
 
 /** An older class header (`div.scale`): the object class, and the level the page is cleared for. */
 internal fun classScale(scale: Element): Acs? {
     val word = scale.selectFirst(".obj")?.classNames()?.firstOrNull { it != "obj" } ?: return null
-    val known = ObjectClass.entries.find { it.name.equals(word, true) }
+    val known = objectClass(word)
     val level = scale.selectFirst(".level-text")?.text()?.let { Regex("""(\d+)\s*/""").find(it)?.groupValues?.get(1)?.toIntOrNull() }
     return Acs(known ?: ObjectClass.ESOTERIC, level, containmentName = if (known == null) word.capitalized() else null)
 }
 
+/** One of the known classes, also in British spelling. */
+private fun objectClass(word: String): ObjectClass? = word.replace("ised", "ized", ignoreCase = true).let { w -> ObjectClass.entries.find { it.name.equals(w, true) } }
+
 /** Authors leave fields of the bar's template unfilled, or write that there is none. */
-private fun String.isGiven() = isNotEmpty() && !startsWith("{$") && lowercase() !in setOf("none", "n/a", "na", "-", "—")
+private fun String.isGiven() = isNotEmpty() && !startsWith("{$") && lowercase() !in setOf("none", "null", "n/a", "na", "-", "—")
 
 private fun String.capitalized() = lowercase().replaceFirstChar { it.uppercase() }

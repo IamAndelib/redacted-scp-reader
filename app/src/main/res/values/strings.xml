@@ -42,6 +42,8 @@
     <string name="class_bar">CLASS BAR</string>
     <string name="how_dangerous">How dangerous?</string>
     <string name="level_of">%1$s: %2$s, %3$d of 5</string>
+    <string name="scale_named">%1$s: %2$s</string>
+    <string name="scale_own">A scale of the page’s own, not one of the five steps.</string>
     <string name="disruption_dark">Dark</string>
     <string name="disruption_vlam">Vlam</string>
     <string name="disruption_keneq">Keneq</string>

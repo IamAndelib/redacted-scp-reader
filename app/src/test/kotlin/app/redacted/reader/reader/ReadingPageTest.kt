@@ -1,5 +1,13 @@
 package app.redacted.reader.reader
 
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.isSelected
+import androidx.compose.ui.test.assertAll
+import app.redacted.reader.model.Tab
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -84,6 +92,21 @@ class ReadingPageTest : ScreenTest() {
         isAtTop("Addendum")
         screen.onNodeWithText("Backtrack").performClick()
         isAtTop("Special Containment Procedures")
+    }
+
+    private val notesTab = hasText("Notes") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
+
+    @Test
+    fun `a jump into a tab chooses it, and the tab stays chosen in a fold that closes`() {
+        val tabs = Block.Tabs(listOf(Tab("Log", filler("Line")), Tab("Notes", filler("Note") + bold("Addendum:") + filler("More"))))
+        open(article.copy(blocks = filler("First") + Block.Collapsible("+ Files", "- Files", listOf(tabs)) + filler("Last")))
+        outline()
+        screen.onNodeWithText("Addendum").performClick()
+        isAtTop("Addendum")
+        screen.onAllNodes(notesTab).assertAll(isSelected()).assertCountEquals(1)
+        screen.onNodeWithText("- Files").performScrollTo().performClick()
+        screen.onNodeWithText("+ Files").performClick()
+        screen.onAllNodes(notesTab).assertAll(isSelected()).assertCountEquals(1)
     }
 
     @Test

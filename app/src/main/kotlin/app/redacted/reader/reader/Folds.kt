@@ -1,8 +1,11 @@
 package app.redacted.reader.reader
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
@@ -10,9 +13,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 
-/** Which folds of an article are open. A fold is known by the way to it: its place in the article, then in each fold. */
-class Folds(open: List<String> = emptyList()) {
+/**
+ * Which folds of an article are open, and which tab of each row of tabs is chosen. A fold is known by the way to it: its
+ * place in the article, then in each fold or tab.
+ */
+class Folds(open: List<String> = emptyList(), tabs: Map<String, Int> = emptyMap()) {
     private val open = mutableStateListOf<String>().apply { addAll(open) }
+    private val tabs = mutableStateMapOf<String, Int>().apply { putAll(tabs) }
+
+    /** The chosen tab of the tabs at [path]; the first until one is chosen. */
+    fun tab(path: List<Int>): Int = tabs[path.key()] ?: 0
+
+    fun choose(path: List<Int>, tab: Int) {
+        tabs[path.key()] = tab
+    }
     private var target by mutableStateOf<List<Int>?>(null)
     private var onFound: (Float) -> Unit = {}
 
@@ -29,6 +43,8 @@ class Folds(open: List<String> = emptyList()) {
     fun reveal(path: List<Int>, onFound: (Float) -> Unit): List<String> {
         val closed = (1..path.size).map { path.take(it).key() }.filterNot(open::contains)
         open.addAll(closed)
+        // Where the way goes through tabs, the next step is the tab to choose. Other steps don't read it.
+        (1 until path.size).forEach { tabs[path.take(it).key()] = path[it] }
         this.onFound = onFound
         target = path.takeIf { it.size > 1 }
         return closed
@@ -48,11 +64,23 @@ class Folds(open: List<String> = emptyList()) {
     private fun List<Int>.key() = joinToString(".")
 
     companion object {
-        val Saver = listSaver<Folds, String>(save = { it.open.toList() }, restore = { Folds(it) })
+        val Saver = listSaver<Folds, String>(
+            save = { folds -> folds.open.toList() + folds.tabs.map { (key, tab) -> "$TAB$key=$tab" } },
+            restore = { saved ->
+                val (tabs, open) = saved.partition { it.startsWith(TAB) }
+                Folds(open, tabs.associate { it.removePrefix(TAB).substringBefore('=') to it.substringAfter('=').toInt() })
+            },
+        )
+        private const val TAB = "tab:"
     }
 }
 
-val LocalFolds = compositionLocalOf { Folds() }
+/** The article's folds. Null outside an article: each fold and row of tabs there keeps its own, see [currentFolds]. */
+val LocalFolds = compositionLocalOf<Folds?> { null }
+
+/** The article's folds, or ones of this place alone: one default for everything would carry choices between pages. */
+@Composable
+fun currentFolds(): Folds = LocalFolds.current ?: remember { Folds() }
 
 /** The way to the block that is being drawn. */
 val LocalPath = compositionLocalOf { emptyList<Int>() }

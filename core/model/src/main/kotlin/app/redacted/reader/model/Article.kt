@@ -82,6 +82,10 @@ data class Acs(
     val risk: RiskClass? = null,
     /** The containment class as written, when it isn't one of [ObjectClass], such as "Uncontained". */
     val containmentName: String? = null,
+    /** The disruption class as written, when it isn't one of [DisruptionClass]. */
+    val disruptionName: String? = null,
+    /** The risk class as written, when it isn't one of [RiskClass]. */
+    val riskName: String? = null,
 ) {
     /** The class to show: an esoteric one goes by the name its page gives it, else by its secondary class. */
     val label: ClassLabel

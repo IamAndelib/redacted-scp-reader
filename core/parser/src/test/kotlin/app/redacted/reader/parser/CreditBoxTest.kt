@@ -31,8 +31,9 @@ class CreditBoxTest {
           ${creditView("""<div class="credit first"><p><strong>Author:</strong> ${user("Ann Vale")}<br/>Written for a contest about lamps.</p></div>
             <div class="credit"><p><strong>Images:</strong> The lamp photo is licensed under CC BY-SA 4.0.</p>
             <table class="rate_t3"><tr><td>91% (+40)</td></tr></table></div>""")}
-        </li></ul>
-        <div class="content-warning creditRate">⚠️ Content Warning <span class="content-warning-arrow"> </span></div>"""
+        </li></ul>"""
+
+    private val warningButton = """<div class="content-warning creditRate">⚠️ Content Warning <span class="content-warning-arrow"> </span></div>"""
 
     private val authorLink = """
         <div class="authorlink-wrapper"><a href="javascript:;">Ann Vale</a>
@@ -68,6 +69,15 @@ class CreditBoxTest {
         listOf("Author:", "Ann Vale", "Written for a contest about lamps.", "Images:", "licensed under CC BY-SA 4.0").forEach { assertTrue(it, it in words) }
         listOf("close", "Info", "X", "91%", "Content Warning").forEach { assertFalse(it, Regex("\\b${Regex.escape(it)}\\b").containsMatchIn(words)) }
         assertTrue(about(blocks).none { it.hasUnsupported() })
+    }
+
+    @Test
+    fun `behind a content warning button, the window comes first, named as the button is`() {
+        val blocks = parse(warningButton + creditRate + "<p>The story.</p>")
+        val fold = blocks.first() as Block.Collapsible
+        assertEquals("+ ⚠️ Content Warning", fold.showLabel)
+        assertTrue("Written for a contest about lamps." in fold.blocks.words())
+        assertEquals(listOf("It hums.", "The story."), blocks.drop(1).map { it.text() })
     }
 
     @Test
@@ -107,7 +117,7 @@ class CreditBoxTest {
 
     @Test
     fun `no words are lost`() {
-        val html = """<div id="page-content"><p>It hums.</p>$authorLink$infoBox$creditRate</div>"""
+        val html = """<div id="page-content">$warningButton<p>It hums.</p>$authorLink$infoBox$creditRate</div>"""
         assertEquals(emptyList<String>(), lostWords(html, WikidotParser().parse(html)))
     }
 

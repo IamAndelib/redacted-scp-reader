@@ -1,6 +1,6 @@
 package app.redacted.reader.reader
 
-import app.redacted.reader.model.Block
+import app.redacted.reader.model.classBars
 import androidx.compose.runtime.saveable.Saver
 import app.redacted.reader.model.footnotes
 import androidx.compose.animation.AnimatedVisibility
@@ -75,8 +75,9 @@ internal fun ArticleView(
     val top = remember { floatArrayOf(0f) }
     // The number stands in the bar at the top already.
     val named = !JustNumber.matches(article.title)
-    // Pages saved before class bars were kept in their place have the bar only as the page's class.
-    val bar = article.acs?.takeIf { article.blocks.none { it is Block.ClassBar } }
+    // Pages saved before class bars were kept in their place have the bar only as the page's class. A bar the page hides
+    // in a fold stays there.
+    val bar = remember(article) { article.acs?.takeIf { classBars(article.blocks).isEmpty() } }
     // What stands above the first block: the class bar's tiles and the name.
     val titles = listOf(bar != null, named).count { it }
     val sections = remember(article) { outline(article.blocks) }

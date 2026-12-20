@@ -1,5 +1,7 @@
 package app.redacted.reader.reader
 
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
@@ -61,5 +63,14 @@ class CodeTabsTest : ScreenTest() {
         screen.onNode(hasText("Notes") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
         screen.onNodeWithText("+ B").assertIsDisplayed()
         screen.onNodeWithText("Inside B.").assertDoesNotExist()
+    }
+
+    @Test
+    fun `tabs shown on their own don't share what is chosen`() {
+        val tabs = Block.Tabs(listOf(Tab("Day", listOf(text("Light."))), Tab("Night", listOf(text("Dark.")))))
+        screen.setContent { RedactedTheme { Column(Modifier.width(360.dp)) { BlockView(tabs, actions()); BlockView(tabs, actions()) } } }
+        screen.onAllNodesWithText("Night")[0].performClick()
+        screen.onAllNodesWithText("Dark.").assertCountEquals(1)
+        screen.onAllNodesWithText("Light.").assertCountEquals(1)
     }
 }

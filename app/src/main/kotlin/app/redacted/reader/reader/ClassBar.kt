@@ -69,16 +69,36 @@ internal fun ClassBarView(acs: Acs, modifier: Modifier = Modifier) {
     if (explained) DangerCard(acs) { explained = false }
 }
 
+/** Disruption or risk as the tiles and the card show it. [step] is null for a scale the page made up. */
+private class ScaleLine(val tile: String, val said: String, val value: String, val step: Int?, val about: String)
+
+@Composable
+private fun scaleLines(acs: Acs): List<ScaleLine> {
+    @Composable
+    fun line(tile: Int, kind: Int, known: Pair<Int, Int>?, step: Int?, written: String?): ScaleLine? {
+        val value = known?.let { stringResource(it.first) } ?: written ?: return null
+        val name = stringResource(kind)
+        return ScaleLine(
+            stringResource(tile),
+            if (step != null) stringResource(R.string.level_of, name, value, step) else stringResource(R.string.scale_named, name, value),
+            value,
+            step,
+            known?.let { stringResource(it.second) } ?: stringResource(R.string.scale_own),
+        )
+    }
+    return listOfNotNull(
+        line(R.string.disruption_tile, R.string.disruption, acs.disruption?.let { it.title to it.about }, acs.disruption?.let { it.ordinal + 1 }, acs.disruptionName),
+        line(R.string.risk_tile, R.string.risk, acs.risk?.let { it.title to it.about }, acs.risk?.let { it.ordinal + 1 }, acs.riskName),
+    )
+}
+
 /** The class bar of the page: class, disruption and risk. One button, which explains them. */
 @Composable
 internal fun ClassTiles(acs: Acs, onExplain: () -> Unit, modifier: Modifier = Modifier) {
     val said = said(acs)
     val explain = stringResource(R.string.how_dangerous)
     val name = className(acs.label)
-    val scales = listOfNotNull(
-        acs.disruption?.let { Triple(stringResource(R.string.disruption_tile), stringResource(it.title), it.ordinal + 1) },
-        acs.risk?.let { Triple(stringResource(R.string.risk_tile), stringResource(it.title), it.ordinal + 1) },
-    )
+    val scales = scaleLines(acs).map { Triple(it.tile, it.value, it.step) }
     val classTile = @Composable { tile: Modifier ->
         Row(tile.background(acs.containment.fill, Tile).padding(TilePadding), Arrangement.spacedBy(SymbolGap), Alignment.CenterVertically) {
             Icon(painterResource(acs.containment.symbol), null, Modifier.size(SymbolSize), OnClassColor)
@@ -117,10 +137,11 @@ internal fun ClassTiles(acs: Acs, onExplain: () -> Unit, modifier: Modifier = Mo
 }
 
 @Composable
-private fun Scale(name: String, value: String, step: Int, modifier: Modifier) {
+private fun Scale(name: String, value: String, step: Int?, modifier: Modifier) {
     Column(modifier.background(MaterialTheme.colorScheme.surfaceContainer, Tile).padding(TilePadding), Arrangement.spacedBy(6.dp)) {
         Named(name, value, MaterialTheme.colorScheme.onSurface)
-        Meter(step, MaterialTheme.colorScheme.primary)
+        // A scale of the page's own has no steps to fill.
+        if (step != null) Meter(step, MaterialTheme.colorScheme.primary)
     }
 }
 
@@ -143,10 +164,10 @@ internal fun Meter(step: Int, color: Color, modifier: Modifier = Modifier, squar
 
 /** What a screen reader says for the tiles. */
 @Composable
-private fun said(acs: Acs) = listOfNotNull(
-    "${stringResource(R.string.class_tile).lowercase().replaceFirstChar { it.uppercase() }}: ${className(acs.label)}",
-    acs.disruption?.let { stringResource(R.string.level_of, stringResource(R.string.disruption), stringResource(it.title), it.ordinal + 1) },
-    acs.risk?.let { stringResource(R.string.level_of, stringResource(R.string.risk), stringResource(it.title), it.ordinal + 1) },
+private fun said(acs: Acs) = (
+    listOf("${stringResource(R.string.class_tile).lowercase().replaceFirstChar { it.uppercase() }}: ${className(acs.label)}") +
+        scaleLines(acs).map { it.said }
+    
 ).joinToString(". ")
 
 /** Comes up from below when the tiles are tapped: each part of the bar in one line. */
@@ -193,12 +214,7 @@ internal fun DangerContent(acs: Acs, onClose: () -> Unit) = Box {
                 Icon(painterResource(acs.containment.symbol), null, Modifier.size(24.dp), OnClassColor)
             }
         }, className(acs.label), stringResource(acs.containment.about))
-        acs.disruption?.let {
-            Explained({ Step(it.ordinal + 1) }, stringResource(R.string.level_of, stringResource(R.string.disruption), stringResource(it.title), it.ordinal + 1), stringResource(it.about))
-        }
-        acs.risk?.let {
-            Explained({ Step(it.ordinal + 1) }, stringResource(R.string.level_of, stringResource(R.string.risk), stringResource(it.title), it.ordinal + 1), stringResource(it.about))
-        }
+        scaleLines(acs).forEach { Explained({ Step(it.step?.toString() ?: "?") }, it.said, it.about) }
     }
     IconButton(onClose, Modifier.align(Alignment.TopEnd).padding(8.dp).size(48.dp)) {
         Icon(painterResource(R.drawable.ic_close), stringResource(R.string.close))
@@ -216,8 +232,8 @@ private fun Explained(sign: @Composable () -> Unit, name: String, about: String)
     }
 
 @Composable
-private fun Step(step: Int) = Box(Modifier.size(40.dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(4.dp)), Alignment.Center) {
-    Text(step.toString(), color = MaterialTheme.colorScheme.onPrimary, fontFamily = FactFont, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+private fun Step(step: String) = Box(Modifier.size(40.dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(4.dp)), Alignment.Center) {
+    Text(step, color = MaterialTheme.colorScheme.onPrimary, fontFamily = FactFont, fontSize = 18.sp, fontWeight = FontWeight.Bold)
 }
 
 private val Tile = RoundedCornerShape(6.dp)

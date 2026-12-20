@@ -9,7 +9,7 @@ import org.jsoup.nodes.Element
 private const val LEFT_OUT =
     ".licensebox, .preview, sup.footnoteref, .page-rate-widget-box, .rate-box-with-credit-button, script, style, " +
         // The credit window's frame, the author box's button and the content warning's button.
-        "$CREDIT_WINDOW_PARTS, .authorlink-wrapper > a, .content-warning.creditRate, " +
+        "$CREDIT_WINDOW_PARTS, .authorlink-wrapper > a, " +
         // The app writes its own heading and numbers for footnotes.
         ".footnotes-footer > .title, .footnote-footer > a:first-child"
 
@@ -43,9 +43,9 @@ internal fun List<Block>.depth(): Int = maxOfOrNull { if (it.children().isEmpty(
 
 private fun Element.readable(): String {
     select(LEFT_OUT).remove()
-    // A class bar that was read is shown as the class tiles, with the app's own labels.
-    select(".anom-bar-container").filter { classBar(it) != null }.forEach { it.remove() }
-    select("div.scale").filter { classScale(it) != null }.forEach { it.remove() }
+    // A class bar that was read is shown as the class tiles, with the app's own labels. A word the tiles don't keep stays.
+    select(".anom-bar-container").forEach { bar -> classBar(bar)?.let { bar.after(" " + bar.select(".class-text").map { it.text() }.filterNot(it::keeps).joinToString(" ") + " ").remove() } }
+    select("div.scale").forEach { scale -> classScale(scale)?.let { scale.after(" " + scale.select(".obj-text").map { it.text() }.filterNot(it::keeps).joinToString(" ") + " ").remove() } }
     // A list fold's "show" and "hide" links touch each other; the app shows them as two labels.
     select(".colmod-link-top a").forEach { it.after(" ") }
     // Some folded sections have the same "close" link above and below the text. The app keeps one.
@@ -56,6 +56,13 @@ private fun Element.readable(): String {
     return text()
 }
 
+/** Whether the tiles show this word of the bar; words that say nothing is given count as kept. */
+private fun app.redacted.reader.model.Acs.keeps(word: String): Boolean {
+    val w = word.trim().lowercase().replace("ised", "ized")
+    val shown = listOfNotNull(containment.name, containmentName, secondaryClass, disruption?.name, disruptionName, risk?.name, riskName).map { it.lowercase() }
+    return w in shown || w.isEmpty() || w.startsWith("{$") || w in setOf("none", "null", "n/a", "na", "-", "—")
+}
+
 private fun String.words() = split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
 
 private fun Block.children(): List<Block> = when (this) {
@@ -64,6 +71,7 @@ private fun Block.children(): List<Block> = when (this) {
     is Block.Collapsible -> blocks
     is Block.Table -> rows.flatten().flatMap { it.blocks }
     is Block.Tabs -> tabs.flatMap { it.blocks }
+    is Block.Footnotes -> notes.flatMap { it.more }
     else -> emptyList()
 }
 

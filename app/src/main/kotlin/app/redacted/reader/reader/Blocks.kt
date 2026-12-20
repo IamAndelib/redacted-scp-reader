@@ -115,7 +115,7 @@ private fun BlockColumn(blocks: List<Block>, actions: BlockActions, modifier: Mo
     if (depth > DEEPEST) return NotYet(actions, modifier)
     CompositionLocalProvider(LocalDepth provides depth) {
         val path = LocalPath.current
-        val folds = LocalFolds.current
+        val folds = currentFolds()
         Column(modifier, Arrangement.spacedBy(gap)) {
             blocks.forEachIndexed { index, block ->
                 CompositionLocalProvider(LocalPath provides path + index) { BlockView(block, actions, folds.mark(path + index)) }
@@ -218,7 +218,7 @@ private fun BulletList(list: Block.ListBlock, actions: BlockActions, modifier: M
 /** A part the reader opens and closes. */
 @Composable
 private fun Fold(fold: Block.Collapsible, actions: BlockActions, modifier: Modifier) {
-    val folds = LocalFolds.current
+    val folds = currentFolds()
     val path = LocalPath.current
     val open = folds.isOpen(path)
     val state = stringResource(if (open) R.string.fold_open else R.string.fold_closed)

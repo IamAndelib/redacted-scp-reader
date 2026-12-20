@@ -19,6 +19,9 @@ fun fileName(slug: String): String =
 fun pictures(blocks: List<Block>): List<Block.Image> =
     blocks.flatMap { if (it is Block.Image) listOf(it) else pictures(it.inside) }
 
+/** The class bars of an article, also those inside quotes and folds. */
+fun classBars(blocks: List<Block>): List<Block.ClassBar> = blocks.flatMap { if (it is Block.ClassBar) listOf(it) else classBars(it.inside) }
+
 /** The blocks that this one holds. */
 internal val Block.inside: List<Block>
     get() = when (this) {
@@ -27,7 +30,8 @@ internal val Block.inside: List<Block>
         is Block.ListBlock -> items.flatten()
         is Block.Table -> rows.flatten().flatMap { it.blocks }
         is Block.Tabs -> tabs.flatMap { it.blocks }
-        is Block.Heading, is Block.Paragraph, is Block.Image, is Block.Code, is Block.Footnotes, Block.Divider,
+        is Block.Footnotes -> notes.flatMap { it.more }
+        is Block.Heading, is Block.Paragraph, is Block.Image, is Block.Code, Block.Divider,
         is Block.Unsupported, is Block.ClassBar,
         -> emptyList()
     }

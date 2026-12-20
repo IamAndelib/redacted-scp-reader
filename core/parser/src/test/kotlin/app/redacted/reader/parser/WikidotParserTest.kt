@@ -184,6 +184,23 @@ class WikidotParserTest {
     }
 
     @Test
+    fun `a footnote holding a list keeps it, and the other notes stay notes`() {
+        val notes = parse(
+            """<div class="footnotes-footer"><div class="footnote-footer" id="footnote-1"><a href="javascript:;">1</a>. Only at night.</div>
+            <div class="footnote-footer" id="footnote-2"><a href="javascript:;">2</a>. Seen by:<ul><li>Ann</li><li>Ben</li></ul></div></div>""",
+        ).single()
+        assertEquals(
+            Block.Footnotes(
+                listOf(
+                    Footnote(1, listOf(text("Only at night."))),
+                    Footnote(2, listOf(text("Seen by:")), listOf(Block.ListBlock(false, listOf(listOf(Block.Paragraph(listOf(text("Ann")))), listOf(Block.Paragraph(listOf(text("Ben")))))))),
+                ),
+            ),
+            notes,
+        )
+    }
+
+    @Test
     fun `a footnote without a number of its own is still kept`() {
         val notes = parse("""<div class="footnotes-footer"><div class="footnote-footer">Loose words.</div></div>""").single()
         assertEquals(Block.Footnotes(listOf(Footnote(1, listOf(text("Loose words."))))), notes)

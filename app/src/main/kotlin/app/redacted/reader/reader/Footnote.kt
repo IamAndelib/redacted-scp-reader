@@ -18,6 +18,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -48,10 +49,19 @@ internal fun FootnoteList(block: Block.Footnotes, actions: BlockActions, modifie
         block.notes.forEach { note ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("${note.number}.", Modifier.widthIn(min = 22.dp), fontFamily = FactFont, fontSize = 14.sp, lineHeight = 26.sp)
-                SpanText(note.spans, actions, style = BookText.copy(fontSize = 16.sp, lineHeight = 26.sp))
+                Column {
+                    SpanText(note.spans, actions, style = BookText.copy(fontSize = 16.sp, lineHeight = 26.sp))
+                    More(note, actions)
+                }
             }
         }
     }
+}
+
+/** A list or a picture in a note, after its words. */
+@Composable
+private fun More(note: Footnote, actions: BlockActions) {
+    if (note.more.isNotEmpty()) CompositionLocalProvider(LocalQuoted provides true) { BlockColumnTight(note.more, actions) }
 }
 
 /** Comes up from below when a footnote's number is tapped: the words it belongs to, and the note. */
@@ -102,6 +112,8 @@ internal fun FootnoteContent(number: Int, words: String, note: Footnote?, action
                     Text(stringResource(R.string.footnote_missing), style = BookText)
                 } else {
                     SpanText(note.spans, actions)
+                    // Places of its own, so a fold in the card isn't one of the page's.
+                    CompositionLocalProvider(LocalPath provides listOf(-number)) { More(note, actions) }
                 }
             }
             IconButton(onClose, Modifier.align(Alignment.TopEnd).padding(8.dp).size(48.dp)) {
