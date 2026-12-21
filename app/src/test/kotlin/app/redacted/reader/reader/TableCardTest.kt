@@ -1,5 +1,8 @@
 package app.redacted.reader.reader
 
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.mutableStateOf
@@ -136,6 +139,24 @@ class TableCardTest : ScreenTest() {
         screen.onNodeWithTag("table-title").assertDoesNotExist()
         screen.onNodeWithText("Expand table · 7 rows").assertIsDisplayed()
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, screen.activity.requestedOrientation)
+    }
+
+    @Test
+    fun `the full table stays open while its card scrolls out of the page, as when the page turns sideways under it`() {
+        val list = LazyListState()
+        screen.setContent {
+            RedactedTheme {
+                LazyColumn(Modifier.height(600.dp), list) {
+                    item { BlockView(wide, actions()) }
+                    items(40) { Text("Filler line $it", Modifier.height(80.dp)) }
+                }
+            }
+        }
+        screen.onNodeWithText("Expand table · 7 rows").performClick()
+        screen.onNodeWithTag("table-title").assertExists()
+        screen.runOnIdle { runBlocking { list.scrollToItem(30) } }
+        screen.onNodeWithTag("table-title").assertExists()
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, screen.activity.requestedOrientation)
     }
 
     @Test
