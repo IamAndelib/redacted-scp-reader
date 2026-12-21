@@ -75,7 +75,7 @@ class DeclassifyingTest : ScreenTest() {
     @Test
     fun `the original shows it until its page has come`() {
         screen.mainClock.autoAdvance = false
-        screen.setContent { RedactedTheme { OriginalScreen("https://scpwiki.com/scp-0000", "Original · SCP-0000", hint = null, onClose = {}) } }
+        screen.setContent { RedactedTheme { OriginalScreen("https://scpwiki.com/scp-0000", "Original · SCP-0000", hint = null, hints = emptyList(), onFile = {}, onClose = {}) } }
         waitFor(400)
         shows(true)
     }

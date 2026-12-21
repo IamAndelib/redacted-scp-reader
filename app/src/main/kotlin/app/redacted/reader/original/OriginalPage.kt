@@ -1,5 +1,7 @@
 package app.redacted.reader.original
 
+import app.redacted.reader.model.LinkTarget
+import app.redacted.reader.model.linkTarget
 private val WikiServers = listOf("scpwiki.com", "wikidot.com", "wdfiles.com")
 
 /** Wikidot's own scripts and styles: the wiki's page waits for them and never finishes without them. */
@@ -12,11 +14,32 @@ fun isWikiServer(host: String?): Boolean {
 }
 
 /**
- * A script for the original page: it finds the part that starts with [hint] (its words, or its picture's file name),
- * scrolls it into the middle and outlines it in [color] under [label].
+ * What the script for the original page is given: the part's start [hint] (its words, or its picture's file name), the
+ * [label] and [color] that mark it, whether it is shown [alone] (Fragment) or in the whole page (Source), and the [ground]
+ * of the room it is shown alone in.
  */
-fun findPartScript(hint: String, label: String, color: String): String = """
-(function (hint, label, color) {
+fun partArguments(hint: String, label: String, color: String, alone: Boolean, ground: String): String =
+    listOf(quoted(hint), quoted(label), quoted(color), alone.toString(), quoted(ground)).joinToString(", ")
+
+/**
+ * A script for the original page: it undoes what it did last time, finds the part, opens the wiki's folds and tabs
+ * around it, and either marks it in the whole page and brings it to the middle, or hides everything else so it stands
+ * alone on a dark ground. Every change keeps what it replaced, so the next call can undo it: switching needs no new page.
+ * Returns whether the part was found.
+ */
+fun partScript(hint: String, label: String, color: String, alone: Boolean, ground: String): String =
+    "($PartFunction)(${partArguments(hint, label, color, alone, ground)});"
+
+private val PartFunction = """
+function (hint, label, color, alone, ground) {
+  var kept = document.querySelectorAll('[data-rd-kept]');
+  for (var k = 0; k < kept.length; k++) {
+    kept[k].setAttribute('style', kept[k].getAttribute('data-rd-kept'));
+    kept[k].removeAttribute('data-rd-kept');
+  }
+  var tags = document.querySelectorAll('[data-rd-tag]');
+  for (var t = 0; t < tags.length; t++) tags[t].remove();
+  var keep = function (e) { if (!e.hasAttribute('data-rd-kept')) e.setAttribute('data-rd-kept', e.getAttribute('style') || ''); };
   var root = document.querySelector('#page-content') || document.body;
   var words = function (e) { return (e.textContent || '').replace(/\s+/g, ' ').trim(); };
   var found = null;
@@ -28,16 +51,53 @@ fun findPartScript(hint: String, label: String, color: String): String = """
     if (words(e).indexOf(hint) === 0 && (found === null || found.contains(e))) found = e;
   }
   if (found === null) return false;
-  var tag = document.createElement('div');
-  tag.textContent = label;
-  tag.style.cssText = 'display:inline-block;background:' + color + ';color:#17191C;font:700 11px monospace;padding:2px 8px;border-radius:4px 4px 0 0;margin-top:16px';
-  found.parentNode.insertBefore(tag, found);
+  for (var a = found; a && a !== document.body; a = a.parentElement) {
+    if (a.classList.contains('collapsible-block')) {
+      var folded = a.querySelector(':scope > .collapsible-block-folded');
+      var unfolded = a.querySelector(':scope > .collapsible-block-unfolded');
+      if (folded) { keep(folded); folded.style.display = 'none'; }
+      if (unfolded) { keep(unfolded); unfolded.style.display = 'block'; }
+    }
+    if (a.parentElement && a.parentElement.classList.contains('yui-content')) { keep(a); a.style.display = 'block'; }
+  }
+  keep(found);
   found.style.outline = '3px solid ' + color;
   found.style.outlineOffset = '4px';
-  found.scrollIntoView({ block: 'center' });
+  if (alone) {
+    for (var p = found; p !== document.body; p = p.parentElement) {
+      var parent = p.parentElement;
+      for (var c = 0; c < parent.children.length; c++) {
+        var other = parent.children[c];
+        if (other !== p && ['SCRIPT', 'STYLE', 'LINK'].indexOf(other.tagName) < 0) { keep(other); other.style.display = 'none'; }
+      }
+      if (parent !== document.body) {
+        keep(parent);
+        parent.style.cssText += ';margin:0;padding:0;border:0;float:none;width:auto;min-width:0;max-width:none;background:transparent;box-shadow:none';
+      }
+    }
+    [document.documentElement, document.body].forEach(function (e) { keep(e); e.style.background = ground; e.style.margin = '0'; });
+    document.body.style.padding = '24px 16px';
+    var bare = getComputedStyle(found).backgroundColor === 'rgba(0, 0, 0, 0)';
+    found.style.cssText += ';padding:12px;border-radius:8px' + (bare ? ';background:#ffffff;color:#17191C' : '');
+    window.scrollTo(0, 0);
+    found.scrollIntoView({ block: 'nearest' });
+  } else {
+    var tag = document.createElement('div');
+    tag.setAttribute('data-rd-tag', '');
+    tag.textContent = label;
+    tag.style.cssText = 'display:inline-block;background:' + color + ';color:#17191C;font:700 11px monospace;padding:2px 8px;border-radius:4px 4px 0 0;margin-top:16px';
+    found.parentNode.insertBefore(tag, found);
+    found.scrollIntoView({ block: 'center' });
+  }
   return true;
-})(${quoted(hint)}, ${quoted(label)}, ${quoted(color)});
+}
 """.trimIndent()
+
+/** The file a link inside the original leads to, to open in the reader; null for the original's own page and anything else. */
+fun fileToOpen(url: String, start: String): String? {
+    val target = linkTarget(url) as? LinkTarget.File ?: return null
+    return target.slug.takeIf { it != (linkTarget(start) as? LinkTarget.File)?.slug }
+}
 
 /** [text] as a string of the script, safe inside a page whatever it holds. */
 private fun quoted(text: String): String = buildString {

@@ -1,5 +1,6 @@
 package app.redacted.reader.reader
 
+import app.redacted.reader.model.withheldParts
 import android.net.Uri
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.Transition
@@ -37,8 +38,8 @@ fun ReaderScreen(
     onBack: () -> Unit,
     onOpen: (slug: String) -> Unit,
     onSite: () -> Unit,
-    /** Opens a page of the web inside the app, under [title]; at [hint] when it is the original of a withheld part. */
-    onWeb: (url: String, title: String, hint: String?) -> Unit,
+    /** Opens a page of the web inside the app, under [title]; at [hint] when it is the original of a withheld part, one of [hints]. */
+    onWeb: (url: String, title: String, hint: String?, hints: List<String>) -> Unit,
 ) {
     val viewModel = hiltViewModel<ReaderViewModel, ReaderViewModel.Factory> { it.create(slug) }
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -62,9 +63,12 @@ fun ReaderScreen(
                 onBack,
                 viewModel::load,
                 viewModel::refer,
-                { url -> onWeb(url, Uri.parse(url).host.orEmpty().removePrefix("www."), null) },
+                { url -> onWeb(url, Uri.parse(url).host.orEmpty().removePrefix("www."), null, emptyList()) },
                 onSite,
-                onOriginal = { hint -> onWeb(sourceUrl(slug), original.format(fileName(slug)), hint) },
+                onOriginal = { hint ->
+                    val parts = (state as? ReaderState.Shown)?.article?.blocks?.let(::withheldParts).orEmpty()
+                    onWeb(sourceUrl(slug), original.format(fileName(slug)), hint, parts)
+                },
             )
         }
     }

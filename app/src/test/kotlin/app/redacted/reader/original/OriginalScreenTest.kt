@@ -1,5 +1,8 @@
 package app.redacted.reader.original
 
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertNotNull
 import android.webkit.WebResourceRequest
@@ -19,9 +22,10 @@ import org.robolectric.Shadows.shadowOf
 
 class OriginalScreenTest : ScreenTest() {
     private var closed = 0
+    private val opened = mutableListOf<String>()
 
-    private fun show(url: String = "https://scpwiki.com/scp-0000") = screen.setContent {
-        RedactedTheme { OriginalScreen(url, "Original · SCP-0000", hint = "The lamp hums", onClose = { closed++ }) }
+    private fun show(url: String = "https://scpwiki.com/scp-0000", hints: List<String> = listOf("The lamp hums"), hint: String? = hints.firstOrNull()) = screen.setContent {
+        RedactedTheme { OriginalScreen(url, "Original · SCP-0000", hint, hints, onFile = { opened += it }, onClose = { closed++ }) }
     }
 
     private fun web(view: View = screen.activity.window.decorView): WebView? =
@@ -72,5 +76,39 @@ class OriginalScreenTest : ScreenTest() {
         assertNull(guard.shouldInterceptRequest(view, request("https://cdn.example.org/a.js")))
         assertNull(guard.shouldInterceptRequest(view, request("https://scpwiki.com/scp-0001", page = true)))
         assertNotNull(guard.shouldInterceptRequest(view, request("https://cdn.example.org/a.js")))
+    }
+
+    @Test
+    fun `it opens on the part alone, and the switch shows the whole page`() {
+        show()
+        screen.onNodeWithText("Fragment").assertIsSelected()
+        screen.onNodeWithText("Source").assertIsNotSelected().performClick()
+        screen.onNodeWithText("Source").assertIsSelected()
+    }
+
+    @Test
+    fun `the arrows go through the file's withheld parts`() {
+        show(hints = listOf("One", "Two", "Three"), hint = "Two")
+        screen.onNodeWithText("2 / 3").assertIsDisplayed()
+        screen.onNodeWithContentDescription("Next withheld part").performClick()
+        screen.onNodeWithText("3 / 3").assertIsDisplayed()
+        screen.onNodeWithContentDescription("Next withheld part").assertIsNotEnabled()
+        screen.onNodeWithContentDescription("Previous withheld part").performClick()
+        screen.onNodeWithContentDescription("Previous withheld part").performClick()
+        screen.onNodeWithText("1 / 3").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a page opened without a part has no switch`() {
+        show(hints = emptyList())
+        screen.onNodeWithText("Fragment").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a link to a file inside the original opens it in the reader`() {
+        show()
+        val view = web()!!
+        assertEquals(true, shadowOf(view).webViewClient.shouldOverrideUrlLoading(view, request("https://scpwiki.com/scp-173", page = true)))
+        assertEquals(listOf("scp-173"), opened)
     }
 }

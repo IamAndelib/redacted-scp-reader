@@ -24,7 +24,7 @@ class OriginalPageTest {
 
     @Test
     fun `the finder carries the hint as text, whatever it holds`() {
-        val script = findPartScript("He said \"stop\" </script><b>\\", "WITHHELD PART", "#F2C14E")
+        val script = partScript("He said \"stop\" </script><b>\\", "WITHHELD PART", "#F2C14E", alone = false, ground = "#0E1116")
         assertTrue(script, script.contains("""He said \"stop\" \u003c/script\u003e\u003cb\u003e\\"""))
         assertFalse(script, script.contains("</script>"))
         assertTrue(script.contains("\"WITHHELD PART\""))
@@ -33,6 +33,40 @@ class OriginalPageTest {
 
     @Test
     fun `line breaks in a hint don't end the script's string`() {
-        assertEquals(false, findPartScript("a\nb\u2028c", "L", "#000000").contains("\n" + "b"))
+        assertEquals(false, partScript("a\nb\u2028c", "L", "#000000", alone = false, ground = "#000000").contains("\n" + "b"))
+    }
+
+    @Test
+    fun `Fragment asks for the part alone on the room's ground, Source for the whole page`() {
+        assertEquals("\"Test B-2\", \"WITHHELD PART\", \"#F2C14E\", true, \"#0E1116\"", partArguments("Test B-2", "WITHHELD PART", "#F2C14E", alone = true, ground = "#0E1116"))
+        assertEquals("\"Test B-2\", \"WITHHELD PART\", \"#F2C14E\", false, \"#0E1116\"", partArguments("Test B-2", "WITHHELD PART", "#F2C14E", alone = false, ground = "#0E1116"))
+        val script = partScript("Test B-2", "WITHHELD PART", "#F2C14E", alone = true, ground = "#0E1116")
+        assertTrue(script.trimEnd().endsWith("(" + partArguments("Test B-2", "WITHHELD PART", "#F2C14E", alone = true, ground = "#0E1116") + ");"))
+    }
+
+    @Test
+    fun `each time, what the last time did is undone first, so switching needs no new page`() {
+        val script = partScript("x", "L", "#000000", alone = true, ground = "#000000")
+        val undo = script.indexOf("data-rd-kept")
+        assertTrue(undo in 0 until script.indexOf("querySelectorAll('*')"))
+        assertTrue(script.contains("removeAttribute('data-rd-kept')"))
+    }
+
+    @Test
+    fun `the wiki's folds around the part are opened, and the part is brought into view`() {
+        val script = partScript("x", "L", "#000000", alone = false, ground = "#000000")
+        assertTrue(script.contains("collapsible-block-unfolded"))
+        assertTrue(script.contains("scrollIntoView"))
+    }
+
+    @Test
+    fun `a link to another file opens it in the reader, anything else stays here`() {
+        val start = "https://scpwiki.com/scp-6019"
+        assertEquals("scp-173", fileToOpen("https://scp-wiki.wikidot.com/scp-173", start))
+        assertEquals("scp-173", fileToOpen("https://scpwiki.com/scp-173", start))
+        assertEquals(null, fileToOpen("https://scpwiki.com/scp-6019", start))
+        assertEquals(null, fileToOpen("https://scpwiki.com/scp-6019#part-2", start))
+        assertEquals(null, fileToOpen("https://example.org/scp-173", start))
+        assertEquals(null, fileToOpen("https://scpwiki.com/system:page-tags/tag/keter", start))
     }
 }

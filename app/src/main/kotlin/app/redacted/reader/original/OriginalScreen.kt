@@ -1,5 +1,22 @@
 package app.redacted.reader.original
 
+import kotlin.coroutines.resume
+import kotlinx.coroutines.suspendCancellableCoroutine
+import app.redacted.reader.model.linkTarget
+import app.redacted.reader.model.LinkTarget
+import app.redacted.reader.designsystem.ReadingRoomGround
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import android.graphics.Bitmap
 import android.annotation.SuppressLint
 import android.net.Uri
 import android.webkit.PermissionRequest
@@ -53,15 +70,25 @@ import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.designsystem.HazardYellow
 import java.io.ByteArrayInputStream
 
-/**
- * A page of the web inside the app, so reading is never broken by a jump to the browser: the original of a file, opened
- * at the part [hint] points to, or any page a link leads to. ✕ and back return to where the reader was.
- */
 /** After this the page shows even if it is still loading something. */
 private const val LONGEST_COVER_MS = 10_000L
 
+/** How often the withheld part is looked for while the page comes in. */
+private const val TRY_AGAIN_MS = 500L
+
+/** Runs [script] in the page and gives back its answer, as JSON. */
+private suspend fun WebView.ask(script: String): String = suspendCancellableCoroutine { answer ->
+    evaluateJavascript(script) { if (answer.isActive) answer.resume(it) }
+}
+
+/**
+ * A page of the web inside the app, so reading is never broken by a jump to the browser: the original of a file, or any
+ * page a link leads to. Opened at a withheld part ([hint], one of the file's [hints]), it shows that part alone first
+ * (Fragment), or the whole page at it (Source); ‹ › go through the file's withheld parts. A link to another file opens
+ * it in the reader ([onFile]); ✕ and back return to where the reader was.
+ */
 @Composable
-fun OriginalScreen(url: String, title: String, hint: String?, onClose: () -> Unit) {
+fun OriginalScreen(url: String, title: String, hint: String?, hints: List<String>, onFile: (String) -> Unit, onClose: () -> Unit) {
     var failed by remember { mutableStateOf(false) }
     var progress by remember { mutableFloatStateOf(0f) }
     var web by remember { mutableStateOf<WebView?>(null) }
@@ -72,6 +99,32 @@ fun OriginalScreen(url: String, title: String, hint: String?, onClose: () -> Uni
     }
     val label = stringResource(R.string.withheld_part)
     val color = remember { "#%06X".format(HazardYellow.toArgb() and 0xFFFFFF) }
+    val ground = remember { "#%06X".format(ReadingRoomGround.toArgb() and 0xFFFFFF) }
+    val parts = remember(hint, hints) { if (hint == null) emptyList() else if (hint in hints) hints else listOf(hint) }
+    var part by rememberSaveable { mutableIntStateOf(parts.indexOf(hint).coerceAtLeast(0)) }
+    var alone by rememberSaveable { mutableStateOf(true) }
+    // Whether the original itself is on screen and finished: links can lead elsewhere inside this screen.
+    var onOriginal by remember { mutableStateOf(true) }
+    var ready by remember { mutableStateOf(false) }
+    var marked by remember { mutableStateOf(false) }
+    LaunchedEffect(onOriginal, ready, part, alone) {
+        val at = parts.getOrNull(part)
+        marked = false
+        // The wiki's page takes long to finish: the part is looked for while it comes in, until it is there.
+        while (onOriginal && at != null) {
+            val found = web?.ask(partScript(at, label, color, alone, ground)) == "true"
+            if (found) {
+                marked = true
+                break
+            }
+            // A part that isn't in the finished page shows the whole page.
+            if (ready) {
+                alone = false
+                break
+            }
+            delay(TRY_AGAIN_MS)
+        }
+    }
     val host = remember(url) { Uri.parse(url).host.orEmpty().removePrefix("www.") }
     BackHandler(onBack = onClose)
     Surface(Modifier.fillMaxSize()) {
@@ -86,12 +139,23 @@ fun OriginalScreen(url: String, title: String, hint: String?, onClose: () -> Uni
                 Glyph(Glyphs.GLOBE, null, size = 14.dp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(host, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 1)
             }
+            if (parts.isNotEmpty() && onOriginal) {
+                PartBar(alone, { alone = it }, part, parts.size) { part = it }
+            }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 AndroidView(
                     factory = { context ->
                         WebView(context).apply {
                             lockDown()
-                            webViewClient = Guard(url, hint?.let { findPartScript(it, label, color) }) { failed = true }
+                            webViewClient = Guard(
+                                url,
+                                onPage = { here, done ->
+                                    onOriginal = here
+                                    ready = here && done
+                                },
+                                onFile = onFile,
+                                onFailed = { failed = true },
+                            )
                             webChromeClient = object : WebChromeClient() {
                                 override fun onProgressChanged(view: WebView, newProgress: Int) {
                                     progress = newProgress / 100f
@@ -108,7 +172,7 @@ fun OriginalScreen(url: String, title: String, hint: String?, onClose: () -> Uni
                     onRelease = { it.destroy() },
                 )
                 // The page stays covered while it comes in and finds its place; a page that never quite finishes shows anyway.
-                if (!failed && progress < 1f && !waitedLong) Surface(Modifier.fillMaxSize()) { Declassifying(Modifier.fillMaxSize()) }
+                if (!failed && progress < 1f && !waitedLong && !marked) Surface(Modifier.fillMaxSize()) { Declassifying(Modifier.fillMaxSize()) }
                 if (failed) {
                     Unreachable {
                         failed = false
@@ -117,6 +181,34 @@ fun OriginalScreen(url: String, title: String, hint: String?, onClose: () -> Uni
                 }
             }
         }
+    }
+}
+
+/** Fragment or Source, and which of the file's withheld parts: ‹ 2 / 3 ›. */
+@Composable
+private fun PartBar(alone: Boolean, onAlone: (Boolean) -> Unit, part: Int, count: Int, onPart: (Int) -> Unit) = Row(
+    Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    val line = MaterialTheme.colorScheme.outlineVariant
+    Row(Modifier.clip(RoundedCornerShape(8.dp)).border(1.dp, line, RoundedCornerShape(8.dp)).selectableGroup()) {
+        listOf(true to R.string.fragment, false to R.string.source).forEach { (choice, words) ->
+            val chosen = alone == choice
+            Box(
+                Modifier.heightIn(min = 48.dp).selectable(chosen, role = Role.RadioButton) { onAlone(choice) }
+                    .background(if (chosen) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent)
+                    .padding(horizontal = 14.dp),
+                Alignment.Center,
+            ) {
+                Text(stringResource(words), fontFamily = FactFont, fontSize = 12.sp, fontWeight = if (chosen) FontWeight.Bold else FontWeight.Normal)
+            }
+        }
+    }
+    Spacer(Modifier.weight(1f))
+    if (count > 1) {
+        IconButton({ onPart(part - 1) }, enabled = part > 0) { Glyph(Glyphs.BACK, stringResource(R.string.previous_part), size = 16.dp) }
+        Text("${part + 1} / $count", fontFamily = FactFont, fontSize = 12.sp)
+        IconButton({ onPart(part + 1) }, enabled = part < count - 1) { Glyph(Glyphs.NEXT, stringResource(R.string.next_part), size = 16.dp) }
     }
 }
 
@@ -155,17 +247,31 @@ private fun WebView.lockDown() = settings.run {
 }
 
 /**
- * Keeps a page to web addresses, keeps everyone but the wiki off the wiki's pages, finds the withheld part once the
- * page is there, and says when the page can't be reached.
+ * Keeps a page to web addresses, keeps everyone but the wiki off the wiki's pages, sends links to files to the reader,
+ * says whether the original itself is on screen ([onPage]: here, done) and when the page can't be reached.
  */
-private class Guard(start: String, private val script: String?, private val onFailed: () -> Unit) : WebViewClient() {
+private class Guard(
+    private val start: String,
+    private val onPage: (here: Boolean, done: Boolean) -> Unit,
+    private val onFile: (String) -> Unit,
+    private val onFailed: () -> Unit,
+) : WebViewClient() {
     // From the page's own request on, which comes before anything the page asks for; not from when it says it
     // started, which can come after.
     @Volatile private var onWiki = isWikiServer(Uri.parse(start).host)
-    private var marked: String? = null
 
-    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
-        request.url.scheme?.lowercase() !in setOf("http", "https")
+    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+        if (request.url.scheme?.lowercase() !in setOf("http", "https")) return true
+        val file = fileToOpen(request.url.toString(), start) ?: return false
+        onFile(file)
+        return true
+    }
+
+    /** Whether [url] is the original itself, whatever part of it the address points to. */
+    private fun isStart(url: String) = url.substringBefore('#') == start.substringBefore('#') ||
+        (linkTarget(url) as? LinkTarget.File)?.slug.let { it != null && it == (linkTarget(start) as? LinkTarget.File)?.slug }
+
+    override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) = onPage(isStart(url), false)
 
     override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
         if (request.isForMainFrame) onWiki = isWikiServer(request.url.host)
@@ -176,12 +282,7 @@ private class Guard(start: String, private val script: String?, private val onFa
         }
     }
 
-    override fun onPageFinished(view: WebView, url: String) {
-        if (script != null && onWiki && marked != url) {
-            marked = url
-            view.evaluateJavascript(script, null)
-        }
-    }
+    override fun onPageFinished(view: WebView, url: String) = onPage(isStart(url) && onWiki, true)
 
     override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
         if (request.isForMainFrame) onFailed()
