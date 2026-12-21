@@ -13,6 +13,7 @@
     <string name="query_not_a_number">Files are queried by number. Example: 173.</string>
     <string name="back">Back</string>
     <string name="loading">Loading</string>
+    <string name="declassifying">DECLASSIFYING…</string>
     <string name="try_again">Retry</string>
     <string name="problem_not_found">This number was never assigned.</string>
     <string name="stamp_not_found">NO FILE ON RECORD</string>

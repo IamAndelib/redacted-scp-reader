@@ -22,19 +22,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -164,8 +162,7 @@ private fun Loaded(picture: Block.Image, address: PictureAddress, actions: Block
                 },
             )
         }
-        val label = stringResource(R.string.loading)
-        if (loading) CircularProgressIndicator(Modifier.semantics { contentDescription = label })
+        if (loading) Declassifying(Modifier.matchParentSize())
         // Says the picture opens larger; the tap is the picture's own.
         if (!loading) Glyph(Glyphs.EXPAND, null, Modifier.align(Alignment.TopEnd).testTag("expand").padding(2.dp), size = 22.dp, color = Color.White, shadow = Shadow(Color.Black, blurRadius = 6f))
     }

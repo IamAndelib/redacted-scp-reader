@@ -3,23 +3,16 @@ package app.redacted.reader.reader
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import app.redacted.reader.R
 import app.redacted.reader.designsystem.PageTheme
 import app.redacted.reader.model.ReaderSettings
 
@@ -59,9 +52,4 @@ fun ReadingPage(
 }
 
 @Composable
-private fun Loading() {
-    val label = stringResource(R.string.loading)
-    Box(Modifier.fillMaxSize(), Alignment.Center) {
-        CircularProgressIndicator(Modifier.semantics { contentDescription = label })
-    }
-}
+private fun Loading() = Declassifying(Modifier.fillMaxSize())
