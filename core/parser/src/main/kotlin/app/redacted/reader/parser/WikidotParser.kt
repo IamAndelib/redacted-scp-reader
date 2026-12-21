@@ -1,11 +1,8 @@
 package app.redacted.reader.parser
 
 import app.redacted.reader.model.Block
-import app.redacted.reader.model.Footnote
 import app.redacted.reader.model.PictureCredit
 import app.redacted.reader.model.Span
-import app.redacted.reader.model.Tab
-import app.redacted.reader.model.TableCell
 import app.redacted.reader.model.plainText
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
@@ -15,6 +12,9 @@ import org.jsoup.parser.Parser
 
 /** Real pages are up to 20 levels deep. What lies deeper than this moves up, so no page can exhaust the memory. */
 private const val DEEPEST = 40
+
+/** Marks a clipping's head while its story is read. */
+private const val HEAD = "data-clipping-head"
 
 internal fun readHtml(html: String): Document = Parser.htmlParser().apply { setMaxDepth(DEEPEST) }.parseInput(html, "")
 
@@ -57,9 +57,9 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
     private var warning: String? = null
 
     /** Wikidot puts loose text next to block elements, so runs of inline nodes are gathered into paragraphs. */
-    private fun blocks(parent: Element): List<Block> = blocks(parent.childNodes())
+    internal fun blocks(parent: Element): List<Block> = blocks(parent.childNodes())
 
-    private fun blocks(nodes: List<Node>): List<Block> {
+    internal fun blocks(nodes: List<Node>): List<Block> {
         val result = mutableListOf<Block>()
         val inline = mutableListOf<Node>()
         fun flush() {
@@ -120,68 +120,6 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
 
         else -> offered(element)
     }
-
-    /** Rows in the order the page shows them, from the table's head, body and foot alike. A table without cells shows nothing. */
-    private fun table(table: Element): List<Block> {
-        val rows = table.select("tr").filter { it.closest("table") == table && !it.isHidden() }.map { row ->
-            row.children().filter { (it.normalName() == "td" || it.normalName() == "th") && !it.isHidden() }.map { cell ->
-                TableCell(blocks(cell), cell.normalName() == "th", cell.span("colspan"), cell.span("rowspan"))
-            }
-        }.filter { it.isNotEmpty() }
-        return when {
-            rows.isEmpty() -> emptyList()
-            else -> columnsOfLists(rows)?.let(::listOf) ?: layoutOnly(rows) ?: listOf(Block.Table(rows))
-        }
-    }
-
-    /**
-     * A table whose cells hold tables only lays them out (a rating box around a credit table): its cells' contents
-     * follow one another, so each inner table is measured, shown and counted on its own. Null for any other table.
-     */
-    private fun layoutOnly(rows: List<List<TableCell>>): List<Block>? =
-        rows.flatten().takeIf { cells -> cells.any { cell -> cell.blocks.any { it is Block.Table } } }?.flatMap { it.blocks }
-
-    /**
-     * A table that only sets lists side by side (More by, hubs): one row of 2 to 4 cells, maybe under a heading row,
-     * each cell a list, or a bold or heading line and a list or a table. Shown as tabs, named by that line or the heading's cell
-     * (else 1, 2, …). The line becomes the tab's name, so every word stays. Null for any other table.
-     */
-    private fun columnsOfLists(rows: List<List<TableCell>>): Block.Tabs? {
-        val heading = rows.first().takeIf { rows.size == 2 && it.all(TableCell::header) }
-        val cells = rows.last().takeIf { rows.size == 1 || heading != null } ?: return null
-        if (cells.size !in 2..4 || (heading != null && heading.size != cells.size)) return null
-        if (cells.any { it.header || it.columnSpan > 1 || it.rowSpan > 1 }) return null
-        val tabs = cells.mapIndexed { i, cell ->
-            val line = cell.blocks.firstOrNull()?.lineName()
-            val lists = if (line != null) cell.blocks.drop(1) else cell.blocks
-            val above =
-                (heading?.get(i)?.blocks?.singleOrNull() as? Block.Paragraph)?.spans?.plainText()?.trim()?.takeIf { it.isNotEmpty() }
-            if (heading != null && above == null) return null
-            val named = above ?: line
-            // A named table is a list too (a page's links with their scores); an unnamed one may be data side by side.
-            if (lists.isEmpty() || lists.any { it !is Block.ListBlock && !(it is Block.Table && named != null) }) return null
-            Tab(named ?: "${i + 1}", if (heading != null && line != null) cell.blocks else lists)
-        }
-        return Block.Tabs(tabs, columns = true)
-    }
-
-    /** The words of a heading, or of a paragraph that is all bold: a list's name. */
-    private fun Block.lineName(): String? = when (this) {
-        is Block.Heading -> spans.plainText().trim()
-
-        // All bold: a plain line above a list says what it holds and stays with it.
-        is Block.Paragraph ->
-            spans.takeIf {
-                it.any { span -> span is Span.Bold } &&
-                    it.all { span -> span is Span.Bold || (span is Span.Text && span.text.isBlank()) }
-            }
-                ?.plainText()?.trim()
-
-        else -> null
-    }?.takeIf { it.isNotEmpty() }
-
-    /** How many columns or rows a cell takes. Browsers read what isn't a number as one, and stop at 1000. */
-    private fun Element.span(name: String) = attr(name).trim().toIntOrNull()?.takeIf { it > 0 }?.coerceAtMost(1000) ?: 1
 
     /** Wikidot sometimes puts a nested list or text next to the items instead of inside one. That becomes an item too. */
     private fun items(list: Element): List<List<Block>> {
@@ -321,116 +259,6 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         return Block.Code(pre.wholeText().trimEnd('\n'))
     }
 
-    /** A fold made of a list: its two links say "show" and "hide", its content box holds the rest. */
-    private fun listFold(fold: Element): Block {
-        val links = fold.select(".colmod-link-top a")
-        val content: Element = fold.selectFirst(".colmod-content") ?: return withheld(fold)
-        if (links.size != 2) return withheld(fold)
-        return Block.Collapsible(links[0].text().trim(), links[1].text().trim(), blocks(content))
-    }
-
-    /**
-     * A row of tabs, each with its name and what it shows. If names and contents don't pair up, it is kept whole. What
-     * the box holds besides (a tab set left open swallows what follows it) comes after the tabs.
-     */
-    private fun tabs(view: Element): List<Block> {
-        val nav = view.selectFirst("ul.yui-nav")
-        val content: Element? = view.selectFirst("div.yui-content")
-        val names = nav?.children()?.map { it.text().trim() }.orEmpty()
-        val contents = content?.children().orEmpty()
-        if (names.isEmpty() || names.size != contents.size) return listOf(withheld(view))
-        val besides = view.childNodes().filter { it != nav && it != content }
-        return listOf(Block.Tabs(names.zip(contents) { name, content -> Tab(name, blocks(content)) })) + blocks(besides)
-    }
-
-    /** What a box marked as the credit area holds besides the credits and the rating, such as a reading time. */
-    private fun besidesCredits(box: Element): List<Block> {
-        val rest =
-            box.clone().apply {
-                select("#u-credit-view, .rate-box-with-credit-button, .page-rate-widget-box, .creditButton").remove()
-            }
-        return if (rest.text().any(Char::isLetterOrDigit)) blocks(rest) else emptyList()
-    }
-
-    /** The window that a page's credit button opens: what is in it, without its buttons, title and vote counts. */
-    private fun creditView(view: Element): List<Block> {
-        val box = view.selectFirst(".modalbox")?.clone() ?: return listOf(withheld(view))
-        box.select(CREDIT_WINDOW_PARTS).remove()
-        // Each part of the credits is only a frame around its text.
-        box.select("div.credit").forEach { it.unwrap() }
-        // The rules that framed the window's title and end.
-        box
-            .children()
-            .filter { it.normalName() == "hr" && (it.previousElementSibling() == null || it.nextElementSibling() == null) }
-            .forEach { it.remove() }
-        return blocks(box)
-    }
-
-    /** The notes at the foot of a page. The page's own heading ("Footnotes") is left to the app. */
-    private fun footnotes(footer: Element): Block {
-        val notes = footer.children().filter { it.hasClass("footnote-footer") }.mapIndexed { index, note ->
-            val number = note.id().removePrefix("footnote-").toIntOrNull() ?: (index + 1)
-            val copy = note.clone()
-            // Each note starts with its number, linked back to the text, and ". ".
-            val first = copy.childNodes().firstOrNull { it !is TextNode || !it.isBlank }
-            if (first is Element && first.normalName() == "a" && first.text().trim() == number.toString()) {
-                val after = first.nextSibling()
-                first.remove()
-                if (after is TextNode) after.text(after.text().replaceFirst(Regex("""^\s*\.\s*"""), ""))
-            }
-            val parts = blocks(copy)
-            // The words go into the line of the note; a list or a picture in it follows them.
-            val words = parts.takeWhile { it is Block.Paragraph }.map { (it as Block.Paragraph).spans }
-            Footnote(
-                number,
-                words.flatMapIndexed { at, line -> (if (at > 0) listOf(Span.LineBreak) else emptyList()) + line },
-                parts.drop(words.size),
-            )
-        }
-        return if (notes.isEmpty()) withheld(footer) else Block.Footnotes(notes)
-    }
-
-    /**
-     * A folded section. A closed label that is more than its link (a whole notice, such as "access restricted") is shown
-     * before the fold, and what an open label says besides its link leads what is inside.
-     */
-    private fun collapsible(element: Element): List<Block> {
-        // Some folds lack the box around their content; the text then sits next to the links.
-        val parts = element.selectFirst(".collapsible-block-content") != null ||
-            (element.selectFirst(".collapsible-block-folded") != null && element.selectFirst(".collapsible-block-unfolded") != null)
-        if (!parts) return listOf(withheld(element))
-        val closed = element.selectFirst(".collapsible-block-folded")
-        val open = element.selectFirst(".collapsible-block-unfolded-link")
-        val showLabel = closed?.selectFirst(".collapsible-block-link")?.text().orEmpty()
-        val hideLabel = open?.selectFirst(".collapsible-block-link")?.text() ?: if (open != null) showLabel else ""
-        val fold = Block.Collapsible(
-            showLabel = showLabel,
-            hideLabel = hideLabel,
-            blocks = (if (open != null) besidesLink(open, keepLink = false) else emptyList()) + blocks(collapsibleContent(element)),
-        )
-        return (if (closed != null) besidesLink(closed, keepLink = true) else emptyList()) + fold
-    }
-
-    /** What a fold's label says besides its link, with the link's words kept as plain words or left out; nothing if it says only that. */
-    private fun besidesLink(label: Element, keepLink: Boolean): List<Block> {
-        val bare = label.clone().apply { select(".collapsible-block-link").remove() }
-        if (bare.text().none(Char::isLetterOrDigit)) return emptyList()
-        val rest = label.clone()
-        if (keepLink) rest.select(".collapsible-block-link").unwrap() else rest.select(".collapsible-block-link").remove()
-        return blocks(rest)
-    }
-
-    /** Everything but the links. A tag closed in the wrong place can leave text beside the content box. */
-    private fun collapsibleContent(element: Element): List<Node> = element.childNodes().flatMap { node ->
-        when {
-            node !is Element -> listOf(node)
-            node.hasClass("collapsible-block-folded") || node.hasClass("collapsible-block-unfolded-link") -> emptyList()
-            node.hasClass("collapsible-block-unfolded") -> collapsibleContent(node)
-            node.hasClass("collapsible-block-content") -> node.childNodes()
-            else -> listOf(node)
-        }
-    }
-
     /** A picture on its own, without the wiki's box and caption. */
     private fun picture(img: Element): Block {
         val src = img.attr("src")
@@ -528,82 +356,3 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         )
     }
 }
-
-/** How wide the page shows a picture, in CSS pixels: its `width`, or the width in its style. */
-internal fun shownWidth(img: Element): Int? = pixels(img.attr("width")) ?: pixels(img.style("width"))
-
-/** A width such as "300", "300px" or "300.5px"; a share of the page or any other unit says nothing. */
-internal fun pixels(value: String?): Int? =
-    Regex("""\s*(\d{1,5})(?:\.\d+)?\s*(?:px)?\s*""").matchEntire(value.orEmpty())?.groupValues?.get(1)?.toInt()?.takeIf { it > 0 }
-
-/** The value of one property in an element's style, such as "300px" for width. */
-internal fun Element.style(property: String): String? = attr("style")
-    .split(';')
-    .map { it.split(':', limit = 2) }
-    .lastOrNull { it.size == 2 && it[0].trim().equals(property, ignoreCase = true) }
-    ?.get(1)
-    ?.trim()
-
-/** A video of YouTube or Vimeo, from the address of the frame the page shows it in. */
-internal fun video(src: String): Block.Video? {
-    YouTube.find(src)?.let { return Block.Video(Block.Video.YOUTUBE, it.groupValues[1]) }
-    Vimeo.find(src)?.let { return Block.Video(Block.Video.VIMEO, it.groupValues[1]) }
-    return null
-}
-
-private val YouTube = Regex("""^(?:https?:)?//(?:www\.)?youtube(?:-nocookie)?\.com/embed/([A-Za-z0-9_-]{6,20})(?:[?#].*)?$""")
-private val Vimeo = Regex("""^(?:https?:)?//player\.vimeo\.com/video/(\d{1,12})(?:[?#].*)?$""")
-
-/** Marks a clipping's head while its story is read. */
-private const val HEAD = "data-clipping-head"
-
-/** A size such as "450%"; 100 for anything else. */
-internal fun percent(value: String?): Int =
-    Regex("""\s*(\d{1,4})(?:\.\d+)?\s*%\s*""").matchEntire(value.orEmpty())?.groupValues?.get(1)?.toInt() ?: 100
-
-/** A part the reader can't draw, with a hint to find it in the original: its first words, or else its picture. */
-internal fun withheld(element: Element): Block.Unsupported {
-    val words = element.text().replace(Regex("\\s+"), " ").trim()
-    val picture = element.selectFirst("img[src]")?.attr("src")?.substringAfterLast('/')?.substringBefore('?')?.ifBlank { null }
-        ?: element.takeIf { it.normalName() == "img" }?.attr("src")?.substringAfterLast('/')?.ifBlank { null }
-    val hint = when {
-        words.length >= FEW_WORDS -> words.take(HINT).trimEnd()
-        picture != null -> picture
-        else -> words.ifBlank { null }
-    }
-    return Block.Unsupported(element.outerHtml(), hint)
-}
-
-/** A part to offer from the original, unless it shows nothing there either. */
-private fun offered(element: Element): List<Block> = if (element.showsNothing()) emptyList() else listOf(withheld(element))
-
-/** No words and only see-through pictures, such as an invisible button stretched over a link. */
-internal fun Element.showsNothing(): Boolean {
-    val pictures = select("img")
-    return text().isBlank() && pictures.isNotEmpty() && select("iframe, video, audio, svg, canvas, object, embed").isEmpty() &&
-        pictures.all { SeeThrough.matches(it.attr("src").substringAfterLast('/').substringBefore('?')) }
-}
-
-private val SeeThrough = Regex("""(?:[\w.-]*[-_])?(?:blank|transparent|spacer|clear|pixel)\.(?:png|gif)""", RegexOption.IGNORE_CASE)
-
-/** Shorter than this, a part's words may well stand elsewhere on the page too. */
-private const val FEW_WORDS = 12
-private const val HINT = 60
-
-/** A wiki account's name, with its small avatar picture in front. */
-internal fun Element.isUserName() = normalName() == "span" && hasClass("printuser")
-
-/** The name alone: the avatar is left out, and the account page isn't linked. */
-internal fun Element.userName() = (select("a").lastOrNull { it.text().isNotBlank() } ?: this).text().trim()
-
-/** The parts of the credit window that are only its frame: the buttons, the title, and how people voted. */
-internal const val CREDIT_WINDOW_PARTS = ".fader, .close-credits, .modalbox > div:first-child:has(> h2), table[class^=rate_]"
-
-/**
- * Hidden on the wiki too, by the page's own `display: none`: its theme's code, pictures for lists of pages, leftovers of
- * templates; also a hidden row, cell or point of a list. A fold's body and a tab's panel are hidden until chosen; their
- * fold and tabs read them.
- */
-internal fun Element.isHidden(): Boolean = // The last word on display counts, as in a browser.
-    style("display")?.substringBefore('!')?.trim().equals("none", ignoreCase = true) &&
-        !hasClass("collapsible-block-unfolded") && !id().startsWith("wiki-tab-")
