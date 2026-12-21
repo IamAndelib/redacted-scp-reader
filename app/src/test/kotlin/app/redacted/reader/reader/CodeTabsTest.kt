@@ -21,18 +21,37 @@ import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.Tab
 import org.junit.Assert.assertTrue
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.onAllNodesWithTag
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class CodeTabsTest : ScreenTest() {
     private fun show(block: Block) = screen.setContent { RedactedTheme { Column(Modifier.width(360.dp)) { BlockView(block, actions()) } } }
 
     @Test
-    fun `a long line of code stays one line`() {
+    fun `a long line of code wraps within the page, nothing slides sideways`() {
         val line = "if (lamp.hums && nobody.listens) { room.seal(); log.write(\"sealed\") }"
         show(Block.Code("$line\nend"))
-        val bounds = screen.onNodeWithText("end", substring = true, useUnmergedTree = true).getBoundsInRoot()
-        // Two lines: the long one didn't wrap.
-        assertTrue(bounds.bottom - bounds.top < 60.dp)
+        val code = screen.onNodeWithText("end", substring = true, useUnmergedTree = true).getBoundsInRoot()
+        assertTrue("$code", code.right <= 360.dp)
+        // More than the two lines typed: the long one wrapped.
+        assertTrue("$code", code.bottom - code.top > 45.dp)
+        assertEquals(0, screen.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.HorizontalScrollAxisRange)).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun `a row of tabs wider than the page fades out at the side with more`() {
+        show(Block.Tabs((1..8).map { Tab("Section $it", listOf(text("Part $it."))) }))
+        val picture = screen.onRoot().captureToImage().asAndroidBitmap()
+        val tab = screen.onAllNodesWithTag(FILE_TAB, useUnmergedTree = true)[0].fetchSemanticsNode().boundsInRoot
+        val x = with(screen.density) { 360.dp.toPx() }.toInt() - 3
+        val ground = picture.getPixel(x, 2)
+        val edge = picture.getPixel(x, tab.center.y.toInt())
+        val apart = listOf(16, 8, 0).maxOf { kotlin.math.abs((ground shr it and 255) - (edge shr it and 255)) }
+        assertTrue("the edge is ${Integer.toHexString(edge)}, the ground ${Integer.toHexString(ground)}", apart <= 8)
     }
 
     @Test

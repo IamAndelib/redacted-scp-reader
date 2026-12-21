@@ -39,17 +39,16 @@ import app.redacted.reader.model.Block
 
 private val Corner = RoundedCornerShape(6.dp)
 
-/** Code as it was typed: no line is wrapped, long ones slide sideways. */
+/** Code as it was typed, its lines kept; a line longer than the page wraps, so all of it is in view. */
 @Composable
 internal fun CodeView(code: Block.Code, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow, Corner).horizontalScroll(rememberScrollState())) {
+    Box(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow, Corner)) {
         Text(
             code.text,
             Modifier.padding(12.dp).spokenAs(code.text),
             fontFamily = FactFont,
             fontSize = 13.sp,
             lineHeight = 20.sp,
-            softWrap = false,
         )
     }
 }
@@ -70,7 +69,8 @@ internal fun TabsView(tabs: Block.Tabs, actions: BlockActions, modifier: Modifie
     val chosen = folds.tab(path).coerceIn(0, (tabs.tabs.size - 1).coerceAtLeast(0))
     val panel = MaterialTheme.colorScheme.surfaceContainer
     Column(modifier.fillMaxWidth()) {
-        FileTabs(tabs.tabs.map { it.title }, chosen, { folds.choose(path, it) }, panel, Modifier.horizontalScroll(rememberScrollState()))
+        val strip = rememberScrollState()
+        FileTabs(tabs.tabs.map { it.title }, chosen, { folds.choose(path, it) }, panel, Modifier.fadeWhereMore(strip).horizontalScroll(strip))
         // Each tab has places of its own, so a fold opened in one doesn't open the one at the same place in another.
         tabs.tabs.getOrNull(chosen)?.let { tab ->
             val swipe = if (tabs.columns) Modifier.swipeBetween(chosen, tabs.tabs.size) { folds.choose(path, it) } else Modifier
