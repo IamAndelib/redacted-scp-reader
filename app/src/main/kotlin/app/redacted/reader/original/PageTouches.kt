@@ -9,8 +9,9 @@ internal const val SAFE_PICTURES =
 
 /**
  * What the app changes in a page, run as it first shows and again once it has come in (each part may run twice): the
- * fit at once, so it never shows too wide; the pictures and footnote numbers once the page's text is all there.
+ * fit at once, so it never shows too wide; the pictures, footnote numbers and wide boxes once the page's text is all
+ * there.
  */
 internal const val PAGE_TOUCHES =
-    "$FIT_PAGE;(function(){function go(){$SAFE_PICTURES;$NOTE_LINKS}" +
+    "$FIT_PAGE;(function(){function go(){$SAFE_PICTURES;$NOTE_LINKS;$CENTRE_BOXES}" +
         "if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go()})()"

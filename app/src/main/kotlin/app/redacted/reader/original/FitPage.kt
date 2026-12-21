@@ -5,9 +5,30 @@ package app.redacted.reader.original
  * up to 1000 px), which ran off a phone's edge. Pictures shrink with their box and keep their shape.
  */
 internal const val FIT_CSS =
-    "#page-content *{max-width:100%!important;box-sizing:border-box!important} #page-content img{height:auto!important}"
+    "#page-content *{max-width:100%!important;box-sizing:border-box!important} #page-content img{height:auto!important} " +
+        // A word longer than the screen breaks, as a fold's label joined by non-breaking spaces (6019).
+        "#page-content{overflow-wrap:break-word} " +
+        // The wiki's own bar for phones: its ≡ opens the wiki's menu, over the page.
+        ".mobile-top-bar{display:none!important}"
 
 /** Puts [FIT_CSS] into the page, once however often it runs. */
 internal const val FIT_PAGE =
     "(function(){if(document.getElementById('redacted-fit'))return;var s=document.createElement('style');" +
         "s.id='redacted-fit';s.textContent='$FIT_CSS';document.documentElement.appendChild(s)})()"
+
+/**
+ * A box the fit narrowed to the screen loses the side margins it had beside its desktop width, so it fills its parent
+ * and is not pushed past one edge (6019's records: 570 px wide, 40 px in from the left; 6484's floats). Only boxes as
+ * wide as their parent allows, not placed apart from the page's flow. Again when a fold or tab opens: what it hides has
+ * no width until then.
+ */
+internal const val CENTRE_BOXES =
+    "(function(){if(window.redactedCentre)return;window.redactedCentre=1;" +
+        "function wide(e){var p=e.parentElement;if(!p||!e.offsetWidth)return false;var s=getComputedStyle(e);" +
+        "if(s.position==='absolute'||s.position==='fixed'||s.display.indexOf('inline')===0)return false;" +
+        "var q=getComputedStyle(p);var room=p.clientWidth-parseFloat(q.paddingLeft)-parseFloat(q.paddingRight);" +
+        "return e.offsetWidth>=room-1&&(parseFloat(s.marginLeft)!==0||parseFloat(s.marginRight)!==0)}" +
+        "function centre(){[].forEach.call(document.querySelectorAll('#page-content *'),function(e){if(wide(e)){" +
+        "e.style.setProperty('margin-left','0','important');e.style.setProperty('margin-right','0','important')}})}" +
+        "centre();document.addEventListener('click',function(ev){" +
+        "if(ev.target.closest&&ev.target.closest('.collapsible-block-link,.yui-nav a'))setTimeout(centre,0)})})()"

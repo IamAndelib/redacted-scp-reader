@@ -9,11 +9,25 @@ class FitPageTest {
         val css = FIT_CSS.replace(" ", "")
         assertTrue(css, css.contains("#page-content*{max-width:100%!important;box-sizing:border-box!important}"))
         assertTrue(css, css.contains("#page-contentimg{height:auto!important}"))
+        assertTrue(css, css.contains("#page-content{overflow-wrap:break-word}"))
     }
 
     @Test
     fun `the rule goes in once, however often the page is shown`() {
         assertTrue(FIT_PAGE, FIT_PAGE.contains("getElementById('redacted-fit')"))
         assertTrue(FIT_PAGE, FIT_PAGE.contains(FIT_CSS))
+    }
+
+    @Test
+    fun `the wiki's mobile top bar and its menu button are not shown`() {
+        assertTrue(FIT_CSS, FIT_CSS.replace(" ", "").contains(".mobile-top-bar{display:none!important}"))
+    }
+
+    @Test
+    fun `boxes narrowed to the screen are centred on load and when a fold or tab opens`() {
+        val waits = PAGE_TOUCHES.substringAfter(FIT_PAGE)
+        assertTrue(waits, waits.contains(CENTRE_BOXES))
+        assertTrue(CENTRE_BOXES, CENTRE_BOXES.contains("'margin-left','0','important'"))
+        assertTrue(CENTRE_BOXES, CENTRE_BOXES.contains(".collapsible-block-link"))
     }
 }
