@@ -8,6 +8,7 @@ import app.redacted.reader.R
 import app.redacted.reader.data.ArticleResult
 import app.redacted.reader.data.ArticleSource
 import app.redacted.reader.data.SettingsSource
+import app.redacted.reader.model.tidied
 import app.redacted.reader.model.Article
 import app.redacted.reader.model.ReaderSettings
 import dagger.assisted.Assisted
@@ -81,7 +82,7 @@ class ReaderViewModel @AssistedInject constructor(
     }
 
     private suspend fun stateOf(slug: String): ReaderState = when (val result = articles.open(slug)) {
-        is ArticleResult.Ready -> ReaderState.Shown(result.article)
+        is ArticleResult.Ready -> ReaderState.Shown(result.article.run { copy(blocks = blocks.tidied()) })
         ArticleResult.NotFound -> ReaderState.Problem(ProblemKind.NOT_FOUND)
         ArticleResult.Offline -> ReaderState.Problem(ProblemKind.OFFLINE)
         ArticleResult.Failed -> ReaderState.Problem(ProblemKind.FAILED)
