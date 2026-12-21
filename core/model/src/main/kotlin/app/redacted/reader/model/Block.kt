@@ -63,6 +63,16 @@ sealed interface Block {
     @SerialName("footnotes")
     data class Footnotes(val notes: List<Footnote>) : Block
 
+    /** A video from a site that shows videos; the reader is asked before it plays, as the site then learns who watches. */
+    @Serializable
+    @SerialName("video")
+    data class Video(val site: String, val id: String) : Block {
+        companion object {
+            const val YOUTUBE = "youtube"
+            const val VIMEO = "vimeo"
+        }
+    }
+
     /** A newspaper cutting: the paper's name, a line under it, the dateline between rules, headlines, and its story. */
     @Serializable
     @SerialName("clipping")

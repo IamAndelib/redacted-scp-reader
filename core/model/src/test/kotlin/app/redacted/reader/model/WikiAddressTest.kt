@@ -43,4 +43,11 @@ class WikiAddressTest {
 
     @Test
     fun `knows the address of a file`() = assertEquals("https://scpwiki.com/scp-173", sourceUrl("scp-173"))
+
+    @Test
+    fun `a sound file is played, not opened`() {
+        assertEquals(LinkTarget.Audio("https://scp-wiki.wdfiles.com/local--files/scp-0000/hum.mp3"), linkTarget("https://scp-wiki.wdfiles.com/local--files/scp-0000/hum.mp3"))
+        assertEquals(LinkTarget.Audio("https://example.org/a/Hum.OGG"), linkTarget("https://example.org/a/Hum.OGG"))
+        assertEquals(LinkTarget.Web("https://example.org/mp3-player"), linkTarget("https://example.org/mp3-player"))
+    }
 }

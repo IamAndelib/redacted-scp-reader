@@ -166,6 +166,9 @@ class ReadingPictures : Screenshots() {
     }
 
     @Test
+    fun video() = screenshot("video") { Page(listOf(text("The tape was copied."), Block.Video(Block.Video.YOUTUBE, "abcDEF12_-x"))) }
+
+    @Test
     fun interviewLog() = listOf(true, false).forEach { dark -> screenshot("log-${if (dark) "dark" else "light"}", dark = dark) { Page(listOf(bold("Addendum:"), log)) } }
 
     @Test

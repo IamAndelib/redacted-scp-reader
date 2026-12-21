@@ -156,6 +156,14 @@
     <string name="expand_table">Expand table</string>
     <string name="newsprint">Newsprint</string>
     <string name="plain">Plain</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="not_now">Not now</string>
+    <string name="cannot_play">This sound can’t be played.</string>
+    <string name="play_sound_from">Play a sound from %1$s?</string>
+    <string name="play_sound_why">That server isn’t the wiki’s: it learns that you listen.</string>
+    <string name="video_on">Video on %1$s</string>
+    <string name="video_why">It plays from %1$s, which learns that you watched it.</string>
     <string name="original_of">Original · %1$s</string>
     <string name="withheld_part">WITHHELD PART</string>
     <string name="unreachable">ARCHIVE UNREACHABLE</string>

@@ -29,7 +29,7 @@ private fun words(blocks: List<Block>): Int = blocks.sumOf { block ->
         is Block.Footnotes -> block.notes.sumOf { words(it.spans.plainText()) }
         is Block.Log -> words(block.plainText())
         is Block.Clipping -> words(block.headText()) + words(block.body)
-        Block.Divider, is Block.Unsupported, is Block.ClassBar -> 0
+        Block.Divider, is Block.Unsupported, is Block.ClassBar, is Block.Video -> 0
     }
 }
 

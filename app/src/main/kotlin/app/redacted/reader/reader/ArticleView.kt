@@ -1,5 +1,7 @@
 package app.redacted.reader.reader
 
+import app.redacted.reader.original.isWikiServer
+import android.net.Uri
 import app.redacted.reader.model.classBars
 import androidx.compose.runtime.saveable.Saver
 import app.redacted.reader.model.footnotes
@@ -101,12 +103,16 @@ internal fun ArticleView(
         place.goTo(to)
     }
 
+    var sound by rememberSaveable { mutableStateOf<String?>(null) }
+    var asking by rememberSaveable { mutableStateOf<String?>(null) }
     val actions = remember(article, settings.otherPictures, settings.plainClippings) {
         BlockActions(
             onLink = { target ->
                 when (target) {
                     is LinkTarget.File -> onRefer(target.slug)
                     is LinkTarget.Web -> onWeb(target.url)
+                    // The wiki's own sounds play at once; another server learns who listens, so it waits for a yes.
+                    is LinkTarget.Audio -> if (isWikiServer(Uri.parse(target.url).host)) sound = target.url else asking = target.url
                     LinkTarget.None -> Unit
                 }
             },
@@ -165,8 +171,10 @@ internal fun ArticleView(
                 }
                 PlaceBar(current?.title ?: article.title, now) { onSheet(SheetTab.OUTLINE) }
             }
+            sound?.let { AudioBar(it, onClose = { sound = null }) }
         }
     }
+    asking?.let { url -> AskToPlay(url, onPlay = { sound = url; asking = null }, onCancel = { asking = null }) }
     note?.let { (number, words) -> FootnoteCard(number, words, notes[number], actions) { note = null } }
     if (sheet != null) {
         ReadingSheet(sheet, onSheet, sections, current, ::jump, settings.theme) { theme -> onChange { it.copy(theme = theme) } }

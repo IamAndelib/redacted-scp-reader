@@ -36,7 +36,7 @@ private fun contents(block: Block): FoldContents = when (block) {
     is Block.Footnotes -> FoldContents(block.notes.sumOf { it.spans.words() })
     is Block.Clipping -> FoldContents(block.headText().split(Regex("\\s+")).count { it.isNotBlank() }) + foldContents(block.body)
     is Block.Log -> FoldContents(block.plainText().split(Regex("\\s+")).count { it.isNotBlank() })
-    is Block.ClassBar, Block.Divider, is Block.Unsupported -> FoldContents()
+    is Block.ClassBar, Block.Divider, is Block.Unsupported, is Block.Video -> FoldContents()
 }
 
 /**

@@ -118,6 +118,7 @@ fun BlockView(block: Block, actions: BlockActions, modifier: Modifier = Modifier
         is Block.Unsupported -> NotYet(block, actions, modifier)
         is Block.Log -> LogView(block, actions, modifier)
         is Block.Clipping -> ClippingView(block, actions, modifier)
+        is Block.Video -> VideoCard(block, modifier)
     }
 }
 

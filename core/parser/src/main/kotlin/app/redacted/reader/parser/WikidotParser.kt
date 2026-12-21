@@ -96,7 +96,7 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         "table" -> table(element)
         // Never visible on the wiki either.
         "script", "style" -> emptyList()
-        "iframe" -> if (element.isStyleFrame()) emptyList() else listOf(withheld(element))
+        "iframe" -> if (element.isStyleFrame()) emptyList() else listOf(video(element.attr("src")) ?: withheld(element))
         else -> listOf(withheld(element))
     }
 
@@ -380,6 +380,16 @@ internal fun pixels(value: String?): Int? =
 /** The value of one property in an element's style, such as "300px" for width. */
 internal fun Element.style(property: String): String? =
     attr("style").split(';').map { it.split(':', limit = 2) }.lastOrNull { it.size == 2 && it[0].trim().equals(property, ignoreCase = true) }?.get(1)?.trim()
+
+/** A video of YouTube or Vimeo, from the address of the frame the page shows it in. */
+internal fun video(src: String): Block.Video? {
+    YouTube.find(src)?.let { return Block.Video(Block.Video.YOUTUBE, it.groupValues[1]) }
+    Vimeo.find(src)?.let { return Block.Video(Block.Video.VIMEO, it.groupValues[1]) }
+    return null
+}
+
+private val YouTube = Regex("""^(?:https?:)?//(?:www\.)?youtube(?:-nocookie)?\.com/embed/([A-Za-z0-9_-]{6,20})(?:[?#].*)?$""")
+private val Vimeo = Regex("""^(?:https?:)?//player\.vimeo\.com/video/(\d{1,12})(?:[?#].*)?$""")
 
 /** Marks a clipping's head while its story is read. */
 private const val HEAD = "data-clipping-head"

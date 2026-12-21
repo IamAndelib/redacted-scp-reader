@@ -7,6 +7,7 @@ private const val WIKI = "https://scp-wiki.wikidot.com"
 private val WikiHosts = setOf("scp-wiki.wikidot.com", "scpwiki.com", "www.scpwiki.com")
 private val Number = Regex("""(?:scp[\s-]*)?0*(\d{1,4})((?:-[a-z0-9]+)*)""")
 private val Slug = Regex("[a-z0-9_-]{1,100}")
+private val Sound = Regex("""\.(mp3|ogg|oga|opus|wav|m4a|flac)$""", RegexOption.IGNORE_CASE)
 
 /** The page a typed number stands for, such as `scp-049` for "SCP 49". Null when [input] isn't a number. */
 fun slugFor(input: String): String? {
@@ -28,6 +29,9 @@ sealed interface LinkTarget {
     /** Anything else on the web, opened in the browser. */
     data class Web(val url: String) : LinkTarget
 
+    /** A sound file: played in the app. */
+    data class Audio(val url: String) : LinkTarget
+
     /** Nothing: the link only works with the wiki's scripts, is broken, or isn't a web address. */
     data object None : LinkTarget
 }
@@ -46,6 +50,8 @@ fun linkTarget(href: String): LinkTarget {
     val page = address.path.orEmpty().removePrefix("/").lowercase()
     return if (host in WikiHosts && address.query == null && isSlug(page)) {
         LinkTarget.File(page)
+    } else if (Sound.containsMatchIn(address.path.orEmpty())) {
+        LinkTarget.Audio(scheme + address.toString().drop(address.scheme.length))
     } else {
         // Android knows web addresses only by a scheme in small letters.
         LinkTarget.Web(scheme + address.toString().drop(address.scheme.length))
