@@ -23,7 +23,6 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.dp
 import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.model.Acs
-import app.redacted.reader.model.Article
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.DisruptionClass
 import app.redacted.reader.model.Footnote

@@ -7,7 +7,6 @@ import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.lifecycle.Lifecycle
 import app.redacted.reader.ScreenTest
 import app.redacted.reader.designsystem.RedactedTheme

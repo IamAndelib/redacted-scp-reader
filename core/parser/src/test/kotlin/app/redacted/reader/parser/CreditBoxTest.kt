@@ -3,7 +3,6 @@ package app.redacted.reader.parser
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.Credit
 import app.redacted.reader.model.Footnote
-import app.redacted.reader.model.plainText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
