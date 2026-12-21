@@ -21,11 +21,11 @@ internal fun lostWords(html: String, blocks: List<Block>): List<String> {
     return before.words().toMutableList().apply { blocks.flatMap { it.text().words() }.forEach(::remove) }
 }
 
-/** The words of [html] that the wiki hides, which the reader leaves out on purpose; a hidden footnote list isn't one. */
+/** The words of [html] that the wiki hides, which the reader leaves out on purpose; a hidden footnote list or credits window isn't one. */
 internal fun hiddenWords(html: String): Int {
     val page = Jsoup.parse(html).body()
     return page.select("*").filter { it.isHidden() && it.parents().none(Element::isHidden) }
-        .sumOf { hidden -> hidden.clone().apply { select(".footnotes-footer").remove() }.text().words().size }
+        .sumOf { hidden -> hidden.clone().apply { select(".footnotes-footer, #u-credit-view").remove() }.text().words().size }
 }
 
 /** Every block, also those inside others. */
@@ -51,8 +51,8 @@ internal fun List<Block>.depth(): Int = maxOfOrNull { if (it.children().isEmpty(
 
 private fun Element.readable(): String {
     select(LEFT_OUT).remove()
-    // What the wiki hides is left out on purpose (counted by [hiddenWords]); a hidden footnote list still counts.
-    select("*").filter { it.isHidden() }.forEach { hidden -> hidden.select(".footnotes-footer").forEach(hidden::before); hidden.remove() }
+    // What the wiki hides is left out on purpose (counted by [hiddenWords]); a hidden footnote list or credits window still counts.
+    select("*").filter { it.isHidden() }.forEach { hidden -> hidden.select(".footnotes-footer, #u-credit-view").forEach(hidden::before); hidden.remove() }
     // A class bar that was read is shown as the class tiles, with the app's own labels. A word the tiles don't keep stays.
     select(".anom-bar-container").forEach { bar -> classBar(bar)?.let { bar.after(" " + bar.select(".class-text").map { it.text() }.filterNot(it::keeps).joinToString(" ") + " ").remove() } }
     select("div.scale").forEach { scale -> classScale(scale)?.let { scale.after(" " + scale.select(".obj-text").map { it.text() }.filterNot(it::keeps).joinToString(" ") + " ").remove() } }

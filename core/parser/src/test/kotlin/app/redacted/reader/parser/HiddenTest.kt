@@ -5,6 +5,8 @@ import app.redacted.reader.model.Footnote
 import app.redacted.reader.model.Span
 import app.redacted.reader.model.plainText
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** What the wiki hides from its readers stays hidden. The HTML copies Wikidot's structure; the words are made up. */
@@ -38,6 +40,37 @@ class HiddenTest {
             <div class="footnote-footer" id="footnote-1"><a href="javascript:;">1</a>. At night.</div></div></div>"""
         val notes = parse(html).filterIsInstance<Block.Footnotes>().single()
         assertEquals(listOf(Footnote(1, listOf(Span.Text("At night.")))), notes.notes)
+    }
+
+    @Test
+    fun `still reads the credits window under a hidden part, since every file shows its authors`() {
+        val html = """<p>It hums.</p><div style="display:none"><div id="u-credit-view"><div class="modalcontainer"><div class="modalbox">
+            <div class="credit first"><p><strong>Author:</strong> Ann Vale</p></div></div></div></div></div>"""
+        val about = parse(html).last()
+        assertTrue("$about", about is Block.Collapsible && about.toString().contains("Ann Vale"))
+    }
+
+    @Test
+    fun `the last word on display counts, as in a browser`() {
+        assertEquals(listOf(said("Shown again.")), parse("""<div style="display: none; display: block"><p>Shown again.</p></div>"""))
+        assertEquals(emptyList<Block>(), parse("""<div style="display: block; display: none"><p>Hidden again.</p></div>"""))
+    }
+
+    @Test
+    fun `leaves out hidden rows and cells of a table`() {
+        val html = """<table><tr><td>Lamp</td><td style="display:none">Wick</td></tr><tr style="display:none"><td>Moth</td></tr><tr><td>Oil</td></tr></table>"""
+        val table = parse(html).single() as Block.Table
+        val words = table.rows.map { row -> row.map { cell -> cell.blocks.joinToString { it.toString() } } }.toString()
+        assertTrue(words, "Lamp" in words && "Oil" in words)
+        assertFalse(words, "Wick" in words || "Moth" in words)
+        assertEquals(listOf(1, 1), table.rows.map { it.size })
+    }
+
+    @Test
+    fun `leaves out hidden points of a list`() {
+        val list = parse("""<ul><li>Lamp</li><li style="display:none">Moth</li><li>Oil</li></ul>""").single()
+        assertTrue("$list", "Lamp" in "$list" && "Oil" in "$list")
+        assertFalse("$list", "Moth" in "$list")
     }
 
     @Test

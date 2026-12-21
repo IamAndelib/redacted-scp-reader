@@ -66,10 +66,12 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         }
         for (node in nodes) {
             if (node is Element && node.isHidden()) {
-                // A footnote list the page hides still opens from its numbers, as on the wiki.
+                // A footnote list the page hides still opens from its numbers, as on the wiki, and its credits window
+                // is read as it would be anywhere: every file shows its authors.
                 val notes = node.select(".footnotes-footer")
                 if (notes.isNotEmpty()) flush()
                 notes.forEach { result += footnotes(it) }
+                node.select("#u-credit-view").forEach { about += creditView(it) }
             } else if (node is Element && !node.isInline()) {
                 flush()
                 result += block(node)
@@ -108,8 +110,8 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
 
     /** Rows in the order the page shows them, from the table's head, body and foot alike. A table without cells shows nothing. */
     private fun table(table: Element): List<Block> {
-        val rows = table.select("tr").filter { it.closest("table") == table }.map { row ->
-            row.children().filter { it.normalName() == "td" || it.normalName() == "th" }.map { cell ->
+        val rows = table.select("tr").filter { it.closest("table") == table && !it.isHidden() }.map { row ->
+            row.children().filter { (it.normalName() == "td" || it.normalName() == "th") && !it.isHidden() }.map { cell ->
                 TableCell(blocks(cell), cell.normalName() == "th", cell.span("colspan"), cell.span("rowspan"))
             }
         }.filter { it.isNotEmpty() }
@@ -172,7 +174,7 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         for (node in list.childNodes()) {
             if (node is Element && node.normalName() == "li") {
                 flush()
-                result += blocks(node)
+                if (!node.isHidden()) result += blocks(node)
             } else {
                 loose += node
             }
@@ -499,8 +501,10 @@ internal const val CREDIT_WINDOW_PARTS = ".fader, .close-credits, .modalbox > di
 
 /**
  * Hidden on the wiki too, by the page's own `display: none`: its theme's code, pictures for lists of pages, leftovers of
- * templates. A fold's body and a tab's panel are hidden until chosen; their fold and tabs read them.
+ * templates; also a hidden row, cell or point of a list. A fold's body and a tab's panel are hidden until chosen; their
+ * fold and tabs read them.
  */
-internal fun Element.isHidden(): Boolean = HiddenStyle.containsMatchIn(attr("style")) && !hasClass("collapsible-block-unfolded") && !id().startsWith("wiki-tab-")
-
-private val HiddenStyle = Regex("""(?:^|;)\s*display\s*:\s*none""", RegexOption.IGNORE_CASE)
+internal fun Element.isHidden(): Boolean =
+    // The last word on display counts, as in a browser.
+    style("display")?.substringBefore('!')?.trim().equals("none", ignoreCase = true) &&
+        !hasClass("collapsible-block-unfolded") && !id().startsWith("wiki-tab-")
