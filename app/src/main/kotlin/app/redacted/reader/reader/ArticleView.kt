@@ -1,5 +1,6 @@
 package app.redacted.reader.reader
 
+import app.redacted.reader.model.fileNumber
 import app.redacted.reader.designsystem.fill
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.height
@@ -157,8 +158,9 @@ internal fun ArticleView(
             }
         }
     }
+    val exhibits = remember(article) { Exhibits(fileNumber(article.slug)?.let { "SCP-$it" } ?: article.title, exhibitsOf(article.blocks)) }
     Box(Modifier.fillMaxSize()) {
-        CompositionLocalProvider(LocalFolds provides folds) {
+        CompositionLocalProvider(LocalFolds provides folds, LocalExhibits provides exhibits) {
             LazyColumn(
                 Modifier.fillMaxSize().testTag("article").nestedScroll(reading).onPlaced { top[0] = it.positionInWindow().y }
                     .pointerInput(Unit) {

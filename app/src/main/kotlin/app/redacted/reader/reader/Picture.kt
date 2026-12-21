@@ -87,7 +87,7 @@ internal fun Picture(picture: Block.Image, actions: BlockActions, modifier: Modi
     val address = remember(picture.src) { pictureAddress(picture.src) }
     var wanted by rememberSaveable { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
-    Column(modifier.fillMaxWidth().clip(Frame).background(colors.surfaceContainer).border(1.dp, colors.outlineVariant, Frame)) {
+    Column(modifier.fillMaxWidth().testTag("picture-frame").clip(Frame).background(colors.surfaceContainer).border(1.dp, colors.outlineVariant, Frame)) {
         when {
             address == null -> CannotShow(onRetry = null)
             address.onWiki || actions.showOthers || wanted -> Loaded(picture, address, actions)
@@ -124,7 +124,10 @@ private fun Loaded(picture: Block.Image, address: PictureAddress, actions: Block
     }
     // As wide as the wiki shows it, and never stretched past its own pixels: one CSS pixel is one dp, as in a browser.
     val widest = listOfNotNull(picture.width, natural.takeIf { it > 0 }).minOrNull()
-    Box(Modifier.fillMaxWidth(), Alignment.TopCenter) {
+    var frame by remember { mutableIntStateOf(0) }
+    // A picture as wide as its frame fills it edge to edge; a smaller one sits on an even mat.
+    val mat = isSmall(widest, frame, density)
+    Box(Modifier.fillMaxWidth().onSizeChanged { frame = it.width }.then(if (mat) Modifier.padding(MAT) else Modifier), Alignment.TopCenter) {
     Box(Modifier.then(if (widest != null) Modifier.widthIn(max = widest.dp) else Modifier).onSizeChanged { width.pixels.value = it.width }.onPlaced { place[0] = it }.fillMaxWidth().aspectRatio(room), Alignment.Center) {
         key(tries) {
             AsyncImage(
@@ -151,7 +154,11 @@ private fun Loaded(picture: Block.Image, address: PictureAddress, actions: Block
                             place[0]?.let { now ->
                                 val shown = if (own > 0) minOf(now.size.width.toFloat(), own * density) else now.size.width.toFloat()
                                 val high = shown / (actual ?: proportions).coerceIn(Proportions)
-                                if (abs(high - now.size.height) > 0.5f) actions.onResize(now, high - now.size.height)
+                                // A mat that comes or goes moves the text below as well.
+                                val matNow = isSmall(listOfNotNull(picture.width, own.takeIf { it > 0 }).minOrNull(), frame, density)
+                                val matMore = (if (matNow) 2 else 0) - (if (mat) 2 else 0)
+                                val more = high - now.size.height + matMore * MAT.value * density
+                                if (abs(more) > 0.5f) actions.onResize(now, more)
                             }
                             natural = own
                             actual?.let { proportions = it }
@@ -164,7 +171,7 @@ private fun Loaded(picture: Block.Image, address: PictureAddress, actions: Block
         }
         if (loading) Declassifying(Modifier.matchParentSize())
         // Says the picture opens larger; the tap is the picture's own.
-        if (!loading) Glyph(Glyphs.EXPAND, null, Modifier.align(Alignment.TopEnd).testTag("expand").padding(2.dp), size = 22.dp, color = Color.White, shadow = Shadow(Color.Black, blurRadius = 6f))
+        if (!loading) Glyph(Glyphs.EXPAND, null, Modifier.align(Alignment.BottomEnd).testTag("expand").padding(2.dp), size = 22.dp, color = Color.White, shadow = Shadow(Color.Black, blurRadius = 6f))
     }
     }
     if (alone) {
@@ -173,8 +180,25 @@ private fun Loaded(picture: Block.Image, address: PictureAddress, actions: Block
             if (target is LinkTarget.File) alone = false
             actions.onLink(target)
         }
-        PictureScreen(address.url, description, picture.credit, loader, onLink) { alone = false }
+        val exhibits = LocalExhibits.current
+        val shown = remember(exhibits, picture, actions.showOthers) { viewable(exhibits, picture, actions.showOthers) }
+        PictureScreen(shown, shown.pictures.indexOfFirst { it === picture }.coerceAtLeast(0), loader, onLink) { alone = false }
     }
+}
+
+/** The even mat round a picture smaller than its frame. */
+private val MAT = 12.dp
+
+/** Whether a picture at most [widest] CSS pixels wide is narrower than a frame [frame] pixels wide. */
+private fun isSmall(widest: Int?, frame: Int, density: Float) = widest != null && frame > 0 && widest * density < frame
+
+/**
+ * The file's exhibits the viewer may show, with [opened] among them: pictures from other servers only when the reader
+ * lets them load, as on the page.
+ */
+private fun viewable(exhibits: Exhibits?, opened: Block.Image, showOthers: Boolean): Exhibits {
+    val allowed = exhibits?.pictures.orEmpty().filter { it === opened || pictureAddress(it.src)?.let { address -> address.onWiki || showOthers } == true }
+    return if (allowed.any { it === opened }) Exhibits(exhibits?.file, allowed) else Exhibits(exhibits?.file, listOf(opened))
 }
 
 /** Asks for a picture in full width: its proportions, and so its height, are known only once it is there. */

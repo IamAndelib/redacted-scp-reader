@@ -23,7 +23,7 @@ internal fun text(text: String) = Block.Paragraph(words(text))
 internal fun picture(name: String, caption: String = "Caption of $name", credit: PictureCredit? = null, server: String = "scp-wiki.wdfiles.com") =
     Block.Image("https://$server/$name", listOf(Span.Text(caption)), credit)
 
-/** Pictures without a network: "wide.jpg" is 2:1, "tall.jpg" 1:2, "small.jpg" 120 by 60 pixels, "slow.jpg" waits for [arrive], "late.jpg" too and then fails like anything else. */
+/** Pictures without a network: "wide.jpg" is 2:1, "huge.jpg" 2:1 and wider than any phone, "tall.jpg" 1:2, "small.jpg" 120 by 60 pixels, "slow.jpg" waits for [arrive], "late.jpg" too and then fails like anything else. */
 internal class MadeUpPictures(context: Context) {
     val asked = mutableListOf<String>()
     val sizes = mutableListOf<Size>()
@@ -39,6 +39,7 @@ internal class MadeUpPictures(context: Context) {
                     val (width, height) = when (name) {
                         "slow-wide.jpg" -> 900 to 200
                         "wide.jpg" -> 600 to 300
+                        "huge.jpg" -> 3000 to 1500
                         "small.jpg" -> 120 to 60
                         "tall.jpg", "slow.jpg" -> 300 to 600
                         else -> error("Not a picture")

@@ -1,5 +1,22 @@
 package app.redacted.reader.reader
 
+import app.redacted.reader.designsystem.ViewerQuiet
+import app.redacted.reader.designsystem.ViewerWords
+import app.redacted.reader.model.plainText
+import app.redacted.reader.model.Block
+import app.redacted.reader.designsystem.FactFont
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.platform.testTag
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.background
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
@@ -16,7 +33,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -39,8 +55,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.redacted.reader.R
 import app.redacted.reader.model.LinkTarget
-import app.redacted.reader.model.PictureCredit
 import app.redacted.reader.model.linkTarget
+import app.redacted.reader.model.pictureAddress
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
@@ -52,16 +68,64 @@ private const val DOUBLE_TAP = 2.5f
 /** Sharp enough to look at closely. A picture of 12,000 pixels would not fit into memory. */
 private const val SHARPEST = 2400
 
-/** One picture alone, on black. Two fingers or a double tap bring it closer. */
+/**
+ * The file's pictures full screen, on black, one at a time: the bar says which exhibit of the file this is, a swipe
+ * goes to the next, dots under it show the same, and its caption and credit are at the bottom. Two fingers or a double
+ * tap bring a picture closer; while it is closer, a swipe moves it instead of going on.
+ */
 @Composable
 internal fun PictureScreen(
-    url: String,
-    description: String,
-    credit: PictureCredit?,
+    exhibits: Exhibits,
+    start: Int,
     loader: ImageLoader,
     onLink: (LinkTarget) -> Unit,
     onClose: () -> Unit,
 ) = Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    val count = exhibits.pictures.size
+    val pages = rememberPagerState(start.coerceIn(0, (count - 1).coerceAtLeast(0))) { count }
+    var closer by remember { mutableStateOf(false) }
+    val picture = exhibits.pictures.getOrNull(pages.currentPage) ?: return@Dialog
+    Column(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
+        ExhibitBar(exhibits.file, pages.currentPage + 1, count, onClose)
+        HorizontalPager(pages, Modifier.weight(1f).fillMaxWidth().testTag("exhibits"), userScrollEnabled = !closer, key = { it }) { page ->
+            val shown = exhibits.pictures[page]
+            Closer(shown, loader, active = page == pages.currentPage) { closer = it }
+        }
+        if (count in 2..MOST_DOTS) Dots(count, pages.currentPage)
+        Column(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(4.dp)) {
+            if (picture.caption.isNotEmpty()) Text(picture.caption.plainText(), color = ViewerWords, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+            CreditLine(picture.credit, ViewerQuiet)
+            val source = picture.credit?.sourceUrl?.let(::linkTarget)
+            val host = picture.credit?.sourceHost()
+            if (source != null && source != LinkTarget.None && host != null) TextAction(host, { onLink(source) }, Modifier.offset(x = (-6).dp), color = Color.White)
+        }
+    }
+}
+
+/** More than this many dots say nothing the bar doesn't say better. */
+private const val MOST_DOTS = 10
+
+@Composable
+private fun ExhibitBar(file: String?, number: Int, count: Int, onClose: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        val words = if (file != null) stringResource(R.string.exhibit_of_file, file, number, count) else stringResource(R.string.exhibit, number, count)
+        Text(words, Modifier.weight(1f).semantics { heading() }, color = ViewerWords, fontFamily = FactFont, fontSize = 12.sp, letterSpacing = 0.7.sp)
+        IconButton(onClose, Modifier.size(48.dp).background(Color.White.copy(alpha = 0.08f), CircleShape)) {
+            Glyph(Glyphs.CLOSE, stringResource(R.string.close), color = Color.White)
+        }
+    }
+}
+
+@Composable
+private fun Dots(count: Int, chosen: Int) {
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp).clearAndSetSemantics {}, Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
+        repeat(count) { Box(Modifier.size(6.dp).background(if (it == chosen) Color.White else Color.White.copy(alpha = 0.25f), CircleShape)) }
+    }
+}
+
+/** One picture, with the same margins as every other; it comes closer with two fingers or a double tap. */
+@Composable
+private fun Closer(picture: Block.Image, loader: ImageLoader, active: Boolean, onCloser: (Boolean) -> Unit) {
     var zoom by remember { mutableFloatStateOf(1f) }
     var shift by remember { mutableStateOf(Offset.Zero) }
     var room by remember { mutableStateOf(IntSize.Zero) }
@@ -69,17 +133,22 @@ internal fun PictureScreen(
         zoom = to.coerceIn(1f, CLOSEST)
         val most = Offset(room.width * (zoom - 1) / 2, room.height * (zoom - 1) / 2)
         shift = (shift + by).let { Offset(it.x.coerceIn(-most.x, most.x), it.y.coerceIn(-most.y, most.y)) }
+        onCloser(zoom > 1f)
     }
+    // Back at its own size once the reader has gone on to another.
+    LaunchedEffect(active) { if (!active) move(1f, Offset.Zero) }
     val fingers = rememberTransformableState { closer, moved, _ -> move(zoom * closer, moved) }
     val context = LocalContext.current
-    Box(Modifier.fillMaxSize().background(Color.Black).onSizeChanged { room = it }) {
+    val url = remember(picture.src) { pictureAddress(picture.src)?.url }
+    Box(Modifier.fillMaxSize().padding(horizontal = 16.dp).onSizeChanged { room = it }) {
         AsyncImage(
             model = remember(url) { ImageRequest.Builder(context).data(url).size(SHARPEST, SHARPEST).precision(Precision.INEXACT).build() },
-            contentDescription = description,
+            contentDescription = picture.altText ?: stringResource(R.string.picture),
             imageLoader = loader,
             modifier = Modifier.fillMaxSize()
                 .pointerInput(Unit) { detectTapGestures(onDoubleTap = { move(if (zoom > 1f) 1f else DOUBLE_TAP, Offset.Zero) }) }
-                .transformable(fingers)
+                // At its own size a sideways drag belongs to the pages.
+                .transformable(fingers, canPan = { zoom > 1f })
                 .graphicsLayer {
                     scaleX = zoom
                     scaleY = zoom
@@ -87,15 +156,5 @@ internal fun PictureScreen(
                     translationY = shift.y
                 },
         )
-        val ground = Color.Black.copy(alpha = 0.6f)
-        IconButton(onClose, Modifier.safeDrawingPadding().align(Alignment.TopEnd).padding(8.dp).size(48.dp).background(ground)) {
-            Glyph(Glyphs.CLOSE, stringResource(R.string.close), color = Color.White)
-        }
-        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(ground).safeDrawingPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
-            CreditLine(credit, Color.White)
-            val source = credit?.sourceUrl?.let(::linkTarget)
-            val host = credit?.sourceHost()
-            if (source != null && source != LinkTarget.None && host != null) TextAction(host, { onLink(source) }, Modifier.offset(x = (-6).dp), color = Color.White)
-        }
     }
 }
