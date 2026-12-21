@@ -23,7 +23,6 @@ import app.redacted.reader.designsystem.Glyphs
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -97,7 +96,7 @@ internal fun PictureScreen(
             CreditLine(picture.credit, ViewerQuiet)
             val source = picture.credit?.sourceUrl?.let(::linkTarget)
             val host = picture.credit?.sourceHost()
-            if (source != null && source != LinkTarget.None && host != null) TextAction(host, { onLink(source) }, Modifier.offset(x = (-6).dp), color = Color.White)
+            if (source != null && source != LinkTarget.None && host != null) TextAction(host, { onLink(source) }, color = Color.White, inLine = true)
         }
     }
 }

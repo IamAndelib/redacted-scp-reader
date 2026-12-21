@@ -96,4 +96,14 @@ class EndOfFileTest : ScreenTest() {
         show(article.copy(pictureCredits = credits(3)))
         screen.onNodeWithText("ATTRIBUTED: Maker 2 · CC0 · photos.example.org").performScrollTo().assertIsDisplayed()
     }
+
+    @Test
+    fun `every value sits on its label's line`() {
+        show(article)
+        listOf("License" to "CC BY-SA 3.0", "Source" to "scpwiki.com/scp-0000").forEach { (label, value) ->
+            val words = screen.onNodeWithText(label, useUnmergedTree = true).performScrollTo().fetchSemanticsNode().boundsInRoot
+            val link = screen.onNodeWithText(value, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            assertEquals("$label: $words, $value: $link", words.center.y, link.center.y, 1.5f)
+        }
+    }
 }

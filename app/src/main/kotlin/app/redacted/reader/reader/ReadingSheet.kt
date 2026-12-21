@@ -5,7 +5,6 @@ import app.redacted.reader.designsystem.Glyphs
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -117,7 +116,7 @@ private fun ColumnScope.Outline(sections: List<Section>, current: Section?, onJu
     sections.forEachIndexed { index, section ->
         val read = stringResource(R.string.section_read)
         Row(
-            Modifier.fillMaxWidth().clickable { onJump(section) }.semantics { if (index < here) stateDescription = read }.heightIn(min = 50.dp),
+            Modifier.fillMaxWidth().rowClick { onJump(section) }.semantics { if (index < here) stateDescription = read }.heightIn(min = 50.dp),
             Arrangement.spacedBy(14.dp),
             Alignment.CenterVertically,
         ) {
@@ -164,7 +163,7 @@ private fun Light(theme: ReaderTheme?, onTheme: (ReaderTheme?) -> Unit) = Column
         }
     }
     Row(
-        Modifier.fillMaxWidth().selectable(theme == null, role = Role.RadioButton) { onTheme(null) }.heightIn(min = 52.dp),
+        Modifier.fillMaxWidth().rowChoice(theme == null, Role.RadioButton) { onTheme(null) }.heightIn(min = 52.dp),
         Arrangement.spacedBy(14.dp),
         Alignment.CenterVertically,
     ) {

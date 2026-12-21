@@ -21,6 +21,9 @@ private val Underlined = SpanStyle(textDecoration = TextDecoration.Underline)
 
 private val Bars = Regex("\u2588+")
 
+/** Words that are a link or a footnote's number: pressed, a soft tint of their color lies behind them, as in a browser. */
+private fun pressable(style: SpanStyle) = TextLinkStyles(style, pressedStyle = style.merge(SpanStyle(background = style.color.copy(alpha = 0.2f))))
+
 /**
  * The text as Compose draws it. Runs of █ are black bars on paper: they get the style [redaction], also inside a link.
  * [onLink] gets the target of a tapped link. A footnote's number is a link too when there is [onFootnote], which gets
@@ -86,13 +89,12 @@ private fun AnnotatedString.Builder.add(spans: List<Span>, looks: Looks, onLink:
                     number()
                 } else {
                     val words = footnoteWords(toAnnotatedString().text)
-                    withLink(LinkAnnotation.Clickable("footnote:${span.number}", TextLinkStyles(SpanStyle(looks.link.color))) { tapped(span.number, words) }) { number() }
+                    withLink(LinkAnnotation.Clickable("footnote:${span.number}", pressable(SpanStyle(looks.link.color))) { tapped(span.number, words) }) { number() }
                 }
             }
             is Span.Link -> when (val target = linkTarget(span.href)) {
                 LinkTarget.None -> add(span.spans, looks, onLink)
-                // Pressed, a soft tint of the link's color lies behind its words, as in a browser.
-                else -> withLink(LinkAnnotation.Clickable(span.href, TextLinkStyles(looks.link, pressedStyle = looks.link.merge(SpanStyle(background = looks.link.color.copy(alpha = 0.2f))))) { onLink(target) }) {
+                else -> withLink(LinkAnnotation.Clickable(span.href, pressable(looks.link)) { onLink(target) }) {
                     add(span.spans, looks, onLink)
                 }
             }

@@ -4,7 +4,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.gestures.detectTapGestures
 import app.redacted.reader.designsystem.rowShade
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.LayoutDirection
@@ -21,7 +20,6 @@ import androidx.compose.animation.core.animateDecay
 import androidx.compose.animation.core.DecayAnimationSpec
 import androidx.compose.animation.core.AnimationState
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row

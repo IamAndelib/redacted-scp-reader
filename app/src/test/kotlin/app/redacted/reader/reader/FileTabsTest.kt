@@ -19,6 +19,8 @@ import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasText
 import app.redacted.reader.ScreenTest
@@ -111,5 +113,17 @@ class FileTabsTest : ScreenTest() {
         screen.onNodeWithText("Tales").performClick()
         screen.onNodeWithText("Tale 6").assertDoesNotExist()
         screen.onNodeWithText("Show all 7").assertExists()
+    }
+
+    @Test
+    fun `a pressed tab tints only the tab, not the finger-high box around it`() {
+        screen.setContent {
+            RedactedTheme { CompositionLocalProvider(LocalIndication provides SolidPress) { Column(Modifier.width(360.dp)) { BlockView(columns(), actions()) } } }
+        }
+        val tab = screen.onAllNodesWithTag(FILE_TAB, useUnmergedTree = true)[1]
+        val shape = tab.fetchSemanticsNode().boundsInRoot
+        val touch = screen.onNodeWithText("Files").fetchSemanticsNode().boundsInRoot
+        assertTrue("the touch box is taller than the tab: $touch, $shape", touch.height > shape.height)
+        assertEquals(0, screen.tintOutside(screen.onNodeWithText("Files"), touch, shape))
     }
 }

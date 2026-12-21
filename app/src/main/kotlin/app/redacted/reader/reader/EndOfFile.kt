@@ -3,8 +3,6 @@ package app.redacted.reader.reader
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -126,22 +124,16 @@ private fun Provenance(article: Article, onWeb: (url: String) -> Unit) = Column(
         }
         Fact(label) { Text(credits.joinToString { it.name }, style = MaterialTheme.typography.bodyMedium) }
     }
-    Fact(stringResource(R.string.license_label), together = false) { TextAction(article.license, { onWeb(licenseUrl(article.license)) }, Modifier.offset(x = (-6).dp)) }
-    Fact(stringResource(R.string.source_label), together = false) { TextAction(article.sourceUrl.substringAfter("://"), { onWeb(article.sourceUrl) }, Modifier.offset(x = (-6).dp)) }
+    Fact(stringResource(R.string.license_label), together = false) { TextAction(article.license, { onWeb(licenseUrl(article.license)) }, inLine = true) }
+    Fact(stringResource(R.string.source_label), together = false) { TextAction(article.sourceUrl.substringAfter("://"), { onWeb(article.sourceUrl) }, inLine = true) }
     if (article.pictureCredits.isNotEmpty()) Fact(stringResource(R.string.images_label), together = false) { PictureCredits(article.pictureCredits, onWeb) }
 }
 
 /** One line of the provenance: its label in a column at the left, the value beside it; with large text, above it. */
 @Composable
-private fun Fact(label: String, onClick: (() -> Unit)? = null, together: Boolean = true, value: @Composable () -> Unit) {
+private fun Fact(label: String, together: Boolean = true, value: @Composable () -> Unit) {
     val modifier = Modifier.fillMaxWidth()
-        .then(
-            when {
-                onClick != null -> Modifier.clickable(role = Role.Button, onClick = onClick)
-                together -> Modifier.semantics(mergeDescendants = true) {}
-                else -> Modifier
-            },
-        )
+        .then(if (together) Modifier.semantics(mergeDescendants = true) {} else Modifier)
         .heightIn(min = 48.dp)
         .padding(vertical = 12.dp)
     val labelText = @Composable { width: Modifier ->
@@ -153,9 +145,10 @@ private fun Fact(label: String, onClick: (() -> Unit)? = null, together: Boolean
             value()
         }
     } else {
+        // On one line by their words: a value that is a link is a finger high, its words centred in it.
         Row(modifier, Arrangement.spacedBy(12.dp)) {
-            labelText(Modifier.width(LabelWidth))
-            Box(Modifier.weight(1f)) { value() }
+            labelText(Modifier.width(LabelWidth).alignByBaseline())
+            Box(Modifier.weight(1f).alignByBaseline()) { value() }
         }
     }
 }
@@ -166,7 +159,7 @@ private const val LARGE_TEXT = 1.3f
 private val LabelWidth = 84.dp
 
 @Composable
-private fun Link(text: String, onClick: () -> Unit) = TextAction(text, onClick, Modifier.offset(x = (-6).dp))
+private fun Link(text: String, onClick: () -> Unit) = TextAction(text, onClick, inLine = true)
 
 @Composable
 private fun PictureCredits(credits: List<PictureCredit>, onWeb: (url: String) -> Unit) = Column {
@@ -233,7 +226,7 @@ private fun CrossReferences(slugs: List<String>, onRefer: (slug: String) -> Unit
     slugs.forEachIndexed { index, slug ->
         if (index > 0) HorizontalDivider()
         Row(
-            Modifier.fillMaxWidth().clickable(role = Role.Button) { onRefer(slug) }.heightIn(min = 52.dp),
+            Modifier.fillMaxWidth().rowClick(Role.Button) { onRefer(slug) }.heightIn(min = 52.dp),
             Arrangement.spacedBy(12.dp),
             Alignment.CenterVertically,
         ) {

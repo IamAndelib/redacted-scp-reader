@@ -1,6 +1,5 @@
 package app.redacted.reader.reader
 
-import androidx.compose.foundation.layout.offset
 import app.redacted.reader.model.plainText
 import kotlin.math.abs
 import androidx.compose.ui.graphics.Shadow
@@ -197,7 +196,7 @@ private fun Loaded(picture: Block.Image, address: PictureAddress, actions: Block
 @Composable
 private fun PictureLine(picture: Block.Image, modifier: Modifier, onShow: () -> Unit) {
     val about = picture.caption.plainText().trim().ifEmpty { picture.altText ?: picture.src.substringAfterLast('/') }
-    TextAction(stringResource(R.string.picture_line, about), onShow, modifier.offset(x = (-6).dp), glyph = Glyphs.PICTURE)
+    TextAction(stringResource(R.string.picture_line, about), onShow, modifier, glyph = Glyphs.PICTURE, inLine = true)
 }
 
 /** The even mat round a picture smaller than its frame. */

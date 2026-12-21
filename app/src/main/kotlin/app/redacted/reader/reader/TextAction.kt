@@ -16,13 +16,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import kotlin.math.max
 import app.redacted.reader.designsystem.Glyph
 
 /** Marks every text action, so a test can find them all. */
@@ -31,16 +31,11 @@ internal const val TEXT_ACTION = "text-action"
 /** Where a pressed text action shows its tint: a little room round the words, with soft corners. */
 private val Pressed = RoundedCornerShape(6.dp)
 
-/** How links in running text look, and the soft tint behind their words while pressed (a browser's, not a grey box). */
-@Composable
-internal fun linkStyles(color: Color = MaterialTheme.colorScheme.primary) = TextLinkStyles(
-    style = SpanStyle(color, textDecoration = TextDecoration.Underline),
-    pressedStyle = SpanStyle(color, textDecoration = TextDecoration.Underline, background = color.copy(alpha = 0.2f)),
-)
-
 /**
  * Words that do something (Access original, Expand table, Outline, a license, a source): the link color, underlined,
- * at least a finger high, and a rounded tint of the link color while pressed. One look for all of them.
+ * a finger high to touch, and a rounded tint of the link color while pressed. One look for all of them. [inLine], among
+ * other words (a provenance value, a picture's line), it takes the room of its words only, so they line up with the
+ * words beside, above and below; its touch area reaches past them.
  */
 @Composable
 internal fun TextAction(
@@ -50,15 +45,40 @@ internal fun TextAction(
     glyph: String? = null,
     color: Color = MaterialTheme.colorScheme.primary,
     style: TextStyle = MaterialTheme.typography.bodyMedium,
-) = Row(
-    modifier
-        .heightIn(min = 48.dp)
-        .clip(Pressed)
-        .clickable(remember { MutableInteractionSource() }, ripple(color = color), role = Role.Button, onClick = onClick)
-        .padding(horizontal = 6.dp),
-    Arrangement.spacedBy(8.dp),
-    Alignment.CenterVertically,
+    inLine: Boolean = false,
 ) {
-    if (glyph != null) Glyph(glyph, null, size = 14.dp, color = color)
-    Text(text, Modifier.testTag(TEXT_ACTION), color = color, textDecoration = TextDecoration.Underline, style = style)
+    val words = remember { IntArray(1) }
+    Row(
+        modifier
+            .then(if (inLine) Modifier.wordsRoom(words) else Modifier)
+            .heightIn(min = 48.dp)
+            .clip(Pressed)
+            .clickable(remember { MutableInteractionSource() }, ripple(color = color), role = Role.Button, onClick = onClick)
+            .then(if (inLine) Modifier.wordsHigh(words) else Modifier)
+            .padding(horizontal = SIDE),
+        Arrangement.spacedBy(8.dp),
+        Alignment.CenterVertically,
+    ) {
+        if (glyph != null) Glyph(glyph, null, size = 14.dp, color = color)
+        Text(text, Modifier.testTag(TEXT_ACTION), color = color, textDecoration = TextDecoration.Underline, style = style)
+    }
+}
+
+/** The room round the words inside the tint. */
+private val SIDE = 6.dp
+
+/** Measures how high the words are, before the touch area makes them a finger high; [words] keeps it. */
+private fun Modifier.wordsHigh(words: IntArray) = layout { measurable, constraints ->
+    val drawn = measurable.measure(constraints.copy(minHeight = 0))
+    words[0] = drawn.height
+    val high = max(drawn.height, constraints.minHeight)
+    layout(drawn.width, high) { drawn.place(0, (high - drawn.height) / 2) }
+}
+
+/** Takes the room of the words only, the touch area centred on them and reaching past, the words' left edge at its own. */
+private fun Modifier.wordsRoom(words: IntArray) = layout { measurable, constraints ->
+    val side = SIDE.roundToPx()
+    val touch = measurable.measure(constraints.copy(maxWidth = (constraints.maxWidth + 2 * side).coerceAtLeast(0)))
+    val high = words[0].coerceIn(0, touch.height)
+    layout((touch.width - 2 * side).coerceAtLeast(0), high) { touch.place(-side, (high - touch.height) / 2) }
 }

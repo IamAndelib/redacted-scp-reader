@@ -1,6 +1,12 @@
 package app.redacted.reader.reader
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Text
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
+import org.junit.Assert.assertTrue
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -36,5 +42,30 @@ class TextActionTest : ScreenTest() {
         assertEquals(listOf("Access original", "CC BY-SA 3.0", "Outline", "scpwiki.com/scp-0000"), actionsOnScreen())
         listOf("Access original", "Outline").forEach { screen.onNodeWithText(it).performScrollTo().assertHeightIsAtLeast(48.dp).performClick() }
         assertEquals(listOf("original", "outline"), taps)
+    }
+
+    @Test
+    fun `its words sit in line with the words around it, its touch area a finger high all the same`() {
+        var taps = 0
+        screen.setContent {
+            RedactedTheme {
+                Column {
+                    Text("Above the link")
+                    TextAction("Show the picture", { taps++ }, inLine = true)
+                    Text("Below the link")
+                }
+            }
+        }
+        val above = screen.onNodeWithText("Above the link").fetchSemanticsNode().boundsInRoot
+        val words = screen.onNodeWithTag(TEXT_ACTION, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val below = screen.onNodeWithText("Below the link").fetchSemanticsNode().boundsInRoot
+        val gap = with(screen.density) { 4.dp.toPx() }
+        assertTrue("$above, $words, $below", words.top - above.bottom <= gap && below.top - words.bottom <= gap)
+        // Its words start where the words above start.
+        assertEquals(above.left, words.left, 1f)
+        val action = screen.onNodeWithText("Show the picture").assertHeightIsAtLeast(48.dp)
+        // Near the top of its touch area, beside the words above, a tap still counts.
+        action.performTouchInput { click(Offset(centerX, 2f)) }
+        assertEquals(1, taps)
     }
 }
