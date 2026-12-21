@@ -107,8 +107,39 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
                 TableCell(blocks(cell), cell.normalName() == "th", cell.span("colspan"), cell.span("rowspan"))
             }
         }.filter { it.isNotEmpty() }
-        return if (rows.isEmpty()) emptyList() else listOf(Block.Table(rows))
+        return if (rows.isEmpty()) emptyList() else listOf(columnsOfLists(rows) ?: Block.Table(rows))
     }
+
+    /**
+     * A table that only sets lists side by side (More by, hubs): one row of 2 to 4 cells, maybe under a heading row,
+     * each cell a list, or a bold or heading line and a list. Shown as tabs, named by that line or the heading's cell
+     * (else 1, 2, …). The line becomes the tab's name, so every word stays. Null for any other table.
+     */
+    private fun columnsOfLists(rows: List<List<TableCell>>): Block.Tabs? {
+        val heading = rows.first().takeIf { rows.size == 2 && it.all(TableCell::header) }
+        val cells = rows.last().takeIf { rows.size == 1 || heading != null } ?: return null
+        if (cells.size !in 2..4 || heading != null && heading.size != cells.size) return null
+        if (cells.any { it.header || it.columnSpan > 1 || it.rowSpan > 1 }) return null
+        val tabs = cells.mapIndexed { i, cell ->
+            val line = cell.blocks.firstOrNull()?.lineName()
+            val lists = if (line != null) cell.blocks.drop(1) else cell.blocks
+            if (lists.isEmpty() || lists.any { it !is Block.ListBlock }) return null
+            val above = (heading?.get(i)?.blocks?.singleOrNull() as? Block.Paragraph)?.spans?.plainText()?.trim()?.takeIf { it.isNotEmpty() }
+            if (heading != null && above == null) return null
+            val named = above ?: line
+            Tab(named ?: "${i + 1}", if (heading != null && line != null) cell.blocks else lists)
+        }
+        return Block.Tabs(tabs, columns = true)
+    }
+
+    /** The words of a heading, or of a paragraph that is all bold: a list's name. */
+    private fun Block.lineName(): String? = when (this) {
+        is Block.Heading -> spans.plainText().trim()
+        // All bold: a plain line above a list says what it holds and stays with it.
+        is Block.Paragraph -> spans.takeIf { it.any { span -> span is Span.Bold } && it.all { span -> span is Span.Bold || span is Span.Text && span.text.isBlank() } }
+            ?.plainText()?.trim()
+        else -> null
+    }?.takeIf { it.isNotEmpty() }
 
     /** How many columns or rows a cell takes. Browsers read what isn't a number as one, and stop at 1000. */
     private fun Element.span(name: String) = attr(name).trim().toIntOrNull()?.takeIf { it > 0 }?.coerceAtMost(1000) ?: 1

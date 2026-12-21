@@ -1,5 +1,13 @@
 package app.redacted.reader.reader
 
+import kotlin.math.abs
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.composed
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -49,7 +57,10 @@ internal fun CodeView(code: Block.Code, modifier: Modifier = Modifier) {
 /** Square at the corner under the first tab, so the chosen tab and its panel are one sheet. */
 private val PanelShape = RoundedCornerShape(topEnd = 10.dp, bottomStart = 10.dp, bottomEnd = 10.dp)
 
-/** A row of tabs as in the agreed drawing, and what the chosen one holds. */
+/**
+ * A row of tabs as in the agreed drawing, and what the chosen one holds. Lists the page set side by side are tabs too,
+ * one list at a time across the whole width, and a swipe moves between them.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TabsView(tabs: Block.Tabs, actions: BlockActions, modifier: Modifier = Modifier) {
@@ -62,9 +73,32 @@ internal fun TabsView(tabs: Block.Tabs, actions: BlockActions, modifier: Modifie
         FileTabs(tabs.tabs.map { it.title }, chosen, { folds.choose(path, it) }, panel, Modifier.horizontalScroll(rememberScrollState()))
         // Each tab has places of its own, so a fold opened in one doesn't open the one at the same place in another.
         tabs.tabs.getOrNull(chosen)?.let { tab ->
-            Column(Modifier.fillMaxWidth().background(panel, PanelShape).padding(14.dp), Arrangement.spacedBy(12.dp)) {
+            val swipe = if (tabs.columns) Modifier.swipeBetween(chosen, tabs.tabs.size) { folds.choose(path, it) } else Modifier
+            Column(Modifier.fillMaxWidth().then(swipe).background(panel, PanelShape).padding(14.dp), Arrangement.spacedBy(12.dp)) {
                 CompositionLocalProvider(LocalPath provides path + chosen) { TabContent(tab.blocks, actions) }
             }
         }
+    }
+}
+
+/** A sideways swipe of 48 dp or more moves to the next or the previous of [count], as a reader turns pages. */
+private fun Modifier.swipeBetween(chosen: Int, count: Int, onChoose: (Int) -> Unit): Modifier = composed {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val now by rememberUpdatedState(chosen)
+    val choose by rememberUpdatedState(onChoose)
+    pointerInput(count, rtl) {
+        var moved = 0f
+        detectHorizontalDragGestures(
+            onDragStart = { moved = 0f },
+            onHorizontalDrag = { change, drag ->
+                change.consume()
+                moved += drag
+            },
+            onDragEnd = {
+                val forward = if (rtl) moved > 0 else moved < 0
+                val next = now + if (forward) 1 else -1
+                if (abs(moved) >= 48.dp.toPx() && next in 0 until count) choose(next)
+            },
+        )
     }
 }

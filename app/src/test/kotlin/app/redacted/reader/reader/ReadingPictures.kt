@@ -209,6 +209,21 @@ class ReadingPictures : Screenshots() {
         )
     }
 
+    /** Lists the page set side by side, as tabs across the width. */
+    @Test
+    fun columnsOfLists() = screenshot("columns-of-lists") {
+        Page(
+            listOf(
+                Block.Tabs(
+                    listOf("Tales", "Files", "Art").map { name ->
+                        Tab(name, listOf(Block.ListBlock(false, (1..4).map { listOf(text("$name, part $it")) })))
+                    },
+                    columns = true,
+                ),
+            ),
+        )
+    }
+
     /** The whole table, as it opens over the page: hairlines, every other row shaded, row names that stay. */
     @Test
     fun fullTable() = listOf(true, false).forEach { dark ->

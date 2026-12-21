@@ -1,5 +1,10 @@
 package app.redacted.reader.reader
 
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
@@ -62,5 +67,27 @@ class FileTabsTest : ScreenTest() {
         val tab = screen.onNodeWithText("Outline").fetchSemanticsNode().boundsInRoot
         val first = screen.onNodeWithText("Description").fetchSemanticsNode().boundsInRoot
         assertTrue("the tabs come first", tab.bottom <= first.top)
+    }
+
+    private fun columns() = Block.Tabs(
+        listOf(Tab("Tales", listOf(Block.ListBlock(false, listOf(listOf(text("The Lamp")))))), Tab("Files", listOf(Block.ListBlock(false, listOf(listOf(text("The Door"))))))),
+        columns = true,
+    )
+
+    @Test
+    fun `lists side by side are tabs, and a swipe moves to the next and back`() {
+        screen.setContent { RedactedTheme { Column(Modifier.width(360.dp)) { BlockView(columns(), actions()) } } }
+        screen.onNodeWithText("The Lamp").performTouchInput { swipeLeft() }
+        screen.onNodeWithText("The Door").assertExists()
+        screen.onNodeWithText("Files").assertIsSelected()
+        screen.onNodeWithText("The Door").performTouchInput { swipeRight() }
+        screen.onNodeWithText("The Lamp").assertExists()
+    }
+
+    @Test
+    fun `a swipe on the page's own tabs does nothing`() {
+        screen.setContent { RedactedTheme { Column(Modifier.width(360.dp)) { BlockView(columns().copy(columns = false), actions()) } } }
+        screen.onNodeWithText("The Lamp").performTouchInput { swipeLeft() }
+        screen.onNodeWithText("The Lamp").assertExists()
     }
 }

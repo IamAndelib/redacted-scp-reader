@@ -49,7 +49,11 @@ sealed interface Block {
 
     @Serializable
     @SerialName("tabs")
-    data class Tabs(val tabs: List<Tab>) : Block
+    data class Tabs(
+        val tabs: List<Tab>,
+        /** Lists the page set side by side in a table (More by, hubs): shown one at a time, full width. */
+        val columns: Boolean = false,
+    ) : Block
 
     @Serializable
     @SerialName("divider")

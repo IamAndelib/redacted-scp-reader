@@ -2,6 +2,7 @@ package app.redacted.reader.parser
 
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.Span
+import app.redacted.reader.model.Tab
 import app.redacted.reader.model.TableCell
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -78,5 +79,35 @@ class TableTest {
         val blocks = WikidotParser().parse(html)
         assertEquals(emptyList<String>(), lostWords(html, blocks))
         assertTrue(blocks.none { it.hasUnsupported() })
+    }
+
+    private fun list(vararg items: String) = Block.ListBlock(false, items.map { listOf(Block.Paragraph(listOf(Span.Text(it)))) })
+    private fun ul(vararg items: String) = items.joinToString("", "<ul>", "</ul>") { "<li>$it</li>" }
+
+    @Test
+    fun `lists side by side in a table are columns of lists, named by their bold lines`() = assertEquals(
+        listOf(Block.Tabs(listOf(Tab("Tales", listOf(list("The Lamp", "The Door"))), Tab("Files", listOf(list("SCP-0001")))), columns = true)),
+        parse("""<table><tr><td><strong>Tales</strong>${ul("The Lamp", "The Door")}</td><td><strong>Files</strong>${ul("SCP-0001")}</td></tr></table>"""),
+    )
+
+    @Test
+    fun `a heading row above the lists names them`() = assertEquals(
+        listOf(Block.Tabs(listOf(Tab("Tales", listOf(list("The Lamp"))), Tab("Files", listOf(list("SCP-0001")))), columns = true)),
+        parse("""<table><tr><th>Tales</th><th>Files</th></tr><tr><td>${ul("The Lamp")}</td><td>${ul("SCP-0001")}</td></tr></table>"""),
+    )
+
+    @Test
+    fun `lists without a name are numbered`() = assertEquals(
+        listOf("1", "2"),
+        (parse("""<table><tr><td>${ul("A")}</td><td>${ul("B")}</td></tr></table>""").single() as Block.Tabs).tabs.map { it.title },
+    )
+
+    @Test
+    fun `a real table stays a table, and so do one list or five`() {
+        assertTrue(parse("""<table><tr><th>Name</th><th>Seen</th></tr><tr><td>Lamp</td><td>Twice</td></tr></table>""").single() is Block.Table)
+        assertTrue(parse("""<table><tr><td>${ul("A")}</td></tr></table>""").single() is Block.Table)
+        assertTrue(parse("<table><tr>" + (1..5).joinToString("") { "<td>${ul("A$it")}</td>" } + "</tr></table>").single() is Block.Table)
+        // Two rows of lists are a table of lists.
+        assertTrue(parse("""<table><tr><td>${ul("A")}</td><td>${ul("B")}</td></tr><tr><td>${ul("C")}</td><td>${ul("D")}</td></tr></table>""").single() is Block.Table)
     }
 }
