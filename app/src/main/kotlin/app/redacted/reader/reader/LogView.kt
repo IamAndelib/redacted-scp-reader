@@ -1,5 +1,6 @@
 package app.redacted.reader.reader
 
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -43,7 +44,7 @@ import app.redacted.reader.model.Span
 private val LogText = TextStyle(fontFamily = FactFont, fontSize = 14.sp, lineHeight = 21.sp)
 private val LogLabel = TextStyle(fontFamily = FactFont, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold)
 
-/** A recording as round 4 drew it: a plain sheet, its fields, BEGIN and END rules, numbered lines, a color for each speaker. */
+/** A recording as round 4 drew it, without line numbers: a plain sheet, its head (title, fields) at the top, BEGIN and END rules, a color for each speaker. */
 @Composable
 internal fun LogView(log: Block.Log, actions: BlockActions, modifier: Modifier = Modifier) {
     val accent = MaterialTheme.colorScheme.primary
@@ -53,7 +54,7 @@ internal fun LogView(log: Block.Log, actions: BlockActions, modifier: Modifier =
     // Nothing in a log is the name of a section.
     CompositionLocalProvider(LocalQuoted provides true) {
         Column(
-            modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(8.dp)).padding(16.dp),
+            modifier.fillMaxWidth().testTag("log").background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(8.dp)).padding(16.dp),
             Arrangement.spacedBy(12.dp),
         ) {
             log.title?.let {
@@ -76,27 +77,16 @@ internal fun LogView(log: Block.Log, actions: BlockActions, modifier: Modifier =
                     }
                 }
             }
-            var number = 0
             log.lines.forEach { line ->
                 when (line) {
                     is LogLine.Marker -> Marker(line.text, accent)
-                    is LogLine.Said -> Numbered(++number, muted) { Said(line, speakerColor(speakers.indexOf(line.speaker)), actions) }
-                    is LogLine.Action -> Numbered(++number, muted) {
-                        SpanText(line.spans, actions, Modifier.padding(start = 17.dp), style = LogText.copy(color = muted, fontStyle = FontStyle.Italic))
-                    }
+                    is LogLine.Said -> Said(line, speakerColor(speakers.indexOf(line.speaker)), actions)
+                    is LogLine.Action -> SpanText(line.spans, actions, Modifier.padding(start = 17.dp), style = LogText.copy(color = muted, fontStyle = FontStyle.Italic))
                 }
             }
         }
     }
 }
-
-/** A line's number in the margin, as on a transcript. */
-@Composable
-private fun Numbered(number: Int, color: Color, content: @Composable () -> Unit) =
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
-        Text("%02d".format(number), Modifier.widthIn(min = 24.dp).padding(top = 2.dp), style = LogText.copy(fontSize = 12.sp), color = color, softWrap = false)
-        Column(Modifier.weight(1f)) { content() }
-    }
 
 /** One speaker's words: the strip in their color down the left, their name above unless they go on. */
 @Composable

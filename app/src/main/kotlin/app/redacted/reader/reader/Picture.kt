@@ -1,5 +1,7 @@
 package app.redacted.reader.reader
 
+import androidx.compose.foundation.layout.offset
+import app.redacted.reader.model.plainText
 import kotlin.math.abs
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Color
@@ -81,9 +83,14 @@ private val Frame = RoundedCornerShape(4.dp)
 private const val UNKNOWN = 1.5f
 private val Proportions = 0.4f..5f
 
+/** Where pictures are lines with their description until tapped, as in a plain clipping. */
+internal val LocalPictureLines = staticCompositionLocalOf { false }
+
 /** A picture with its caption and who made it. One that lies elsewhere than on the wiki waits for the reader's word. */
 @Composable
 internal fun Picture(picture: Block.Image, actions: BlockActions, modifier: Modifier) {
+    var shown by rememberSaveable { mutableStateOf(false) }
+    if (LocalPictureLines.current && !shown) return PictureLine(picture, modifier) { shown = true }
     val address = remember(picture.src) { pictureAddress(picture.src) }
     var wanted by rememberSaveable { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
@@ -184,6 +191,13 @@ private fun Loaded(picture: Block.Image, address: PictureAddress, actions: Block
         val shown = remember(exhibits, picture, actions.showOthers) { viewable(exhibits, picture, actions.showOthers) }
         PictureScreen(shown, shown.pictures.indexOfFirst { it === picture }.coerceAtLeast(0), loader, onLink) { alone = false }
     }
+}
+
+/** A picture as one line, "Picture: what it shows", that shows the picture in its place when tapped. */
+@Composable
+private fun PictureLine(picture: Block.Image, modifier: Modifier, onShow: () -> Unit) {
+    val about = picture.caption.plainText().trim().ifEmpty { picture.altText ?: picture.src.substringAfterLast('/') }
+    TextAction(stringResource(R.string.picture_line, about), onShow, modifier.offset(x = (-6).dp), glyph = Glyphs.PICTURE)
 }
 
 /** The even mat round a picture smaller than its frame. */

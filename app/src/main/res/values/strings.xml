@@ -77,6 +77,8 @@
     <string name="access_file">Access file</string>
     <!-- The bar of the full-screen picture: the file, which picture of the file, of how many. -->
     <string name="exhibit_of_file">%1$s · EXHIBIT %2$d OF %3$d</string>
+    <!-- A picture in a plain clipping, before it is shown: what it shows. -->
+    <string name="picture_line">Picture: %1$s</string>
     <string name="exhibit">EXHIBIT %1$d OF %2$d</string>
     <string name="close">Close</string>
     <string name="class_safe">Safe</string>

@@ -1,5 +1,6 @@
 package app.redacted.reader.reader
 
+import androidx.compose.ui.test.onNodeWithTag
 import org.robolectric.annotation.Config
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.assertIsNotSelected
@@ -121,7 +122,12 @@ class BlocksTest : ScreenTest() {
         screen.onAllNodesWithText("SCP-0000", substring = true).assertCountEquals(2)
         screen.onNodeWithText("Not a thing.", substring = true).assertIsDisplayed()
         screen.onNodeWithText("[SCP-0000 is silent.]", substring = true).assertIsDisplayed()
-        listOf("01", "02", "03", "04").forEach { screen.onNodeWithText(it, useUnmergedTree = true).assertIsDisplayed() }
+        // No numbers: the lines are what was said, not a transcript to cite.
+        listOf("01", "02", "03", "04", "1", "2").forEach { screen.onNodeWithText(it, useUnmergedTree = true).assertDoesNotExist() }
+        // The log's head is the top of its own card.
+        val card = screen.onNodeWithTag("log").getBoundsInRoot()
+        val title = screen.onNodeWithText("INTERVIEW LOG 0000-2").getBoundsInRoot()
+        assertTrue("$title in $card", title.top >= card.top && title.bottom <= card.bottom && title.top - card.top < 24.dp)
     }
 
     @Test

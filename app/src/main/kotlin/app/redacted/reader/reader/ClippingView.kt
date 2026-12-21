@@ -1,5 +1,6 @@
 package app.redacted.reader.reader
 
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -60,18 +61,19 @@ internal fun ClippingView(clipping: Block.Clipping, actions: BlockActions, modif
         FileTabs(listOf(stringResource(R.string.newsprint), stringResource(R.string.plain)), if (plain) 1 else 0, { plain = it == 1 }, paper, ink = ink)
         MaterialTheme(colorScheme = scheme) {
             CompositionLocalProvider(LocalContentColor provides ink) {
-                Column(
-                    Modifier.fillMaxWidth().background(paper, RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp, bottomEnd = 12.dp)).padding(16.dp),
-                    Arrangement.spacedBy(10.dp),
-                    Alignment.CenterHorizontally,
-                ) {
+                val card = Modifier.fillMaxWidth().testTag("clipping").background(paper, RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp, bottomEnd = 12.dp)).padding(16.dp)
+                if (plain) {
+                    PlainClipping(clipping, actions, card)
+                    return@CompositionLocalProvider
+                }
+                Column(card, Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
                     val center = TextAlign.Center
-                    val masthead = if (plain) TextStyle(fontFamily = TitleFont, fontSize = 24.sp, lineHeight = 30.sp) else TextStyle(fontFamily = TitleFont, fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.Black)
+                    val masthead = TextStyle(fontFamily = TitleFont, fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.Black)
                     SpanText(clipping.masthead, actions, Modifier.semantics { heading() }, style = masthead.copy(textAlign = center, color = ink))
                     if (clipping.subtitle.isNotEmpty()) {
                         SpanText(clipping.subtitle, actions, style = TextStyle(fontFamily = BookFont, fontSize = 16.sp, lineHeight = 22.sp, fontStyle = FontStyle.Italic, textAlign = center, color = faded))
                     }
-                    if (clipping.dateline.isNotEmpty()) Dateline(clipping.dateline, actions, if (plain) colors.outlineVariant else ink, faded)
+                    if (clipping.dateline.isNotEmpty()) Dateline(clipping.dateline, actions, ink, faded)
                     clipping.headlines.forEachIndexed { i, headline ->
                         val size = if (i == 0) 22.sp else 18.sp
                         SpanText(headline, actions, style = TextStyle(fontFamily = BookFont, fontSize = size, lineHeight = size * 1.25f, fontWeight = FontWeight.Bold, textAlign = center, color = ink))
@@ -86,6 +88,23 @@ internal fun ClippingView(clipping: Block.Clipping, actions: BlockActions, modif
         }
     }
 }
+
+/**
+ * A clipping as a card in the reading style: the paper, its motto, place and date as one typewriter line, the headline
+ * in bold, the words in the reading font, and each picture as a line with its description that shows it when tapped.
+ */
+@Composable
+private fun PlainClipping(clipping: Block.Clipping, actions: BlockActions, modifier: Modifier) =
+    Column(modifier, Arrangement.spacedBy(10.dp)) {
+        val muted = MaterialTheme.colorScheme.onSurfaceVariant
+        val about = listOf(listOf(clipping.masthead, clipping.subtitle), clipping.dateline).flatten().filter { it.isNotEmpty() }
+        val line = about.flatMapIndexed { i, spans -> if (i == 0) spans else listOf(Span.Text(" · ")) + spans }
+        SpanText(line, actions, Modifier.semantics { heading() }, style = TextStyle(fontFamily = FactFont, fontSize = 12.sp, lineHeight = 17.sp, letterSpacing = 0.4.sp, color = muted))
+        clipping.headlines.forEach { SpanText(it, actions, style = BookText.copy(fontWeight = FontWeight.Bold, fontSize = 19.sp, lineHeight = 25.sp)) }
+        if (clipping.body.isNotEmpty()) {
+            CompositionLocalProvider(LocalPictureLines provides true) { TabContent(clipping.body, actions) }
+        }
+    }
 
 /** The line between rules under the paper's name: its price, its date, its edition. */
 @Composable
