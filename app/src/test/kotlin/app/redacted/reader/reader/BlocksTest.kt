@@ -125,16 +125,21 @@ class BlocksTest : ScreenTest() {
     }
 
     @Test
-    fun `a clipping is newsprint or plain, and the tab switches all clippings`() {
-        var plain = false
-        val clipping = Block.Clipping(words("The Evening Lamp"), words("Since the first light"), listOf(words("Third of May")), listOf(words("Lamp hums all night")), listOf(text("Seen again.")))
-        screen.setContent {
-            RedactedTheme { Column { BlockView(clipping, actions().copy(plainClippings = plain, onPlainClippings = { plain = it })) } }
-        }
-        screen.onNodeWithText("The Evening Lamp").assertIsDisplayed()
-        screen.onNodeWithText("Newsprint").assertIsSelected()
-        screen.onNodeWithText("Plain").assertIsNotSelected().performClick()
-        assertTrue(plain)
+    fun `each clipping has its own switch, and keeps it when the screen is built anew`() {
+        val one = Block.Clipping(words("The Evening Lamp"), words("Since the first light"), listOf(words("Third of May")), listOf(words("Lamp hums all night")), listOf(text("Seen again.")))
+        val two = one.copy(masthead = words("The Morning Chair"))
+        val restore = StateRestorationTester(screen)
+        restore.setContent { RedactedTheme { Column { BlockView(one, actions()); BlockView(two, actions()) } } }
+        val newsprint = screen.onAllNodesWithText("Newsprint")
+        val plain = screen.onAllNodesWithText("Plain")
+        newsprint.assertCountEquals(2)
+        plain[0].assertIsNotSelected().performClick()
+        plain[0].assertIsSelected()
+        newsprint[1].assertIsSelected()
+        plain[1].assertIsNotSelected()
+        restore.emulateSavedInstanceStateRestore()
+        screen.onAllNodesWithText("Plain")[0].assertIsSelected()
+        screen.onAllNodesWithText("Newsprint")[1].assertIsSelected()
     }
 
     @Test

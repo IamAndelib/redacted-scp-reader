@@ -3,7 +3,6 @@ package app.redacted.reader.reader
 import androidx.compose.foundation.layout.Arrangement
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -87,21 +86,25 @@ internal fun FootnoteCard(number: Int, words: String, note: Footnote?, actions: 
 /** What the footnote card shows, apart from the sheet it lies on. */
 @Composable
 internal fun FootnoteContent(number: Int, words: String, note: Footnote?, actions: BlockActions, onClose: () -> Unit) {
-        Box {
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp), Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 12.dp, top = 8.dp, bottom = 24.dp)) {
+            // The cross on the heading's line, whatever the note's length.
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(R.string.footnote, number),
-                    Modifier.padding(end = 36.dp),
+                    Modifier.weight(1f),
                     color = MaterialTheme.colorScheme.primary,
                     fontFamily = FactFont,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     letterSpacing = 1.2.sp,
                 )
+                IconButton(onClose, Modifier.size(48.dp)) { Glyph(Glyphs.CLOSE, stringResource(R.string.close)) }
+            }
+            Column(Modifier.padding(end = 12.dp), Arrangement.spacedBy(12.dp)) {
                 if (words.isNotEmpty()) {
                     Text(
                         "“$words”",
-                        Modifier.padding(end = 36.dp).spokenAs(words),
+                        Modifier.spokenAs(words),
                         fontFamily = BookFont,
                         fontSize = 24.sp,
                         lineHeight = 30.sp,
@@ -115,9 +118,6 @@ internal fun FootnoteContent(number: Int, words: String, note: Footnote?, action
                     // Places of its own, so a fold in the card isn't one of the page's.
                     CompositionLocalProvider(LocalPath provides listOf(-number)) { More(note, actions) }
                 }
-            }
-            IconButton(onClose, Modifier.align(Alignment.TopEnd).padding(8.dp).size(48.dp)) {
-                Glyph(Glyphs.CLOSE, stringResource(R.string.close))
             }
         }
 }

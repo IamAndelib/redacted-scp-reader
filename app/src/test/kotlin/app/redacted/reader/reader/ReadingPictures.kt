@@ -156,7 +156,7 @@ class ReadingPictures : Screenshots() {
     @Composable
     private fun Clippings(plain: Boolean) = Column(Modifier.fillMaxWidth()) {
         TopBar("SCP-0000", ClassLabel(ObjectClass.EUCLID), onBack = {}, onSettings = {})
-        Column(Modifier.padding(24.dp)) { BlockView(clipping, actions().copy(plainClippings = plain)) }
+        Column(Modifier.padding(24.dp)) { ClippingView(clipping, actions(), plainAtFirst = plain) }
     }
 
     @Test

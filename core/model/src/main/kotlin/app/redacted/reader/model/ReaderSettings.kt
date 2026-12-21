@@ -8,8 +8,6 @@ data class ReaderSettings(
     val textSize: Int = 18,
     /** Whether pictures from other servers than the wiki's load by themselves. Those servers learn who reads. */
     val otherPictures: Boolean = false,
-    /** Newspaper clippings as a card in the reading style, not on newsprint. One choice for all of them. */
-    val plainClippings: Boolean = false,
 ) {
     companion object {
         val TEXT_SIZES = 12..30

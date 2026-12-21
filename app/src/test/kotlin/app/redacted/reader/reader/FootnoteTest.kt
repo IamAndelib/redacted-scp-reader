@@ -14,6 +14,13 @@ import app.redacted.reader.model.Block
 import app.redacted.reader.model.Footnote
 import app.redacted.reader.model.ReaderSettings
 import app.redacted.reader.model.Span
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The HTML's structure is copied, the words are made up. */
@@ -39,6 +46,16 @@ class FootnoteTest : ScreenTest() {
         screen.onNodeWithContentDescription("Close").performClick()
         screen.waitForIdle()
         screen.onNodeWithText("FOOTNOTE 1").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the cross sits on the line of the card's heading, also over a short note`() {
+        screen.setContent { RedactedTheme { FootnoteContent(1, "hums", Footnote(1, words("Yes.")), actions()) {} } }
+        val label = screen.onNodeWithText("FOOTNOTE 1").getBoundsInRoot()
+        val cross = screen.onNodeWithContentDescription("Close").getBoundsInRoot()
+        val middle = { top: Dp, bottom: Dp -> (top + bottom) / 2 }
+        assertEquals(middle(label.top, label.bottom).value, middle(cross.top, cross.bottom).value, 1f)
+        assertTrue("the cross is at least 48 dp", cross.height >= 48.dp && cross.width >= 48.dp)
     }
 
     @Test

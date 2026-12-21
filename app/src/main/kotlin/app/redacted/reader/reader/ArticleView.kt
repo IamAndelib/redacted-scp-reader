@@ -120,7 +120,7 @@ internal fun ArticleView(
 
     var sound by rememberSaveable { mutableStateOf<String?>(null) }
     var asking by rememberSaveable { mutableStateOf<String?>(null) }
-    val actions = remember(article, settings.otherPictures, settings.plainClippings) {
+    val actions = remember(article, settings.otherPictures) {
         BlockActions(
             onLink = { target ->
                 when (target) {
@@ -134,8 +134,6 @@ internal fun ArticleView(
             onOpenOriginal = onOriginal,
             showOthers = settings.otherPictures,
             onShowOthers = { onChange { it.copy(otherPictures = true) } },
-            plainClippings = settings.plainClippings,
-            onPlainClippings = { plain -> onChange { it.copy(plainClippings = plain) } },
             onFootnote = { number, words -> note = number to words },
         )
     }

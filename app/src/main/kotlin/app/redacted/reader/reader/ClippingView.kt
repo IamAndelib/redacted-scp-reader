@@ -16,6 +16,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -42,11 +46,11 @@ import app.redacted.reader.model.Span
 
 /**
  * A newspaper cutting on its own paper, or as a plain card in the reading style; the tab above its corner holds both,
- * the chosen one filled, and the choice holds for every clipping.
+ * the chosen one filled. Each clipping has its own choice (owner, 21 Dec 2026), kept while the file is open.
  */
 @Composable
-internal fun ClippingView(clipping: Block.Clipping, actions: BlockActions, modifier: Modifier = Modifier) {
-    val plain = actions.plainClippings
+internal fun ClippingView(clipping: Block.Clipping, actions: BlockActions, modifier: Modifier = Modifier, plainAtFirst: Boolean = false) {
+    var plain by rememberSaveable { mutableStateOf(plainAtFirst) }
     val colors = MaterialTheme.colorScheme
     val paper = if (plain) colors.surfaceContainer else NewsprintPaper
     val ink = if (plain) colors.onSurface else NewsprintInk
@@ -57,8 +61,8 @@ internal fun ClippingView(clipping: Block.Clipping, actions: BlockActions, modif
             Modifier.background(paper, RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp)).padding(start = 4.dp, end = 4.dp, top = 4.dp).selectableGroup(),
             Arrangement.spacedBy(2.dp),
         ) {
-            Style(stringResource(R.string.newsprint), !plain, ink, paper) { actions.onPlainClippings(false) }
-            Style(stringResource(R.string.plain), plain, ink, paper) { actions.onPlainClippings(true) }
+            Style(stringResource(R.string.newsprint), !plain, ink, paper) { plain = false }
+            Style(stringResource(R.string.plain), plain, ink, paper) { plain = true }
         }
         MaterialTheme(colorScheme = scheme) {
             CompositionLocalProvider(LocalContentColor provides ink) {

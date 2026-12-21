@@ -37,7 +37,6 @@ class ReaderSettingsRepository @Inject constructor(private val store: DataStore<
             new.theme?.let { saved[THEME] = it.name } ?: saved.remove(THEME)
             saved[MODE] = new.mode.name
             saved[OTHER_PICTURES] = new.otherPictures
-            saved[PLAIN_CLIPPINGS] = new.plainClippings
             saved[TEXT_SIZE] = new.textSize.coerceIn(ReaderSettings.TEXT_SIZES)
         }
     }
@@ -50,7 +49,6 @@ class ReaderSettingsRepository @Inject constructor(private val store: DataStore<
             mode = ReadingMode.entries.find { it.name == saved[MODE] } ?: default.mode,
             textSize = saved[TEXT_SIZE]?.coerceIn(ReaderSettings.TEXT_SIZES) ?: default.textSize,
             otherPictures = saved[OTHER_PICTURES] ?: default.otherPictures,
-            plainClippings = saved[PLAIN_CLIPPINGS] ?: default.plainClippings,
         )
     }
 
@@ -58,7 +56,6 @@ class ReaderSettingsRepository @Inject constructor(private val store: DataStore<
         val THEME = stringPreferencesKey("theme")
         val MODE = stringPreferencesKey("mode")
         val OTHER_PICTURES = booleanPreferencesKey("other_pictures")
-        val PLAIN_CLIPPINGS = booleanPreferencesKey("plain_clippings")
         val TEXT_SIZE = intPreferencesKey("text_size")
     }
 }
