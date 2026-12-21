@@ -36,6 +36,8 @@ class CorpusTest {
             val held = mutableListOf<Set<String>>()
             var logs = 0
             var logPages = 0
+            var hidden = 0
+            var hiddenPages = 0
             pages.forEach { (slug, page) ->
                 val html = page.jsonObject.getValue("raw_content").jsonPrimitive.content
                 val content = readHtml(html).body()
@@ -59,6 +61,10 @@ class CorpusTest {
                 val logged = blocks.everyBlock().count { it is Block.Log }
                 logs += logged
                 if (logged > 0) logPages++
+                hiddenWords(html).takeIf { it > 0 }?.let {
+                    hidden += it
+                    hiddenPages++
+                }
                 val lost = lostWords(html, blocks)
                 if (lost.isNotEmpty()) losses += "$slug: ${lost.size} lost, such as ${lost.take(6)}"
                 // The word check leaves out what the app draws with its own labels; each of those must have its block.
@@ -77,6 +83,7 @@ class CorpusTest {
             allLosses += losses
             val enough = ENOUGH.getValue(file.name)
             println("  $logs logs found, in $logPages pages")
+            println("  $hidden words hidden on the wiki left out, in $hiddenPages pages")
             println("  $outlined with two or more sections, $credited of $pictures pictures with a license, $barsRead of $bars class bars read")
             println("  Not converted yet, pages with it (and pages held back by it alone):")
             kinds.entries.sortedByDescending { it.value }.take(25).forEach { (kind, n) -> println("    $n (${alone[kind] ?: 0}) $kind") }

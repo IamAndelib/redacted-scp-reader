@@ -65,7 +65,12 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
             inline.clear()
         }
         for (node in nodes) {
-            if (node is Element && !node.isInline()) {
+            if (node is Element && node.isHidden()) {
+                // A footnote list the page hides still opens from its numbers, as on the wiki.
+                val notes = node.select(".footnotes-footer")
+                if (notes.isNotEmpty()) flush()
+                notes.forEach { result += footnotes(it) }
+            } else if (node is Element && !node.isInline()) {
                 flush()
                 result += block(node)
             } else {
@@ -96,7 +101,7 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         "table" -> table(element)
         // Never visible on the wiki either.
         "script", "style" -> emptyList()
-        "iframe" -> if (element.isStyleFrame()) emptyList() else listOf(video(element.attr("src")) ?: withheld(element))
+        "iframe" -> listOf(video(element.attr("src")) ?: withheld(element))
         else -> listOf(withheld(element))
     }
 
@@ -367,7 +372,7 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
     private fun spans(nodes: List<Node>): List<Span> = nodes.flatMap { node ->
         when (node) {
             is TextNode -> listOf(Span.Text(node.text()))
-            is Element -> span(node)
+            is Element -> if (node.isHidden()) emptyList() else span(node)
             else -> emptyList()
         }
     }
@@ -479,9 +484,10 @@ internal fun Element.userName() = (select("a").lastOrNull { it.text().isNotBlank
 /** The parts of the credit window that are only its frame: the buttons, the title, and how people voted. */
 internal const val CREDIT_WINDOW_PARTS = ".fader, .close-credits, .modalbox > div:first-child:has(> h2), table[class^=rate_]"
 
-/** The wiki's hidden frame that only brings a page's look along. It holds no words. */
-private fun Element.isStyleFrame(): Boolean {
-    val address = attr("src").let { if (it.startsWith("//")) "https:$it" else it }
-    val hidden = attr("style").replace(" ", "").contains("display:none")
-    return hidden && address.substringBefore('?').let { it == "https://interwiki.scpwiki.com/styleFrame.html" || it == "http://interwiki.scpwiki.com/styleFrame.html" }
-}
+/**
+ * Hidden on the wiki too, by the page's own `display: none`: its theme's code, pictures for lists of pages, leftovers of
+ * templates. A fold's body and a tab's panel are hidden until chosen; their fold and tabs read them.
+ */
+internal fun Element.isHidden(): Boolean = HiddenStyle.containsMatchIn(attr("style")) && !hasClass("collapsible-block-unfolded") && !id().startsWith("wiki-tab-")
+
+private val HiddenStyle = Regex("""(?:^|;)\s*display\s*:\s*none""", RegexOption.IGNORE_CASE)
