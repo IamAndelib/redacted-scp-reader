@@ -1,5 +1,16 @@
 package app.redacted.reader
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.Modifier
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.PaddingValues
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
 import androidx.annotation.StringRes
@@ -134,7 +145,7 @@ private fun NavBackStackEntry.isOnScreen() = lifecycle.currentState == Lifecycle
 
 /** The tabs and the screens behind them: a bar at the bottom on phones, a rail at the side on wide screens. */
 @Composable
-private fun TabScreens(onOpen: (slug: String) -> Unit) {
+internal fun TabScreens(onOpen: (slug: String) -> Unit) {
     val navController = rememberNavController()
     val entry by navController.currentBackStackEntryAsState()
 
@@ -159,6 +170,7 @@ private fun TabScreens(onOpen: (slug: String) -> Unit) {
         NavHost(
             navController,
             startDestination = Site,
+            modifier = Modifier.clearBelow(),
             enterTransition = PageMotion.showTab,
             exitTransition = PageMotion.hideTab,
             predictivePopEnterTransition = { PageMotion.showTab(this) },
@@ -177,4 +189,18 @@ private fun TabScreens(onOpen: (slug: String) -> Unit) {
 private fun TabLabel(text: String) {
     val largest = LocalTextStyle.current.fontSize
     Text(text, maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = largest))
+}
+
+/**
+ * Tells the insets inside that the window's bottom below this (the tab bar) is kept clear already, so a screen that pads
+ * for the keyboard pads only by what the keyboard covers of it.
+ */
+@Composable
+private fun Modifier.clearBelow(): Modifier {
+    var below by remember { mutableStateOf(0.dp) }
+    val density = LocalDensity.current
+    return onGloballyPositioned { place ->
+        val window = place.findRootCoordinates().size.height
+        below = with(density) { (window - place.boundsInRoot().bottom).coerceAtLeast(0f).toDp() }
+    }.consumeWindowInsets(PaddingValues(bottom = below))
 }
