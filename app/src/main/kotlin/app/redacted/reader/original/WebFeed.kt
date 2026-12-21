@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.viewinterop.AndroidView
 import app.redacted.reader.model.Block
 import app.redacted.reader.room.Deck
@@ -161,7 +162,8 @@ internal fun WebFeedStage(feed: WebFeed, modifier: Modifier = Modifier) = key(fe
                 view = this
             }
         },
-        modifier = modifier,
+        // Unclipped, a web view still loading paints over the whole window: the room's bar went missing.
+        modifier = modifier.clipToBounds(),
         onRelease = { it.destroy() },
     )
 }

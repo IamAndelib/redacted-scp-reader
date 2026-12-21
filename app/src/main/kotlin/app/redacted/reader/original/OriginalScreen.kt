@@ -51,6 +51,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -168,7 +169,8 @@ fun OriginalScreen(url: String, title: String, hint: String?, hints: List<String
                             loadUrl(url)
                         }
                     },
-                    modifier = Modifier.fillMaxSize(),
+                    // Unclipped, a web view still loading paints over the whole window: the bar went black, then white.
+                    modifier = Modifier.fillMaxSize().clipToBounds(),
                     onRelease = { it.destroy() },
                 )
                 // The page stays covered while it comes in and finds its place; a page that never quite finishes shows anyway.
