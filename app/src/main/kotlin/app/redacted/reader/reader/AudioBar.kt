@@ -29,6 +29,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import app.redacted.reader.R
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Glyph
@@ -65,6 +67,13 @@ internal fun AudioBar(url: String, onClose: () -> Unit, modifier: Modifier = Mod
             failed = true
         }
         onDispose { player.release() }
+    }
+    // Away from the screen, the sound pauses.
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
+        if (playing) {
+            player.pause()
+            playing = false
+        }
     }
     LaunchedEffect(player, playing) {
         while (playing) {

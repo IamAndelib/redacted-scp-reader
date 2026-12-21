@@ -61,6 +61,12 @@ class WikiAddressTest {
     }
 
     @Test
+    fun `a sound file on plain http is fetched encrypted, as the app sends nothing in the clear`() = assertEquals(
+        LinkTarget.Audio("https://scp-wiki.wdfiles.com/local--files/scp-0000/hum.mp3"),
+        linkTarget("http://scp-wiki.wdfiles.com/local--files/scp-0000/hum.mp3"),
+    )
+
+    @Test
     fun `a site is named by its host, without www`() {
         assertEquals("scpwiki.com", siteOf("https://www.scpwiki.com/scp-173"))
         assertEquals("scp-wiki.wikidot.com", siteOf(" https://scp-wiki.wikidot.com/a?b=c "))

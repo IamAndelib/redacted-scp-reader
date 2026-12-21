@@ -21,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.lifecycle.Lifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -106,6 +107,20 @@ class MediaTest : ScreenTest() {
         screen.mainClock.advanceTimeBy(1_000)
         screen.onNodeWithContentDescription("Loading").assertExists()
         screen.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo(0f, 0f..1f))).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a sound pauses when the app leaves the screen`() {
+        val url = "https://scp-wiki.wdfiles.com/local--files/scp-0000/hum.mp3"
+        ShadowMediaPlayer.addMediaInfo(DataSource.toDataSource(url), ShadowMediaPlayer.MediaInfo(60_000, 0))
+        page(sound(url))
+        screen.onNodeWithText("Hear", substring = true).performFirstLinkClick()
+        screen.mainClock.advanceTimeBy(1_000)
+        screen.onNodeWithContentDescription("Pause").assertIsDisplayed()
+        screen.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        screen.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        screen.mainClock.advanceTimeBy(600)
+        screen.onNodeWithContentDescription("Play").assertIsDisplayed()
     }
 
     @Test

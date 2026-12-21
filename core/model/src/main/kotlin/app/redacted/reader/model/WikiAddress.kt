@@ -58,7 +58,8 @@ fun linkTarget(href: String): LinkTarget {
     return if (host in WikiHosts && address.query == null && isSlug(page)) {
         LinkTarget.File(page)
     } else if (Sound.containsMatchIn(address.path.orEmpty())) {
-        LinkTarget.Audio(scheme + address.toString().drop(address.scheme.length))
+        // The app fetches sounds itself, and sends nothing in the clear.
+        LinkTarget.Audio("https" + address.toString().drop(address.scheme.length))
     } else {
         // Android knows web addresses only by a scheme in small letters.
         LinkTarget.Web(scheme + address.toString().drop(address.scheme.length))
