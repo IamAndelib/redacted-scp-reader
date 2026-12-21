@@ -1,5 +1,7 @@
 package app.redacted.reader.reader
 
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -82,6 +84,13 @@ class ReadingPageTest : ScreenTest() {
         screen.onNodeWithText("Backtrack").assertHeightIsAtLeast(48.dp).performClick()
         isAtTop("Special Containment Procedures")
         screen.onNodeWithText("Backtrack").assertDoesNotExist()
+    }
+
+    @Test
+    fun `withheld parts in a row on the page are one card`() {
+        open(article.copy(blocks = filler("First") + List(3) { Block.Unsupported("<div></div>", "part $it") } + filler("Last")))
+        screen.onNodeWithTag("article").performScrollToNode(hasText("3 SEGMENTS WITHHELD"))
+        screen.onAllNodesWithText("WITHHELD", substring = true).assertCountEquals(1)
     }
 
     @Test

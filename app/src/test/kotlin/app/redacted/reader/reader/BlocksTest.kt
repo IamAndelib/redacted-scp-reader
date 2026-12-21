@@ -70,6 +70,17 @@ class BlocksTest : ScreenTest() {
     }
 
     @Test
+    fun `parts in a row are withheld as one, and the original opens at the first`() {
+        val hints = mutableListOf<String?>()
+        val odd = { hint: String -> Block.Unsupported("<div></div>", hint) }
+        show(Block.Quote(listOf(odd("a"), odd("b"), odd("c"))), actions = actions().copy(onOpenOriginal = { hints += it }))
+        screen.onNodeWithText("3 SEGMENTS WITHHELD").assertIsDisplayed()
+        screen.onAllNodesWithText("WITHHELD", substring = true).assertCountEquals(1)
+        screen.onNodeWithText("Access originals").performClick()
+        assertEquals(listOf<String?>("a"), hints)
+    }
+
+    @Test
     fun `a part the reader can't draw is withheld, in the archive's voice`() {
         var opened = 0
         show(Block.Unsupported("<div></div>"), actions = actions().copy(onOpenOriginal = { opened++ }))

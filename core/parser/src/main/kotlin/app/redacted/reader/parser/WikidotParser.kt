@@ -81,7 +81,7 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
             if (element.holdsOnlyText()) {
                 listOf(Block.Heading(element.normalName().drop(1).toInt(), spans(element.childNodes()).trimmed()))
             } else {
-                listOf(Block.Unsupported(element.outerHtml()))
+                listOf(withheld(element))
             }
         "hr" -> listOf(Block.Divider)
         "img" -> listOf(picture(element))
@@ -95,8 +95,8 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         "table" -> table(element)
         // Never visible on the wiki either.
         "script", "style" -> emptyList()
-        "iframe" -> if (element.isStyleFrame()) emptyList() else listOf(Block.Unsupported(element.outerHtml()))
-        else -> listOf(Block.Unsupported(element.outerHtml()))
+        "iframe" -> if (element.isStyleFrame()) emptyList() else listOf(withheld(element))
+        else -> listOf(withheld(element))
     }
 
     /** Rows in the order the page shows them, from the table's head, body and foot alike. A table without cells shows nothing. */
@@ -171,20 +171,20 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         element.hasClass("colmod-block") -> listOf(listFold(element))
         element.hasClass("anom-bar-esoteric") && element.children().size == 1 && element.child(0).hasClass("anom-bar-container") -> div(element.child(0))
         element.classNames().isEmpty() || element.hasClass("footer-wikiwalk-nav") -> blocks(element)
-        else -> listOf(Block.Unsupported(element.outerHtml()))
+        else -> listOf(withheld(element))
     }
 
     /** Code as it was typed: every line and space, without the wiki's colours. */
     private fun code(box: Element): Block {
-        val pre: Element = box.selectFirst("pre") ?: return Block.Unsupported(box.outerHtml())
+        val pre: Element = box.selectFirst("pre") ?: return withheld(box)
         return Block.Code(pre.wholeText().trimEnd('\n'))
     }
 
     /** A fold made of a list: its two links say "show" and "hide", its content box holds the rest. */
     private fun listFold(fold: Element): Block {
         val links = fold.select(".colmod-link-top a")
-        val content: Element = fold.selectFirst(".colmod-content") ?: return Block.Unsupported(fold.outerHtml())
-        if (links.size != 2) return Block.Unsupported(fold.outerHtml())
+        val content: Element = fold.selectFirst(".colmod-content") ?: return withheld(fold)
+        if (links.size != 2) return withheld(fold)
         return Block.Collapsible(links[0].text().trim(), links[1].text().trim(), blocks(content))
     }
 
@@ -193,13 +193,13 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         val names = view.selectFirst("ul.yui-nav")?.children()?.map { it.text().trim() }.orEmpty()
         val content: Element? = view.selectFirst("div.yui-content")
         val contents = content?.children().orEmpty()
-        if (names.isEmpty() || names.size != contents.size) return Block.Unsupported(view.outerHtml())
+        if (names.isEmpty() || names.size != contents.size) return withheld(view)
         return Block.Tabs(names.zip(contents) { name, content -> Tab(name, blocks(content)) })
     }
 
     /** The window that a page's credit button opens: what is in it, without its buttons, title and vote counts. */
     private fun creditView(view: Element): List<Block> {
-        val box = view.selectFirst(".modalbox")?.clone() ?: return listOf(Block.Unsupported(view.outerHtml()))
+        val box = view.selectFirst(".modalbox")?.clone() ?: return listOf(withheld(view))
         box.select(CREDIT_WINDOW_PARTS).remove()
         // Each part of the credits is only a frame around its text.
         box.select("div.credit").forEach { it.unwrap() }
@@ -225,14 +225,14 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
             val words = parts.takeWhile { it is Block.Paragraph }.map { (it as Block.Paragraph).spans }
             Footnote(number, words.flatMapIndexed { at, it -> (if (at > 0) listOf(Span.LineBreak) else emptyList()) + it }, parts.drop(words.size))
         }
-        return if (notes.isEmpty()) Block.Unsupported(footer.outerHtml()) else Block.Footnotes(notes)
+        return if (notes.isEmpty()) withheld(footer) else Block.Footnotes(notes)
     }
 
     private fun collapsible(element: Element): Block {
         // Some folds lack the box around their content; the text then sits next to the links.
         val parts = element.selectFirst(".collapsible-block-content") != null ||
             element.selectFirst(".collapsible-block-folded") != null && element.selectFirst(".collapsible-block-unfolded") != null
-        if (!parts) return Block.Unsupported(element.outerHtml())
+        if (!parts) return withheld(element)
         return Block.Collapsible(
             showLabel = element.selectFirst(".collapsible-block-folded .collapsible-block-link")?.text().orEmpty(),
             hideLabel = element.selectFirst(".collapsible-block-unfolded-link .collapsible-block-link")?.text().orEmpty(),
@@ -254,7 +254,7 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
     /** A picture on its own, without the wiki's box and caption. */
     private fun picture(img: Element): Block {
         val src = img.attr("src")
-        if (src.isBlank()) return Block.Unsupported(img.outerHtml())
+        if (src.isBlank()) return withheld(img)
         return Block.Image(src, emptyList(), pictures.find(src), pictures.description(img.attr("alt"), src))
     }
 
@@ -263,7 +263,7 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         val picture = element.select("img").singleOrNull()
         val src = picture?.attr("src").orEmpty()
         val complete = element.text() == caption?.text().orEmpty() && caption?.holdsOnlyText(besides = "p") != false
-        if (src.isBlank() || !complete) return Block.Unsupported(element.outerHtml())
+        if (src.isBlank() || !complete) return withheld(element)
         val altText = picture?.attr("alt")?.let { pictures.description(it, src) }
         return Block.Image(src, caption?.let(::captionSpans).orEmpty(), pictures.find(src), altText)
     }
@@ -337,6 +337,23 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
 }
 
 /** A wiki account's name, with its small avatar picture in front. */
+/** A part the reader can't draw, with a hint to find it in the original: its first words, or else its picture. */
+internal fun withheld(element: Element): Block.Unsupported {
+    val words = element.text().replace(Regex("\\s+"), " ").trim()
+    val picture = element.selectFirst("img[src]")?.attr("src")?.substringAfterLast('/')?.substringBefore('?')?.ifBlank { null }
+        ?: element.takeIf { it.normalName() == "img" }?.attr("src")?.substringAfterLast('/')?.ifBlank { null }
+    val hint = when {
+        words.length >= FEW_WORDS -> words.take(HINT).trimEnd()
+        picture != null -> picture
+        else -> words.ifBlank { null }
+    }
+    return Block.Unsupported(element.outerHtml(), hint)
+}
+
+/** Shorter than this, a part's words may well stand elsewhere on the page too. */
+private const val FEW_WORDS = 12
+private const val HINT = 60
+
 internal fun Element.isUserName() = normalName() == "span" && hasClass("printuser")
 
 /** The name alone: the avatar is left out, and the account page isn't linked. */

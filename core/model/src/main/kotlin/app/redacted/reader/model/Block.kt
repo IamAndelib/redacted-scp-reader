@@ -64,7 +64,11 @@ sealed interface Block {
     /** Something the parser can't convert yet. The reader offers the original page instead. */
     @Serializable
     @SerialName("unsupported")
-    data class Unsupported(val html: String) : Block
+    data class Unsupported(
+        val html: String,
+        /** Where it is in the original: the start of its text, or its picture's file name. */
+        val hint: String? = null,
+    ) : Block
 }
 
 @Serializable

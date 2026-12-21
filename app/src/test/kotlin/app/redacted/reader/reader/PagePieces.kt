@@ -58,4 +58,4 @@ internal fun actions(
     onLink: (LinkTarget) -> Unit = {},
     always: Boolean = false,
     onAlways: () -> Unit = {},
-) = BlockActions(onLink, onOpenOriginal = {}, showOthers = always, onShowOthers = onAlways)
+) = BlockActions(onLink, onOpenOriginal = { _ -> }, showOthers = always, onShowOthers = onAlways)

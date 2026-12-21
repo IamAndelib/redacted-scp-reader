@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -108,7 +109,7 @@ internal fun ArticleView(
                     LinkTarget.None -> Unit
                 }
             },
-            onOpenOriginal = { onWeb(article.sourceUrl) },
+            onOpenOriginal = { _ -> onWeb(article.sourceUrl) },
             showOthers = settings.otherPictures,
             onShowOthers = { onChange { it.copy(otherPictures = true) } },
             onFootnote = { number, words -> note = number to words },
@@ -130,18 +131,21 @@ internal fun ArticleView(
             LazyColumn(
                 Modifier.fillMaxSize().testTag("article").nestedScroll(reading).onPlaced { top[0] = it.positionInWindow().y },
                 place.list,
-                PaddingValues(start = PageMargin, end = PageMargin, top = 24.dp, bottom = if (backtrack.canGoBack) 24.dp + BacktrackHeight else 24.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp),
+                PaddingValues(start = PageMargin, end = PageMargin, top = 24.dp - ItemGap, bottom = if (backtrack.canGoBack) 24.dp + BacktrackHeight else 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                val width = Modifier.widthIn(max = WidestText).fillMaxWidth()
+                // Each item brings its own gap above it: a hidden one (see [hidden]) then takes no room at all.
+                val width = Modifier.widthIn(max = WidestText).fillMaxWidth().padding(top = ItemGap)
                 bar?.let { acs -> item(key = "classes") { ClassBarView(acs, width) } }
                 if (named) {
                     item(key = "title") { Text(article.title, width.semantics { heading() }.spokenAs(article.title), fontFamily = BookFont, style = MaterialTheme.typography.headlineLarge) }
                 }
                 itemsIndexed(article.blocks, key = { index, _ -> index }) { index, block ->
-                    CompositionLocalProvider(LocalPath provides listOf(index)) {
-                        BlockView(block, remember(actions, index, titles) { actions.holding(place.list, index + titles) }, width)
+                    // Hidden ones keep their place in the list, so places and the outline still count every block.
+                    if (!article.blocks.hidden(index)) {
+                        CompositionLocalProvider(LocalPath provides listOf(index), LocalSiblings provides article.blocks) {
+                            BlockView(block, remember(actions, index, titles) { actions.holding(place.list, index + titles) }, width)
+                        }
                     }
                 }
                 item(key = "end") { EndOfFile(article, onWeb, onRefer, onSite, width) }
@@ -175,3 +179,6 @@ private val NoteSaver = Saver<Pair<Int, String>?, String>(
     save = { it?.let { (number, words) -> "$number;$words" } ?: "" },
     restore = { saved -> saved.substringBefore(';').toIntOrNull()?.let { it to saved.substringAfter(';') } },
 )
+
+/** The room between the blocks of the page. */
+private val ItemGap = 18.dp

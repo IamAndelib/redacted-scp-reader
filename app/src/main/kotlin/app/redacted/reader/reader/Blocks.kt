@@ -14,6 +14,7 @@ import app.redacted.reader.designsystem.warningInk
 import app.redacted.reader.model.foldContents
 import app.redacted.reader.model.foldTitle
 import app.redacted.reader.model.isWarning
+import app.redacted.reader.model.withheldAt
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -85,7 +86,8 @@ internal val LocalBodyText = compositionLocalOf { BookText }
 /** What can happen inside an article. */
 data class BlockActions(
     val onLink: (LinkTarget) -> Unit,
-    val onOpenOriginal: () -> Unit,
+    /** Opens the original page, at the part [hint] points to when it can be found. */
+    val onOpenOriginal: (hint: String?) -> Unit,
     /** Whether pictures from other servers than the wiki's load by themselves. */
     val showOthers: Boolean = false,
     val onShowOthers: () -> Unit = {},
@@ -110,7 +112,7 @@ fun BlockView(block: Block, actions: BlockActions, modifier: Modifier = Modifier
         is Block.Table -> TableView(block, actions, modifier)
         is Block.Tabs -> TabsView(block, actions, modifier)
         is Block.ClassBar -> ClassBarView(block.acs, modifier)
-        is Block.Unsupported -> NotYet(actions, modifier)
+        is Block.Unsupported -> NotYet(block, actions, modifier)
     }
 }
 
@@ -128,13 +130,18 @@ internal fun BlockColumnTight(blocks: List<Block>, actions: BlockActions) = Bloc
 @Composable
 private fun BlockColumn(blocks: List<Block>, actions: BlockActions, modifier: Modifier, gap: Dp) {
     val depth = LocalDepth.current + 1
-    if (depth > DEEPEST) return NotYet(actions, modifier)
+    if (depth > DEEPEST) return Withheld(1, { actions.onOpenOriginal(null) }, modifier)
     CompositionLocalProvider(LocalDepth provides depth) {
         val path = LocalPath.current
         val folds = currentFolds()
-        Column(modifier, Arrangement.spacedBy(gap)) {
+        Column(modifier) {
+            var first = true
             blocks.forEachIndexed { index, block ->
-                CompositionLocalProvider(LocalPath provides path + index) { BlockView(block, actions, folds.mark(path + index)) }
+                if (blocks.hidden(index)) return@forEachIndexed
+                CompositionLocalProvider(LocalPath provides path + index, LocalSiblings provides blocks) {
+                    BlockView(block, actions, folds.mark(path + index).padding(top = if (first) 0.dp else gap))
+                }
+                first = false
             }
         }
     }
@@ -336,7 +343,17 @@ private fun holds(blocks: List<Block>, warns: Boolean): String {
 
 /** For parts of the page that the app can't draw: withheld, in the archive's voice, with the way to the original. */
 @Composable
-private fun NotYet(actions: BlockActions, modifier: Modifier) = Withheld(1, actions.onOpenOriginal, modifier)
+private fun NotYet(block: Block.Unsupported, actions: BlockActions, modifier: Modifier) {
+    // A run of them is one card, drawn by its first; the others take no room (see [gapBefore]).
+    val count = LocalSiblings.current.takeIf { LocalPath.current.isNotEmpty() }?.withheldAt(LocalPath.current.last()) ?: 1
+    if (count > 0) Withheld(count, { actions.onOpenOriginal(block.hint) }, modifier)
+}
+
+/** The blocks beside the one being drawn, for those that look at their neighbors. */
+internal val LocalSiblings = compositionLocalOf { emptyList<Block>() }
+
+/** Whether the block at [index] shows nothing because a run of withheld parts before it is drawn as one card. */
+internal fun List<Block>.hidden(index: Int) = withheldAt(index) == 0
 
 @Composable
 internal fun Withheld(count: Int, onOpen: () -> Unit, modifier: Modifier = Modifier) {

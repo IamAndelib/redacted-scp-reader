@@ -36,3 +36,13 @@ private fun contents(block: Block): FoldContents = when (block) {
     is Block.Footnotes -> FoldContents(block.notes.sumOf { it.spans.words() })
     is Block.ClassBar, Block.Divider, is Block.Unsupported -> FoldContents()
 }
+
+/**
+ * For a part the reader can't draw: how many such parts in a row start at [index] (they show as one), 0 if it belongs
+ * to a run that started before it, null if it is something else.
+ */
+fun List<Block>.withheldAt(index: Int): Int? = when {
+    this[index] !is Block.Unsupported -> null
+    index > 0 && this[index - 1] is Block.Unsupported -> 0
+    else -> drop(index).takeWhile { it is Block.Unsupported }.size
+}
