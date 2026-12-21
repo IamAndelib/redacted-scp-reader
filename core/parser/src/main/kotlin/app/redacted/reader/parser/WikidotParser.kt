@@ -96,7 +96,7 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         "blockquote" -> listOf(Block.Quote(blocks(element)))
         "ul" if element.hasClass("creditRate") -> {
             element.select("#u-credit-view").forEach { about += creditView(it) }
-            emptyList()
+            besidesCredits(element)
         }
         "ul", "ol" -> listOf(Block.ListBlock(element.normalName() == "ol", items(element)))
         "div" -> div(element)
@@ -196,7 +196,7 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         }
         element.hasClass("creditRate") -> {
             element.select("#u-credit-view").forEach { about += creditView(it) }
-            emptyList()
+            besidesCredits(element)
         }
         element.hasClass("authorlink-wrapper") -> {
             about += element.select(".authorbox").flatMap { box -> blocks(box.selectFirst(".authorcontent") ?: box) }
@@ -204,7 +204,7 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         }
         // A frame the wiki draws around a fold at the top of a page: what is in it stays where it is.
         element.hasClass("info-container") -> blocks(element)
-        element.hasClass("collapsible-block") -> listOf(collapsible(element))
+        element.hasClass("collapsible-block") -> collapsible(element)
         // Hidden on the page: it is what lists of pages show of this one.
         element.hasClass("preview") -> emptyList()
         // Frames that only give their text a look, such as an email's or a memo's.
@@ -213,7 +213,7 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         element.hasClass("blockquote") -> listOf(Block.Quote(blocks(element)))
         element.hasClass("footnotes-footer") -> listOf(footnotes(element))
         element.hasClass("code") -> listOf(code(element))
-        element.hasClass("yui-navset") -> listOf(tabs(element))
+        element.hasClass("yui-navset") -> tabs(element)
         // Pages that the wiki puts in here: what they hold is part of this one.
         element.hasClass("list-pages-box") || element.hasClass("list-pages-item") -> blocks(element)
         // The class bar's words are labels the app writes itself.
@@ -286,13 +286,24 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         return Block.Collapsible(links[0].text().trim(), links[1].text().trim(), blocks(content))
     }
 
-    /** A row of tabs, each with its name and what it shows. If names and contents don't pair up, it is kept whole. */
-    private fun tabs(view: Element): Block {
-        val names = view.selectFirst("ul.yui-nav")?.children()?.map { it.text().trim() }.orEmpty()
+    /**
+     * A row of tabs, each with its name and what it shows. If names and contents don't pair up, it is kept whole. What
+     * the box holds besides (a tab set left open swallows what follows it) comes after the tabs.
+     */
+    private fun tabs(view: Element): List<Block> {
+        val nav = view.selectFirst("ul.yui-nav")
         val content: Element? = view.selectFirst("div.yui-content")
+        val names = nav?.children()?.map { it.text().trim() }.orEmpty()
         val contents = content?.children().orEmpty()
-        if (names.isEmpty() || names.size != contents.size) return withheld(view)
-        return Block.Tabs(names.zip(contents) { name, content -> Tab(name, blocks(content)) })
+        if (names.isEmpty() || names.size != contents.size) return listOf(withheld(view))
+        val besides = view.childNodes().filter { it != nav && it != content }
+        return listOf(Block.Tabs(names.zip(contents) { name, content -> Tab(name, blocks(content)) })) + blocks(besides)
+    }
+
+    /** What a box marked as the credit area holds besides the credits and the rating, such as a reading time. */
+    private fun besidesCredits(box: Element): List<Block> {
+        val rest = box.clone().apply { select("#u-credit-view, .rate-box-with-credit-button, .page-rate-widget-box, .creditButton").remove() }
+        return if (rest.text().any(Char::isLetterOrDigit)) blocks(rest) else emptyList()
     }
 
     /** The window that a page's credit button opens: what is in it, without its buttons, title and vote counts. */
@@ -326,16 +337,34 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         return if (notes.isEmpty()) withheld(footer) else Block.Footnotes(notes)
     }
 
-    private fun collapsible(element: Element): Block {
+    /**
+     * A folded section. A closed label that is more than its link (a whole notice, such as "access restricted") is shown
+     * before the fold, and what an open label says besides its link leads what is inside.
+     */
+    private fun collapsible(element: Element): List<Block> {
         // Some folds lack the box around their content; the text then sits next to the links.
         val parts = element.selectFirst(".collapsible-block-content") != null ||
             element.selectFirst(".collapsible-block-folded") != null && element.selectFirst(".collapsible-block-unfolded") != null
-        if (!parts) return withheld(element)
-        return Block.Collapsible(
-            showLabel = element.selectFirst(".collapsible-block-folded .collapsible-block-link")?.text().orEmpty(),
-            hideLabel = element.selectFirst(".collapsible-block-unfolded-link .collapsible-block-link")?.text().orEmpty(),
-            blocks = blocks(collapsibleContent(element)),
+        if (!parts) return listOf(withheld(element))
+        val closed = element.selectFirst(".collapsible-block-folded")
+        val open = element.selectFirst(".collapsible-block-unfolded-link")
+        val showLabel = closed?.selectFirst(".collapsible-block-link")?.text().orEmpty()
+        val hideLabel = open?.selectFirst(".collapsible-block-link")?.text() ?: if (open != null) showLabel else ""
+        val fold = Block.Collapsible(
+            showLabel = showLabel,
+            hideLabel = hideLabel,
+            blocks = (if (open != null) besidesLink(open, keepLink = false) else emptyList()) + blocks(collapsibleContent(element)),
         )
+        return (if (closed != null) besidesLink(closed, keepLink = true) else emptyList()) + fold
+    }
+
+    /** What a fold's label says besides its link, with the link's words kept as plain words or left out; nothing if it says only that. */
+    private fun besidesLink(label: Element, keepLink: Boolean): List<Block> {
+        val bare = label.clone().apply { select(".collapsible-block-link").remove() }
+        if (bare.text().none(Char::isLetterOrDigit)) return emptyList()
+        val rest = label.clone()
+        if (keepLink) rest.select(".collapsible-block-link").unwrap() else rest.select(".collapsible-block-link").remove()
+        return blocks(rest)
     }
 
     /** Everything but the links. A tag closed in the wrong place can leave text beside the content box. */

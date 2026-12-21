@@ -124,4 +124,10 @@ class ClassBarTest {
         val unread = WikidotParser().parse("""<div id="page-content">${bar("", "", "", "", "")}</div>""").single()
         assertTrue(unread is Block.Unsupported)
     }
+
+    @Test
+    fun `a bar the page hides is no bar to show`() {
+        val page = readHtml("""<div style="display: none !important;">${bar("clear-3 euclid none vlam caution", "euclid", "none", "vlam", "caution")}</div>""").body()
+        assertEquals(0, readableBars(page))
+    }
 }

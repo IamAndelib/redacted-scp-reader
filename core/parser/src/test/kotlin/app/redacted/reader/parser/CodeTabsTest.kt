@@ -60,4 +60,12 @@ class CodeTabsTest {
             <div class="list-pages-box"><div class="list-pages-item"><p>Again.</p></div></div></div>"""
         assertEquals(emptyList<String>(), lostWords(html, WikidotParser().parse(html)))
     }
+
+    @Test
+    fun `paragraphs a tab set swallowed because it was left open follow the tabs`() {
+        val html = """<div class="yui-navset"><ul class="yui-nav"><li><a href="javascript:;"><em>Log</em></a></li></ul>
+            <div class="yui-content"><div><p>It hums.</p></div></div><script>hum()</script><p>After one.</p><p>After two.</p></div>"""
+        val said = { words: String -> Block.Paragraph(listOf(Span.Text(words))) }
+        assertEquals(listOf(Block.Tabs(listOf(Tab("Log", listOf(said("It hums."))))), said("After one."), said("After two.")), parse(html))
+    }
 }

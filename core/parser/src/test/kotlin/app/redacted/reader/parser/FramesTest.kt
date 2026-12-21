@@ -59,4 +59,13 @@ class FramesTest {
             <img alt="lamp.jpg" class="image" src="https://scp-wiki.wdfiles.com/local--files/scp-0000/lamp.jpg"/></div>"""
         assertEquals(emptyList<String>(), lostWords(html, WikidotParser().parse(html)))
     }
+
+    @Test
+    fun `a list fold's closing link at its end is the fold's own close, no lost words`() {
+        val html = """<div id="page-content"><div class="colmod-block"><ul><li class="folded"><ul><li style="list-style: none"> </li></ul>
+               <div class="colmod-link-top"><div class="foldable-list-container"><a href="javascript:;">+ Lamp log</a><a href="javascript:;">- Lamp log</a></div></div>
+               <div class="colmod-content"><p>It hums.</p></div>
+               <div class="colmod-link-end"><div class="foldable-list-container"><a href="javascript:;">^ Lamp log</a></div></div></li></ul></div></div>"""
+        assertEquals(emptyList<String>(), lostWords(html, WikidotParser().parse(html)))
+    }
 }

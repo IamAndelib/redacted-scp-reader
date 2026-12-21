@@ -33,7 +33,10 @@ internal fun List<Block>.everyBlock(): List<Block> = flatMap { listOf(it) + it.c
 
 /** The class bars and older class headers the app draws itself, so the word check leaves out their words. */
 internal fun readableBars(page: Element): Int =
-    page.select(".anom-bar-container").count { classBar(it) != null } + page.select("div.scale").count { classScale(it) != null }
+    page.select(".anom-bar-container").count { shown(it) && classBar(it) != null } + page.select("div.scale").count { shown(it) && classScale(it) != null }
+
+/** Not hidden on the page, by itself or by a box around it. */
+private fun shown(element: Element) = !element.isHidden() && element.parents().none(Element::isHidden)
 
 internal fun Block.hasUnsupported(): Boolean = this is Block.Unsupported || children().any { it.hasUnsupported() }
 
@@ -51,6 +54,9 @@ internal fun List<Block>.depth(): Int = maxOfOrNull { if (it.children().isEmpty(
 
 private fun Element.readable(): String {
     select(LEFT_OUT).remove()
+    // A picture splits the words around it, as the page shows them; the parser makes it a block of its own. A user's
+    // small picture belongs to their name.
+    select("img").filter { img -> img.parents().none { it.hasClass("printuser") } }.forEach { it.before(" ").after(" ") }
     // What the wiki hides is left out on purpose (counted by [hiddenWords]); a hidden footnote list or credits window still counts.
     select("*").filter { it.isHidden() }.forEach { hidden -> hidden.select(".footnotes-footer, #u-credit-view").forEach(hidden::before); hidden.remove() }
     // A class bar that was read is shown as the class tiles, with the app's own labels. A word the tiles don't keep stays.
@@ -58,6 +64,11 @@ private fun Element.readable(): String {
     select("div.scale").forEach { scale -> classScale(scale)?.let { scale.after(" " + scale.select(".obj-text").map { it.text() }.filterNot(it::keeps).joinToString(" ") + " ").remove() } }
     // A list fold's "show" and "hide" links touch each other; the app shows them as two labels.
     select(".colmod-link-top a").forEach { it.after(" ") }
+    // A list fold's link at its end closes it again, with the same words as its labels; the app's fold has its own.
+    select(".colmod-block").forEach { fold ->
+        val labels = fold.select(".colmod-link-top a").map { it.text().words() }
+        fold.select(".colmod-link-end").filter { it.text().words() in labels }.forEach { it.remove() }
+    }
     // Some folded sections have the same "close" link above and below the text. The app keeps one.
     select(".collapsible-block-unfolded").forEach { section ->
         val links = section.children().filter { it.hasClass("collapsible-block-unfolded-link") }

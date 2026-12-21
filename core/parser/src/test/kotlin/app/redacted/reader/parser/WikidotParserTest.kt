@@ -200,4 +200,35 @@ class WikidotParserTest {
         val notes = parse("""<div class="footnotes-footer"><div class="footnote-footer">Loose words.</div></div>""").single()
         assertEquals(Block.Footnotes(listOf(Footnote(1, listOf(text("Loose words."))))), notes)
     }
+
+    @Test
+    fun `a fold whose closed label is a whole notice shows the notice before it, and its open label leads what is inside`() {
+        val html = """<div class="collapsible-block">
+            <div class="collapsible-block-folded box"><h2><span>By Order of the Lamp Office</span></h2><p>Further notes are sealed.</p>
+              <p>Please <a class="collapsible-block-link" href="javascript:;">show a pass</a> to read on.</p></div>
+            <div class="collapsible-block-unfolded" style="display:none">
+              <div class="collapsible-block-unfolded-link box"><h2><span>Pass Accepted</span></h2></div>
+              <div class="collapsible-block-content"><p>Inside.</p></div>
+            </div></div>"""
+        val blocks = parse(html)
+        assertEquals(listOf("By Order of the Lamp Office", "Further notes are sealed.", "Please show a pass to read on."), blocks.dropLast(1).map { it.text().trim() })
+        assertTrue("the notice's link opens nothing outside", blocks.dropLast(1).none { it is Block.Paragraph && it.spans.any { s -> s is Span.Link } })
+        val fold = blocks.last() as Block.Collapsible
+        assertEquals("show a pass", fold.showLabel)
+        assertEquals("show a pass", fold.hideLabel)
+        assertEquals(listOf("Pass Accepted", "Inside."), fold.blocks.map { it.text().trim() })
+        assertEquals(emptyList<String>(), lostWords("""<div id="page-content">$html</div>""", blocks))
+    }
+
+    @Test
+    fun `a picture in the middle of a word leaves both halves, as on the page`() {
+        val html = """<div id="page-content"><p>The lamp was seen by Bo C<a href="https://example.org/x.jpg"><img class="image" alt="x.jpg" src="https://example.org/x.jpg"/></a>arter at dusk.</p></div>"""
+        assertEquals(emptyList<String>(), lostWords(html, WikidotParser().parse(html)))
+    }
+
+    @Test
+    fun `a user's small picture between a word and the name is no gap in the words`() {
+        val html = """<div id="page-content"><p>Thanks to<span class="printuser avatarhover"><a href="https://www.wikidot.com/user:info/ann-vale"><img alt="Ann Vale" class="small" src="https://www.wikidot.com/avatar.php?userid=1"/></a><a href="https://www.wikidot.com/user:info/ann-vale">Ann Vale</a></span> for the lamp.</p></div>"""
+        assertEquals(emptyList<String>(), lostWords(html, WikidotParser().parse(html)))
+    }
 }

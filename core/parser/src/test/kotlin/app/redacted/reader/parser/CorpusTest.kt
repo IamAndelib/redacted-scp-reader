@@ -13,15 +13,20 @@ import java.io.File
 
 /**
  * Runs the parser on real pages and checks that no word gets lost. The pages aren't in the repository: set the
- * environment variable CORPUS to a folder with `content_*.json` files from scp-data.tedivm.com to run it.
+ * environment variable CORPUS to a folder with `content_*.json` files from scp-data.tedivm.com to run it, in the folder
+ * itself or in subfolders named after the kind of page (`items`, `tales`, `goi`). A file found twice is read once.
  */
 class CorpusTest {
     @Test
     fun `no word of a real page gets lost`() {
-        val files = System.getenv("CORPUS")?.let { File(it).listFiles { f -> f.name.startsWith("content_") } }
-        assumeTrue("CORPUS is not set", !files.isNullOrEmpty())
+        val root = System.getenv("CORPUS")?.let(::File)
+        val files = root?.walk()?.filter { it.isFile && it.name.startsWith("content_") && it.name.endsWith(".json") }
+            ?.groupBy { it.name }?.values?.map { copies -> copies.maxBy { it.path.length } }.orEmpty()
+        assumeTrue("CORPUS is not set", files.isNotEmpty())
         val allLosses = mutableListOf<String>()
-        files!!.sorted().forEach { file ->
+        val wholeByKind = mutableMapOf<String, Int>()
+        files.sortedBy { it.path }.forEach { file ->
+            val kind = file.parentFile.name.takeIf { it in WHOLE_KINDS } ?: "items"
             val pages = Json.parseToJsonElement(file.readText()).jsonObject
             val losses = mutableListOf<String>()
             var whole = 0
@@ -81,7 +86,7 @@ class CorpusTest {
             }
             println("${file.name}: ${pages.size} pages, $whole fully converted, ${losses.size} lose words, $deepest parts inside each other at most")
             allLosses += losses
-            val enough = ENOUGH.getValue(file.name)
+            wholeByKind.merge(kind, whole, Int::plus)
             println("  $logs logs found, in $logPages pages")
             println("  $hidden words hidden on the wiki left out, in $hiddenPages pages")
             println("  $outlined with two or more sections, $credited of $pictures pictures with a license, $barsRead of $bars class bars read")
@@ -96,9 +101,16 @@ class CorpusTest {
                 steps += "$next → ${whole + held.count { (it - done).isEmpty() }}"
             }
             println("  In that order, whole pages: ${steps.joinToString(", ")}")
-            assertTrue("${file.name}: sections in $outlined", outlined >= enough.first)
-            assertTrue("${file.name}: only $whole pages whole, were ${WHOLE.getValue(file.name)}", whole >= WHOLE.getValue(file.name))
-            assertTrue("${file.name}: licenses of $credited", credited >= enough.second)
+            ENOUGH[file.name]?.let { enough ->
+                assertTrue("${file.name}: sections in $outlined", outlined >= enough.first)
+                assertTrue("${file.name}: licenses of $credited", credited >= enough.second)
+            }
+            WHOLE[file.name]?.let { assertTrue("${file.name}: only $whole pages whole, were $it", whole >= it) }
+        }
+        println("Whole pages by kind: $wholeByKind")
+        // With the whole dump present, every kind of page holds its floor.
+        if (wholeByKind.keys.containsAll(WHOLE_KINDS.keys)) {
+            WHOLE_KINDS.forEach { (kind, floor) -> assertTrue("$kind: only ${wholeByKind[kind]} pages whole, were $floor", wholeByKind.getValue(kind) >= floor) }
         }
         assertEquals(allLosses.take(30).joinToString("\n"), 0, allLosses.size)
     }
@@ -112,5 +124,8 @@ class CorpusTest {
 
         /** Pages converted whole today: a change may add to these, never take away. */
         val WHOLE = mapOf("content_series-1.json" to 937, "content_series-7.0.json" to 338)
+
+        /** The same for each kind of page in the whole dump (SCP items, tales, Group of Interest formats). */
+        val WHOLE_KINDS = mapOf("items" to 7584, "tales" to 5115, "goi" to 357)
     }
 }

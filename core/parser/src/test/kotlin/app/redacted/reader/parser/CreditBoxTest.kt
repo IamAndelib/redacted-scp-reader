@@ -130,4 +130,10 @@ class CreditBoxTest {
         val authored = WikiPage().article(page(authorLink, licenseBox("Cy Moss")), "scp-0000")!!
         assertEquals(listOf("Cy Moss"), authored.credits.map { it.name })
     }
+
+    @Test
+    fun `other words in a box marked as the credits stay where they are`() {
+        val blocks = parse("""<div class="readtime creditRate"><p><span style="font-size:80%;">About ten minutes to read</span></p></div>""")
+        assertEquals("About ten minutes to read", blocks.last().text().trim())
+    }
 }
