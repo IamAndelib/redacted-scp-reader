@@ -382,17 +382,7 @@ internal fun TableView(
                     if (shade(r)) drawRect(shaded, Offset(0f, tops[r].toFloat()), Size(width, (bottom - tops[r]).toFloat()))
                 }
                 drawContent()
-                // Hairlines only, under the heading too (one table look).
-                val thin = 1.dp.toPx()
-                lines.rowBottoms.fastForEachIndexed { r, y ->
-                    if (r < lines.rowBottoms.lastIndex) drawLine(line, Offset(0f, y.toFloat()), Offset(width, y.toFloat()), thin)
-                }
-                // Under the header row where it stays.
-                val stays = down?.value ?: 0
-                if (stays > 0 && lines.headerRows > 0) {
-                    val y = lines.rowBottoms[lines.headerRows - 1] + stays.toFloat()
-                    drawLine(line, Offset(0f, y), Offset(width, y), thin)
-                }
+                rowLines(grid, lines, line, stays = down?.value ?: 0, slid = scroll.value, width = width)
                 // A soft shadow where the rest slides under the row names.
                 if (scroll.value > 0 && lines.pinnedWidth > 0) {
                     val x = scroll.value + lines.pinnedWidth.toFloat()
