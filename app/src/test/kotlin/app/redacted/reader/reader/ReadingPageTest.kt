@@ -104,8 +104,8 @@ class ReadingPageTest : ScreenTest() {
         screen.onNodeWithText("Addendum").performClick()
         isAtTop("Addendum")
         screen.onAllNodes(notesTab).assertAll(isSelected()).assertCountEquals(1)
-        screen.onNodeWithText("- Files").performScrollTo().performClick()
-        screen.onNodeWithText("+ Files").performClick()
+        screen.onNodeWithText("Files").performScrollTo().performClick()
+        screen.onNodeWithText("Files").performClick()
         screen.onAllNodes(notesTab).assertAll(isSelected()).assertCountEquals(1)
     }
 

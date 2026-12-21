@@ -1,6 +1,19 @@
 package app.redacted.reader.reader
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import app.redacted.reader.designsystem.HazardBlack
+import app.redacted.reader.designsystem.HazardYellow
+import app.redacted.reader.designsystem.warningGround
+import app.redacted.reader.designsystem.warningInk
+import app.redacted.reader.model.foldContents
+import app.redacted.reader.model.foldTitle
+import app.redacted.reader.model.isWarning
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,7 +27,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
@@ -22,10 +34,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -43,6 +57,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.redacted.reader.designsystem.BookFont
 import app.redacted.reader.designsystem.FactFont
+import app.redacted.reader.designsystem.Glyph
+import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.R
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.LinkTarget
@@ -215,37 +231,161 @@ private fun BulletList(list: Block.ListBlock, actions: BlockActions, modifier: M
     }
 }
 
-/** A part the reader opens and closes. */
+/** The room at each side of the page. Folds and boxes add none, so their text starts where the page's does. */
+internal val PageMargin = 20.dp
+
+/** A part the reader opens and closes: a band at the left, its name in capitals, what it holds, and + or −. */
 @Composable
 private fun Fold(fold: Block.Collapsible, actions: BlockActions, modifier: Modifier) {
     val folds = currentFolds()
     val path = LocalPath.current
     val open = folds.isOpen(path)
     val state = stringResource(if (open) R.string.fold_open else R.string.fold_closed)
-    Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, Corner)) {
-        val label = (if (open) fold.hideLabel else fold.showLabel).ifBlank { stringResource(R.string.fold_unnamed) }
-        Text(
-            label,
-            Modifier.spokenAs(label).fillMaxWidth()
+    val label = foldTitle((if (open) fold.hideLabel else fold.showLabel).ifBlank { stringResource(R.string.fold_unnamed) })
+    val warns = remember(fold) { isWarning(fold.showLabel) || isWarning(fold.hideLabel) }
+    val colors = MaterialTheme.colorScheme
+    val ink = if (warns) warningInk() else colors.primary
+    val band = colors.outline
+    val line = colors.outlineVariant
+    Column(modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth()
+                .clip(FoldShape)
+                .background(if (warns) warningGround() else colors.surfaceContainer)
+                .drawBehind {
+                    val width = 8.dp.toPx()
+                    val x = if (layoutDirection == LayoutDirection.Ltr) 0f else size.width - width
+                    if (warns) hazard(x, width) else drawRect(band, Offset(x, 0f), Size(width, size.height))
+                }
                 .clickable(role = Role.Button) { folds.turn(path) }
                 .semantics { stateDescription = state }
-                .heightIn(min = 48.dp)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.SemiBold,
-        )
-        if (open) BlockColumn(fold.blocks, actions, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp))
+                .heightIn(min = 56.dp)
+                .padding(start = 24.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
+            Arrangement.spacedBy(12.dp),
+            Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
+                val spoken = remember(label) { AnnotatedString(label) }
+                Text(
+                    label.uppercase(),
+                    Modifier.spokenAs(label).semantics { if (!hasBars(label)) text = spoken },
+                    color = ink,
+                    fontFamily = FactFont,
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.4.sp,
+                )
+                val holds = holds(fold.blocks, warns)
+                if (holds.isNotEmpty()) Text(
+                    holds,
+                    color = if (warns) ink.copy(alpha = 0.75f) else colors.onSurfaceVariant,
+                    fontFamily = FactFont,
+                    fontSize = 11.sp,
+                    lineHeight = 15.sp,
+                    letterSpacing = 0.4.sp,
+                )
+            }
+            Box(Modifier.size(28.dp).border(1.5.dp, ink, CircleShape), Alignment.Center) {
+                Glyph(if (open) Glyphs.MINUS else Glyphs.PLUS, null, size = 14.dp, color = ink)
+            }
+        }
+        if (open) {
+            BlockColumn(
+                fold.blocks,
+                actions,
+                Modifier.drawBehind {
+                    // In the page's margin, so the text keeps the page's width.
+                    val x = if (layoutDirection == LayoutDirection.Ltr) -10.dp.toPx() else size.width + 8.dp.toPx()
+                    drawRect(line, Offset(x, 0f), Size(2.dp.toPx(), size.height))
+                }.padding(top = 12.dp, bottom = 8.dp),
+            )
+        }
     }
 }
 
-/** For parts of the page that the app can't draw yet. */
-@Composable
-private fun NotYet(actions: BlockActions, modifier: Modifier) {
-    Column(
-        modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, Corner).padding(16.dp),
-        horizontalAlignment = Alignment.Start,
-    ) {
-        Text(stringResource(R.string.not_yet))
-        TextButton(actions.onOpenOriginal) { Text(stringResource(R.string.open_original)) }
+private val FoldShape = RoundedCornerShape(8.dp)
+
+/** Yellow and black stripes, like tape across a door. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.hazard(x: Float, width: Float) {
+    drawRect(HazardBlack, Offset(x, 0f), Size(width, size.height))
+    val stripe = 6.dp.toPx()
+    clipRect(x, 0f, x + width, size.height) {
+        var y = -width
+        while (y < size.height) {
+            val path = androidx.compose.ui.graphics.Path().apply {
+                moveTo(x, y + stripe); lineTo(x + width, y); lineTo(x + width, y + stripe); lineTo(x, y + 2 * stripe); close()
+            }
+            drawPath(path, HazardYellow)
+            y += 2 * stripe
+        }
     }
+}
+
+/** "RESTRICTED · 1 TABLE · 340 WORDS": what a fold holds, in a few words. */
+@Composable
+private fun holds(blocks: List<Block>, warns: Boolean): String {
+    val contents = remember(blocks) { foldContents(blocks) }
+    return listOfNotNull(
+        stringResource(R.string.fold_restricted).takeIf { warns },
+        contents.tables.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.fold_tables, it, it) },
+        contents.pictures.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.fold_pictures, it, it) },
+        contents.words.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.fold_words, it, it) },
+    ).joinToString(" · ")
+}
+
+/** For parts of the page that the app can't draw: withheld, in the archive's voice, with the way to the original. */
+@Composable
+private fun NotYet(actions: BlockActions, modifier: Modifier) = Withheld(1, actions.onOpenOriginal, modifier)
+
+@Composable
+internal fun Withheld(count: Int, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier.fillMaxWidth()
+            .background(colors.surfaceContainerLow, Corner)
+            .dashedBorder(colors.outline, Corner)
+            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp),
+        Arrangement.spacedBy(4.dp),
+    ) {
+        Row(Modifier.semantics(mergeDescendants = true) { heading() }, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            Glyph(Glyphs.LOCK, null, size = 14.dp, color = colors.onSurfaceVariant)
+            Text(
+                if (count == 1) stringResource(R.string.withheld) else pluralStringResource(R.plurals.withheld_many, count, count),
+                color = colors.onSurfaceVariant,
+                fontFamily = FactFont,
+                fontSize = 12.sp,
+                lineHeight = 18.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 1.2.sp,
+            )
+        }
+        Text(stringResource(R.string.withheld_why), style = MaterialTheme.typography.bodyMedium)
+        Row(
+            Modifier.clickable(role = Role.Button, onClick = onOpen).heightIn(min = 48.dp),
+            Arrangement.spacedBy(8.dp),
+            Alignment.CenterVertically,
+        ) {
+            Glyph(Glyphs.FILE, null, size = 14.dp, color = colors.primary)
+            Text(
+                stringResource(if (count == 1) R.string.access_original else R.string.access_originals),
+                color = colors.primary,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+    }
+}
+
+/** A dashed line around, as on a form where something was cut out. */
+private fun Modifier.dashedBorder(color: androidx.compose.ui.graphics.Color, shape: RoundedCornerShape) = drawBehind {
+    val outline = shape.createOutline(size, layoutDirection, this)
+    drawOutline(
+        outline,
+        color,
+        style = androidx.compose.ui.graphics.drawscope.Stroke(
+            1.dp.toPx(),
+            pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())),
+        ),
+    )
 }

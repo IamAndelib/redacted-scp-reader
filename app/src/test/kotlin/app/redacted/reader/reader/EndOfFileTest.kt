@@ -42,10 +42,14 @@ class EndOfFileTest : ScreenTest() {
     @Test
     fun `names author, license and source, and leads on`() {
         show(article)
-        screen.onNodeWithText("Written by Ann Vale").assertIsDisplayed()
-        tap("License: CC BY-SA 3.0")
+        screen.onNodeWithText("Document provenance").assertIsDisplayed()
+        screen.onNodeWithText("Author").assertIsDisplayed()
+        screen.onNodeWithText("Ann Vale").assertIsDisplayed()
+        tap("CC BY-SA 3.0")
         tap("scpwiki.com/scp-0000")
         screen.onNodeWithText("File closed").performScrollTo().assertIsDisplayed()
+        screen.onNodeWithText("Cross-references").performScrollTo().assertIsDisplayed()
+        screen.onNodeWithText("1 file cited in this document").performScrollTo().assertIsDisplayed()
         tap("SCP-096")
         tap("Back to Site")
         assertEquals(
@@ -57,8 +61,8 @@ class EndOfFileTest : ScreenTest() {
     @Test
     fun `none named, no heading`() {
         show(article.copy(blocks = emptyList()))
-        screen.onNodeWithText("Named in this file").assertDoesNotExist()
-        screen.onNodeWithText("Picture credits").assertDoesNotExist()
+        screen.onNodeWithText("Cross-references").assertDoesNotExist()
+        screen.onNodeWithText("Images").assertDoesNotExist()
     }
 
     private fun credits(count: Int) = List(count) { PictureCredit("$it.png", "Maker $it", "CC0", "https://photos.example.org/$it") }
@@ -67,9 +71,24 @@ class EndOfFileTest : ScreenTest() {
     fun `three picture credits stand open, more are folded`() {
         show(article.copy(pictureCredits = credits(4)))
         screen.onNodeWithText("Maker 3", substring = true).assertDoesNotExist()
-        tap("Picture credits (4)")
+        tap("4 picture credits")
         tap("Picture by Maker 3, CC0, from photos.example.org")
         assertEquals(listOf("https://photos.example.org/3"), done)
+    }
+
+    @Test
+    fun `several authors share one label`() {
+        show(article.copy(credits = listOf(Credit("Ann Vale", CreditRole.AUTHOR), Credit("Bo Reed", CreditRole.AUTHOR), Credit("Cy Lane", CreditRole.REWRITE))))
+        screen.onNodeWithText("Authors").assertIsDisplayed()
+        screen.onNodeWithText("Ann Vale, Bo Reed").assertIsDisplayed()
+        screen.onNodeWithText("Rewrite").assertIsDisplayed()
+        screen.onNodeWithText("Cy Lane").assertIsDisplayed()
+    }
+
+    @Test
+    fun `several cross-references are counted`() {
+        show(article.copy(blocks = listOf(Block.Paragraph(listOf(Span.Link("/scp-096", words("one")), Span.Link("/scp-173", words("two")))))))
+        screen.onNodeWithText("2 files cited in this document").performScrollTo().assertIsDisplayed()
     }
 
     @Test

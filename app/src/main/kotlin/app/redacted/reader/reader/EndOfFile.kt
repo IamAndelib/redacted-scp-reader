@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -29,6 +30,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -41,6 +44,8 @@ import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Folder
+import app.redacted.reader.designsystem.Glyph
+import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.designsystem.PaperOut
 import app.redacted.reader.designsystem.symbol
 import app.redacted.reader.model.Article
@@ -76,10 +81,10 @@ internal fun EndOfFile(
         fontWeight = FontWeight.SemiBold,
         letterSpacing = 1.sp,
     )
-    Source(article, onWeb)
+    Provenance(article, onWeb)
     ClosedFolder(article.slug, objectClass)
     val named = remember(article) { namedFiles(article) }
-    if (named.isNotEmpty()) NamedFiles(named, onRefer)
+    if (named.isNotEmpty()) CrossReferences(named, onRefer)
     Button(onSite, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(6.dp)) {
         Text(stringResource(R.string.back_to_site))
     }
@@ -96,43 +101,82 @@ private fun ClosingLine(objectClass: ObjectClass?) = Row(Modifier.fillMaxWidth()
 
 /** Who wrote it, where it comes from and its license: showing them is a condition of using the text. */
 @Composable
-private fun Source(article: Article, onWeb: (url: String) -> Unit) = Column(
-    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(8.dp)).padding(16.dp),
+private fun Provenance(article: Article, onWeb: (url: String) -> Unit) = Column(
+    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(8.dp))
+        .padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 8.dp),
 ) {
-    Text(article.title, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold)
+    Text(
+        stringResource(R.string.provenance),
+        Modifier.semantics { heading() },
+        fontSize = 17.sp,
+        lineHeight = 24.sp,
+        fontWeight = FontWeight.Bold,
+    )
+    Text(article.title, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+    HorizontalDivider(Modifier.padding(top = 12.dp, bottom = 4.dp))
     if (article.credits.isEmpty()) UnnamedAuthor()
     article.credits.groupBy { it.role }.forEach { (role, credits) ->
         val label = when (role) {
-            CreditRole.AUTHOR -> R.string.written_by
-            CreditRole.REWRITE -> R.string.rewritten_by
-            CreditRole.TRANSLATOR -> R.string.translated_by
-            CreditRole.MAINTAINER, CreditRole.SUBMITTER -> R.string.kept_by
+            CreditRole.AUTHOR -> pluralStringResource(R.plurals.by_author, credits.size)
+            CreditRole.REWRITE -> stringResource(R.string.by_rewrite)
+            CreditRole.TRANSLATOR -> stringResource(R.string.by_translation)
+            CreditRole.MAINTAINER, CreditRole.SUBMITTER -> stringResource(R.string.by_keeper)
         }
-        Text(stringResource(label, credits.joinToString { it.name }), style = MaterialTheme.typography.bodyMedium)
+        Fact(label) { Text(credits.joinToString { it.name }, style = MaterialTheme.typography.bodyMedium) }
     }
-    Link(stringResource(R.string.license, article.license)) { onWeb(licenseUrl(article.license)) }
-    Link(article.sourceUrl.substringAfter("://")) { onWeb(article.sourceUrl) }
-    if (article.pictureCredits.isNotEmpty()) PictureCredits(article.pictureCredits, onWeb)
+    Fact(stringResource(R.string.license_label), { onWeb(licenseUrl(article.license)) }) { LinkText(article.license) }
+    Fact(stringResource(R.string.source_label), { onWeb(article.sourceUrl) }) { LinkText(article.sourceUrl.substringAfter("://")) }
+    if (article.pictureCredits.isNotEmpty()) Fact(stringResource(R.string.images_label), together = false) { PictureCredits(article.pictureCredits, onWeb) }
 }
+
+/** One line of the provenance: its label in a column at the left, the value beside it; with large text, above it. */
+@Composable
+private fun Fact(label: String, onClick: (() -> Unit)? = null, together: Boolean = true, value: @Composable () -> Unit) {
+    val modifier = Modifier.fillMaxWidth()
+        .then(
+            when {
+                onClick != null -> Modifier.clickable(role = Role.Button, onClick = onClick)
+                together -> Modifier.semantics(mergeDescendants = true) {}
+                else -> Modifier
+            },
+        )
+        .heightIn(min = 48.dp)
+        .padding(vertical = 12.dp)
+    val labelText = @Composable { width: Modifier ->
+        Text(label, width, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+    }
+    if (LocalDensity.current.fontScale > LARGE_TEXT) {
+        Column(modifier, Arrangement.spacedBy(4.dp)) {
+            labelText(Modifier)
+            value()
+        }
+    } else {
+        Row(modifier, Arrangement.spacedBy(12.dp)) {
+            labelText(Modifier.width(LabelWidth))
+            Box(Modifier.weight(1f)) { value() }
+        }
+    }
+}
+
+/** Above this text size the labels no longer fit beside the values. */
+private const val LARGE_TEXT = 1.3f
+
+private val LabelWidth = 84.dp
+
+@Composable
+private fun LinkText(text: String) =
+    Text(text, color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline, style = MaterialTheme.typography.bodyMedium)
 
 @Composable
 private fun Link(text: String, onClick: () -> Unit) = Box(
     Modifier.clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp),
     Alignment.CenterStart,
-) {
-    Text(text, color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline, style = MaterialTheme.typography.bodyMedium)
-}
+) { LinkText(text) }
 
 @Composable
-private fun PictureCredits(credits: List<PictureCredit>, onWeb: (url: String) -> Unit) {
+private fun PictureCredits(credits: List<PictureCredit>, onWeb: (url: String) -> Unit) = Column {
     var open by rememberSaveable { mutableStateOf(credits.size <= FEW) }
-    if (!open) return Link(stringResource(R.string.picture_credits_folded, credits.size)) { open = true }
-    Text(
-        stringResource(R.string.picture_credits),
-        Modifier.padding(top = 8.dp).semantics { heading() },
-        style = MaterialTheme.typography.bodyMedium,
-        fontWeight = FontWeight.SemiBold,
-    )
+    if (!open) return@Column Link(pluralStringResource(R.plurals.picture_credits_folded, credits.size, credits.size)) { open = true }
     credits.forEach { credit ->
         // Without a name only the file tells which picture is meant.
         val line = creditLine(credit).let { if (credit.author == null) stringResource(R.string.of_picture, credit.fileName, it) else it }
@@ -146,20 +190,15 @@ private fun PictureCredits(credits: List<PictureCredit>, onWeb: (url: String) ->
 
 /** A redacted name, and in plain words why: it must never look as if the app hid it. */
 @Composable
-private fun UnnamedAuthor() {
-    Row(
-        Modifier.clearAndSetSemantics {},
-        Arrangement.spacedBy(8.dp),
-        Alignment.CenterVertically,
-    ) {
-        Text(stringResource(R.string.written_by, "").trim(), style = MaterialTheme.typography.bodyMedium)
-        Box(Modifier.size(width = 112.dp, height = 16.dp).background(MaterialTheme.colorScheme.onSurface))
+private fun UnnamedAuthor() = Fact(pluralStringResource(R.plurals.by_author, 1)) {
+    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+        Box(Modifier.size(width = 112.dp, height = 16.dp).background(MaterialTheme.colorScheme.onSurface).clearAndSetSemantics {})
+        Text(
+            stringResource(R.string.no_author),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+        )
     }
-    Text(
-        stringResource(R.string.no_author),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = MaterialTheme.typography.bodyMedium,
-    )
 }
 
 /** The paper slips back into its folder, once, when the reader gets here. */
@@ -183,19 +222,32 @@ private fun ClosedFolder(slug: String, objectClass: ObjectClass?) {
 
 private const val CLOSE = 450
 
+/** The files this one names, each with a strip in its class color once the archive knows it (until then, neutral). */
 @Composable
-private fun NamedFiles(slugs: List<String>, onRefer: (slug: String) -> Unit) = Column {
+private fun CrossReferences(slugs: List<String>, onRefer: (slug: String) -> Unit) = Column {
     Text(
-        stringResource(R.string.named_files),
-        Modifier.padding(top = 8.dp, bottom = 4.dp).semantics { heading() },
+        stringResource(R.string.cross_references),
+        Modifier.padding(top = 8.dp).semantics { heading() },
         fontSize = 17.sp,
         lineHeight = 24.sp,
         fontWeight = FontWeight.Bold,
     )
+    Text(
+        pluralStringResource(R.plurals.cited, slugs.size, slugs.size),
+        Modifier.padding(bottom = 4.dp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium,
+    )
     slugs.forEachIndexed { index, slug ->
         if (index > 0) HorizontalDivider()
-        Box(Modifier.fillMaxWidth().clickable(role = Role.Button) { onRefer(slug) }.heightIn(min = 52.dp), Alignment.CenterStart) {
-            Text(fileName(slug), fontFamily = FactFont, fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
+        Row(
+            Modifier.fillMaxWidth().clickable(role = Role.Button) { onRefer(slug) }.heightIn(min = 52.dp),
+            Arrangement.spacedBy(12.dp),
+            Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(width = 5.dp, height = 28.dp).background(MaterialTheme.colorScheme.outline, RoundedCornerShape(2.dp)))
+            Text(fileName(slug), Modifier.weight(1f), fontFamily = FactFont, fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
+            Glyph(Glyphs.NEXT, null, size = 16.dp, color = MaterialTheme.colorScheme.primary)
         }
     }
 }

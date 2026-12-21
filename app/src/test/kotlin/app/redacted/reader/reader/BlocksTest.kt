@@ -47,6 +47,39 @@ class BlocksTest : ScreenTest() {
     }
 
     @Test
+    fun `a fold says what it holds and turns its plus into a minus`() {
+        show(Block.Collapsible("+ Interview log", "- Hide log", listOf(text("one two three"), picture("a.png"))))
+        screen.onNodeWithText("1 IMAGE · 6 WORDS").assertIsDisplayed()
+        screen.onNodeWithText("Interview log").assertIsDisplayed().performClick()
+        screen.onNodeWithText("Hide log").assertIsDisplayed()
+        screen.onNodeWithText("one two three").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a fold that warns says it is restricted`() {
+        show(Block.Collapsible("< DO NOT ACCESS >", "< CLOSE >", listOf(text("one two"))))
+        screen.onNodeWithText("RESTRICTED · 2 WORDS").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the text in an open fold starts where the text outside it starts`() {
+        show(text("outside"), Block.Collapsible("+ Log", "- Log", listOf(text("inside"))))
+        screen.onNodeWithText("Log").performClick()
+        val outside = screen.onNodeWithText("outside").getBoundsInRoot().left
+        assertEquals(outside, screen.onNodeWithText("inside").getBoundsInRoot().left)
+    }
+
+    @Test
+    fun `a part the reader can't draw is withheld, in the archive's voice`() {
+        var opened = 0
+        show(Block.Unsupported("<div></div>"), actions = actions().copy(onOpenOriginal = { opened++ }))
+        screen.onNodeWithText("SEGMENT WITHHELD").assertIsDisplayed()
+        screen.onNodeWithText("This portion resists transcription.").assertIsDisplayed()
+        screen.onNodeWithText("Access original").performClick()
+        assertEquals(1, opened)
+    }
+
+    @Test
     fun `a section's name is a heading above its text, and shown once`() {
         show(bold("Description:"), Block.Heading(1, words("Test log")))
         screen.onAllNodesWithText("Description", substring = true).assertCountEquals(1)
@@ -149,7 +182,7 @@ class BlocksTest : ScreenTest() {
     fun `redactions are a word in names and folds too`() {
         show(Block.Heading(2, words("Addendum ███-1")), Block.Collapsible("+ Log ██", "-", emptyList()))
         screen.onNodeWithText("Addendum redacted-1").assertIsDisplayed()
-        screen.onNodeWithText("+ Log redacted").assertIsDisplayed()
+        screen.onNodeWithText("Log redacted").assertIsDisplayed()
     }
 
     @Test

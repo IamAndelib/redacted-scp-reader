@@ -54,8 +54,8 @@ class CreditBoxTest {
     private fun about(blocks: List<Block>) = blocks.last().let {
         assertTrue("ends with a fold, not $it", it is Block.Collapsible)
         it as Block.Collapsible
-        assertEquals("+ About this file", it.showLabel)
-        assertEquals("- About this file", it.hideLabel)
+        assertEquals("+ Author’s addendum", it.showLabel)
+        assertEquals("- Author’s addendum", it.hideLabel)
         it.blocks
     }
 

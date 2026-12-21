@@ -146,7 +146,7 @@ class TableTest : ScreenTest() {
     fun `folds in two cells open one at a time`() {
         fun fold(name: String) = TableCell(listOf(Block.Collapsible("+ $name", "- $name", listOf(text("Inside $name.")))))
         show(Block.Table(listOf(listOf(fold("first"), fold("second")))))
-        screen.onNodeWithText("+ first").performClick()
+        screen.onNodeWithText("first").performClick()
         screen.onNodeWithText("Inside first.").assertIsDisplayed()
         screen.onAllNodesWithText("Inside second.").assertCountEquals(0)
     }

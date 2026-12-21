@@ -323,7 +323,7 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
 
     private companion object {
         val PAGE_INFORMATION = listOf("licensebox", "page-rate-widget-box", "rate-box-with-credit-button")
-        const val ABOUT = "About this file"
+        const val ABOUT = "Author’s addendum"
         val FRAMES = listOf(
             "u-faq", "collection", "email", "email-example", "tofrom", "page", "addendum", "paper", "document", "raisa_memo",
             "report-box", "jotting", "notation", "danke", "limit", "modal",

@@ -130,7 +130,7 @@ internal fun ArticleView(
             LazyColumn(
                 Modifier.fillMaxSize().testTag("article").nestedScroll(reading).onPlaced { top[0] = it.positionInWindow().y },
                 place.list,
-                PaddingValues(start = 24.dp, end = 24.dp, top = 24.dp, bottom = if (backtrack.canGoBack) 24.dp + BacktrackHeight else 24.dp),
+                PaddingValues(start = PageMargin, end = PageMargin, top = 24.dp, bottom = if (backtrack.canGoBack) 24.dp + BacktrackHeight else 24.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {

@@ -58,10 +58,10 @@ class CodeTabsTest : ScreenTest() {
                 }
             }
         }
-        screen.onNodeWithText("+ A").performClick()
+        screen.onNodeWithText("A").performClick()
         screen.onNodeWithText("Inside A.").assertIsDisplayed()
         screen.onNode(hasText("Notes") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
-        screen.onNodeWithText("+ B").assertIsDisplayed()
+        screen.onNodeWithText("B").assertIsDisplayed()
         screen.onNodeWithText("Inside B.").assertDoesNotExist()
     }
 

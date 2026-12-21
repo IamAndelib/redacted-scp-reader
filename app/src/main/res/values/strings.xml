@@ -94,6 +94,19 @@
     <string name="fold_open">Open</string>
     <string name="fold_closed">Closed</string>
     <string name="fold_unnamed">More</string>
+    <string name="fold_restricted">RESTRICTED</string>
+    <plurals name="fold_words">
+        <item quantity="one">%1$d WORD</item>
+        <item quantity="other">%1$d WORDS</item>
+    </plurals>
+    <plurals name="fold_pictures">
+        <item quantity="one">%1$d IMAGE</item>
+        <item quantity="other">%1$d IMAGES</item>
+    </plurals>
+    <plurals name="fold_tables">
+        <item quantity="one">%1$d TABLE</item>
+        <item quantity="other">%1$d TABLES</item>
+    </plurals>
     <string name="picture">Picture</string>
     <string name="reading_settings">Reading settings</string>
     <string name="letters" translatable="false">Aa</string>
@@ -121,21 +134,39 @@
     <string name="show_picture">Show picture</string>
     <string name="always_show">Always show these</string>
     <string name="redacted">redacted</string>
-    <string name="not_yet">This part can’t be shown yet.</string>
-    <string name="open_original">Open the original</string>
+    <string name="withheld">SEGMENT WITHHELD</string>
+    <plurals name="withheld_many">
+        <item quantity="one">%1$d SEGMENT WITHHELD</item>
+        <item quantity="other">%1$d SEGMENTS WITHHELD</item>
+    </plurals>
+    <string name="withheld_why">This portion resists transcription.</string>
+    <string name="access_original">Access original</string>
+    <string name="access_originals">Access originals</string>
     <string name="no_browser">There is no browser on this phone.</string>
     <string name="end_of_file">END OF FILE</string>
-    <string name="written_by">Written by %1$s</string>
-    <string name="rewritten_by">Rewritten by %1$s</string>
-    <string name="translated_by">Translated by %1$s</string>
-    <string name="kept_by">Maintained by %1$s</string>
+    <string name="provenance">Document provenance</string>
+    <plurals name="by_author">
+        <item quantity="one">Author</item>
+        <item quantity="other">Authors</item>
+    </plurals>
+    <string name="by_rewrite">Rewrite</string>
+    <string name="by_translation">Translation</string>
+    <string name="by_keeper">Maintained by</string>
     <string name="no_author">The page doesn’t name its author.</string>
-    <string name="license">License: %1$s</string>
+    <string name="license_label">License</string>
+    <string name="source_label">Source</string>
+    <string name="images_label">Images</string>
     <string name="of_picture">%1$s: %2$s</string>
-    <string name="picture_credits">Picture credits</string>
-    <string name="picture_credits_folded">Picture credits (%1$d)</string>
+    <plurals name="picture_credits_folded">
+        <item quantity="one">%1$d picture credit</item>
+        <item quantity="other">%1$d picture credits</item>
+    </plurals>
     <string name="file_closed">File closed</string>
     <string name="back_in_archive">Back in the archive.</string>
-    <string name="named_files">Named in this file</string>
+    <string name="cross_references">Cross-references</string>
+    <plurals name="cited">
+        <item quantity="one">%1$d file cited in this document</item>
+        <item quantity="other">%1$d files cited in this document</item>
+    </plurals>
     <string name="back_to_site">Back to Site</string>
 </resources>
