@@ -54,8 +54,8 @@ The app treats everything that arrives as if it could be hostile, also when it c
 - **Certificates are Android's job.** Only the phone's own list counts, not certificates the user or a company added.
   There is no pinning: [Android advises against it](https://developer.android.com/privacy-and-security/security-ssl),
   and the app would stop working whenever the wiki renews its certificate with another authority.
-- **One server.** Forwards are followed only to another page of the wiki. Links to other sites open in the browser, and
-  only `http` and `https` links do anything.
+- **One server.** Forwards are followed only to another page of the wiki. Links to other sites open inside the app, in
+  the locked-down web screen (`OriginalScreen`); only `http` and `https` links do anything, and `http` becomes `https`.
 - **Nothing about the reader is sent.** No cookies, no address of the previous page, no identifier. The wiki sees the
   app's name and version, and like every website the reader's internet address.
 - **Limits.** 5 MB per page after unpacking, 30 seconds in total, 5 forwards, 40 levels of nesting. After an error the
@@ -72,3 +72,9 @@ The app treats everything that arrives as if it could be hostile, also when it c
 
 All versions are in `gradle/libs.versions.toml`. Kotlin, Gradle and the Android Gradle Plugin are updated together, within
 [the ranges Kotlin supports](https://kotlinlang.org/docs/gradle-configure-project.html).
+
+## Keeping it tidy
+
+`tools/check-repo.sh` holds the rules the compiler can't check, and runs the formatter (ktlint through Spotless, set in
+`.editorconfig`) and detekt (`config/detekt`). detekt's baseline lists long or tangled functions from before it came;
+it may only shrink.

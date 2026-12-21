@@ -14,6 +14,8 @@ You need JDK 17 or newer and the Android SDK with platform 37.1.
 ```sh
 ./gradlew assembleDebug   # the app: app/build/outputs/apk/debug/
 ./gradlew test lint       # the checks CI runs
+./gradlew spotlessApply   # formats the code (ktlint, settings in .editorconfig)
+GRADLE=./gradlew tools/check-repo.sh   # the codebase's own rules, with the format and detekt
 ```
 
 [docs/architecture.md](docs/architecture.md) explains how the code is organised.
