@@ -1,9 +1,12 @@
 package app.redacted.reader.reader
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -34,6 +37,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import app.redacted.reader.ScreenTest
 import app.redacted.reader.designsystem.RedactedTheme
@@ -90,6 +94,39 @@ class ReadingPageTest : ScreenTest() {
         screen.onNodeWithText("Backtrack").assertHeightIsAtLeast(48.dp).performClick()
         isAtTop("Special Containment Procedures")
         screen.onNodeWithText("Backtrack").assertDoesNotExist()
+    }
+
+    @Test
+    fun `turning the phone keeps the paragraph at the top, also when most of it was already read`() {
+        var wide by mutableStateOf(false)
+        val restore = StateRestorationTester(screen).apply {
+            setContent {
+                Box(Modifier.requiredSize(if (wide) DpSize(840.dp, 380.dp) else DpSize(380.dp, 840.dp))) {
+                    RedactedTheme {
+                        ReadingPage("SCP-0000", ReaderState.Shown(article), settings, { settings = it(settings) }, {}, {}, {}, {}, {})
+                    }
+                }
+            }
+        }
+        val list = screen.onNodeWithTag("article")
+        list.performScrollToNode(hasText("Word 3.", substring = true))
+        val word = screen.onNodeWithText("Word 3.", substring = true)
+        val above = word.getBoundsInRoot().top - list.getBoundsInRoot().top + (word.getBoundsInRoot().bottom - word.getBoundsInRoot().top) * 0.85f
+        list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, with(screen.density) { above.toPx() }) }
+        // The paragraph straddles the list's top edge: most of it above, the rest showing.
+        fun onTop(after: String) {
+            val node = screen.onNodeWithText("Word 3.", substring = true).fetchSemanticsNode()
+            val edge = list.fetchSemanticsNode().positionInRoot.y
+            val read = (edge - node.positionInRoot.y) / node.size.height
+            assertTrue("$after: ${(read * 100).toInt()}% of Word 3 above the top", read in 0.5f..0.99f)
+        }
+        onTop("before the turn")
+        wide = true
+        restore.emulateSavedInstanceStateRestore()
+        onTop("sideways")
+        wide = false
+        restore.emulateSavedInstanceStateRestore()
+        onTop("upright again")
     }
 
     @Test

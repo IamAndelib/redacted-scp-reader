@@ -12,7 +12,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.positionInWindow
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlin.math.roundToInt
 
@@ -35,13 +34,23 @@ class ReadingPlace(start: Place) {
     internal suspend fun follow() {
         snapshotFlow { list.layoutInfo.visibleItemsInfo }.first { it.isNotEmpty() }
         goTo(here)
+        var size = list.layoutInfo.viewportSize
         // Right after a jump the new item has no height yet. It counts as soon as it has one.
         snapshotFlow {
             val item = list.firstVisibleItemIndex
-            list.heightOf(item)?.let { Place(item, (list.firstVisibleItemScrollOffset.toFloat() / it).coerceIn(0f, 1f)) }
-        }.filterNotNull().collect {
-            index = it.index
-            part = it.part
+            list.layoutInfo.viewportSize to list.heightOf(item)?.let {
+                Place(item, (list.firstVisibleItemScrollOffset.toFloat() / it).coerceIn(0f, 1f))
+            }
+        }.collect { (viewport, seen) ->
+            if (viewport != size) {
+                // The page got another size (the phone turned): the list kept its pixels, which in shorter paragraphs
+                // lead further on. The part of the same paragraph goes back to the top instead.
+                size = viewport
+                goTo(here)
+            } else if (seen != null) {
+                index = seen.index
+                part = seen.part
+            }
         }
     }
 
