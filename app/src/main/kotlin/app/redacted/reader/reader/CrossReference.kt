@@ -38,6 +38,7 @@ import app.redacted.reader.R
 import app.redacted.reader.designsystem.BookFont
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Folder
+import app.redacted.reader.model.ArticleType
 import app.redacted.reader.model.fileName
 import app.redacted.reader.model.fileNumber
 import app.redacted.reader.model.minutes
@@ -79,7 +80,8 @@ fun CrossReference(reference: Reference, from: String, onAccess: () -> Unit, onR
 private fun FileLine(reference: Reference, from: String) = Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
     val article = (reference.state as? ReaderState.Shown)?.article
     val label = article?.classes?.firstOrNull()
-    val name = fileName(reference.slug)
+    // A page without a number goes by its address until it comes: then by its own title.
+    val name = article?.title?.takeIf { fileNumber(reference.slug) == null } ?: fileName(reference.slug)
     Folder(fileNumber(reference.slug), label?.main)
     Column {
         Text(
@@ -103,7 +105,10 @@ private fun FileLine(reference: Reference, from: String) = Row(horizontalArrange
         val facts = when (val state = reference.state) {
             ReaderState.Loading -> stringResource(R.string.retrieving)
             is ReaderState.Problem -> stringResource(state.kind.message)
-            is ReaderState.Shown -> listOfNotNull(label?.let { className(it) }, stringResource(R.string.minutes, minutes(state.article.blocks))).joinToString(" · ")
+            is ReaderState.Shown -> listOfNotNull(
+                label?.let { className(it) } ?: kind(state.article.type),
+                stringResource(R.string.minutes, minutes(state.article.blocks)),
+            ).joinToString(" · ")
         }
         Text(
             facts,
@@ -115,3 +120,16 @@ private fun FileLine(reference: Reference, from: String) = Row(horizontalArrange
         )
     }
 }
+
+/** What a page is when it isn't a numbered file with a class: a tale, a hub. Null for files and the rest. */
+@Composable
+private fun kind(type: ArticleType): String? = when (type) {
+    ArticleType.TALE -> R.string.kind_tale
+    ArticleType.GOI_FORMAT -> R.string.kind_goi_format
+    ArticleType.HUB -> R.string.kind_hub
+    ArticleType.SUPPLEMENT -> R.string.kind_supplement
+    ArticleType.LOG -> R.string.kind_log
+    ArticleType.ART -> R.string.kind_art
+    ArticleType.GUIDE -> R.string.kind_guide
+    ArticleType.SCP, ArticleType.OTHER -> null
+}?.let { stringResource(it) }

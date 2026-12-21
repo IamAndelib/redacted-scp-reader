@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import app.redacted.reader.ScreenTest
 import app.redacted.reader.designsystem.RedactedTheme
+import app.redacted.reader.model.ArticleType
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -66,8 +67,19 @@ class CrossReferenceTest : ScreenTest() {
     }
 
     @Test
-    fun `a page without a number goes by its name`() {
-        open("taboo")
-        screen.onNodeWithText("Taboo").assertIsDisplayed()
+    fun `a page without a number goes by its address until it comes, then by its title and kind`() {
+        open("lamp-duty")
+        screen.onNodeWithText("Lamp duty").assertIsDisplayed()
+        state = ReaderState.Shown(Lamp.copy(slug = "lamp-duty", title = "The Lamp Proposal", type = ArticleType.TALE, classes = emptyList()))
+        screen.onNodeWithText("The Lamp Proposal").assertIsDisplayed()
+        screen.onNodeWithText("Lamp duty").assertDoesNotExist()
+        screen.onNodeWithText("Tale · 1 min").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a numbered file keeps its number when its page comes`() {
+        open()
+        state = ReaderState.Shown(Lamp.copy(title = "SCP-131 - Some Other Name"))
+        screen.onNodeWithText("SCP-131").assertIsDisplayed()
     }
 }

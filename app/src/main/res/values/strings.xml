@@ -36,6 +36,13 @@
     <string name="read">Read · %1$d min</string>
     <string name="minutes">%1$d min</string>
     <string name="cross_reference">CROSS-REFERENCE</string>
+    <string name="kind_tale">Tale</string>
+    <string name="kind_goi_format">GoI format</string>
+    <string name="kind_hub">Hub</string>
+    <string name="kind_supplement">Supplement</string>
+    <string name="kind_log">Log</string>
+    <string name="kind_art">Art</string>
+    <string name="kind_guide">Guide</string>
     <string name="next_file">NEXT FILE</string>
     <string name="footnote">FOOTNOTE %1$d</string>
     <string name="class_tile">CLASS</string>
