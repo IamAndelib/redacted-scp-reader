@@ -12,3 +12,7 @@ fun Block.Log.plainText(): String = buildList {
         }
     }
 }.joinToString(" ")
+
+/** The words of a clipping's head: paper, line under it, dateline and headlines. Its story is in [Block.Clipping.body]. */
+fun Block.Clipping.headText(): String =
+    (listOf(masthead, subtitle) + dateline + headlines).joinToString(" ") { it.plainText() }

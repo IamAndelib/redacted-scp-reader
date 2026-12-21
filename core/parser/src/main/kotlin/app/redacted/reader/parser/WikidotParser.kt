@@ -6,6 +6,7 @@ import app.redacted.reader.model.Block
 import app.redacted.reader.model.Footnote
 import app.redacted.reader.model.PictureCredit
 import app.redacted.reader.model.Span
+import app.redacted.reader.model.plainText
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
@@ -170,8 +171,40 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         element.hasClass("scale") && classScale(element) != null -> listOf(Block.ClassBar(classScale(element)!!))
         element.hasClass("colmod-block") -> listOf(listFold(element))
         element.hasClass("anom-bar-esoteric") && element.children().size == 1 && element.child(0).hasClass("anom-bar-container") -> div(element.child(0))
+        element.classNames().isEmpty() && clipping(element) != null -> listOf(clipping(element)!!)
         element.classNames().isEmpty() || element.hasClass("footer-wikiwalk-nav") -> blocks(element)
         else -> listOf(withheld(element))
+    }
+
+    /**
+     * A newspaper cutting, as some pages draw one: a bordered box of centered lines, one of them very large (the
+     * paper's name), and a one-row table between rules (the dateline). Null for any other box.
+     */
+    private fun clipping(box: Element): Block.Clipping? {
+        if (!box.attr("style").contains("border", ignoreCase = true)) return null
+        val lines = box.select("div.unmargined")
+        val dateline = lines.firstOrNull { line -> line.selectFirst("table") != null && line.select("tr").size == 1 } ?: return null
+        // The head is the lines beside the dateline; what follows in the box is the story.
+        val head = dateline.parent()?.children()?.filter { it.hasClass("unmargined") && it != dateline }.orEmpty()
+        if (head.any { it.selectFirst("table") != null || it.select("div.unmargined").size > 1 }) return null
+        val before = head.filter { it.elementSiblingIndex() < dateline.elementSiblingIndex() }
+        val after = head.filter { it.elementSiblingIndex() > dateline.elementSiblingIndex() }
+        if (before.isEmpty()) return null
+        val masthead = before.maxBy { percent(it.style("font-size")) }
+        if (percent(masthead.style("font-size")) <= 200) return null
+        fun lineSpans(line: Element) = line.select("p").ifEmpty { listOf(line) }.map { spans(it.childNodes()) }
+            .reduce { all, next -> all + Span.Text(" ") + next }
+        // Marked so the copy without them can be found; the marks go before anything else reads the page.
+        (head + dateline).forEach { it.attr(HEAD, "") }
+        val rest = box.clone().also { it.select("[$HEAD]").remove() }
+        (head + dateline).forEach { it.removeAttr(HEAD) }
+        return Block.Clipping(
+            masthead = lineSpans(masthead),
+            subtitle = (before - masthead).map(::lineSpans).reduceOrNull { all, next -> all + Span.Text(" ") + next }.orEmpty(),
+            dateline = dateline.select("td").map { spans(it.childNodes()) }.filter { it.plainText().isNotBlank() },
+            headlines = after.map(::lineSpans),
+            body = blocks(rest).filterNot { it is Block.Paragraph && it.spans.plainText().isBlank() },
+        )
     }
 
     /** Code as it was typed: every line and space, without the wiki's colours. */
@@ -326,7 +359,7 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         const val ABOUT = "Author’s addendum"
         val FRAMES = listOf(
             "u-faq", "collection", "email", "email-example", "tofrom", "page", "addendum", "paper", "document", "raisa_memo",
-            "report-box", "jotting", "notation", "danke", "limit", "modal",
+            "report-box", "jotting", "notation", "danke", "limit", "modal", "unmargined",
         )
 
         val INLINE = setOf(
@@ -347,6 +380,12 @@ internal fun pixels(value: String?): Int? =
 /** The value of one property in an element's style, such as "300px" for width. */
 internal fun Element.style(property: String): String? =
     attr("style").split(';').map { it.split(':', limit = 2) }.lastOrNull { it.size == 2 && it[0].trim().equals(property, ignoreCase = true) }?.get(1)?.trim()
+
+/** Marks a clipping's head while its story is read. */
+private const val HEAD = "data-clipping-head"
+
+/** A size such as "450%"; 100 for anything else. */
+internal fun percent(value: String?): Int = Regex("""\s*(\d{1,4})(?:\.\d+)?\s*%\s*""").matchEntire(value.orEmpty())?.groupValues?.get(1)?.toInt() ?: 100
 
 /** A part the reader can't draw, with a hint to find it in the original: its first words, or else its picture. */
 internal fun withheld(element: Element): Block.Unsupported {

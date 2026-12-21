@@ -101,7 +101,7 @@ internal fun ArticleView(
         place.goTo(to)
     }
 
-    val actions = remember(article, settings.otherPictures) {
+    val actions = remember(article, settings.otherPictures, settings.plainClippings) {
         BlockActions(
             onLink = { target ->
                 when (target) {
@@ -113,6 +113,8 @@ internal fun ArticleView(
             onOpenOriginal = onOriginal,
             showOthers = settings.otherPictures,
             onShowOthers = { onChange { it.copy(otherPictures = true) } },
+            plainClippings = settings.plainClippings,
+            onPlainClippings = { plain -> onChange { it.copy(plainClippings = plain) } },
             onFootnote = { number, words -> note = number to words },
         )
     }

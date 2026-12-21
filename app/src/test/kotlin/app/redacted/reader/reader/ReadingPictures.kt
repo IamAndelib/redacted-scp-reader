@@ -145,6 +145,26 @@ class ReadingPictures : Screenshots() {
         ),
     )
 
+    private val clipping = Block.Clipping(
+        words("The Evening Lamp"),
+        words("Since the first light"),
+        listOf(words("Price two cents"), words("Third of May, 1962."), words("Late edition")),
+        listOf(words("Lamp hums all night"), words("Neighbours on Elm Street cannot sleep")),
+        listOf(text("The lamp was seen again on Tuesday, in the window of the dry room.")),
+    )
+
+    @Composable
+    private fun Clippings(plain: Boolean) = Column(Modifier.fillMaxWidth()) {
+        TopBar("SCP-0000", ClassLabel(ObjectClass.EUCLID), onBack = {}, onSettings = {})
+        Column(Modifier.padding(24.dp)) { BlockView(clipping, actions().copy(plainClippings = plain)) }
+    }
+
+    @Test
+    fun clipping() = listOf(false, true).forEach { plain ->
+        screenshot("clipping-${if (plain) "plain" else "newsprint"}") { Clippings(plain) }
+        screenshot("clipping-${if (plain) "plain" else "newsprint"}-light", dark = false) { Clippings(plain) }
+    }
+
     @Test
     fun interviewLog() = listOf(true, false).forEach { dark -> screenshot("log-${if (dark) "dark" else "light"}", dark = dark) { Page(listOf(bold("Addendum:"), log)) } }
 

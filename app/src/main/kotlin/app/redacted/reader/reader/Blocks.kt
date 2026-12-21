@@ -95,6 +95,9 @@ data class BlockActions(
     val onResize: (LayoutCoordinates, more: Float) -> Unit = { _, _ -> },
     /** A footnote's number was tapped: the number and the words it belongs to. */
     val onFootnote: (number: Int, words: String) -> Unit = { _, _ -> },
+    /** Whether clippings are plain cards, not newsprint; one choice for all of them. */
+    val plainClippings: Boolean = false,
+    val onPlainClippings: (Boolean) -> Unit = {},
 )
 
 @Composable
@@ -114,6 +117,7 @@ fun BlockView(block: Block, actions: BlockActions, modifier: Modifier = Modifier
         is Block.ClassBar -> ClassBarView(block.acs, modifier)
         is Block.Unsupported -> NotYet(block, actions, modifier)
         is Block.Log -> LogView(block, actions, modifier)
+        is Block.Clipping -> ClippingView(block, actions, modifier)
     }
 }
 

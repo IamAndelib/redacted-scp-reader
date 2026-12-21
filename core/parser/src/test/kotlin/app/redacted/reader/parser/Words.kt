@@ -1,6 +1,7 @@
 package app.redacted.reader.parser
 
 import app.redacted.reader.model.Block
+import app.redacted.reader.model.headText
 import app.redacted.reader.model.plainText
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
@@ -72,6 +73,7 @@ private fun Block.children(): List<Block> = when (this) {
     is Block.Table -> rows.flatten().flatMap { it.blocks }
     is Block.Tabs -> tabs.flatMap { it.blocks }
     is Block.Footnotes -> notes.flatMap { it.more }
+    is Block.Clipping -> body
     else -> emptyList()
 }
 
@@ -85,5 +87,6 @@ internal fun Block.text(): String = when (this) {
     is Block.Tabs -> tabs.joinToString(" ") { it.title }
     is Block.Footnotes -> notes.joinToString(" ") { it.spans.plainText() }
     is Block.Log -> plainText()
+    is Block.Clipping -> headText()
     else -> ""
 } + children().joinToString("") { " " + it.text() }

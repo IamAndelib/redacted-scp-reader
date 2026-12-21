@@ -1,5 +1,7 @@
 package app.redacted.reader.reader
 
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import app.redacted.reader.model.LogLine
 import app.redacted.reader.model.LogField
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -118,6 +120,19 @@ class BlocksTest : ScreenTest() {
         screen.onNodeWithText("Not a thing.", substring = true).assertIsDisplayed()
         screen.onNodeWithText("[SCP-0000 is silent.]", substring = true).assertIsDisplayed()
         listOf("01", "02", "03", "04").forEach { screen.onNodeWithText(it, useUnmergedTree = true).assertIsDisplayed() }
+    }
+
+    @Test
+    fun `a clipping is newsprint or plain, and the tab switches all clippings`() {
+        var plain = false
+        val clipping = Block.Clipping(words("The Evening Lamp"), words("Since the first light"), listOf(words("Third of May")), listOf(words("Lamp hums all night")), listOf(text("Seen again.")))
+        screen.setContent {
+            RedactedTheme { Column { BlockView(clipping, actions().copy(plainClippings = plain, onPlainClippings = { plain = it })) } }
+        }
+        screen.onNodeWithText("The Evening Lamp").assertIsDisplayed()
+        screen.onNodeWithText("Newsprint").assertIsSelected()
+        screen.onNodeWithText("Plain").assertIsNotSelected().performClick()
+        assertTrue(plain)
     }
 
     @Test

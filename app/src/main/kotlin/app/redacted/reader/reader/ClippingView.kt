@@ -1,0 +1,115 @@
+package app.redacted.reader.reader
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.redacted.reader.R
+import app.redacted.reader.designsystem.BookFont
+import app.redacted.reader.designsystem.FactFont
+import app.redacted.reader.designsystem.NewsprintFaded
+import app.redacted.reader.designsystem.NewsprintInk
+import app.redacted.reader.designsystem.NewsprintLink
+import app.redacted.reader.designsystem.NewsprintPaper
+import app.redacted.reader.designsystem.TitleFont
+import app.redacted.reader.model.Block
+import app.redacted.reader.model.Span
+
+/**
+ * A newspaper cutting on its own paper, or as a plain card in the reading style; the tab above its corner holds both,
+ * the chosen one filled, and the choice holds for every clipping.
+ */
+@Composable
+internal fun ClippingView(clipping: Block.Clipping, actions: BlockActions, modifier: Modifier = Modifier) {
+    val plain = actions.plainClippings
+    val colors = MaterialTheme.colorScheme
+    val paper = if (plain) colors.surfaceContainer else NewsprintPaper
+    val ink = if (plain) colors.onSurface else NewsprintInk
+    val faded = if (plain) colors.onSurfaceVariant else NewsprintFaded
+    val scheme = if (plain) colors else colors.copy(primary = NewsprintLink, onSurface = NewsprintInk, onSurfaceVariant = NewsprintFaded, outline = NewsprintFaded, outlineVariant = NewsprintFaded)
+    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+        Row(
+            Modifier.background(paper, RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp)).padding(start = 4.dp, end = 4.dp, top = 4.dp).selectableGroup(),
+            Arrangement.spacedBy(2.dp),
+        ) {
+            Style(stringResource(R.string.newsprint), !plain, ink, paper) { actions.onPlainClippings(false) }
+            Style(stringResource(R.string.plain), plain, ink, paper) { actions.onPlainClippings(true) }
+        }
+        MaterialTheme(colorScheme = scheme) {
+            CompositionLocalProvider(LocalContentColor provides ink) {
+                Column(
+                    Modifier.fillMaxWidth().background(paper, RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp, bottomEnd = 12.dp)).padding(16.dp),
+                    Arrangement.spacedBy(10.dp),
+                    Alignment.CenterHorizontally,
+                ) {
+                    val center = TextAlign.Center
+                    val masthead = if (plain) TextStyle(fontFamily = TitleFont, fontSize = 24.sp, lineHeight = 30.sp) else TextStyle(fontFamily = TitleFont, fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.Black)
+                    SpanText(clipping.masthead, actions, Modifier.semantics { heading() }, style = masthead.copy(textAlign = center, color = ink))
+                    if (clipping.subtitle.isNotEmpty()) {
+                        SpanText(clipping.subtitle, actions, style = TextStyle(fontFamily = BookFont, fontSize = 16.sp, lineHeight = 22.sp, fontStyle = FontStyle.Italic, textAlign = center, color = faded))
+                    }
+                    if (clipping.dateline.isNotEmpty()) Dateline(clipping.dateline, actions, if (plain) colors.outlineVariant else ink, faded)
+                    clipping.headlines.forEachIndexed { i, headline ->
+                        val size = if (i == 0) 22.sp else 18.sp
+                        SpanText(headline, actions, style = TextStyle(fontFamily = BookFont, fontSize = size, lineHeight = size * 1.25f, fontWeight = FontWeight.Bold, textAlign = center, color = ink))
+                    }
+                    if (clipping.body.isNotEmpty()) {
+                        CompositionLocalProvider(LocalBodyText provides BookText.copy(color = ink, fontSize = 16.sp, lineHeight = 25.sp)) {
+                            TabContent(clipping.body, actions)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The line between rules under the paper's name: its price, its date, its edition. */
+@Composable
+private fun Dateline(cells: List<List<Span>>, actions: BlockActions, rule: Color, color: Color) = Column(Modifier.fillMaxWidth()) {
+    HorizontalDivider(thickness = 1.5.dp, color = rule)
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), Arrangement.SpaceBetween) {
+        cells.forEach { SpanText(it, actions, style = TextStyle(fontFamily = FactFont, fontSize = 11.sp, lineHeight = 15.sp, color = color, textAlign = TextAlign.Center)) }
+    }
+    HorizontalDivider(thickness = 1.5.dp, color = rule)
+}
+
+/** One of the two styles in the tab: the chosen one filled. */
+@Composable
+private fun Style(name: String, chosen: Boolean, ink: Color, paper: Color, onClick: () -> Unit) {
+    Text(
+        name,
+        Modifier.selectable(chosen, onClick = onClick, role = Role.Tab)
+            .heightIn(min = 32.dp)
+            .background(if (chosen) ink else paper, RoundedCornerShape(6.dp))
+            .padding(horizontal = 10.dp, vertical = 7.dp),
+        color = if (chosen) paper else ink,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.SemiBold,
+    )
+}

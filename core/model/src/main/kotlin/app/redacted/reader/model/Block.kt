@@ -63,6 +63,17 @@ sealed interface Block {
     @SerialName("footnotes")
     data class Footnotes(val notes: List<Footnote>) : Block
 
+    /** A newspaper cutting: the paper's name, a line under it, the dateline between rules, headlines, and its story. */
+    @Serializable
+    @SerialName("clipping")
+    data class Clipping(
+        val masthead: List<Span>,
+        val subtitle: List<Span> = emptyList(),
+        val dateline: List<List<Span>> = emptyList(),
+        val headlines: List<List<Span>> = emptyList(),
+        val body: List<Block> = emptyList(),
+    ) : Block
+
     /** A recorded interview or exchange: who said what, in order, with what happened between. */
     @Serializable
     @SerialName("log")

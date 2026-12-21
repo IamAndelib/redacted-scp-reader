@@ -44,6 +44,14 @@ class ReaderSettingsRepositoryTest {
     }
 
     @Test
+    fun `clippings stay plain once the reader chooses plain`() = runTest {
+        val repository = ReaderSettingsRepository(store())
+        assertFalse(repository.settings.first().plainClippings)
+        repository.update { it.copy(plainClippings = true) }
+        assertTrue(repository.settings.first().plainClippings)
+    }
+
+    @Test
     fun `ignores a saved theme it doesn't know`() = runTest {
         val store = store()
         store.edit { it[ReaderSettingsRepository.THEME] = "HOLOGRAM" }

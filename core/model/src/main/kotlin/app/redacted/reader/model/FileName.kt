@@ -31,6 +31,7 @@ internal val Block.inside: List<Block>
         is Block.Table -> rows.flatten().flatMap { it.blocks }
         is Block.Tabs -> tabs.flatMap { it.blocks }
         is Block.Footnotes -> notes.flatMap { it.more }
+        is Block.Clipping -> body
         is Block.Heading, is Block.Paragraph, is Block.Image, is Block.Code, Block.Divider,
         is Block.Unsupported, is Block.ClassBar, is Block.Log,
         -> emptyList()

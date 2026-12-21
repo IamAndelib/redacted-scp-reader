@@ -104,6 +104,6 @@ class CorpusTest {
         val ENOUGH = mapOf("content_series-1.json" to (980 to 360), "content_series-7.0.json" to (432 to 330))
 
         /** Pages converted whole today: a change may add to these, never take away. */
-        val WHOLE = mapOf("content_series-1.json" to 936, "content_series-7.0.json" to 337)
+        val WHOLE = mapOf("content_series-1.json" to 936, "content_series-7.0.json" to 338)
     }
 }

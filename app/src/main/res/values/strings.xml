@@ -154,6 +154,8 @@
     <string name="next_column">Next column</string>
     <string name="previous_column">Previous column</string>
     <string name="expand_table">Expand table</string>
+    <string name="newsprint">Newsprint</string>
+    <string name="plain">Plain</string>
     <string name="original_of">Original · %1$s</string>
     <string name="withheld_part">WITHHELD PART</string>
     <string name="unreachable">ARCHIVE UNREACHABLE</string>
