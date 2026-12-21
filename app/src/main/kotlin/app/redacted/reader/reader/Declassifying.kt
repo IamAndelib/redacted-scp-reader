@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -51,10 +52,16 @@ private val LiftingLines = listOf(0.8f, 0.62f, 0.9f, 0.45f)
 
 /**
  * The one look of every wait (a file, the original, a picture, a recording): black bars lift off lines of text in turn,
- * over DECLASSIFYING…. It comes only after [QUIET_MS]; with the phone's animations off ([still]) it stands still.
+ * over DECLASSIFYING…. It comes only after [QUIET_MS]; with the phone's animations off ([still]) it stands still. On the
+ * black of a viewer, whatever the theme, it takes the viewer's [ink] and [words].
  */
 @Composable
-internal fun Declassifying(modifier: Modifier = Modifier, still: Boolean = !ValueAnimator.areAnimatorsEnabled()) {
+internal fun Declassifying(
+    modifier: Modifier = Modifier,
+    still: Boolean = !ValueAnimator.areAnimatorsEnabled(),
+    ink: Color = MaterialTheme.colorScheme.onSurface,
+    words: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
     var due by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         delay(QUIET_MS)
@@ -63,7 +70,6 @@ internal fun Declassifying(modifier: Modifier = Modifier, still: Boolean = !Valu
     val label = stringResource(R.string.loading)
     Box(modifier.semantics(mergeDescendants = true) { if (due) contentDescription = label }, Alignment.Center) {
         if (!due) return@Box
-        val ink = MaterialTheme.colorScheme.onSurface
         val lift = if (still) null else rememberInfiniteTransition("lift")
         Column(Modifier.widthIn(max = 220.dp).fillMaxWidth(0.6f).padding(16.dp), Arrangement.spacedBy(9.dp), Alignment.Start) {
             LiftingLines.forEachIndexed { i, width ->
@@ -73,7 +79,7 @@ internal fun Declassifying(modifier: Modifier = Modifier, still: Boolean = !Valu
                 stringResource(R.string.declassifying),
                 // One word, whole: at a large text size it runs past the bars rather than breaking or losing its dots.
                 Modifier.padding(top = 6.dp).wrapContentWidth(Alignment.Start, unbounded = true),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = words,
                 fontFamily = FactFont,
                 fontSize = 11.sp,
                 letterSpacing = 1.3.sp,

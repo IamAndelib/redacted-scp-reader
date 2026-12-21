@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
@@ -104,4 +105,30 @@ class DeclassifyingTest : ScreenTest() {
         waitFor(400)
         shows(true)
     }
+
+    @Test
+    fun `a picture opened full screen shows it while it comes, light on the black`() {
+        val pictures = MadeUpPictures(screen.activity)
+        screen.mainClock.autoAdvance = false
+        screen.setContent {
+            RedactedTheme(dark = false) { WithPictures(pictures) { PictureScreen(Exhibits("SCP-0000", listOf(picture("slow.jpg"))), 0, pictures.loader, {}) {} } }
+        }
+        waitFor(400)
+        shows(true)
+        val seen = screen.onNodeWithTag("exhibits").captureToImage().asAndroidBitmap()
+        assertTrue("the bars should be light on black, brightest ${brightest(seen)}", brightest(seen) > 0.6f)
+        pictures.arrive.complete(Unit)
+        screen.mainClock.autoAdvance = true
+        screen.waitUntil(5000) { screen.onAllNodesWithText("DECLASSIFYING…").fetchSemanticsNodes().isEmpty() }
+    }
+}
+
+/** The lightness (0 to 1) of the lightest pixel: anything drawn on black in a dark ink stays near 0. */
+internal fun brightest(picture: Bitmap): Float {
+    var most = 0f
+    for (y in 0 until picture.height) for (x in 0 until picture.width) {
+        val c = picture.getPixel(x, y)
+        most = maxOf(most, (0.299f * ((c shr 16) and 0xFF) + 0.587f * ((c shr 8) and 0xFF) + 0.114f * (c and 0xFF)) / 255f)
+    }
+    return most
 }

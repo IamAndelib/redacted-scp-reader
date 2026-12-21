@@ -128,7 +128,7 @@ internal fun ViewingRoom(
                         // Over the stage, so a player's own page never takes the room's taps.
                         Box(Modifier.matchParentSize().then(gestures))
                         if (deck.feed == Feed.LOADING) {
-                            if (still == null) Declassifying(Modifier.matchParentSize().background(Color.Black)) else Linking(still)
+                            if (still == null) Declassifying(Modifier.matchParentSize().background(Color.Black), ink = ViewerWords, words = ViewerQuiet) else Linking(still)
                         }
                         if (playing) TimeCode(deck.position, Modifier.align(Alignment.TopStart).padding(10.dp))
                     }

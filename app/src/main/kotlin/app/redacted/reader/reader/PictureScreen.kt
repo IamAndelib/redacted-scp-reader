@@ -58,6 +58,7 @@ import app.redacted.reader.model.linkTarget
 import app.redacted.reader.model.pictureAddress
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
+import coil3.compose.AsyncImagePainter
 import coil3.request.ImageRequest
 import coil3.size.Precision
 
@@ -139,11 +140,13 @@ private fun Closer(picture: Block.Image, loader: ImageLoader, active: Boolean, o
     val fingers = rememberTransformableState { closer, moved, _ -> move(zoom * closer, moved) }
     val context = LocalContext.current
     val url = remember(picture.src) { pictureAddress(picture.src)?.url }
+    var loading by remember { mutableStateOf(true) }
     Box(Modifier.fillMaxSize().padding(horizontal = 16.dp).onSizeChanged { room = it }) {
         AsyncImage(
             model = remember(url) { ImageRequest.Builder(context).data(url).size(SHARPEST, SHARPEST).precision(Precision.INEXACT).build() },
             contentDescription = picture.altText ?: stringResource(R.string.picture),
             imageLoader = loader,
+            onState = { loading = it is AsyncImagePainter.State.Loading },
             modifier = Modifier.fillMaxSize()
                 .pointerInput(Unit) { detectTapGestures(onDoubleTap = { move(if (zoom > 1f) 1f else DOUBLE_TAP, Offset.Zero) }) }
                 // At its own size a sideways drag belongs to the pages.
@@ -155,5 +158,6 @@ private fun Closer(picture: Block.Image, loader: ImageLoader, active: Boolean, o
                     translationY = shift.y
                 },
         )
+        if (loading) Declassifying(Modifier.matchParentSize(), ink = ViewerWords, words = ViewerQuiet)
     }
 }

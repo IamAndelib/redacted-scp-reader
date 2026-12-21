@@ -27,6 +27,9 @@ import com.github.takahirom.roborazzi.captureScreenRoboImage
 import org.junit.Assert.assertTrue
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.graphics.asAndroidBitmap
+import app.redacted.reader.reader.brightest
 import org.junit.Test
 
 @OptIn(ExperimentalRoborazziApi::class)
@@ -44,7 +47,7 @@ class ViewingRoomTest : ScreenTest() {
     private var closed = 0
     private var originals = 0
 
-    private fun room(canTurn: Boolean = false, ready: Boolean = true) {
+    private fun room(canTurn: Boolean = false, ready: Boolean = true, withStill: Boolean = true) {
         screen.mainClock.autoAdvance = false
         screen.setContent {
             RedactedTheme(dark = false) {
@@ -54,7 +57,7 @@ class ViewingRoomTest : ScreenTest() {
                     name = "SCP-0000 · YOUTUBE",
                     deck = deck,
                     stage = { Box(it.fillMaxSize().background(Color.DarkGray).testTag("stage")) },
-                    still = { Box(it.fillMaxSize().background(Color.Gray).testTag("still")) },
+                    still = if (withStill) ({ Box(it.fillMaxSize().background(Color.Gray).testTag("still")) }) else null,
                     canTurn = canTurn,
                     onOriginal = { originals++ },
                     onClose = { closed++ },
@@ -183,5 +186,14 @@ class ViewingRoomTest : ScreenTest() {
         screen.onNodeWithTag("room").performTouchInput { swipeDown() }
         screen.mainClock.advanceTimeBy(600)
         assertEquals(0, closed)
+    }
+
+    @Test
+    fun `a feed without a still loads with the bars, light on the black`() {
+        room(ready = false, withStill = false)
+        screen.mainClock.advanceTimeBy(400)
+        screen.onNodeWithText("DECLASSIFYING…").assertExists()
+        val seen = screen.onNodeWithTag("monitor").captureToImage().asAndroidBitmap()
+        assertTrue("the bars should be light on black, brightest ${brightest(seen)}", brightest(seen) > 0.6f)
     }
 }
