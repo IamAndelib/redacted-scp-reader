@@ -68,6 +68,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
@@ -145,7 +146,7 @@ internal fun ViewingRoom(
                     // Over the stage, so a player's own page never takes the room's taps.
                     Box(Modifier.matchParentSize().then(gestures))
                     if (deck.feed == Feed.LOADING) {
-                        if (still == null) Declassifying(Modifier.matchParentSize().background(ViewerGround), ink = ViewerWords, words = ViewerQuiet) else Linking(still)
+                        if (still == null) Declassifying(Modifier.matchParentSize().background(ViewerGround), ink = ViewerWords, words = ViewerQuiet) else Linking(still, timeTop)
                     }
                     if (playing) {
                         TimeCode(deck.position, jump.seconds.takeIf { now - jump.at < JUMP_SHOWN_MS }, Modifier.align(Alignment.TopStart).padding(start = TIME_MARGIN, top = timeTop))
@@ -256,9 +257,9 @@ private fun Controls(deck: Deck, onTouch: () -> Unit) =
         }
     }
 
-/** While a feed links: its [still], a blinking red dot and LINKING where the time code will be, a line running under it. */
+/** While a feed links: its [still], a blinking red dot and LINKING where the time code will be ([top] down), a line running under it. */
 @Composable
-private fun BoxScope.Linking(still: @Composable (Modifier) -> Unit) {
+private fun BoxScope.Linking(still: @Composable (Modifier) -> Unit, top: Dp) {
     still(Modifier.matchParentSize())
     val blink by rememberInfiniteTransition(label = "blink").animateFloat(
         initialValue = 1f,
@@ -266,7 +267,7 @@ private fun BoxScope.Linking(still: @Composable (Modifier) -> Unit) {
         animationSpec = infiniteRepeatable(tween(BLINK_MS), RepeatMode.Reverse),
         label = "dot",
     )
-    Row(Modifier.align(Alignment.TopStart).padding(10.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+    Row(Modifier.align(Alignment.TopStart).padding(start = TIME_MARGIN, top = top), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
         Box(Modifier.size(8.dp).alpha(blink).background(RecordingRed, CircleShape))
         Text(stringResource(R.string.linking), color = ViewerInk, fontFamily = FactFont, fontSize = 12.sp, letterSpacing = 1.sp)
     }

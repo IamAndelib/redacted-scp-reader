@@ -217,6 +217,16 @@ class ViewingRoomTest : ScreenTest() {
 
     @Test
     @Config(qualifiers = "w891dp-h411dp-land-xhdpi")
+    fun `held sideways, LINKING sits below the bar too`() {
+        room(ready = false)
+        screen.mainClock.advanceTimeBy(1_000)
+        val bar = screen.onNodeWithTag("room-bar").getBoundsInRoot()
+        val linking = screen.onNodeWithText("LINKING").getBoundsInRoot()
+        assertTrue("under the bar: $linking, bar $bar", linking.top >= bar.bottom)
+    }
+
+    @Test
+    @Config(qualifiers = "w891dp-h411dp-land-xhdpi")
     fun `held sideways, the time code moves below the bar while it shows, and back to the corner after`() {
         room()
         val bar = screen.onNodeWithTag("room-bar").getBoundsInRoot()
