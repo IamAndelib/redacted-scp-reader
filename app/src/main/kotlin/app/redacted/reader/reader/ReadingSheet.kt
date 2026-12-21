@@ -93,37 +93,19 @@ internal fun ColumnScope.SheetContent(
     theme: ReaderTheme?,
     onTheme: (ReaderTheme?) -> Unit,
 ) {
-    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 12.dp)) {
-        Text(
-            stringResource(tab.label),
-            Modifier.padding(bottom = 12.dp).semantics { heading() },
-            fontSize = 19.sp,
-            lineHeight = 26.sp,
-            fontWeight = FontWeight.Bold,
-        )
+    // The tabs name what is open: no title under them (sweep 8).
+    FileTabs(
+        SheetTab.entries.map { stringResource(it.label) },
+        tab.ordinal,
+        { onTab(SheetTab.entries[it]) },
+        MaterialTheme.colorScheme.surfaceContainerHigh,
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer).padding(start = 16.dp, top = 8.dp),
+    )
+    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 24.dp)) {
         when (tab) {
             SheetTab.OUTLINE -> Outline(sections, current, onJump)
             SheetTab.LIGHT -> Light(theme, onTheme)
         }
-    }
-    Row(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.outlineVariant).selectableGroup().padding(horizontal = 16.dp, vertical = 10.dp),
-        Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
-    ) { SheetTab.entries.forEach { TabButton(it, it == tab, Modifier.weight(1f)) { onTab(it) } } }
-}
-
-@Composable
-private fun TabButton(tab: SheetTab, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val ink = if (on) colors.onPrimary else colors.onSurface
-    Column(
-        modifier.clip(RoundedCornerShape(8.dp)).background(if (on) colors.primary else Color.Transparent)
-            .selectable(on, role = Role.Tab, onClick = onClick).heightIn(min = 60.dp).padding(4.dp),
-        Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
-        Alignment.CenterHorizontally,
-    ) {
-        Glyph(tab.icon, null, size = 22.dp, color = ink)
-        Text(stringResource(tab.label), color = ink, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold)
     }
 }
 

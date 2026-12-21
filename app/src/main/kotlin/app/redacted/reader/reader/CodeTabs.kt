@@ -46,6 +46,9 @@ internal fun CodeView(code: Block.Code, modifier: Modifier = Modifier) {
     }
 }
 
+/** Square at the corner under the first tab, so the chosen tab and its panel are one sheet. */
+private val PanelShape = RoundedCornerShape(topEnd = 10.dp, bottomStart = 10.dp, bottomEnd = 10.dp)
+
 /** A row of tabs as in the agreed drawing, and what the chosen one holds. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -54,31 +57,14 @@ internal fun TabsView(tabs: Block.Tabs, actions: BlockActions, modifier: Modifie
     val folds = currentFolds()
     val path = LocalPath.current
     val chosen = folds.tab(path).coerceIn(0, (tabs.tabs.size - 1).coerceAtLeast(0))
-    Column(modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-        FlowRow(Modifier.selectableGroup(), Arrangement.spacedBy(6.dp)) {
-            tabs.tabs.forEachIndexed { index, tab ->
-                val selected = index == chosen
-                val colors = MaterialTheme.colorScheme
-                Box(
-                    Modifier.heightIn(min = 48.dp).selectable(selected, role = Role.Tab) { folds.choose(path, index) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        tab.title,
-                        Modifier.clip(Corner)
-                            .then(if (selected) Modifier.background(colors.primary) else Modifier.border(1.dp, colors.outline, Corner))
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        color = if (selected) colors.onPrimary else colors.onSurface,
-                        fontFamily = FactFont,
-                        fontSize = 13.sp,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                    )
-                }
-            }
-        }
+    val panel = MaterialTheme.colorScheme.surfaceContainer
+    Column(modifier.fillMaxWidth()) {
+        FileTabs(tabs.tabs.map { it.title }, chosen, { folds.choose(path, it) }, panel, Modifier.horizontalScroll(rememberScrollState()))
         // Each tab has places of its own, so a fold opened in one doesn't open the one at the same place in another.
         tabs.tabs.getOrNull(chosen)?.let { tab ->
-            CompositionLocalProvider(LocalPath provides path + chosen) { TabContent(tab.blocks, actions) }
+            Column(Modifier.fillMaxWidth().background(panel, PanelShape).padding(14.dp), Arrangement.spacedBy(12.dp)) {
+                CompositionLocalProvider(LocalPath provides path + chosen) { TabContent(tab.blocks, actions) }
+            }
         }
     }
 }

@@ -1,0 +1,70 @@
+package app.redacted.reader.reader
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.redacted.reader.designsystem.FactFont
+import app.redacted.reader.designsystem.tabBehind
+
+/** Marks each tab, so a test can find them all. */
+internal const val FILE_TAB = "file-tab"
+
+private val TabShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp)
+
+/**
+ * Typewriter tabs on top of the panel they show (code tabs, the clipping switch, the sheet, columns of lists). The chosen
+ * one is of the panel's own [panel] color and joins it; the others are darker sheets with dimmed words, a little lower,
+ * lying behind. The panel below is drawn by the caller, square at the corner under the tabs.
+ */
+@Composable
+internal fun FileTabs(
+    labels: List<String>,
+    chosen: Int,
+    onChoose: (Int) -> Unit,
+    panel: Color,
+    modifier: Modifier = Modifier,
+    ink: Color = MaterialTheme.colorScheme.onSurface,
+) = Row(modifier.selectableGroup(), Arrangement.spacedBy(3.dp), Alignment.Bottom) {
+    labels.forEachIndexed { index, label ->
+        val on = index == chosen
+        Box(
+            Modifier.heightIn(min = 48.dp).selectable(on, role = Role.Tab) { onChoose(index) },
+            Alignment.BottomStart,
+        ) {
+            Text(
+                label.uppercase(),
+                Modifier.testTag(FILE_TAB)
+                    // Heard as written, not letter by letter.
+                    .clearAndSetSemantics { text = AnnotatedString(label) }
+                    .background(if (on) panel else tabBehind(panel), TabShape)
+                    .padding(horizontal = 14.dp, vertical = if (on) 8.dp else 6.dp),
+                color = if (on) ink else ink.copy(alpha = 0.85f),
+                fontFamily = FactFont,
+                fontSize = 11.sp,
+                letterSpacing = 0.7.sp,
+                fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                maxLines = 1,
+            )
+        }
+    }
+}

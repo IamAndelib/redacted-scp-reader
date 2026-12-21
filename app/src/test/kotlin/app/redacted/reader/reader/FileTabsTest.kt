@@ -1,0 +1,66 @@
+package app.redacted.reader.reader
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasText
+import app.redacted.reader.ScreenTest
+import app.redacted.reader.designsystem.RedactedTheme
+import app.redacted.reader.model.Block
+import app.redacted.reader.model.Section
+import app.redacted.reader.model.Tab
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Tabs in the reader all look and work alike: the chosen one joined to its panel, the others darker sheets behind. */
+class FileTabsTest : ScreenTest() {
+    private val sections = listOf(Section("Description", listOf(0)), Section("Addendum", listOf(1)))
+
+    private fun tabsOnScreen() = screen.onAllNodesWithTag(FILE_TAB, useUnmergedTree = true).fetchSemanticsNodes().size
+
+    @Test
+    fun `tabs of the page, the clipping switch and the sheet are the same tabs`() {
+        screen.setContent {
+            RedactedTheme {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    BlockView(Block.Tabs(listOf(Tab("Log", listOf(text("It hums."))), Tab("Notes", listOf(text("Twice."))))), actions())
+                    BlockView(Block.Clipping(words("The Evening Lamp"), body = listOf(text("Seen again."))), actions())
+                    Column(Modifier.fillMaxWidth()) { SheetContent(SheetTab.OUTLINE, {}, sections, sections[0], {}, null) {} }
+                }
+            }
+        }
+        assertEquals(6, tabsOnScreen())
+    }
+
+    @Test
+    fun `a screen reader hears each as a tab, and which one is chosen`() {
+        screen.setContent { RedactedTheme { BlockView(Block.Tabs(listOf(Tab("Log", listOf(text("It hums."))), Tab("Notes", listOf(text("Twice."))))), actions()) } }
+        val isTab = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
+        screen.onNodeWithText("Log").assert(isTab).assertIsSelected()
+        screen.onNodeWithText("Notes").assert(isTab).assertIsNotSelected().performClick()
+        screen.onNodeWithText("Notes").assertIsSelected()
+        screen.onNodeWithText("Twice.").assert(hasText("Twice."))
+    }
+
+    @Test
+    fun `the sheet has its tabs at the top and no title under them`() {
+        screen.setContent { RedactedTheme { Column(Modifier.fillMaxWidth()) { SheetContent(SheetTab.OUTLINE, {}, sections, sections[0], {}, null) {} } } }
+        assertEquals(0, screen.onAllNodes(isHeading() and hasText("Outline")).fetchSemanticsNodes().size)
+        val tab = screen.onNodeWithText("Outline").fetchSemanticsNode().boundsInRoot
+        val first = screen.onNodeWithText("Description").fetchSemanticsNode().boundsInRoot
+        assertTrue("the tabs come first", tab.bottom <= first.top)
+    }
+}

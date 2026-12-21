@@ -57,13 +57,7 @@ internal fun ClippingView(clipping: Block.Clipping, actions: BlockActions, modif
     val faded = if (plain) colors.onSurfaceVariant else NewsprintFaded
     val scheme = if (plain) colors else colors.copy(primary = NewsprintLink, onSurface = NewsprintInk, onSurfaceVariant = NewsprintFaded, outline = NewsprintFaded, outlineVariant = NewsprintFaded)
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
-        Row(
-            Modifier.background(paper, RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp)).padding(start = 4.dp, end = 4.dp, top = 4.dp).selectableGroup(),
-            Arrangement.spacedBy(2.dp),
-        ) {
-            Style(stringResource(R.string.newsprint), !plain, ink, paper) { plain = false }
-            Style(stringResource(R.string.plain), plain, ink, paper) { plain = true }
-        }
+        FileTabs(listOf(stringResource(R.string.newsprint), stringResource(R.string.plain)), if (plain) 1 else 0, { plain = it == 1 }, paper, ink = ink)
         MaterialTheme(colorScheme = scheme) {
             CompositionLocalProvider(LocalContentColor provides ink) {
                 Column(
@@ -101,19 +95,4 @@ private fun Dateline(cells: List<List<Span>>, actions: BlockActions, rule: Color
         cells.forEach { SpanText(it, actions, style = TextStyle(fontFamily = FactFont, fontSize = 11.sp, lineHeight = 15.sp, color = color, textAlign = TextAlign.Center)) }
     }
     HorizontalDivider(thickness = 1.5.dp, color = rule)
-}
-
-/** One of the two styles in the tab: the chosen one filled. */
-@Composable
-private fun Style(name: String, chosen: Boolean, ink: Color, paper: Color, onClick: () -> Unit) {
-    Text(
-        name,
-        Modifier.selectable(chosen, onClick = onClick, role = Role.Tab)
-            .heightIn(min = 32.dp)
-            .background(if (chosen) ink else paper, RoundedCornerShape(6.dp))
-            .padding(horizontal = 10.dp, vertical = 7.dp),
-        color = if (chosen) paper else ink,
-        fontSize = 12.sp,
-        fontWeight = FontWeight.SemiBold,
-    )
 }
