@@ -230,16 +230,16 @@ private fun Size.proportions(): Float? = if (isSpecified && width > 0 && height 
 
 @Composable
 private fun CannotShow(onRetry: (() -> Unit)?, modifier: Modifier = Modifier) = Message(modifier) {
-    Text(stringResource(R.string.no_picture), textAlign = TextAlign.Center)
+    Stamp(stringResource(R.string.no_picture), MaterialTheme.colorScheme.error, small = true)
     if (onRetry != null) TextAction(stringResource(R.string.try_again), onRetry)
 }
 
 @Composable
 private fun Elsewhere(host: String, onShow: () -> Unit, onAlways: () -> Unit) = Message {
     Glyph(Glyphs.PICTURE, null, size = 28.dp)
-    Text(stringResource(R.string.picture_from, host), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+    Text(stringResource(R.string.picture_from, host.uppercase()), fontFamily = FactFont, fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 1.sp, textAlign = TextAlign.Center)
     Text(
-        stringResource(R.string.picture_elsewhere, host),
+        stringResource(R.string.picture_elsewhere),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodyMedium,
         textAlign = TextAlign.Center,

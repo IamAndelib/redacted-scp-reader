@@ -22,6 +22,10 @@ import app.redacted.reader.model.DisruptionClass
 import app.redacted.reader.model.ObjectClass
 import app.redacted.reader.model.ReaderSettings
 import app.redacted.reader.model.RiskClass
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ClassBarTest : ScreenTest() {
@@ -44,7 +48,7 @@ class ClassBarTest : ScreenTest() {
         read(Lamp.copy(acs = acs))
         screen.onNode(hasContentDescription("Class:", substring = true)).performClick()
         screen.onNodeWithText("How dangerous?").assertIsDisplayed()
-        listOf("Disruption: Vlam, 2 of 5", "A few people would notice if it got out.", "Risk: Caution, 2 of 5", "Can hurt you, but slowly.", "Has to be watched")
+        listOf("Disruption: Vlam, 2 of 5", "Noticed by a few people", "Risk: Caution, 2 of 5", "Can hurt you, but slowly.", "Has to be watched")
             .forEach { screen.onNodeWithText(it).assertIsDisplayed() }
         screen.onNodeWithContentDescription("Close").performClick()
         screen.waitForIdle()
@@ -79,12 +83,19 @@ class ClassBarTest : ScreenTest() {
         screen.onNode(hasContentDescription("Class: Keter. Disruption: Glimmer. Risk: Murky. How dangerous?")).assertIsDisplayed().performClick()
         screen.onNodeWithText("Disruption: Glimmer").assertIsDisplayed()
         screen.onNodeWithText("Risk: Murky").assertIsDisplayed()
-        screen.onAllNodesWithText("A scale of the page’s own, not one of the five steps.").assertCountEquals(2)
+        screen.onAllNodesWithText("The page’s own scale.").assertCountEquals(2)
     }
 
     @Test
     fun `a bar the page keeps in a fold stays in the fold`() {
         read(Lamp.copy(acs = acs, blocks = Lamp.blocks + Block.Collapsible("+ Open", "- Close", listOf(Block.ClassBar(acs)))))
         screen.onNode(hasContentDescription("Class:", substring = true)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `the card's cross sits at its edge, however short its lines`() {
+        screen.setContent { RedactedTheme { Box(Modifier.width(400.dp)) { DangerContent(acs) {} } } }
+        val cross = screen.onNodeWithContentDescription("Close").fetchSemanticsNode().boundsInRoot
+        assertTrue("$cross", with(screen.density) { 400.dp.toPx() } - cross.right < with(screen.density) { 24.dp.toPx() })
     }
 }

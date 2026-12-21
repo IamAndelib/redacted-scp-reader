@@ -87,7 +87,7 @@ internal fun AudioBar(url: String, onClose: () -> Unit, modifier: Modifier = Mod
                     Text(fileOf(url), fontFamily = FactFont, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (failed) {
-                    Text(stringResource(R.string.cannot_play), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Stamp(stringResource(R.string.cannot_play), MaterialTheme.colorScheme.error, small = true)
                 } else if (!ready) {
                     LiftingBars()
                 } else {

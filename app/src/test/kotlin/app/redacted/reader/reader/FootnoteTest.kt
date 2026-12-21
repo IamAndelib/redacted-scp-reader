@@ -109,7 +109,7 @@ class FootnoteTest : ScreenTest() {
         open(Block.Paragraph(listOf(Span.Text("It hums"), Span.FootnoteRef(3))))
         screen.onNodeWithText("It hums", substring = true).performFirstLinkClick()
         screen.onNodeWithText("FOOTNOTE 3").assertIsDisplayed()
-        screen.onNodeWithText("This note isn’t on the page.").assertIsDisplayed()
+        screen.onNodeWithText("NOTE NOT ON FILE").assertIsDisplayed()
     }
 
     @Test

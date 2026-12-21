@@ -191,7 +191,7 @@ internal fun DangerCard(acs: Acs, onClose: () -> Unit) {
 
 /** What the class bar's card shows, apart from the sheet it lies on. */
 @Composable
-internal fun DangerContent(acs: Acs, onClose: () -> Unit) = Box {
+internal fun DangerContent(acs: Acs, onClose: () -> Unit) = Box(Modifier.fillMaxWidth()) {
     Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp), Arrangement.spacedBy(18.dp)) {
         Column(Modifier.padding(end = 36.dp)) {
             Text(

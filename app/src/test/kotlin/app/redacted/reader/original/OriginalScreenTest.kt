@@ -158,6 +158,8 @@ class OriginalScreenTest : ScreenTest() {
             override fun rendererPriorityAtExit() = 0
         }
         screen.runOnUiThread { assertTrue(shadowOf(view).webViewClient.onRenderProcessGone(view, gone)) }
+        screen.onNodeWithText("NO CONNECTION").assertExists()
+        screen.onNodeWithText("The file itself is saved here.").assertExists()
         screen.onNodeWithText("Retry").assertExists().performClick()
         screen.waitForIdle()
         assertTrue("a new web view", web() !== view)

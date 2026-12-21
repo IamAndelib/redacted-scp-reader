@@ -104,7 +104,7 @@ class OpeningTest : ScreenTest() {
         open()
         state = ReaderState.Problem(ProblemKind.OFFLINE)
         screen.onNodeWithText("NO SECURE LINK").assertIsDisplayed()
-        screen.onNodeWithText("No copy of this file on this device.").assertIsDisplayed()
+        screen.onNodeWithText("NOT ON THIS DEVICE").assertIsDisplayed()
         screen.onNodeWithText("Retry").performClick()
         state = ReaderState.Problem(ProblemKind.FAILED)
         screen.onNodeWithText("ARCHIVE UNRESPONSIVE").assertIsDisplayed()

@@ -40,14 +40,20 @@ internal fun ReadingProblem(kind: ProblemKind, onRetry: () -> Unit) {
     }
 }
 
-/** A rubber stamp: typewriter capitals in a frame of the same ink, set a little askew. */
+/**
+ * A rubber stamp: typewriter capitals in a frame of the same ink, set a little askew. [small] for one inside a card or
+ * a sheet (NOTE NOT ON FILE), where it names a missing piece, not the whole screen's state.
+ */
 @Composable
-internal fun Stamp(words: String, ink: Color, modifier: Modifier = Modifier) = Text(
+internal fun Stamp(words: String, ink: Color, modifier: Modifier = Modifier, small: Boolean = false) = Text(
     words,
-    modifier.rotate(-3f).border(2.dp, ink, RoundedCornerShape(3.dp)).padding(horizontal = 8.dp, vertical = 3.dp).semantics { heading() },
+    modifier.rotate(if (small) -1.5f else -3f)
+        .border(if (small) 1.5.dp else 2.dp, ink, RoundedCornerShape(3.dp))
+        .padding(horizontal = if (small) 7.dp else 8.dp, vertical = 3.dp)
+        .then(if (small) Modifier else Modifier.semantics { heading() }),
     color = ink,
     fontFamily = FactFont,
     fontWeight = FontWeight.Bold,
-    fontSize = 13.sp,
-    letterSpacing = 1.2.sp,
+    fontSize = if (small) 10.5.sp else 13.sp,
+    letterSpacing = if (small) 1.3.sp else 1.2.sp,
 )

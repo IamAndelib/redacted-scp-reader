@@ -210,7 +210,7 @@ class BlocksTest : ScreenTest() {
     fun `a picture that can't be shown says so and keeps its caption`() {
         show(picture("broken.jpg"), Block.Image("file:///etc/hosts", words("Strange address")))
         // The loader answers from another thread.
-        screen.waitUntil(5000) { screen.onAllNodesWithText("This picture can’t be shown.").fetchSemanticsNodes().size == 2 }
+        screen.waitUntil(5000) { screen.onAllNodesWithText("EXHIBIT NOT RECOVERED").fetchSemanticsNodes().size == 2 }
         screen.onNodeWithText("Caption of broken.jpg").assertIsDisplayed()
         screen.onNodeWithText("Strange address").assertIsDisplayed()
         screen.onNodeWithText("Retry").performClick()
@@ -222,7 +222,8 @@ class BlocksTest : ScreenTest() {
     fun `a picture elsewhere isn't asked for before the reader says so`() {
         var always = 0
         show(picture("wide.jpg", server = "pictures.example.org"), actions = actions { always++ })
-        screen.onNodeWithText("Picture from pictures.example.org").assertIsDisplayed()
+        screen.onNodeWithText("EXTERNAL EXHIBIT · PICTURES.EXAMPLE.ORG").assertIsDisplayed()
+        screen.onNodeWithText("Held outside the archive.").assertIsDisplayed()
         assertEquals(emptyList<String>(), pictures.asked)
         screen.onNodeWithText("Always show these").performClick()
         assertEquals(1, always)

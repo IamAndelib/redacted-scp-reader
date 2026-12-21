@@ -111,7 +111,7 @@ internal fun ColumnScope.SheetContent(
 @Composable
 private fun ColumnScope.Outline(sections: List<Section>, current: Section?, onJump: (Section) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    if (sections.isEmpty()) Text(stringResource(R.string.no_sections), Modifier.padding(vertical = 12.dp), color = colors.onSurfaceVariant)
+    if (sections.isEmpty()) Stamp(stringResource(R.string.no_sections), colors.error, Modifier.padding(vertical = 12.dp), small = true)
     val here = sections.indexOf(current)
     sections.forEachIndexed { index, section ->
         val read = stringResource(R.string.section_read)

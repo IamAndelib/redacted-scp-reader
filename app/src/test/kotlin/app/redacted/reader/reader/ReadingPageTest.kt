@@ -246,7 +246,7 @@ class ReadingPageTest : ScreenTest() {
     fun `a file without sections says so`() {
         open(article.copy(blocks = listOf(text("It hums."))))
         outline()
-        screen.onNodeWithText("This file has no sections.").assertIsDisplayed()
+        screen.onNodeWithText("NO SECTIONS ON FILE").assertIsDisplayed()
     }
 
     @Test

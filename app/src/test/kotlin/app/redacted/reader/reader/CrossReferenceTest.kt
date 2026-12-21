@@ -57,7 +57,7 @@ class CrossReferenceTest : ScreenTest() {
     fun `a problem is named, with a way to try again`() {
         state = ReaderState.Problem(ProblemKind.OFFLINE)
         open()
-        screen.onNodeWithText("No copy of this file on this device.").assertIsDisplayed()
+        screen.onNodeWithText("NOT ON THIS DEVICE").assertIsDisplayed()
         screen.onNodeWithText("Access file").assertDoesNotExist()
         screen.onNodeWithText("Retry").performClick()
         state = ReaderState.Problem(ProblemKind.NOT_FOUND)

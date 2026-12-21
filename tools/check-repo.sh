@@ -30,6 +30,17 @@ large=$(find app core docs tools -type f -size +500k -not -path '*/build/*')
 [[ -n $large ]] && { printf 'FAIL  Files over 500 KB\n%s\n\n' "$large"; failed=1; }
 keys=$(find . -regextype posix-extended -regex '.*\.(jks|keystore|p12)' -not -path './.gradle-home/*' -not -path '*/build/*')
 [[ -n $keys ]] && { printf 'FAIL  Signing keys in the project\n%s\n\n' "$keys"; failed=1; }
+# Words on screen are few: a stamp or one short sentence, never more than 12 words.
+wordy=$(python3 -I - app/src/main/res/values*/strings.xml <<'PY'
+import html, re, sys
+for path in sys.argv[1:]:
+    for m in re.finditer(r'<(string|item)\b([^>]*)>(.*?)</\1>', open(path, encoding='utf-8').read(), re.S):
+        words = html.unescape(re.sub(r'<[^>]+>', '', m.group(3))).split()
+        if len(words) > 12:
+            print(f"{path}: {len(words)} words: {' '.join(words)[:80]}")
+PY
+)
+[[ -n $wordy ]] && { printf 'FAIL  Strings over 12 words\n%s\n\n' "$wordy"; failed=1; }
 
 [[ $failed == 0 ]] && echo "Codebase rules: all passed"
 exit "$failed"

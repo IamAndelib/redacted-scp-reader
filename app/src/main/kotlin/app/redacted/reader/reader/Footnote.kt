@@ -124,7 +124,7 @@ internal fun FootnoteContent(number: Int, words: String, note: Footnote?, action
                     )
                 }
                 if (note == null) {
-                    Text(stringResource(R.string.footnote_missing), style = BookText)
+                    Stamp(stringResource(R.string.footnote_missing), MaterialTheme.colorScheme.error, small = true)
                 } else {
                     SpanText(note.spans, actions)
                     // Places of its own, so a fold in the card isn't one of the page's.
