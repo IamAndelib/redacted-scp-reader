@@ -2,10 +2,13 @@ package app.redacted.reader.original
 
 private val WikiServers = listOf("scpwiki.com", "wikidot.com", "wdfiles.com")
 
+/** Wikidot's own scripts and styles: the wiki's page waits for them and never finishes without them. */
+private const val WikidotFiles = "d3g0gp89917ko0.cloudfront.net"
+
 /** Whether a server belongs to the wiki. On the wiki's pages nothing else may load: no ads, no trackers. */
 fun isWikiServer(host: String?): Boolean {
     val name = host?.lowercase()?.trimEnd('.') ?: return false
-    return WikiServers.any { name == it || name.endsWith(".$it") }
+    return name == WikidotFiles || WikiServers.any { name == it || name.endsWith(".$it") }
 }
 
 /**

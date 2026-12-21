@@ -8,14 +8,16 @@ import org.junit.Test
 class OriginalPageTest {
     @Test
     fun `the wiki's own servers`() {
-        listOf("scpwiki.com", "www.scpwiki.com", "SCP-WIKI.wikidot.com", "scp-wiki.wdfiles.com", "cdn.scpwiki.com", "interwiki.scpwiki.com").forEach {
+        listOf("scpwiki.com", "www.scpwiki.com", "SCP-WIKI.wikidot.com", "scp-wiki.wdfiles.com", "cdn.scpwiki.com", "interwiki.scpwiki.com",
+            // Wikidot's own scripts: without them the wiki's page never finishes loading.
+            "d3g0gp89917ko0.cloudfront.net").forEach {
             assertTrue(it, isWikiServer(it))
         }
     }
 
     @Test
     fun `anyone else`() {
-        listOf("ads.example.com", "scpwiki.com.example.org", "notscpwiki.com", "wikidot.co", "fonts.googleapis.com", "", null).forEach {
+        listOf("ads.example.com", "scpwiki.com.example.org", "notscpwiki.com", "wikidot.co", "fonts.googleapis.com", "other.cloudfront.net", "cloudfront.net", "", null).forEach {
             assertFalse(it.toString(), isWikiServer(it))
         }
     }
