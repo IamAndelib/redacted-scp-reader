@@ -11,6 +11,11 @@ import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebSettings
 import android.webkit.WebView
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import org.junit.Assert.assertTrue
 import android.webkit.RenderProcessGoneDetail
 import androidx.compose.ui.test.assertIsDisplayed
@@ -84,21 +89,21 @@ class OriginalScreenTest : ScreenTest() {
     @Test
     fun `it opens on the part alone, and the switch shows the whole page`() {
         show()
-        screen.onNodeWithText("Fragment").assertIsSelected()
-        screen.onNodeWithText("Source").assertIsNotSelected().performClick()
-        screen.onNodeWithText("Source").assertIsSelected()
+        screen.onNodeWithText("FRAGMENT").assertIsSelected()
+        screen.onNodeWithText("SOURCE").assertIsNotSelected().performClick()
+        screen.onNodeWithText("SOURCE").assertIsSelected()
     }
 
     @Test
     fun `the arrows go through the file's withheld parts`() {
         show(hints = listOf("One", "Two", "Three"), hint = "Two")
-        screen.onNodeWithText("2 / 3").assertIsDisplayed()
+        screen.onNodeWithText("2/3").assertIsDisplayed()
         screen.onNodeWithContentDescription("Next withheld part").performClick()
-        screen.onNodeWithText("3 / 3").assertIsDisplayed()
+        screen.onNodeWithText("3/3").assertIsDisplayed()
         screen.onNodeWithContentDescription("Next withheld part").assertIsNotEnabled()
         screen.onNodeWithContentDescription("Previous withheld part").performClick()
         screen.onNodeWithContentDescription("Previous withheld part").performClick()
-        screen.onNodeWithText("1 / 3").assertIsDisplayed()
+        screen.onNodeWithText("1/3").assertIsDisplayed()
     }
 
     @Test
@@ -118,8 +123,8 @@ class OriginalScreenTest : ScreenTest() {
     @Test
     fun `pictures linked by http on an https page are fetched over https, never left out`() {
         show()
-        // Compatibility mode lets the web view upgrade them; the app's network rules still refuse anything unencrypted.
-        assertEquals(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE, web()!!.settings.mixedContentMode)
+        // The page's own script asks for them over https instead (PAGE_TOUCHES).
+        assertEquals(WebSettings.MIXED_CONTENT_NEVER_ALLOW, web()!!.settings.mixedContentMode)
     }
 
     @Test
@@ -157,5 +162,62 @@ class OriginalScreenTest : ScreenTest() {
         screen.waitForIdle()
         assertTrue("a new web view", web() !== view)
         assertEquals("https://scpwiki.com/scp-0000", shadowOf(web()).lastLoadedUrl)
+    }
+
+    @Test
+    fun `a page is touched up as soon as it shows`() {
+        show()
+        val view = web()!!
+        screen.runOnUiThread { shadowOf(view).webViewClient.onPageCommitVisible(view, "https://scpwiki.com/scp-0000") }
+        assertEquals(PAGE_TOUCHES, shadowOf(view).lastEvaluatedJavascript)
+    }
+
+    @Test
+    fun `a footnote number in the page opens the app's footnote card`() {
+        show()
+        val view = web()!!
+        screen.runOnUiThread {
+            assertTrue(shadowOf(view).webViewClient.shouldOverrideUrlLoading(view, request("redacted://footnote/3?t=Moved%20at%20night.", page = true)))
+        }
+        screen.onNodeWithText("FOOTNOTE 3").assertExists()
+        screen.onNodeWithText("Moved at night.").assertExists()
+    }
+
+    @Test
+    fun `a page is touched up again once it has come in, for what came after it showed`() {
+        show()
+        val view = web()!!
+        screen.runOnUiThread { shadowOf(view).webViewClient.onPageFinished(view, "https://scpwiki.com/scp-0000") }
+        assertEquals(PAGE_TOUCHES, shadowOf(view).lastEvaluatedJavascript)
+    }
+
+    @Test
+    fun `the switch and the arrows sit in one pill at the bottom, each arrow finger-wide`() {
+        show(hints = listOf("One", "Two", "Three"))
+        val page = screen.onRoot().getUnclippedBoundsInRoot()
+        val pill = screen.onNodeWithTag("parts").getUnclippedBoundsInRoot()
+        assertTrue("$pill in $page", pill.top > page.bottom * 0.75f)
+        val next = screen.onNodeWithContentDescription("Next withheld part").getUnclippedBoundsInRoot()
+        assertTrue("$next", next.right - next.left >= 48.dp && next.bottom - next.top >= 48.dp)
+    }
+
+    @Test
+    fun `while the page scrolls the pill steps aside, and it comes back when the page rests`() {
+        show()
+        screen.mainClock.autoAdvance = false
+        val view = web()!!
+        // The test's web view is a stand-in that doesn't scroll: the page's scroll listener is called as a real scroll would.
+        screen.runOnUiThread { scrollListener(view).onScrollChange(view, 0, 400, 0, 0) }
+        Snapshot.sendApplyNotifications()
+        // Once its way out has ended, and well before the page counts as resting.
+        screen.mainClock.advanceTimeBy(500)
+        screen.onNodeWithTag("parts").assertDoesNotExist()
+        screen.mainClock.advanceTimeBy(1_500)
+        screen.onNodeWithTag("parts").assertExists()
+    }
+
+    private fun scrollListener(view: View): View.OnScrollChangeListener {
+        val info = View::class.java.getDeclaredMethod("getListenerInfo").apply { isAccessible = true }.invoke(view)!!
+        return info.javaClass.getDeclaredField("mOnScrollChangeListener").apply { isAccessible = true }.get(info) as View.OnScrollChangeListener
     }
 }

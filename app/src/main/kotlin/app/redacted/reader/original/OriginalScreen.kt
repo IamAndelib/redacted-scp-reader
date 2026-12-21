@@ -3,7 +3,9 @@ package app.redacted.reader.original
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 import app.redacted.reader.model.linkTarget
+import app.redacted.reader.model.Footnote
 import app.redacted.reader.model.LinkTarget
+import app.redacted.reader.model.Span
 import app.redacted.reader.designsystem.ReadingRoomGround
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Color
@@ -65,13 +67,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import app.redacted.reader.R
+import app.redacted.reader.reader.BlockActions
 import app.redacted.reader.reader.Declassifying
+import app.redacted.reader.reader.FootnoteCard
 import kotlinx.coroutines.delay
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.designsystem.HazardYellow
 import java.io.ByteArrayInputStream
+
+/** How long the page must be still before the pill comes back. */
+private const val REST_MS = 700L
 
 /** After this the page shows even if it is still loading something. */
 private const val LONGEST_COVER_MS = 10_000L
@@ -98,6 +105,15 @@ fun OriginalScreen(url: String, title: String, hint: String?, hints: List<String
     // A web view whose page crashed can't be used again: a new one is made in its place.
     var crashed by remember { mutableStateOf(false) }
     var generation by remember { mutableIntStateOf(0) }
+    var note by remember { mutableStateOf<PageNote?>(null) }
+    var moves by remember { mutableIntStateOf(0) }
+    var resting by remember { mutableStateOf(true) }
+    LaunchedEffect(moves) {
+        if (moves == 0) return@LaunchedEffect
+        resting = false
+        delay(REST_MS)
+        resting = true
+    }
     var waitedLong by remember { mutableStateOf(false) }
     LaunchedEffect(url) {
         delay(LONGEST_COVER_MS)
@@ -145,9 +161,6 @@ fun OriginalScreen(url: String, title: String, hint: String?, hints: List<String
                 Glyph(Glyphs.GLOBE, null, size = 14.dp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(host, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 1)
             }
-            if (parts.isNotEmpty() && onOriginal) {
-                PartBar(alone, { alone = it }, part, parts.size) { part = it }
-            }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 key(generation) {
                 AndroidView(
@@ -166,6 +179,7 @@ fun OriginalScreen(url: String, title: String, hint: String?, hints: List<String
                                     crashed = true
                                     failed = true
                                 },
+                                onNote = { note = it },
                             )
                             webChromeClient = object : WebChromeClient() {
                                 override fun onProgressChanged(view: WebView, newProgress: Int) {
@@ -175,6 +189,8 @@ fun OriginalScreen(url: String, title: String, hint: String?, hints: List<String
                                 // No camera, microphone or anything else for pages.
                                 override fun onPermissionRequest(request: PermissionRequest) = request.deny()
                             }
+                            // Any move of the page sets the pill aside until it rests.
+                            setOnScrollChangeListener { _, _, _, _, _ -> moves++ }
                             web = this
                             loadUrl(encrypted(url))
                         }
@@ -186,6 +202,9 @@ fun OriginalScreen(url: String, title: String, hint: String?, hints: List<String
                 }
                 // The page stays covered while it comes in and finds its place; a page that never quite finishes shows anyway.
                 if (!failed && progress < 1f && !waitedLong && !marked) Surface(Modifier.fillMaxSize()) { Declassifying(Modifier.fillMaxSize()) }
+                PartPillAtBottom(parts.isNotEmpty() && onOriginal && resting && !failed) {
+                    PartPill(alone, { alone = it }, part, parts.size, { part = it })
+                }
                 if (failed) {
                     Unreachable {
                         failed = false
@@ -200,35 +219,18 @@ fun OriginalScreen(url: String, title: String, hint: String?, hints: List<String
             }
         }
     }
+    note?.let { PageNoteCard(it) { note = null } }
 }
 
-/** Fragment or Source, and which of the file's withheld parts: ‹ 2 / 3 ›. */
+/** The app's footnote card for a footnote tapped in the page: the note as plain words, under its number. */
 @Composable
-private fun PartBar(alone: Boolean, onAlone: (Boolean) -> Unit, part: Int, count: Int, onPart: (Int) -> Unit) = Row(
-    Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-    verticalAlignment = Alignment.CenterVertically,
-) {
-    val line = MaterialTheme.colorScheme.outlineVariant
-    Row(Modifier.clip(RoundedCornerShape(8.dp)).border(1.dp, line, RoundedCornerShape(8.dp)).selectableGroup()) {
-        listOf(true to R.string.fragment, false to R.string.source).forEach { (choice, words) ->
-            val chosen = alone == choice
-            Box(
-                Modifier.heightIn(min = 48.dp).selectable(chosen, role = Role.RadioButton) { onAlone(choice) }
-                    .background(if (chosen) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent)
-                    .padding(horizontal = 14.dp),
-                Alignment.Center,
-            ) {
-                Text(stringResource(words), fontFamily = FactFont, fontSize = 12.sp, fontWeight = if (chosen) FontWeight.Bold else FontWeight.Normal)
-            }
-        }
-    }
-    Spacer(Modifier.weight(1f))
-    if (count > 1) {
-        IconButton({ onPart(part - 1) }, enabled = part > 0) { Glyph(Glyphs.BACK, stringResource(R.string.previous_part), size = 16.dp) }
-        Text("${part + 1} / $count", fontFamily = FactFont, fontSize = 12.sp)
-        IconButton({ onPart(part + 1) }, enabled = part < count - 1) { Glyph(Glyphs.NEXT, stringResource(R.string.next_part), size = 16.dp) }
-    }
-}
+private fun PageNoteCard(note: PageNote, onClose: () -> Unit) = FootnoteCard(
+    note.number,
+    words = "",
+    note = note.note.takeIf { it.isNotBlank() }?.let { Footnote(note.number, listOf(Span.Text(it))) },
+    actions = BlockActions(onLink = {}, onOpenOriginal = {}),
+    onClose = onClose,
+)
 
 /** Without a connection: the original waits, the file itself is on the phone. */
 @Composable
@@ -259,9 +261,8 @@ private fun WebView.lockDown() = settings.run {
     allowFileAccess = false
     allowContentAccess = false
     setGeolocationEnabled(false)
-    // Lets the web view fetch a picture linked by http over https: blocked outright, it was left out (6019's TT.png).
-    // The app's network rules still refuse anything unencrypted.
-    mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+    // A picture linked by http is asked for over https by the page's touches (PAGE_TOUCHES).
+    mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
     setSupportMultipleWindows(false)
     javaScriptCanOpenWindowsAutomatically = false
 }
@@ -276,12 +277,17 @@ private class Guard(
     private val onFile: (String) -> Unit,
     private val onFailed: () -> Unit,
     private val onGone: () -> Unit,
+    private val onNote: (PageNote) -> Unit,
 ) : WebViewClient() {
     // From the page's own request on, which comes before anything the page asks for; not from when it says it
     // started, which can come after.
     @Volatile private var onWiki = isWikiServer(Uri.parse(start).host)
 
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+        pageNote(request.url.toString())?.let {
+            onNote(it)
+            return true
+        }
         if (request.url.scheme?.lowercase() !in setOf("http", "https")) return true
         val file = fileToOpen(request.url.toString(), start)
         when {
@@ -307,7 +313,14 @@ private class Guard(
         }
     }
 
-    override fun onPageFinished(view: WebView, url: String) = onPage(isStart(url) && onWiki, true)
+    // Before the cover lifts: the page shows fitted from the start.
+    override fun onPageCommitVisible(view: WebView, url: String) = view.evaluateJavascript(PAGE_TOUCHES, null)
+
+    // Again, for anything the page added after it showed.
+    override fun onPageFinished(view: WebView, url: String) {
+        onPage(isStart(url) && onWiki, true)
+        view.evaluateJavascript(PAGE_TOUCHES, null)
+    }
 
     // Unanswered, a crashed page takes the whole app with it.
     override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {

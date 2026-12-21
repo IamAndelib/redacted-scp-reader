@@ -191,8 +191,8 @@
     <string name="original_of">Original · %1$s</string>
     <string name="withheld_part">WITHHELD PART</string>
     <!-- The original's switch: the withheld part alone, or the whole page at it. -->
-    <string name="fragment">Fragment</string>
-    <string name="source">Source</string>
+    <string name="fragment">FRAGMENT</string>
+    <string name="source">SOURCE</string>
     <string name="previous_part">Previous withheld part</string>
     <string name="next_part">Next withheld part</string>
     <string name="unreachable">ARCHIVE UNREACHABLE</string>
