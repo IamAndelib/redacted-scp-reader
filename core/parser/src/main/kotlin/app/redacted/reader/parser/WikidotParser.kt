@@ -255,7 +255,7 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
     private fun picture(img: Element): Block {
         val src = img.attr("src")
         if (src.isBlank()) return withheld(img)
-        return Block.Image(src, emptyList(), pictures.find(src), pictures.description(img.attr("alt"), src))
+        return Block.Image(src, emptyList(), pictures.find(src), pictures.description(img.attr("alt"), src), shownWidth(img))
     }
 
     private fun image(element: Element): Block {
@@ -265,7 +265,7 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         val complete = element.text() == caption?.text().orEmpty() && caption?.holdsOnlyText(besides = "p") != false
         if (src.isBlank() || !complete) return withheld(element)
         val altText = picture?.attr("alt")?.let { pictures.description(it, src) }
-        return Block.Image(src, caption?.let(::captionSpans).orEmpty(), pictures.find(src), altText)
+        return Block.Image(src, caption?.let(::captionSpans).orEmpty(), pictures.find(src), altText, picture?.let(::shownWidth) ?: pixels(element.style("width")))
     }
 
     private fun captionSpans(caption: Element): List<Span> {
@@ -337,6 +337,17 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
 }
 
 /** A wiki account's name, with its small avatar picture in front. */
+/** How wide the page shows a picture, in CSS pixels: its `width`, or the width in its style. */
+internal fun shownWidth(img: Element): Int? = pixels(img.attr("width")) ?: pixels(img.style("width"))
+
+/** A width such as "300", "300px" or "300.5px"; a share of the page or any other unit says nothing. */
+internal fun pixels(value: String?): Int? =
+    Regex("""\s*(\d{1,5})(?:\.\d+)?\s*(?:px)?\s*""").matchEntire(value.orEmpty())?.groupValues?.get(1)?.toInt()?.takeIf { it > 0 }
+
+/** The value of one property in an element's style, such as "300px" for width. */
+internal fun Element.style(property: String): String? =
+    attr("style").split(';').map { it.split(':', limit = 2) }.lastOrNull { it.size == 2 && it[0].trim().equals(property, ignoreCase = true) }?.get(1)?.trim()
+
 /** A part the reader can't draw, with a hint to find it in the original: its first words, or else its picture. */
 internal fun withheld(element: Element): Block.Unsupported {
     val words = element.text().replace(Regex("\\s+"), " ").trim()

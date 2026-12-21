@@ -1,5 +1,11 @@
 package app.redacted.reader.reader
 
+import kotlin.math.abs
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.background
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
@@ -103,6 +109,9 @@ private fun Loaded(picture: Block.Image, address: PictureAddress, actions: Block
     var failed by remember(tries) { mutableStateOf(false) }
     var loading by remember(tries) { mutableStateOf(true) }
     var alone by rememberSaveable { mutableStateOf(false) }
+    // The picture's own width, in CSS pixels, when it is narrower than the room asked for it; 0 while unknown.
+    var natural by rememberSaveable { mutableIntStateOf(0) }
+    val density = LocalDensity.current.density
     val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
     val room = proportions.coerceIn(Proportions)
     // As high as the picture would be, so the text below stays where it is.
@@ -114,7 +123,10 @@ private fun Loaded(picture: Block.Image, address: PictureAddress, actions: Block
     val request = remember(context, address) {
         ImageRequest.Builder(context).data(address.url).size(width).precision(Precision.INEXACT).build()
     }
-    Box(Modifier.onSizeChanged { width.pixels.value = it.width }.onPlaced { place[0] = it }.fillMaxWidth().aspectRatio(room), Alignment.Center) {
+    // As wide as the wiki shows it, and never stretched past its own pixels: one CSS pixel is one dp, as in a browser.
+    val widest = listOfNotNull(picture.width, natural.takeIf { it > 0 }).minOrNull()
+    Box(Modifier.fillMaxWidth(), Alignment.TopCenter) {
+    Box(Modifier.then(if (widest != null) Modifier.widthIn(max = widest.dp) else Modifier).onSizeChanged { width.pixels.value = it.width }.onPlaced { place[0] = it }.fillMaxWidth().aspectRatio(room), Alignment.Center) {
         key(tries) {
             AsyncImage(
                 model = request,
@@ -132,10 +144,17 @@ private fun Loaded(picture: Block.Image, address: PictureAddress, actions: Block
                     when (state) {
                         is AsyncImagePainter.State.Success -> {
                             loading = false
-                            state.painter.intrinsicSize.proportions()?.let { actual ->
-                                if (actual != proportions) place[0]?.let { actions.onResize(it, it.size.width / actual.coerceIn(Proportions) - it.size.height) }
-                                proportions = actual
+                            // A picture decoded narrower than asked is shown whole: it is at its own size.
+                            val pixels = state.result.image.width
+                            val own = if (pixels in 1 until width.pixels.value) pixels else 0
+                            val actual = state.painter.intrinsicSize.proportions()
+                            place[0]?.let { now ->
+                                val shown = if (own > 0) minOf(now.size.width.toFloat(), own * density) else now.size.width.toFloat()
+                                val high = shown / (actual ?: proportions).coerceIn(Proportions)
+                                if (abs(high - now.size.height) > 0.5f) actions.onResize(now, high - now.size.height)
                             }
+                            natural = own
+                            actual?.let { proportions = it }
                         }
                         is AsyncImagePainter.State.Error -> failed = true
                         else -> Unit
@@ -145,6 +164,9 @@ private fun Loaded(picture: Block.Image, address: PictureAddress, actions: Block
         }
         val label = stringResource(R.string.loading)
         if (loading) CircularProgressIndicator(Modifier.semantics { contentDescription = label })
+        // Says the picture opens larger; the tap is the picture's own.
+        if (!loading) Glyph(Glyphs.EXPAND, null, Modifier.align(Alignment.TopEnd).testTag("expand").padding(2.dp), size = 22.dp, color = Color.White, shadow = Shadow(Color.Black, blurRadius = 6f))
+    }
     }
     if (alone) {
         val onLink = { target: LinkTarget ->

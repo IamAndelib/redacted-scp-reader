@@ -22,6 +22,8 @@ sealed interface Block {
         val credit: PictureCredit? = null,
         /** What it shows, for readers who can't see it. */
         val altText: String? = null,
+        /** How wide the wiki shows it, in CSS pixels; null when the page doesn't say. */
+        val width: Int? = null,
     ) : Block
 
     @Serializable

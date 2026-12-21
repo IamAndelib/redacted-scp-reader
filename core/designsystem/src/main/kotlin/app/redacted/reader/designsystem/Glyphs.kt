@@ -57,6 +57,8 @@ fun Glyph(
     modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier,
     size: androidx.compose.ui.unit.Dp = 20.dp,
     color: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified,
+    /** For a glyph over a picture, where no single color stands out everywhere. */
+    shadow: androidx.compose.ui.graphics.Shadow? = null,
 ) {
     val fontSize = with(androidx.compose.ui.platform.LocalDensity.current) { (size * 0.8f).toSp() }
     androidx.compose.material3.Text(
@@ -70,6 +72,7 @@ fun Glyph(
         fontFamily = PlainFont,
         lineHeight = fontSize,
         style = androidx.compose.ui.text.TextStyle(
+            shadow = shadow,
             platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
             lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
                 androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,

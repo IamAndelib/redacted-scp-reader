@@ -1,5 +1,6 @@
 package app.redacted.reader.reader
 
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.LazyColumn
@@ -110,6 +111,18 @@ class BlocksTest : ScreenTest() {
     fun `redactions are read out as a word`() {
         show(text("Dr. ████ left."))
         screen.onNodeWithText("Dr. redacted left.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a picture is never wider than the wiki shows it, nor stretched past its own pixels`() {
+        show(picture("wide.jpg").copy(width = 256), picture("small.jpg"))
+        loaded()
+        screen.waitForIdle()
+        val widths = screen.onAllNodesWithContentDescription("Picture").fetchSemanticsNodes().map { with(screen.density) { it.size.width.toDp() } }
+        assertEquals(2, widths.size)
+        assertEquals(256f, widths[0].value, 1f)
+        assertEquals(120f, widths[1].value, 1f)
+        screen.onAllNodesWithTag("expand", useUnmergedTree = true).assertCountEquals(2)
     }
 
     @Test
