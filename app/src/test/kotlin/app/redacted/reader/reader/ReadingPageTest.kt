@@ -1,5 +1,7 @@
 package app.redacted.reader.reader
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.assertCountEquals
@@ -65,7 +67,10 @@ class ReadingPageTest : ScreenTest() {
         }
     }
 
-    private fun outline() = screen.onNodeWithContentDescription("Reading settings").performClick().also { screen.onNodeWithText("Outline").performClick() }
+    private fun outline() = screen.onNodeWithContentDescription("Reading settings").performClick().also {
+        // The sheet's tab: the bar below the page may say Outline too.
+        screen.onNode(hasText("Outline") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
+    }
 
     private fun isAtTop(text: String) {
         val top = screen.onNode(hasText(text) and isHeading()).assertIsDisplayed().getBoundsInRoot().top
@@ -84,6 +89,25 @@ class ReadingPageTest : ScreenTest() {
         screen.onNodeWithText("Backtrack").assertHeightIsAtLeast(48.dp).performClick()
         isAtTop("Special Containment Procedures")
         screen.onNodeWithText("Backtrack").assertDoesNotExist()
+    }
+
+    @Test
+    fun `reading on hides the bars, going back up doesn't bring them, a tap in the middle does`() {
+        open()
+        screen.onNodeWithContentDescription("Reading settings").assertIsDisplayed()
+        screen.onNodeWithTag("progress").assertDoesNotExist()
+        screen.onNodeWithTag("article").performTouchInput { swipeUp() }
+        screen.onNodeWithContentDescription("Reading settings").assertDoesNotExist()
+        screen.onNodeWithTag("progress").assertExists()
+        screen.onNodeWithTag("article").performTouchInput { swipeDown(startY = centerY - 200f, endY = centerY + 100f) }
+        screen.onNodeWithContentDescription("Reading settings").assertDoesNotExist()
+        // A tap near the top or the bottom is no tap in the middle.
+        screen.onNodeWithTag("article").performTouchInput { click(Offset(centerX, height * 0.1f)) }
+        screen.onNodeWithContentDescription("Reading settings").assertDoesNotExist()
+        screen.onNodeWithTag("article").performTouchInput { click(center) }
+        screen.onNodeWithContentDescription("Reading settings").assertIsDisplayed()
+        screen.onNodeWithTag("article").performTouchInput { click(center) }
+        screen.onNodeWithContentDescription("Reading settings").assertDoesNotExist()
     }
 
     @Test
@@ -123,6 +147,8 @@ class ReadingPageTest : ScreenTest() {
         val log = Block.Collapsible("+ Interview Log", "- Close", List(20) { text("Line $it. " + "It hums. ".repeat(30)) } + bold("Addendum:"))
         open(article.copy(blocks = listOf(log) + filler("Last")))
         screen.onNodeWithTag("article").performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 60f) }
+        // Reading on put the bars away; a tap in the middle brings them back.
+        screen.onNodeWithTag("article").performTouchInput { click(center) }
         val before = screen.onNodeWithText("Last 0.", substring = true).getBoundsInRoot().top
         outline()
         screen.onNodeWithText("Addendum").performClick()
@@ -174,13 +200,14 @@ class ReadingPageTest : ScreenTest() {
     }
 
     @Test
-    fun `the bar shows when looking back and hides when reading on`() {
+    fun `the bar of the place shows when the bars are brought back and hides when reading on`() {
         open()
         val page = screen.onNodeWithTag("article")
-        page.performTouchInput { swipeUp() }
         screen.onNodeWithText("min left", substring = true).assertDoesNotExist()
         page.performTouchInput { swipeUp() }
         page.performTouchInput { swipeDown(endY = centerY) }
+        screen.onNodeWithText("min left", substring = true).assertDoesNotExist()
+        page.performTouchInput { click(center) }
         screen.onNodeWithText("min left", substring = true).assertIsDisplayed()
         page.performTouchInput { swipeUp(startY = centerY) }
         screen.onNodeWithText("min left", substring = true).assertDoesNotExist()

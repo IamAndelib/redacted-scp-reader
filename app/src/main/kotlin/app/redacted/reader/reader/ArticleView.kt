@@ -1,5 +1,12 @@
 package app.redacted.reader.reader
 
+import app.redacted.reader.designsystem.fill
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.runtime.rememberUpdatedState
 import app.redacted.reader.original.isWikiServer
 import android.net.Uri
 import app.redacted.reader.model.classBars
@@ -68,12 +75,18 @@ internal fun ArticleView(
     onSite: () -> Unit,
     sheet: SheetTab?,
     onOriginal: (hint: String?) -> Unit = {},
+    /** Whether the bars above and below the page show. */
+    bars: Boolean = true,
+    onBars: (Boolean) -> Unit = {},
     onSheet: (SheetTab?) -> Unit,
 ) {
     val place = rememberReadingPlace()
     val folds = rememberSaveable(saver = Folds.Saver) { Folds() }
     val backtrack = rememberSaveable(saver = Backtrack.Saver) { Backtrack() }
-    var barShows by rememberSaveable { mutableStateOf(false) }
+    val showing by rememberUpdatedState(bars)
+    // The bar of the place below the page: not at first, where the page should read clean, but once the reader
+    // brings the bars back, or jumps.
+    var placeBar by rememberSaveable { mutableStateOf(false) }
     var note by rememberSaveable(stateSaver = NoteSaver) { mutableStateOf<Pair<Int, String>?>(null) }
     val notes = remember(article) { footnotes(article.blocks) }
     val top = remember { floatArrayOf(0f) }
@@ -91,7 +104,8 @@ internal fun ArticleView(
     fun jump(section: Section) {
         val opened = folds.reveal(section.path) { place.list.dispatchRawDelta(it - top[0]) }
         backtrack.jumped(place.here.copy(opened = opened))
-        barShows = true
+        onBars(true)
+        placeBar = true
         onSheet(null)
         scope.launch { place.goTo(Place(section.path.first() + titles, 0f)) }
     }
@@ -130,7 +144,8 @@ internal fun ArticleView(
                 // At the end nothing moves anymore, but the finger still reads on.
                 val screens = -(consumed.y + available.y) / place.list.layoutInfo.viewportSize.height.coerceAtLeast(1)
                 backtrack.read(screens)
-                if (screens != 0f) barShows = screens < 0
+                // Reading on puts the bars away; going back up leaves them away, a tap brings them.
+                if (screens > 0f && showing) onBars(false)
                 return Offset.Zero
             }
         }
@@ -138,7 +153,16 @@ internal fun ArticleView(
     Box(Modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalFolds provides folds) {
             LazyColumn(
-                Modifier.fillMaxSize().testTag("article").nestedScroll(reading).onPlaced { top[0] = it.positionInWindow().y },
+                Modifier.fillMaxSize().testTag("article").nestedScroll(reading).onPlaced { top[0] = it.positionInWindow().y }
+                    .pointerInput(Unit) {
+                        // Only in the middle third: near the edges a tap is meant for what is there.
+                        detectTapGestures {
+                            if (it.y in size.height / 3f..size.height * 2 / 3f) {
+                                placeBar = !showing
+                                onBars(!showing)
+                            }
+                        }
+                    },
                 place.list,
                 PaddingValues(start = PageMargin, end = PageMargin, top = 24.dp - ItemGap, bottom = if (backtrack.canGoBack) 24.dp + BacktrackHeight else 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -160,11 +184,17 @@ internal fun ArticleView(
                 item(key = "end") { EndOfFile(article, onWeb, onRefer, onSite, width) }
             }
         }
+        if (!bars) {
+            // While the bars are away, a thin line in the class's color says how far the reader is.
+            val read by remember { derivedStateOf { place.list.readShare() } }
+            val color = article.classes.firstOrNull()?.main?.fill ?: MaterialTheme.colorScheme.primary
+            Box(Modifier.align(Alignment.TopStart).testTag("progress").fillMaxWidth().height(2.dp).drawBehind { drawRect(color, size = size.copy(width = size.width * read)) })
+        }
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             AnimatedVisibility(backtrack.canGoBack, enter = fadeIn(), exit = fadeOut()) {
                 BacktrackButton { backtrack.back()?.let { scope.launch { goBack(it) } } }
             }
-            AnimatedVisibility(barShows, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
+            AnimatedVisibility(bars && placeBar, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
                 val left = remember(article) { minutesLeft(article.blocks) }
                 val now by remember(left, titles) {
                     derivedStateOf { left[(place.list.firstVisibleItemIndex - titles).coerceIn(left.indices)] }
@@ -193,3 +223,13 @@ private val NoteSaver = Saver<Pair<Int, String>?, String>(
 
 /** The room between the blocks of the page. */
 private val ItemGap = 18.dp
+
+/** How much of the page lies above the screen's bottom edge, from 0 to 1. */
+private fun LazyListState.readShare(): Float {
+    val info = layoutInfo
+    val total = info.totalItemsCount
+    if (total == 0) return 0f
+    val last = info.visibleItemsInfo.lastOrNull() ?: return 0f
+    val seen = ((info.viewportEndOffset - last.offset).toFloat() / last.size.coerceAtLeast(1)).coerceIn(0f, 1f)
+    return ((last.index + seen) / total).coerceIn(0f, 1f)
+}

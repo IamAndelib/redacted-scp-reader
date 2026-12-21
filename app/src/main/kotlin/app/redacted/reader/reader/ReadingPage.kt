@@ -1,5 +1,8 @@
 package app.redacted.reader.reader
 
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,15 +39,19 @@ fun ReadingPage(
 ) {
     val article = (state as? ReaderState.Shown)?.article
     var sheet by rememberSaveable { mutableStateOf<SheetTab?>(null) }
+    // Hidden while reading on; a tap in the middle of the page brings them back.
+    var bars by rememberSaveable { mutableStateOf(true) }
     PageTheme(settings.theme) {
         LocalBarIcons.current.Follow()
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.safeDrawingPadding()) {
-                TopBar(article?.title ?: name, article?.classes?.firstOrNull(), onBack, if (article == null) null else ({ sheet = SheetTab.LIGHT }))
+                AnimatedVisibility(bars || article == null, enter = expandVertically(), exit = shrinkVertically()) {
+                    TopBar(article?.title ?: name, article?.classes?.firstOrNull(), onBack, if (article == null) null else ({ sheet = SheetTab.LIGHT }))
+                }
                 when (state) {
                     ReaderState.Loading -> Loading()
                     is ReaderState.Problem -> ReadingProblem(state.kind, onBack, onRetry)
-                    is ReaderState.Shown -> ArticleView(state.article, settings, onChange, onRefer, onWeb, onSite, sheet, onOriginal = onOriginal) { sheet = it }
+                    is ReaderState.Shown -> ArticleView(state.article, settings, onChange, onRefer, onWeb, onSite, sheet, onOriginal = onOriginal, bars = bars, onBars = { bars = it }) { sheet = it }
                 }
             }
         }
