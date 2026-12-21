@@ -21,6 +21,11 @@ import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextLayoutResult
 import org.junit.Test
 
 /** The HTML's structure is copied, the words are made up. */
@@ -56,6 +61,28 @@ class FootnoteTest : ScreenTest() {
         val middle = { top: Dp, bottom: Dp -> (top + bottom) / 2 }
         assertEquals(middle(label.top, label.bottom).value, middle(cross.top, cross.bottom).value, 1f)
         assertTrue("the cross is at least 48 dp", cross.height >= 48.dp && cross.width >= 48.dp)
+    }
+
+    @Test
+    fun `a tap beside a footnote's small number, within a finger's width, opens it`() {
+        open(hums, notes)
+        val node = screen.onNodeWithText("At night", substring = true)
+        val layouts = mutableListOf<TextLayoutResult>()
+        node.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(layouts)
+        val layout = layouts.first()
+        val number = layout.getBoundingBox(layout.layoutInput.text.text.indexOf("hums") + 4)
+        val density = node.fetchSemanticsNode().layoutInfo.density.density
+        // 16 dp to the right of the number and 10 dp below it: outside the glyph, inside a finger's reach.
+        node.performTouchInput { click(Offset(number.right + 16 * density, number.center.y + 10 * density)) }
+        screen.onNodeWithText("FOOTNOTE 1").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a tap far from the number opens nothing`() {
+        open(hums, notes)
+        val node = screen.onNodeWithText("At night", substring = true)
+        node.performTouchInput { click(Offset(2f, centerY)) }
+        screen.onNodeWithText("FOOTNOTE 1").assertDoesNotExist()
     }
 
     @Test
