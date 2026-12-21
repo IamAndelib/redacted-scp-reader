@@ -1,7 +1,6 @@
 package app.redacted.reader.parser
 
 import app.redacted.reader.model.Block
-import app.redacted.reader.model.Span
 import app.redacted.reader.model.outline
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -51,11 +50,10 @@ class CorpusTest {
                 val title = page.jsonObject["title"]?.jsonPrimitive?.content.orEmpty().removeSuffix(" - SCP Foundation").ifEmpty { slug }
                 val led = neighbours(WikidotParser(pictureCredits(content)).parse(content), title)
                 val blocks = led.blocks
-                // The names of the files before and after are shown on their cards, and the page's own name in the bar.
-                val named = listOfNotNull(led.previous?.name, led.next?.name).takeIf { it.isNotEmpty() }?.let { names ->
+                val neighbours = listOfNotNull(led.previous?.name, led.next?.name)
+                if (neighbours.isNotEmpty()) {
                     leading++
                     if (leading <= 3) println("  leads on: $slug: ${led.previous?.name} | ${led.next?.name}")
-                    Block.Paragraph(listOf(Span.Text((names + title).joinToString(" "))))
                 }
                 val bar: org.jsoup.nodes.Element? = content.selectFirst(".anom-bar-container")
                 if (bar != null) {
@@ -80,9 +78,7 @@ class CorpusTest {
                     hidden += it
                     hiddenPages++
                 }
-                // The line may write the page's own name in other capitals than its title.
-                val titleWords = if (named != null) title.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).toSet() else emptySet()
-                val lost = lostWords(html, blocks + listOfNotNull(named)).filterNot { it.lowercase() in titleWords }
+                val lost = lostBesideNeighbours(html, blocks, neighbours, title)
                 if (lost.isNotEmpty()) losses += "$slug: ${lost.size} lost, such as ${lost.take(6)}"
                 // The word check leaves out what the app draws with its own labels; each of those must have its block.
                 val drawn = readableBars(content)

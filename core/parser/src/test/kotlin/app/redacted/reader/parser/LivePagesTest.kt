@@ -16,7 +16,8 @@ class LivePagesTest {
             val slug = page.nameWithoutExtension
             val article = WikiPage().article(page.readText(), slug)
             assertNotNull(slug, article)
-            assertEquals(slug, emptyList<String>(), lostWords(page.readText(), article!!.blocks))
+            val neighbours = listOfNotNull(article!!.previous?.name, article.next?.name)
+            assertEquals(slug, emptyList<String>(), lostBesideNeighbours(page.readText(), article.blocks, neighbours, article.title))
             val open = article.blocks.count { it.hasUnsupported() }
             println("$slug: ${article.title}, by ${article.credits.map { it.name }}, $open parts not converted")
             CREDITS[slug]?.let { assertEquals(slug, it, article.credits.map { credit -> credit.name }) }
