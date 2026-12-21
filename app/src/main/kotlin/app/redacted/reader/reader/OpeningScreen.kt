@@ -2,7 +2,6 @@ package app.redacted.reader.reader
 
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.Transition
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout

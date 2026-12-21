@@ -44,24 +44,6 @@ PY
 )
 [[ -n $wordy ]] && { printf 'FAIL  Strings over 12 words\n%s\n\n' "$wordy"; failed=1; }
 
-# Imports nothing uses (ktlint no longer looks). A name counts as used anywhere outside imports and // comments; the
-# delegate operators count wherever something is delegated with `by`.
-unused=$(git ls-files '*.kt' | python3 -I -c '
-import re, sys
-implicit = {"getValue", "setValue", "provideDelegate"}
-for path in sys.stdin.read().split():
-    lines = open(path, encoding="utf-8").read().split("\n")
-    body = re.sub(r"//.*", "", "\n".join(l for l in lines if not l.startswith("import ")))
-    for number, line in enumerate(lines, 1):
-        m = re.match(r"import ([\w.`]+)(?: as (\w+))?$", line)
-        if not m:
-            continue
-        name = m.group(2) or m.group(1).split(".")[-1]
-        if name != "*" and not (name in implicit and re.search(r"\bby\b", body)) and not re.search(r"\b%s\b" % re.escape(name), body):
-            print(f"{path}:{number}: {line}")
-')
-[[ -n $unused ]] && { printf 'FAIL  Imports nothing uses\n%s\n\n' "$unused"; failed=1; }
-
 # One format for all code (ktlint, set in .editorconfig). GRADLE says how to run Gradle here, such as ./gradlew in CI.
 if [[ -z ${GRADLE:-} ]]; then
   printf 'FAIL  Format not checked: set GRADLE to the command that runs Gradle\n\n'

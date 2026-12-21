@@ -21,8 +21,7 @@ internal fun readHtml(html: String): Document = Parser.htmlParser().apply { setM
 /**
  * Turns the HTML of a Wikidot page (its `#page-content`) into [Block]s.
  *
- * A first version: text, headings, quotes, lists, dividers, pictures and collapsibles. Everything else becomes
- * [Block.Unsupported], so nothing disappears without a trace.
+ * What it can't turn into a block of its own becomes [Block.Unsupported], so nothing disappears without a trace.
  */
 class WikidotParser(credits: List<PictureCredit> = emptyList()) {
     private val pictures = PictureIndex(credits)

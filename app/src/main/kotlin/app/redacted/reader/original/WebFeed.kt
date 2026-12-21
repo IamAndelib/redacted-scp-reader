@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -163,7 +164,7 @@ internal fun WebFeedStage(feed: WebFeed, modifier: Modifier = Modifier) = key(fe
                     }
                 }
                 webChromeClient = WebChromeClient()
-                setBackgroundColor(android.graphics.Color.BLACK)
+                setBackgroundColor(ViewerGround.toArgb())
                 quietPlayers(this)
                 feed.attach(this)
                 view = this

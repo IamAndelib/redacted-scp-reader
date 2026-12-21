@@ -1,8 +1,5 @@
 package app.redacted.reader.reader
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Text
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.Span
 import app.redacted.reader.model.TableCell

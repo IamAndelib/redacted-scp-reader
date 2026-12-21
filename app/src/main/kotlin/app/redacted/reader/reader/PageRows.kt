@@ -8,7 +8,7 @@ internal data class FoldFrame(val path: List<Int>, val warns: Boolean)
 
 /**
  * One item of the page's list. An open fold's blocks are items of their own, so opening it, or scrolling back past it,
- * builds one block at a time and never the whole fold in one frame (PERFORMANCE 1 and 2).
+ * builds one block at a time and never the whole fold in one frame.
  */
 internal sealed interface PageRow {
     /** The way to it: its place in the article first, then in each fold. */

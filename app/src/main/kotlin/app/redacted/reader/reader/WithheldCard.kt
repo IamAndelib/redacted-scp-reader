@@ -37,7 +37,7 @@ private val Corner = RoundedCornerShape(8.dp)
 /** For parts of the page that the app can't draw: withheld, in the archive's voice, with the way to the original. */
 @Composable
 internal fun NotYet(block: Block.Unsupported, actions: BlockActions, modifier: Modifier) {
-    // A run of them is one card, drawn by its first; the others take no room (see [gapBefore]).
+    // A run of them is one card, drawn by its first; the others are skipped where blocks are laid out (see [hidden]).
     val count = LocalSiblings.current.takeIf { LocalPath.current.isNotEmpty() }?.withheldAt(LocalPath.current.last()) ?: 1
     if (count > 0) Withheld(count, { actions.onOpenOriginal(block.hint) }, modifier)
 }
@@ -81,7 +81,7 @@ internal fun Withheld(count: Int, onOpen: () -> Unit, modifier: Modifier = Modif
 }
 
 /** A dashed line around, as on a form where something was cut out. */
-private fun Modifier.dashedBorder(color: androidx.compose.ui.graphics.Color, shape: RoundedCornerShape) = drawBehind {
+private fun Modifier.dashedBorder(color: Color, shape: RoundedCornerShape) = drawBehind {
     val outline = shape.createOutline(size, layoutDirection, this)
     drawOutline(
         outline,

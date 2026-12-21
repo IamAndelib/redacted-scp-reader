@@ -46,8 +46,8 @@ private val LogText = TextStyle(fontFamily = FactFont, fontSize = 14.sp, lineHei
 private val LogLabel = TextStyle(fontFamily = FactFont, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold)
 
 /**
- * A recording as round 4 drew it, without line numbers: a plain sheet, its head (title, fields) at the top, BEGIN and END
- * rules, a color for each speaker.
+ * A recording, without line numbers: a plain sheet, its head (title, fields) at the top, BEGIN and END rules, a color
+ * for each speaker.
  */
 @Composable
 internal fun LogView(log: Block.Log, actions: BlockActions, modifier: Modifier = Modifier) {

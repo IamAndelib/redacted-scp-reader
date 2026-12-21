@@ -292,7 +292,7 @@ private fun Neighbour(file: FileLink, label: String, arrow: String, before: Bool
     }
 }
 
-/** The files this one names, each with a strip in its class color once the archive knows it (until then, neutral). */
+/** The files this one names, each with a neutral strip before its name. */
 @Composable
 private fun CrossReferences(slugs: List<String>, onRefer: (slug: String) -> Unit) = Column {
     Text(

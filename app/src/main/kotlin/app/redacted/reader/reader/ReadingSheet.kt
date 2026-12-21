@@ -92,7 +92,7 @@ internal fun ColumnScope.SheetContent(
     theme: ReaderTheme?,
     onTheme: (ReaderTheme?) -> Unit,
 ) {
-    // The tabs name what is open: no title under them (sweep 8).
+    // The tabs name what is open, so no title stands under them.
     FileTabs(
         SheetTab.entries.map { stringResource(it.label) },
         tab.ordinal,

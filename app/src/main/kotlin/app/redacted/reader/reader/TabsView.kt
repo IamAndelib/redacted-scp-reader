@@ -4,15 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -23,8 +19,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.fadeWhereMore
 import app.redacted.reader.designsystem.tabBehind
 import app.redacted.reader.designsystem.tabPanel
@@ -32,31 +26,14 @@ import app.redacted.reader.designsystem.tabStrip
 import app.redacted.reader.model.Block
 import kotlin.math.abs
 
-private val Corner = RoundedCornerShape(6.dp)
-
-/** Code as it was typed, its lines kept; a line longer than the page wraps, so all of it is in view. */
-@Composable
-internal fun CodeView(code: Block.Code, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow, Corner)) {
-        Text(
-            code.text,
-            Modifier.padding(12.dp).spokenAs(code.text),
-            fontFamily = FactFont,
-            fontSize = 13.sp,
-            lineHeight = 20.sp,
-        )
-    }
-}
-
 /** The strip and the panel under it are one card: the strip rounds its top, the panel its bottom. */
 private val StripShape = RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp)
 private val PanelShape = RoundedCornerShape(bottomStart = 10.dp, bottomEnd = 10.dp)
 
 /**
- * A row of tabs as in the agreed drawing, and what the chosen one holds. Lists the page set side by side are tabs too,
+ * A row of tabs and what the chosen one holds. Lists the page set side by side are tabs too,
  * one list at a time across the whole width, and a swipe moves between them.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TabsView(tabs: Block.Tabs, actions: BlockActions, modifier: Modifier = Modifier) {
     // Kept with the folds, so a jump can choose a tab and a closed fold forgets nothing.

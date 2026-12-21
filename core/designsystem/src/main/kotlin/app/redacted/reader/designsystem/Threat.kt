@@ -10,14 +10,11 @@ import androidx.compose.ui.graphics.compositeOver
  */
 private val Heat = listOf(Color(0xFFF3E3A0), Color(0xFFF2C14E), Color(0xFFF0903C), Color(0xFFE0533F), Color(0xFFB3243A))
 
-/** Dark words on the pale steps, white on the deep ones. */
-private val DarkInk = Color(0xFF17191C)
-
 /** The color of [step], 1 to 5. */
 fun heat(step: Int): Color = Heat[step.coerceIn(1, Heat.size) - 1]
 
-/** Words that can be read on [heat] of [step]. */
-fun onHeat(step: Int): Color = listOf(DarkInk, Color.White).maxBy { contrast(it, heat(step)) }
+/** Words that can be read on [heat] of [step]: the archive's dark ink on the pale steps, white on the deep ones. */
+fun onHeat(step: Int): Color = listOf(OnClassColor, Color.White).maxBy { contrast(it, heat(step)) }
 
 /** How a step of a ladder is lit when the file is at step [at]: its own step full, those below half, those above dark. */
 enum class Rung { FULL, HALF, DARK }
@@ -34,7 +31,7 @@ fun rungColors(step: Int, at: Int, colors: ColorScheme): Pair<Color, Color> = wh
 
     Rung.HALF -> heat(step).copy(alpha = 0.22f).let { half ->
         val shown = half.compositeOver(colors.surfaceContainerHigh)
-        half to listOf(colors.onSurface, DarkInk, Color.White).maxBy { contrast(it, shown) }
+        half to listOf(colors.onSurface, OnClassColor, Color.White).maxBy { contrast(it, shown) }
     }
 
     Rung.DARK -> colors.onSurface.copy(alpha = 0.06f) to colors.onSurfaceVariant

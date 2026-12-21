@@ -43,7 +43,7 @@ import app.redacted.reader.model.Span
 
 /**
  * A newspaper cutting on its own paper, or as a plain card in the reading style; the tab above its corner holds both,
- * the chosen one filled. Each clipping has its own choice (owner, 21 Dec 2026), kept while the file is open.
+ * the chosen one filled. Each clipping keeps its own choice while the file is open.
  */
 @Composable
 internal fun ClippingView(clipping: Block.Clipping, actions: BlockActions, modifier: Modifier = Modifier, plainAtFirst: Boolean = false) {

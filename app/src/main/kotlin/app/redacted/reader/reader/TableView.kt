@@ -90,7 +90,7 @@ private val GUESSED_ROW = 40.dp
 private const val WIDEST_CELL = 100_000
 
 /**
- * A table as in the agreed drawing: hairlines between rows, numbers to the right. With [fit], it wraps its columns as a
+ * A table with hairlines between rows and numbers to the right. With [fit], it wraps its columns as a
  * browser would when their longest words fit; otherwise it slides sideways, and its first column stays when it names
  * the rows. With [down], it scrolls down too and its header row stays. With [pan] (the full table), one finger moves it
  * both ways at once and a flick carries on, and every other row is shaded. [slides] false keeps it still (the preview).
