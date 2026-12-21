@@ -7,6 +7,7 @@ import app.redacted.reader.data.ArticleSource
 import app.redacted.reader.data.SettingsSource
 import app.redacted.reader.model.Article
 import app.redacted.reader.model.Block
+import app.redacted.reader.model.Span
 import app.redacted.reader.model.ReaderSettings
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -72,10 +73,11 @@ class ReaderViewModelTest {
 
     @Test
     fun `the file is shown without doubled lines and empty paragraphs`() = runTest(main) {
-        val messy = article.copy(blocks = listOf(Block.Divider, Block.Divider, Block.Paragraph(emptyList())))
+        val words = Block.Paragraph(listOf(Span.Text("It hums.")))
+        val messy = article.copy(blocks = listOf(Block.Divider, Block.Divider, Block.Paragraph(emptyList()), words))
         val viewModel = reader { ArticleResult.Ready(messy) }
         runCurrent()
-        assertEquals(ReaderState.Shown(article.copy(blocks = listOf(Block.Divider))), viewModel.state.value)
+        assertEquals(ReaderState.Shown(article.copy(blocks = listOf(Block.Divider, words))), viewModel.state.value)
     }
 
     @Test

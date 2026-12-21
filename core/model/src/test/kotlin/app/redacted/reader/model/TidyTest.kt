@@ -29,7 +29,8 @@ class TidyTest {
         val messy = listOf(rule, rule, p(""), p("A"))
         val tidy = listOf(rule, p("A"))
         assertEquals(
-            listOf(Block.Collapsible("+", "-", tidy), Block.Quote(tidy), Block.Tabs(listOf(Tab("Log", tidy)))),
+            // In the fold, the rule right under its heading goes too.
+            listOf(Block.Collapsible("+", "-", listOf(p("A"))), Block.Quote(tidy), Block.Tabs(listOf(Tab("Log", tidy)))),
             listOf(Block.Collapsible("+", "-", messy), Block.Quote(messy), Block.Tabs(listOf(Tab("Log", messy)))).tidied(),
         )
     }
@@ -39,4 +40,36 @@ class TidyTest {
         val page = listOf(name, p("A"), rule, Block.Code("x"), rule, Block.Collapsible("+", "-", listOf(p("B"))))
         assertEquals(page, page.tidied())
     }
+
+    @Test
+    fun `inside footnotes, clippings, list items and table cells too`() {
+        val messy = listOf(p("A"), rule, rule, p(""), p("B"))
+        val tidy = listOf(p("A"), rule, p("B"))
+        assertEquals(
+            listOf(
+                Block.Footnotes(listOf(Footnote(1, listOf(Span.Text("Note")), tidy))),
+                Block.Clipping(listOf(Span.Text("The Daily")), body = tidy),
+                Block.ListBlock(false, listOf(tidy)),
+                Block.Table(listOf(listOf(TableCell(tidy)))),
+            ),
+            listOf(
+                Block.Footnotes(listOf(Footnote(1, listOf(Span.Text("Note")), messy))),
+                Block.Clipping(listOf(Span.Text("The Daily")), body = messy),
+                Block.ListBlock(false, listOf(messy)),
+                Block.Table(listOf(listOf(TableCell(messy)))),
+            ).tidied(),
+        )
+    }
+
+    @Test
+    fun `a rule right under a fold's heading goes`() =
+        assertEquals(listOf(Block.Collapsible("+", "-", listOf(p("A")))), listOf(Block.Collapsible("+", "-", listOf(rule, p(" "), p("A")))).tidied())
+
+    @Test
+    fun `a rule at the very end of the page goes, END OF FILE draws its own`() {
+        assertEquals(listOf(p("A")), listOf(p("A"), rule, p("")).tidied())
+        // Only at the page's end: a fold that ends on a rule keeps it.
+        assertEquals(listOf(Block.Collapsible("+", "-", listOf(p("A"), rule)), p("B")), listOf(Block.Collapsible("+", "-", listOf(p("A"), rule)), p("B")).tidied())
+    }
 }
+
