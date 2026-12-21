@@ -115,7 +115,7 @@ class ReadingPictures : Screenshots() {
         Page(listOf(fact("Item #:", "SCP-0000")))
         Box(Modifier.padding(horizontal = 24.dp)) { ClassTiles(acs, {}) }
         Surface(Modifier.padding(top = 18.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)) {
-            DangerContent(acs) {}
+            ThreatContent(acs) {}
         }
     }
 

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -85,10 +86,12 @@ internal fun Summary(article: Article, modifier: Modifier = Modifier) {
             }
         }
         DashedLine()
-        Column {
+        // Facts, not links: the links are in Document provenance at the end of the file.
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val authors = article.credits.map { it.name }.distinct().joinToString()
-            Quiet(if (authors.isEmpty()) article.license else stringResource(R.string.by_line, authors, article.license))
-            Quiet(article.sourceUrl.substringAfter("://"))
+            if (authors.isNotEmpty()) Labelled(stringResource(R.string.fact_author), authors)
+            Labelled(stringResource(R.string.fact_license), article.license)
+            Labelled(stringResource(R.string.fact_source), article.sourceUrl.substringAfter("://").substringBefore('/'))
         }
     }
 }
@@ -118,6 +121,16 @@ private fun Level(name: String, value: String, step: Int) = Row(
 
 @Composable
 private fun Fact(text: String) = Text(text, color = PaperInk, fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
+
+/** A label in the archive's type and its value beside it, read out together. */
+@Composable
+private fun Labelled(label: String, value: String) = Row(
+    Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+    Arrangement.spacedBy(12.dp),
+) {
+    Text(label, Modifier.width(76.dp).alignByBaseline(), color = PaperQuiet, fontFamily = FactFont, fontSize = 11.sp, lineHeight = 20.sp, letterSpacing = 1.sp)
+    Text(value, Modifier.weight(1f).alignByBaseline(), color = PaperInk, fontSize = 14.sp, lineHeight = 20.sp)
+}
 
 @Composable
 private fun Quiet(text: String) = Text(text, color = PaperQuiet, fontSize = 13.sp, lineHeight = 20.sp)

@@ -8,6 +8,7 @@ import app.redacted.reader.model.Article
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.ClassLabel
 import app.redacted.reader.model.Credit
+import app.redacted.reader.model.FileLink
 import app.redacted.reader.model.CreditRole
 import app.redacted.reader.model.ObjectClass
 import app.redacted.reader.model.PictureCredit
@@ -29,6 +30,18 @@ class EndPictures : Screenshots() {
     @Test
     fun end() = listOf(true, false).forEach { dark ->
         screenshot("end-${if (dark) "dark" else "light"}", dark = dark) { EndOfFile(article, {}, {}, {}, Modifier.padding(24.dp)) }
+    }
+
+    @Test
+    fun keter() = screenshot("end-keter-neighbours") {
+        EndOfFile(
+            article.copy(
+                classes = listOf(ClassLabel(ObjectClass.KETER)),
+                previous = FileLink("scp-0099", "SCP-0099"),
+                next = FileLink("lamp-part-two", "Continued in part two, where the lamp goes out"),
+            ),
+            {}, {}, {}, Modifier.padding(24.dp),
+        )
     }
 
     @Test

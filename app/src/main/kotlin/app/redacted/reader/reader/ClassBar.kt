@@ -57,6 +57,7 @@ import app.redacted.reader.designsystem.BookFont
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.OnClassColor
 import app.redacted.reader.designsystem.fill
+import app.redacted.reader.designsystem.heat
 import app.redacted.reader.designsystem.symbol
 import app.redacted.reader.model.Acs
 import app.redacted.reader.model.DisruptionClass
@@ -68,29 +69,28 @@ import kotlinx.coroutines.launch
 internal fun ClassBarView(acs: Acs, modifier: Modifier = Modifier) {
     var explained by rememberSaveable { mutableStateOf(false) }
     ClassTiles(acs, { explained = true }, modifier)
-    if (explained) DangerCard(acs) { explained = false }
+    if (explained) ThreatCard(acs) { explained = false }
 }
 
-/** Disruption or risk as the tiles and the card show it. [step] is null for a scale the page made up. */
-private class ScaleLine(val tile: String, val said: String, val value: String, val step: Int?, val about: String)
+/** Disruption or risk as the tiles show it. [step] is null for a scale the page made up. */
+private class ScaleLine(val tile: String, val said: String, val value: String, val step: Int?)
 
 @Composable
 private fun scaleLines(acs: Acs): List<ScaleLine> {
     @Composable
-    fun line(tile: Int, kind: Int, known: Pair<Int, Int>?, step: Int?, written: String?): ScaleLine? {
-        val value = known?.let { stringResource(it.first) } ?: written ?: return null
+    fun line(tile: Int, kind: Int, known: Int?, step: Int?, written: String?): ScaleLine? {
+        val value = known?.let { stringResource(it) } ?: written ?: return null
         val name = stringResource(kind)
         return ScaleLine(
             stringResource(tile),
             if (step != null) stringResource(R.string.level_of, name, value, step) else stringResource(R.string.scale_named, name, value),
             value,
             step,
-            known?.let { stringResource(it.second) } ?: stringResource(R.string.scale_own),
         )
     }
     return listOfNotNull(
-        line(R.string.disruption_tile, R.string.disruption, acs.disruption?.let { it.title to it.about }, acs.disruption?.let { it.ordinal + 1 }, acs.disruptionName),
-        line(R.string.risk_tile, R.string.risk, acs.risk?.let { it.title to it.about }, acs.risk?.let { it.ordinal + 1 }, acs.riskName),
+        line(R.string.disruption_tile, R.string.disruption, acs.disruption?.title, acs.disruption?.let { it.ordinal + 1 }, acs.disruptionName),
+        line(R.string.risk_tile, R.string.risk, acs.risk?.title, acs.risk?.let { it.ordinal + 1 }, acs.riskName),
     )
 }
 
@@ -98,7 +98,7 @@ private fun scaleLines(acs: Acs): List<ScaleLine> {
 @Composable
 internal fun ClassTiles(acs: Acs, onExplain: () -> Unit, modifier: Modifier = Modifier) {
     val said = said(acs)
-    val explain = stringResource(R.string.how_dangerous)
+    val explain = stringResource(R.string.threat_assessment)
     val name = className(acs.label)
     val scales = scaleLines(acs).map { Triple(it.tile, it.value, it.step) }
     val classTile = @Composable { tile: Modifier ->
@@ -143,7 +143,7 @@ private fun Scale(name: String, value: String, step: Int?, modifier: Modifier) {
     Column(modifier.background(MaterialTheme.colorScheme.surfaceContainer, Tile).padding(TilePadding), Arrangement.spacedBy(6.dp)) {
         Named(name, value, MaterialTheme.colorScheme.onSurface)
         // A scale of the page's own has no steps to fill.
-        if (step != null) Meter(step, MaterialTheme.colorScheme.primary)
+        if (step != null) Meter(step, MaterialTheme.colorScheme.onSurface)
     }
 }
 
@@ -153,13 +153,16 @@ private fun Named(name: String, value: String, color: Color) = Column {
     Text(value, color = color, style = ValueStyle)
 }
 
-/** Five squares, the first [step] filled. Never the only clue: the name of the step is always written next to it. */
+/**
+ * Five squares, the first [step] filled in the heat of their own steps, as on the threat card's ladders; the rest only
+ * outlined in [ink]. Never the only clue: the name of the step is always written next to it.
+ */
 @Composable
-internal fun Meter(step: Int, color: Color, modifier: Modifier = Modifier, square: Dp = 10.dp) {
+internal fun Meter(step: Int, ink: Color, modifier: Modifier = Modifier, square: Dp = 10.dp) {
     Row(modifier, Arrangement.spacedBy(2.dp)) {
         repeat(5) { at ->
             val shape = Modifier.size(square)
-            Box(if (at < step) shape.background(color) else shape.border(1.dp, color))
+            Box(if (at < step) shape.background(heat(at + 1)).border(1.dp, ink.copy(alpha = 0.35f)) else shape.border(1.dp, ink.copy(alpha = 0.35f)))
         }
     }
 }
@@ -171,72 +174,6 @@ private fun said(acs: Acs) = (
         scaleLines(acs).map { it.said }
     
 ).joinToString(". ")
-
-/** Comes up from below when the tiles are tapped: each part of the bar in one line. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun DangerCard(acs: Acs, onClose: () -> Unit) {
-    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val scope = rememberCoroutineScope()
-    ModalBottomSheet(
-        onClose,
-        sheetState = sheet,
-        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        dragHandle = null,
-    ) {
-        DangerContent(acs) { scope.launch { sheet.hide() }.invokeOnCompletion { onClose() } }
-    }
-}
-
-/** What the class bar's card shows, apart from the sheet it lies on. */
-@Composable
-internal fun DangerContent(acs: Acs, onClose: () -> Unit) = Box(Modifier.fillMaxWidth()) {
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp), Arrangement.spacedBy(18.dp)) {
-        Column(Modifier.padding(end = 36.dp)) {
-            Text(
-                stringResource(R.string.class_bar),
-                color = MaterialTheme.colorScheme.primary,
-                fontFamily = FactFont,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 1.2.sp,
-            )
-            Text(
-                stringResource(R.string.how_dangerous),
-                Modifier.semantics { heading() },
-                fontFamily = BookFont,
-                fontSize = 26.sp,
-                lineHeight = 32.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
-        Explained({
-            Box(Modifier.size(40.dp).background(acs.containment.fill, RoundedCornerShape(4.dp)), Alignment.Center) {
-                Icon(painterResource(acs.containment.symbol), null, Modifier.size(24.dp), OnClassColor)
-            }
-        }, className(acs.label), stringResource(acs.containment.about))
-        scaleLines(acs).forEach { Explained({ Step(it.step?.toString() ?: "?") }, it.said, it.about) }
-    }
-    IconButton(onClose, Modifier.align(Alignment.TopEnd).padding(8.dp).size(48.dp)) {
-        Glyph(Glyphs.CLOSE, stringResource(R.string.close))
-    }
-}
-
-@Composable
-private fun Explained(sign: @Composable () -> Unit, name: String, about: String) =
-    Row(Modifier.semantics(mergeDescendants = true) {}, Arrangement.spacedBy(14.dp)) {
-        Box(Modifier.clearAndSetSemantics {}) { sign() }
-        Column {
-            Text(name, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
-            Text(about, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 20.sp)
-        }
-    }
-
-@Composable
-private fun Step(step: String) = Box(Modifier.size(40.dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(4.dp)), Alignment.Center) {
-    Text(step, color = MaterialTheme.colorScheme.onPrimary, fontFamily = FactFont, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-}
 
 private val Tile = RoundedCornerShape(6.dp)
 private val TilePadding = 12.dp
@@ -258,16 +195,6 @@ internal val DisruptionClass.title: Int
     }
 
 @get:StringRes
-private val DisruptionClass.about: Int
-    get() = when (this) {
-        DisruptionClass.DARK -> R.string.about_dark
-        DisruptionClass.VLAM -> R.string.about_vlam
-        DisruptionClass.KENEQ -> R.string.about_keneq
-        DisruptionClass.EKHI -> R.string.about_ekhi
-        DisruptionClass.AMIDA -> R.string.about_amida
-    }
-
-@get:StringRes
 internal val RiskClass.title: Int
     get() = when (this) {
         RiskClass.NOTICE -> R.string.risk_notice
@@ -275,14 +202,4 @@ internal val RiskClass.title: Int
         RiskClass.WARNING -> R.string.risk_warning
         RiskClass.DANGER -> R.string.risk_danger
         RiskClass.CRITICAL -> R.string.risk_critical
-    }
-
-@get:StringRes
-private val RiskClass.about: Int
-    get() = when (this) {
-        RiskClass.NOTICE -> R.string.about_notice
-        RiskClass.CAUTION -> R.string.about_caution
-        RiskClass.WARNING -> R.string.about_warning
-        RiskClass.DANGER -> R.string.about_danger
-        RiskClass.CRITICAL -> R.string.about_critical
     }

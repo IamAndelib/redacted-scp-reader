@@ -1,5 +1,8 @@
 package app.redacted.reader.reader
 
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.isSelected
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.onAllNodesWithText
 import app.redacted.reader.model.Block
 import androidx.compose.ui.test.performScrollToIndex
@@ -39,7 +42,7 @@ class ClassBarTest : ScreenTest() {
     fun `the page starts with the class, disruption and risk`() {
         read(Lamp.copy(acs = acs))
         // The words drawn on the tiles are in the screen pictures; a screen reader hears them written out.
-        screen.onNode(hasClickAction() and hasContentDescription("Class: Euclid. Disruption: Vlam, 2 of 5. Risk: Caution, 2 of 5. How dangerous?"))
+        screen.onNode(hasClickAction() and hasContentDescription("Class: Euclid. Disruption: Vlam, 2 of 5. Risk: Caution, 2 of 5. Threat assessment"))
             .assertIsDisplayed().assertHeightIsAtLeast(48.dp)
     }
 
@@ -47,18 +50,19 @@ class ClassBarTest : ScreenTest() {
     fun `tapping them explains each, and the cross closes it`() {
         read(Lamp.copy(acs = acs))
         screen.onNode(hasContentDescription("Class:", substring = true)).performClick()
-        screen.onNodeWithText("How dangerous?").assertIsDisplayed()
-        listOf("Disruption: Vlam, 2 of 5", "Noticed by a few people", "Risk: Caution, 2 of 5", "Can hurt you, but slowly.", "Has to be watched")
+        screen.onNodeWithText("THREAT ASSESSMENT").assertIsDisplayed()
+        listOf("Containment: uncertain. Constant watch.", "A breach would stay local.", "Harm to personnel: minor.")
             .forEach { screen.onNodeWithText(it).assertIsDisplayed() }
+        listOf("Disruption: Vlam, 2 of 5", "Risk: Caution, 2 of 5").forEach { screen.onNode(hasContentDescription(it) and isHeading()).assertIsDisplayed() }
         screen.onNodeWithContentDescription("Close").performClick()
         screen.waitForIdle()
-        screen.onNodeWithText("How dangerous?").assertDoesNotExist()
+        screen.onNodeWithText("THREAT ASSESSMENT").assertDoesNotExist()
     }
 
     @Test
     fun `an esoteric class shows the name its page gives it`() {
         read(Lamp.copy(classes = listOf(ClassLabel(ObjectClass.ESOTERIC, "Thaumiel")), acs = Acs(ObjectClass.ESOTERIC, 5, "Thaumiel", null, RiskClass.DANGER)))
-        screen.onNode(hasContentDescription("Class: Thaumiel. Risk: Danger, 4 of 5. How dangerous?")).assertIsDisplayed()
+        screen.onNode(hasContentDescription("Class: Thaumiel. Risk: Danger, 4 of 5. Threat assessment")).assertIsDisplayed()
     }
 
     @Test
@@ -73,14 +77,14 @@ class ClassBarTest : ScreenTest() {
         read(Lamp.copy(acs = acs, blocks = listOf(Block.ClassBar(acs), text("It changed.")) + Lamp.blocks + Block.ClassBar(later)))
         screen.onAllNodes(hasContentDescription("Class: Euclid", substring = true)).assertCountEquals(1)
         screen.onNodeWithTag("article").performScrollToIndex(Lamp.blocks.size + 2)
-        screen.onNode(hasContentDescription("Class: Keter. Disruption: Amida, 5 of 5. Risk: Critical, 5 of 5. How dangerous?")).assertIsDisplayed().performClick()
-        screen.onNodeWithText("Risk: Critical, 5 of 5").assertIsDisplayed()
+        screen.onNode(hasContentDescription("Class: Keter. Disruption: Amida, 5 of 5. Risk: Critical, 5 of 5. Threat assessment")).assertIsDisplayed().performClick()
+        screen.onNode(hasContentDescription("Risk: Critical, 5 of 5")).assertIsDisplayed()
     }
 
     @Test
     fun `a disruption or risk outside the system shows its word, without a level`() {
         read(Lamp.copy(acs = Acs(ObjectClass.KETER, 3, disruptionName = "Glimmer", riskName = "Murky")))
-        screen.onNode(hasContentDescription("Class: Keter. Disruption: Glimmer. Risk: Murky. How dangerous?")).assertIsDisplayed().performClick()
+        screen.onNode(hasContentDescription("Class: Keter. Disruption: Glimmer. Risk: Murky. Threat assessment")).assertIsDisplayed().performClick()
         screen.onNodeWithText("Disruption: Glimmer").assertIsDisplayed()
         screen.onNodeWithText("Risk: Murky").assertIsDisplayed()
         screen.onAllNodesWithText("The page’s own scale.").assertCountEquals(2)
@@ -94,8 +98,28 @@ class ClassBarTest : ScreenTest() {
 
     @Test
     fun `the card's cross sits at its edge, however short its lines`() {
-        screen.setContent { RedactedTheme { Box(Modifier.width(400.dp)) { DangerContent(acs) {} } } }
+        screen.setContent { RedactedTheme { Box(Modifier.width(400.dp)) { ThreatContent(acs) {} } } }
         val cross = screen.onNodeWithContentDescription("Close").fetchSemanticsNode().boundsInRoot
         assertTrue("$cross", with(screen.density) { 400.dp.toPx() } - cross.right < with(screen.density) { 24.dp.toPx() })
+    }
+
+    @Test
+    fun `each ladder names its five steps, and a tap on one says what it means`() {
+        screen.setContent { RedactedTheme { ThreatContent(acs) {} } }
+        listOf(listOf("Dark", "Vlam", "Keneq", "Ekhi", "Amida"), listOf("Notice", "Caution", "Warning", "Danger", "Critical")).forEach { ladder ->
+            ladder.forEachIndexed { i, step -> screen.onNode(hasContentDescription("$step, ${i + 1} of 5")).assertHeightIsAtLeast(48.dp).assertHasClickAction() }
+        }
+        screen.onNode(hasContentDescription("Amida, 5 of 5")).performClick()
+        screen.onNodeWithText("Amida: A breach would reach the whole world.").assertIsDisplayed()
+        screen.onNodeWithText("A breach would stay local.").assertDoesNotExist()
+        screen.onNode(hasContentDescription("Vlam, 2 of 5")).performClick()
+        screen.onNodeWithText("A breach would stay local.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a screen reader hears where on the ladder each step is`() {
+        screen.setContent { RedactedTheme { ThreatContent(acs) {} } }
+        screen.onNode(hasContentDescription("Ekhi, 4 of 5")).assertHasClickAction()
+        screen.onNode(hasContentDescription("Caution, 2 of 5") and isSelected()).assertExists()
     }
 }

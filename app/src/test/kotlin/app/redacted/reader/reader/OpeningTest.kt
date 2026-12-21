@@ -14,6 +14,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
@@ -78,10 +81,27 @@ class OpeningTest : ScreenTest() {
     fun `the summary says what is in the file`() {
         open()
         state = ReaderState.Shown(Lamp)
-        listOf("SUMMARY", "Euclid", "Has to be watched", "2 sections", "1 picture", "by Ann Vale · CC BY-SA 3.0", "scpwiki.com/scp-173")
-            .forEach { screen.onNodeWithText(it).assertIsDisplayed() }
+        listOf("SUMMARY", "Euclid", "Has to be watched", "2 sections", "1 picture").forEach { screen.onNodeWithText(it).assertIsDisplayed() }
         screen.onNodeWithText("Read · 1 min").assertIsDisplayed().assertHeightIsAtLeast(48.dp).performClick()
         assertEquals(listOf("read"), taps)
+    }
+
+    @Test
+    fun `the summary names author, license and source as facts, none of them a link`() {
+        open()
+        state = ReaderState.Shown(Lamp)
+        listOf("AUTHOR" to "Ann Vale", "LICENSE" to "CC BY-SA 3.0", "SOURCE" to "scpwiki.com").forEach { (label, value) ->
+            screen.onNode(hasText(label) and hasText(value)).assertIsDisplayed().assert(hasClickAction().not())
+        }
+        screen.onNodeWithText("by Ann Vale", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a summary leaves out an author its page doesn't name`() {
+        open()
+        state = ReaderState.Shown(Lamp.copy(credits = emptyList()))
+        screen.onNodeWithText("AUTHOR").assertDoesNotExist()
+        screen.onNodeWithText("LICENSE").assertIsDisplayed()
     }
 
     @Test

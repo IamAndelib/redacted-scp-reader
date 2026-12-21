@@ -34,6 +34,10 @@ data class Article(
     /** The page this one belongs to, for supplements and for the later parts of a long article. */
     val parentSlug: String? = null,
     val blocks: List<Block> = emptyList(),
+    /** The file before this one, as the line at the end of its page names it. */
+    val previous: FileLink? = null,
+    /** The file after this one, likewise. */
+    val next: FileLink? = null,
     /** Version of this format, so an app can tell when an article needs a newer one. */
     val schemaVersion: Int = SCHEMA_VERSION,
 ) {
@@ -45,6 +49,10 @@ data class Article(
 /** Who made the page. It isn't always the account that created it: many old pages were reposted for their author. */
 @Serializable
 data class Credit(val name: String, val role: CreditRole = CreditRole.AUTHOR)
+
+/** Another page of the wiki by its [slug], and the [name] the linking page gives it. */
+@Serializable
+data class FileLink(val slug: String, val name: String)
 
 @Serializable
 enum class CreditRole { AUTHOR, REWRITE, TRANSLATOR, MAINTAINER, SUBMITTER }

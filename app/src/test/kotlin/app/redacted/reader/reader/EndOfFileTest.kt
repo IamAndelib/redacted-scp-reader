@@ -5,6 +5,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import app.redacted.reader.model.FileLink
+import androidx.compose.ui.test.hasText
+import app.redacted.reader.model.ObjectClass
+import app.redacted.reader.model.ClassLabel
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -56,6 +61,35 @@ class EndOfFileTest : ScreenTest() {
             listOf("https://creativecommons.org/licenses/by-sa/3.0/", "https://scpwiki.com/scp-0000", "scp-096", "site"),
             done,
         )
+    }
+
+    @Test
+    fun `a file ends with the plain end mark, whatever its class`() {
+        show(article.copy(classes = listOf(ClassLabel(ObjectClass.KETER))))
+        screen.onNodeWithTag("end-mark").assertExists()
+        screen.onNodeWithText("END OF FILE").assertExists()
+    }
+
+    @Test
+    fun `the files before and after are two cards that open them`() {
+        show(article.copy(previous = FileLink("scp-0099", "SCP-0099"), next = FileLink("lamp-part-two", "Continued in part two")))
+        screen.onNode(hasText("PREVIOUS FILE") and hasText("SCP-0099")).performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
+        screen.onNode(hasText("NEXT FILE") and hasText("Continued in part two")).performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
+        assertEquals(listOf("scp-0099", "lamp-part-two"), done)
+    }
+
+    @Test
+    fun `a file that leads only on has only the next card`() {
+        show(article.copy(next = FileLink("scp-0101", "SCP-0101")))
+        screen.onNodeWithText("NEXT FILE").assertExists()
+        screen.onNodeWithText("PREVIOUS FILE").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a file that leads nowhere has no cards`() {
+        show(article)
+        screen.onNodeWithText("NEXT FILE").assertDoesNotExist()
+        screen.onNodeWithText("PREVIOUS FILE").assertDoesNotExist()
     }
 
     @Test

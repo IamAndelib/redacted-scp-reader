@@ -1,6 +1,7 @@
 package app.redacted.reader.parser
 
 import app.redacted.reader.model.Block
+import app.redacted.reader.model.Span
 import app.redacted.reader.model.outline
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -43,10 +44,19 @@ class CorpusTest {
             var logPages = 0
             var hidden = 0
             var hiddenPages = 0
+            var leading = 0
             pages.forEach { (slug, page) ->
                 val html = page.jsonObject.getValue("raw_content").jsonPrimitive.content
                 val content = readHtml(html).body()
-                val blocks = WikidotParser(pictureCredits(content)).parse(content)
+                val title = page.jsonObject["title"]?.jsonPrimitive?.content.orEmpty().removeSuffix(" - SCP Foundation").ifEmpty { slug }
+                val led = neighbours(WikidotParser(pictureCredits(content)).parse(content), title)
+                val blocks = led.blocks
+                // The names of the files before and after are shown on their cards, and the page's own name in the bar.
+                val named = listOfNotNull(led.previous?.name, led.next?.name).takeIf { it.isNotEmpty() }?.let { names ->
+                    leading++
+                    if (leading <= 3) println("  leads on: $slug: ${led.previous?.name} | ${led.next?.name}")
+                    Block.Paragraph(listOf(Span.Text((names + title).joinToString(" "))))
+                }
                 val bar: org.jsoup.nodes.Element? = content.selectFirst(".anom-bar-container")
                 if (bar != null) {
                     bars++
@@ -70,7 +80,9 @@ class CorpusTest {
                     hidden += it
                     hiddenPages++
                 }
-                val lost = lostWords(html, blocks)
+                // The line may write the page's own name in other capitals than its title.
+                val titleWords = if (named != null) title.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).toSet() else emptySet()
+                val lost = lostWords(html, blocks + listOfNotNull(named)).filterNot { it.lowercase() in titleWords }
                 if (lost.isNotEmpty()) losses += "$slug: ${lost.size} lost, such as ${lost.take(6)}"
                 // The word check leaves out what the app draws with its own labels; each of those must have its block.
                 val drawn = readableBars(content)
@@ -87,7 +99,7 @@ class CorpusTest {
             println("${file.name}: ${pages.size} pages, $whole fully converted, ${losses.size} lose words, $deepest parts inside each other at most")
             allLosses += losses
             wholeByKind.merge(kind, whole, Int::plus)
-            println("  $logs logs found, in $logPages pages")
+            println("  $logs logs found, in $logPages pages; $leading pages lead to the file before or after")
             println("  $hidden words hidden on the wiki left out, in $hiddenPages pages")
             println("  $outlined with two or more sections, $credited of $pictures pictures with a license, $barsRead of $bars class bars read")
             println("  Not converted yet, pages with it (and pages held back by it alone):")

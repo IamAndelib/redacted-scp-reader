@@ -4,6 +4,7 @@ import app.redacted.reader.model.RiskClass
 import app.redacted.reader.model.DisruptionClass
 import app.redacted.reader.model.Acs
 import app.redacted.reader.model.Article
+import app.redacted.reader.model.FileLink
 import app.redacted.reader.model.ArticleType
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.ClassLabel
@@ -127,5 +128,14 @@ class WikiPageTest {
         assertEquals(Acs(ObjectClass.KETER, 2, null, DisruptionClass.EKHI, RiskClass.WARNING), article.acs)
         assertEquals(listOf(ClassLabel(ObjectClass.KETER)), article.classes)
         assertEquals(listOf(ClassLabel(ObjectClass.EUCLID)), read(page(box = bar + licenseBox("Ann Vale")))!!.classes)
+    }
+
+    @Test
+    fun `the line at the end of the page names the files before and after`() {
+        val line = """<p>« <a href="/scp-0099">SCP-0099</a> | SCP-0000 | <a href="/scp-0101">SCP-0101</a> »</p>"""
+        val article = read(page().replace("<p>It hums.</p>", "<p>It hums.</p>$line"))!!
+        assertEquals(FileLink("scp-0099", "SCP-0099"), article.previous)
+        assertEquals(FileLink("scp-0101", "SCP-0101"), article.next)
+        assertEquals(listOf(Block.Paragraph(listOf(Span.Text("It hums.")))), article.blocks)
     }
 }
