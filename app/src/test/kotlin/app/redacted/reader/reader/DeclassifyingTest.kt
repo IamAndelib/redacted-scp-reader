@@ -2,7 +2,13 @@ package app.redacted.reader.reader
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
@@ -14,6 +20,7 @@ import app.redacted.reader.ScreenTest
 import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.original.OriginalScreen
 import app.redacted.reader.model.ReaderSettings
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -36,6 +43,24 @@ class DeclassifyingTest : ScreenTest() {
         waitFor(100)
         shows(true)
         screen.onNodeWithContentDescription("Loading").assertExists()
+    }
+
+    @Test
+    fun `DECLASSIFYING stays on one line, even with the phone's text large`() {
+        screen.mainClock.autoAdvance = false
+        screen.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
+                RedactedTheme { Declassifying(Modifier.size(360.dp, 640.dp)) }
+            }
+        }
+        waitFor(400)
+        val layout = mutableListOf<TextLayoutResult>()
+        screen.onNodeWithText("DECLASSIFYING…").performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layout) }
+        assertEquals(1, layout.single().lineCount)
+        // Whole: drawn as wide as the word, no dots cut off at the edge.
+        val drawn = layout.single()
+        assertTrue(drawn.size.width >= drawn.multiParagraph.intrinsics.maxIntrinsicWidth.toInt())
     }
 
     private fun picture(): Bitmap = screen.onNodeWithTag("loader").captureToImage().asAndroidBitmap()

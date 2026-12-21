@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -70,11 +71,13 @@ internal fun Declassifying(modifier: Modifier = Modifier, still: Boolean = !Valu
             }
             Text(
                 stringResource(R.string.declassifying),
-                Modifier.padding(top = 6.dp),
+                // One word, whole: at a large text size it runs past the bars rather than breaking or losing its dots.
+                Modifier.padding(top = 6.dp).wrapContentWidth(Alignment.Start, unbounded = true),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = FactFont,
                 fontSize = 11.sp,
                 letterSpacing = 1.3.sp,
+                maxLines = 1,
             )
         }
     }
