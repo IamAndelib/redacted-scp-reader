@@ -1,5 +1,7 @@
 package app.redacted.reader.reader
 
+import app.redacted.reader.designsystem.ViewerGround
+import app.redacted.reader.designsystem.ViewerInk
 import app.redacted.reader.model.plainText
 import kotlin.math.abs
 import androidx.compose.ui.graphics.Shadow
@@ -177,7 +179,7 @@ private fun Loaded(picture: Block.Image, address: PictureAddress, actions: Block
         }
         if (loading) Declassifying(Modifier.matchParentSize())
         // Says the picture opens larger; the tap is the picture's own.
-        if (!loading) Glyph(Glyphs.EXPAND, null, Modifier.align(Alignment.BottomEnd).testTag("expand").padding(2.dp), size = 22.dp, color = Color.White, shadow = Shadow(Color.Black, blurRadius = 6f))
+        if (!loading) Glyph(Glyphs.EXPAND, null, Modifier.align(Alignment.BottomEnd).testTag("expand").padding(2.dp), size = 22.dp, color = ViewerInk, shadow = Shadow(ViewerGround, blurRadius = 6f))
     }
     }
     if (alone) {

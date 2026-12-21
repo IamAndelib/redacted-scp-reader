@@ -1,5 +1,8 @@
 package app.redacted.reader.original
 
+import app.redacted.reader.designsystem.css
+import app.redacted.reader.designsystem.ReadingRoomPaper
+import app.redacted.reader.designsystem.HazardBlack
 import app.redacted.reader.model.LinkTarget
 import app.redacted.reader.model.linkTarget
 private val WikiServers = listOf("scpwiki.com", "wikidot.com", "wdfiles.com")
@@ -78,14 +81,14 @@ function (hint, label, color, alone, ground) {
     [document.documentElement, document.body].forEach(function (e) { keep(e); e.style.background = ground; e.style.margin = '0'; });
     document.body.style.padding = '24px 16px';
     var bare = getComputedStyle(found).backgroundColor === 'rgba(0, 0, 0, 0)';
-    found.style.cssText += ';padding:12px;border-radius:8px' + (bare ? ';background:#ffffff;color:#17191C' : '');
+    found.style.cssText += ';padding:12px;border-radius:8px' + (bare ? ';background:${ReadingRoomPaper.css()};color:${HazardBlack.css()}' : '');
     window.scrollTo(0, 0);
     found.scrollIntoView({ block: 'nearest' });
   } else {
     var tag = document.createElement('div');
     tag.setAttribute('data-rd-tag', '');
     tag.textContent = label;
-    tag.style.cssText = 'display:inline-block;background:' + color + ';color:#17191C;font:700 11px monospace;padding:2px 8px;border-radius:4px 4px 0 0;margin-top:16px';
+    tag.style.cssText = 'display:inline-block;background:' + color + ';color:${HazardBlack.css()};font:700 11px monospace;padding:2px 8px;border-radius:4px 4px 0 0;margin-top:16px';
     found.parentNode.insertBefore(tag, found);
     found.scrollIntoView({ block: 'center' });
   }

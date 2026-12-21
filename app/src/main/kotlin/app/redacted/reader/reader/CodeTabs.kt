@@ -1,5 +1,6 @@
 package app.redacted.reader.reader
 
+import app.redacted.reader.designsystem.fadeWhereMore
 import kotlin.math.abs
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue

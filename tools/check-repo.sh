@@ -15,6 +15,8 @@ fail_if_found "core:model and core:parser must stay free of Android code" '^impo
 fail_if_found "Google Play services, Firebase and trackers are not allowed" \
   'com\.google\.(android\.gms|firebase)|crashlytics|analytics' gradle/libs.versions.toml app/build.gradle.kts core/*/build.gradle.kts
 fail_if_found "Colors belong in core:designsystem" 'Color\(0x' app/src core/data/src
+fail_if_found "Colors belong in core:designsystem, also black, white and the colors of pages" \
+  'Color\.(White|Black|Red|Green|Blue|Gray|DarkGray|LightGray|Yellow|Cyan|Magenta)\b|[^&]#([0-9A-Fa-f]{3}){1,2}\b' --include='*.kt' app/src/main core/data/src/main
 fail_if_found "Text on screen belongs in strings.xml" 'Text\((text *= *)?"[A-Za-z]' --include='*.kt' app/src/main
 fail_if_found "Connections stay encrypted, and only Android decides which certificates are good" \
   'TrustManager|HostnameVerifier|hostnameVerifier|sslSocketFactory|CertificatePinner|cleartextTrafficPermitted="true"|certificates src="user"|usesCleartextTraffic="true"' \

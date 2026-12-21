@@ -1,5 +1,6 @@
 package app.redacted.reader.reader
 
+import app.redacted.reader.designsystem.Scrim
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
 import androidx.annotation.StringRes
@@ -75,7 +76,7 @@ internal fun ReadingSheet(
         shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
         containerColor = colors.surfaceContainerHigh,
         // The colors of the page have to be seen while picking one.
-        scrimColor = if (tab == SheetTab.LIGHT) Color.Transparent else Color.Black.copy(alpha = 0.32f),
+        scrimColor = if (tab == SheetTab.LIGHT) Color.Transparent else Scrim,
         dragHandle = null,
     ) {
         SheetContent(tab, onTab, sections, current, onJump, theme, onTheme)

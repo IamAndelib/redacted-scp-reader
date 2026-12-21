@@ -1,5 +1,7 @@
 package app.redacted.reader.original
 
+import app.redacted.reader.designsystem.css
+import app.redacted.reader.designsystem.ViewerGround
 import android.annotation.SuppressLint
 import android.os.Handler
 import android.os.Looper
@@ -181,7 +183,7 @@ private const val HOME = "https://app.redacted.reader"
  */
 private fun page(site: String, player: String): String {
     val bridge = if (site == Block.Video.YOUTUBE) YouTubeBridge else VimeoBridge
-    return """<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>html,body{margin:0;height:100%;background:#000}iframe{display:block;border:0;width:100vw;height:56.25vw}</style></head>""" +
+    return """<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>html,body{margin:0;height:100%;background:${ViewerGround.css()}}iframe{display:block;border:0;width:100vw;height:56.25vw}</style></head>""" +
         """<body><iframe id="f" src="${player.escaped()}" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>""" +
         """<script>var f=document.getElementById('f'),len=0,at=0,q=[];function send(o){f.contentWindow.postMessage(JSON.stringify(o),'*');}""" +
         """$bridge;rd.news=function(){return {len:len,at:at,events:q.splice(0)};};</script></body></html>"""

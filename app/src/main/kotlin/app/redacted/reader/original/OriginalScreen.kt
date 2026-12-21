@@ -1,5 +1,6 @@
 package app.redacted.reader.original
 
+import app.redacted.reader.designsystem.css
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 import app.redacted.reader.model.linkTarget
@@ -56,7 +57,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -120,8 +120,8 @@ fun OriginalScreen(url: String, title: String, hint: String?, hints: List<String
         waitedLong = true
     }
     val label = stringResource(R.string.withheld_part)
-    val color = remember { "#%06X".format(HazardYellow.toArgb() and 0xFFFFFF) }
-    val ground = remember { "#%06X".format(ReadingRoomGround.toArgb() and 0xFFFFFF) }
+    val color = remember { HazardYellow.css() }
+    val ground = remember { ReadingRoomGround.css() }
     val parts = remember(hint, hints) { if (hint == null) emptyList() else if (hint in hints) hints else listOf(hint) }
     var part by rememberSaveable { mutableIntStateOf(parts.indexOf(hint).coerceAtLeast(0)) }
     var alone by rememberSaveable { mutableStateOf(true) }

@@ -1,5 +1,6 @@
 package app.redacted.reader
 
+import app.redacted.reader.designsystem.Scrim
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.EnterTransition
@@ -12,7 +13,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.unveilIn
 import androidx.compose.animation.veilOut
-import androidx.compose.ui.graphics.Color
 import androidx.navigation.NavBackStackEntry
 
 private typealias Pages = AnimatedContentTransitionScope<NavBackStackEntry>
@@ -30,7 +30,7 @@ internal object PageMotion {
 
     /** The page below moves this much less than the sheet. */
     private const val DEPTH = 4
-    private val Shadow = Color.Black.copy(alpha = 0.32f)
+    private val Shadow = Scrim
     val Settle = CubicBezierEasing(0.4f, 0f, 0.4f, 1f)
 
     val open: Pages.() -> EnterTransition = { if (targetState.showsFolder()) EnterTransition.None else slideIntoContainer(SlideDirection.Start, time(Settle)) }

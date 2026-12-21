@@ -1,5 +1,7 @@
 package app.redacted.reader.room
 
+import app.redacted.reader.designsystem.ViewerGround
+import app.redacted.reader.designsystem.ViewerInk
 import android.os.SystemClock
 import android.provider.Settings
 import androidx.compose.ui.platform.LocalContext
@@ -109,7 +111,7 @@ internal fun ViewingRoom(
         now = clock()
     }
     val gestures = Modifier.roomGestures(deck, touch)
-    Box(Modifier.fillMaxSize().background(Color.Black).testTag("room").then(gestures)) {
+    Box(Modifier.fillMaxSize().background(ViewerGround).testTag("room").then(gestures)) {
         Sideways(turned && canTurn) {
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                 val playing = deck.feed == Feed.PLAYING || deck.feed == Feed.PAUSED
@@ -128,7 +130,7 @@ internal fun ViewingRoom(
                         // Over the stage, so a player's own page never takes the room's taps.
                         Box(Modifier.matchParentSize().then(gestures))
                         if (deck.feed == Feed.LOADING) {
-                            if (still == null) Declassifying(Modifier.matchParentSize().background(Color.Black), ink = ViewerWords, words = ViewerQuiet) else Linking(still)
+                            if (still == null) Declassifying(Modifier.matchParentSize().background(ViewerGround), ink = ViewerWords, words = ViewerQuiet) else Linking(still)
                         }
                         if (playing) TimeCode(deck.position, Modifier.align(Alignment.TopStart).padding(10.dp))
                     }
@@ -166,7 +168,7 @@ private fun rotationLocked(): Boolean {
 @Composable
 private fun RoomBar(kind: String, name: String, onClose: () -> Unit, turned: Boolean?, onTurn: () -> Unit) =
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClose) { Glyph(Glyphs.CLOSE, stringResource(R.string.close), color = Color.White) }
+        IconButton(onClose) { Glyph(Glyphs.CLOSE, stringResource(R.string.close), color = ViewerInk) }
         Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
             Text(kind, color = ViewerQuiet, fontFamily = FactFont, fontSize = 11.sp, letterSpacing = 1.sp)
             Text(name, color = ViewerWords, fontFamily = FactFont, fontSize = 13.sp)
@@ -179,7 +181,7 @@ private fun RoomBar(kind: String, name: String, onClose: () -> Unit, turned: Boo
 private fun TimeCode(position: Long, modifier: Modifier) =
     Row(modifier, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
         Box(Modifier.size(8.dp).background(RecordingRed, CircleShape))
-        Text(deckTime(position), color = Color.White, fontFamily = FactFont, fontSize = 12.sp, letterSpacing = 1.sp)
+        Text(deckTime(position), color = ViewerInk, fontFamily = FactFont, fontSize = 12.sp, letterSpacing = 1.sp)
     }
 
 @Composable
@@ -190,19 +192,19 @@ private fun Controls(deck: Deck, onTouch: () -> Unit) =
             value = if (deck.length > 0) deck.position.toFloat() / deck.length else 0f,
             onValueChange = { onTouch(); deck.seekTo((it * deck.length).toLong()) },
             modifier = Modifier.semantics { contentDescription = timeLine }.testTag("timeline"),
-            colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color.White, inactiveTrackColor = ViewerQuiet.copy(alpha = 0.4f)),
+            colors = SliderDefaults.colors(thumbColor = ViewerInk, activeTrackColor = ViewerInk, inactiveTrackColor = ViewerQuiet.copy(alpha = 0.4f)),
         )
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(deckTime(deck.position), color = ViewerQuiet, fontFamily = FactFont, fontSize = 12.sp)
             Spacer(Modifier.weight(1f))
             val back = stringResource(R.string.skip_back)
-            IconButton({ onTouch(); deck.skip(forward = false) }, Modifier.semantics { contentDescription = back }) { Text("↺10", color = Color.White, fontFamily = FactFont, fontSize = 14.sp) }
+            IconButton({ onTouch(); deck.skip(forward = false) }, Modifier.semantics { contentDescription = back }) { Text("↺10", color = ViewerInk, fontFamily = FactFont, fontSize = 14.sp) }
             IconButton({ onTouch(); deck.toggle() }, Modifier.size(56.dp)) {
                 val playing = deck.feed == Feed.PLAYING
-                Glyph(if (playing) Glyphs.PAUSE else Glyphs.PLAY, stringResource(if (playing) R.string.pause else R.string.play), size = 26.dp, color = Color.White)
+                Glyph(if (playing) Glyphs.PAUSE else Glyphs.PLAY, stringResource(if (playing) R.string.pause else R.string.play), size = 26.dp, color = ViewerInk)
             }
             val on = stringResource(R.string.skip_forward)
-            IconButton({ onTouch(); deck.skip(forward = true) }, Modifier.semantics { contentDescription = on }) { Text("10↻", color = Color.White, fontFamily = FactFont, fontSize = 14.sp) }
+            IconButton({ onTouch(); deck.skip(forward = true) }, Modifier.semantics { contentDescription = on }) { Text("10↻", color = ViewerInk, fontFamily = FactFont, fontSize = 14.sp) }
             Spacer(Modifier.weight(1f))
             Text(deckTime(deck.length), color = ViewerQuiet, fontFamily = FactFont, fontSize = 12.sp)
         }
@@ -213,7 +215,7 @@ private fun Controls(deck: Deck, onTouch: () -> Unit) =
 private fun TurnMark(turned: Boolean, onTurn: () -> Unit) {
     val turn = stringResource(if (turned) R.string.turn_back else R.string.turn_sideways)
     IconButton(onTurn, Modifier.semantics { contentDescription = turn }) {
-        Text("↷", color = if (turned) Color.White else ViewerQuiet, fontFamily = FactFont, fontSize = 22.sp)
+        Text("↷", color = if (turned) ViewerInk else ViewerQuiet, fontFamily = FactFont, fontSize = 22.sp)
     }
 }
 
@@ -229,11 +231,11 @@ private fun BoxScope.Linking(still: @Composable (Modifier) -> Unit) {
     )
     Row(Modifier.align(Alignment.TopStart).padding(10.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
         Box(Modifier.size(8.dp).alpha(blink).background(RecordingRed, CircleShape))
-        Text(stringResource(R.string.linking), color = Color.White, fontFamily = FactFont, fontSize = 12.sp, letterSpacing = 1.sp)
+        Text(stringResource(R.string.linking), color = ViewerInk, fontFamily = FactFont, fontSize = 12.sp, letterSpacing = 1.sp)
     }
     LinearProgressIndicator(
         Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(2.dp).testTag("running-line"),
-        color = Color.White,
+        color = ViewerInk,
         trackColor = Color.Transparent,
     )
 }
@@ -243,29 +245,29 @@ private const val BLINK_MS = 600
 
 @Composable
 private fun Ended(deck: Deck, name: String, onReturn: () -> Unit) = Panel {
-    Text(stringResource(R.string.end_of_recording), Modifier.semantics { heading() }, color = Color.White, fontFamily = FactFont, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+    Text(stringResource(R.string.end_of_recording), Modifier.semantics { heading() }, color = ViewerInk, fontFamily = FactFont, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
     Text("${deckTime(deck.length)} · ${name.substringAfterLast(" · ")}", color = ViewerQuiet, fontFamily = FactFont, fontSize = 12.sp)
-    Button(deck::replay, Modifier.heightIn(min = 48.dp), colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black)) {
-        Glyph(Glyphs.AGAIN, null, size = 16.dp, color = Color.Black)
+    Button(deck::replay, Modifier.heightIn(min = 48.dp), colors = ButtonDefaults.buttonColors(containerColor = ViewerInk, contentColor = ViewerGround)) {
+        Glyph(Glyphs.AGAIN, null, size = 16.dp, color = ViewerGround)
         Text(stringResource(R.string.replay), Modifier.padding(start = 8.dp))
     }
-    TextAction(stringResource(R.string.return_to_file), onReturn, glyph = Glyphs.RETURN, color = Color.White)
+    TextAction(stringResource(R.string.return_to_file), onReturn, glyph = Glyphs.RETURN, color = ViewerInk)
 }
 
 @Composable
 private fun Lost(deck: Deck, onOriginal: () -> Unit) = Panel {
-    Text(stringResource(R.string.feed_lost), Modifier.semantics { heading() }, color = Color.White, fontFamily = FactFont, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+    Text(stringResource(R.string.feed_lost), Modifier.semantics { heading() }, color = ViewerInk, fontFamily = FactFont, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
     Text(stringResource(R.string.feed_lost_why), color = ViewerQuiet, fontSize = 14.sp)
-    Button(deck::retry, Modifier.heightIn(min = 48.dp), colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black)) {
-        Glyph(Glyphs.AGAIN, null, size = 16.dp, color = Color.Black)
+    Button(deck::retry, Modifier.heightIn(min = 48.dp), colors = ButtonDefaults.buttonColors(containerColor = ViewerInk, contentColor = ViewerGround)) {
+        Glyph(Glyphs.AGAIN, null, size = 16.dp, color = ViewerGround)
         Text(stringResource(R.string.try_again), Modifier.padding(start = 8.dp))
     }
-    if (!deck.canPlayHere) TextAction(stringResource(R.string.open_wiki_page), onOriginal, glyph = Glyphs.GLOBE, color = Color.White)
+    if (!deck.canPlayHere) TextAction(stringResource(R.string.open_wiki_page), onOriginal, glyph = Glyphs.GLOBE, color = ViewerInk)
 }
 
 @Composable
 private fun Panel(content: @Composable () -> Unit) = Column(
-    Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.85f)).padding(24.dp),
+    Modifier.fillMaxSize().background(ViewerGround.copy(alpha = 0.85f)).padding(24.dp),
     Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
     Alignment.CenterHorizontally,
 ) { content() }

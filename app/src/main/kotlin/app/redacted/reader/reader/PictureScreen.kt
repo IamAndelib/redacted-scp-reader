@@ -1,5 +1,7 @@
 package app.redacted.reader.reader
 
+import app.redacted.reader.designsystem.ViewerGround
+import app.redacted.reader.designsystem.ViewerInk
 import app.redacted.reader.designsystem.ViewerQuiet
 import app.redacted.reader.designsystem.ViewerWords
 import app.redacted.reader.model.plainText
@@ -41,7 +43,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -85,7 +86,7 @@ internal fun PictureScreen(
     val pages = rememberPagerState(start.coerceIn(0, (count - 1).coerceAtLeast(0))) { count }
     var closer by remember { mutableStateOf(false) }
     val picture = exhibits.pictures.getOrNull(pages.currentPage) ?: return@Dialog
-    Column(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
+    Column(Modifier.fillMaxSize().background(ViewerGround).safeDrawingPadding()) {
         ExhibitBar(exhibits.file, pages.currentPage + 1, count, onClose)
         HorizontalPager(pages, Modifier.weight(1f).fillMaxWidth().testTag("exhibits"), userScrollEnabled = !closer, key = { it }) { page ->
             val shown = exhibits.pictures[page]
@@ -97,7 +98,7 @@ internal fun PictureScreen(
             CreditLine(picture.credit, ViewerQuiet)
             val source = picture.credit?.sourceUrl?.let(::linkTarget)
             val host = picture.credit?.sourceHost()
-            if (source != null && source != LinkTarget.None && host != null) TextAction(host, { onLink(source) }, color = Color.White, inLine = true)
+            if (source != null && source != LinkTarget.None && host != null) TextAction(host, { onLink(source) }, color = ViewerInk, inLine = true)
         }
     }
 }
@@ -110,8 +111,8 @@ private fun ExhibitBar(file: String?, number: Int, count: Int, onClose: () -> Un
     Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         val words = if (file != null) stringResource(R.string.exhibit_of_file, file, number, count) else stringResource(R.string.exhibit, number, count)
         Text(words, Modifier.weight(1f).semantics { heading() }, color = ViewerWords, fontFamily = FactFont, fontSize = 12.sp, letterSpacing = 0.7.sp)
-        IconButton(onClose, Modifier.size(48.dp).background(Color.White.copy(alpha = 0.08f), CircleShape)) {
-            Glyph(Glyphs.CLOSE, stringResource(R.string.close), color = Color.White)
+        IconButton(onClose, Modifier.size(48.dp).background(ViewerInk.copy(alpha = 0.08f), CircleShape)) {
+            Glyph(Glyphs.CLOSE, stringResource(R.string.close), color = ViewerInk)
         }
     }
 }
@@ -119,7 +120,7 @@ private fun ExhibitBar(file: String?, number: Int, count: Int, onClose: () -> Un
 @Composable
 private fun Dots(count: Int, chosen: Int) {
     Row(Modifier.fillMaxWidth().padding(top = 12.dp).clearAndSetSemantics {}, Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
-        repeat(count) { Box(Modifier.size(6.dp).background(if (it == chosen) Color.White else Color.White.copy(alpha = 0.25f), CircleShape)) }
+        repeat(count) { Box(Modifier.size(6.dp).background(if (it == chosen) ViewerInk else ViewerInk.copy(alpha = 0.25f), CircleShape)) }
     }
 }
 

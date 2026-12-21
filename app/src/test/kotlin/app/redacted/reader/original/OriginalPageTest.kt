@@ -3,6 +3,9 @@ package app.redacted.reader.original
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import app.redacted.reader.designsystem.HazardBlack
+import app.redacted.reader.designsystem.Scrim
+import app.redacted.reader.designsystem.css
 import org.junit.Test
 
 class OriginalPageTest {
@@ -68,5 +71,13 @@ class OriginalPageTest {
         assertEquals(null, fileToOpen("https://scpwiki.com/scp-6019#part-2", start))
         assertEquals(null, fileToOpen("https://example.org/scp-173", start))
         assertEquals(null, fileToOpen("https://scpwiki.com/system:page-tags/tag/keter", start))
+    }
+
+    @Test
+    fun `the page's own look takes the app's colors as CSS writes them, without their strength`() {
+        assertEquals("#17191C", HazardBlack.css())
+        assertEquals("#000000", Scrim.css())
+        val script = partScript("x", "L", "#000000", alone = true, ground = "#000000")
+        assertTrue(script.contains("background:#FFFFFF;color:#17191C"))
     }
 }
