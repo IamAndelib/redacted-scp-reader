@@ -1,14 +1,14 @@
 package app.redacted.reader.reader
 
-import android.content.res.Configuration
-import android.provider.Settings
 import android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
 import android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
 import android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-import app.redacted.reader.ScreenTest
+import android.content.res.Configuration
+import android.provider.Settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.redacted.reader.ScreenTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -55,7 +55,11 @@ class LandscapeTest : ScreenTest() {
 
     /** What Android does when the screen turns and the app handles it itself. */
     private fun turned(orientation: Int) = screen.runOnUiThread {
-        screen.activity.onConfigurationChanged(Configuration(screen.activity.resources.configuration).apply { this.orientation = orientation })
+        screen.activity.onConfigurationChanged(
+            Configuration(screen.activity.resources.configuration).apply {
+                this.orientation = orientation
+            },
+        )
     }
 
     @Test

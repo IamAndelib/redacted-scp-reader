@@ -62,14 +62,18 @@ class TidyTest {
     }
 
     @Test
-    fun `a rule right under a fold's heading goes`() =
-        assertEquals(listOf(Block.Collapsible("+", "-", listOf(p("A")))), listOf(Block.Collapsible("+", "-", listOf(rule, p(" "), p("A")))).tidied())
+    fun `a rule right under a fold's heading goes`() = assertEquals(
+        listOf(Block.Collapsible("+", "-", listOf(p("A")))),
+        listOf(Block.Collapsible("+", "-", listOf(rule, p(" "), p("A")))).tidied(),
+    )
 
     @Test
     fun `a rule at the very end of the page goes, END OF FILE draws its own`() {
         assertEquals(listOf(p("A")), listOf(p("A"), rule, p("")).tidied())
         // Only at the page's end: a fold that ends on a rule keeps it.
-        assertEquals(listOf(Block.Collapsible("+", "-", listOf(p("A"), rule)), p("B")), listOf(Block.Collapsible("+", "-", listOf(p("A"), rule)), p("B")).tidied())
+        assertEquals(
+            listOf(Block.Collapsible("+", "-", listOf(p("A"), rule)), p("B")),
+            listOf(Block.Collapsible("+", "-", listOf(p("A"), rule)), p("B")).tidied(),
+        )
     }
 }
-

@@ -1,8 +1,6 @@
 package app.redacted.reader.reader
 
 import androidx.compose.foundation.layout.Column
-import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
-import com.github.takahirom.roborazzi.captureScreenRoboImage
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
@@ -10,10 +8,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
@@ -22,11 +20,13 @@ import androidx.test.core.app.ApplicationProvider
 import app.redacted.reader.ScreenTest
 import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.model.Block
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-@OptIn(ExperimentalRoborazziApi::class)
 /** The file's pictures are its exhibits: framed on the page, and looked at one after another, full screen. */
+@OptIn(ExperimentalRoborazziApi::class)
 class ExhibitTest : ScreenTest() {
     private val pictures by lazy { MadeUpPictures(ApplicationProvider.getApplicationContext()) }
     private val three = listOf(picture("wide.jpg"), picture("small.jpg"), picture("tall.jpg"))
@@ -113,7 +113,14 @@ class ExhibitTest : ScreenTest() {
 
     @Test
     fun framesPicture() {
-        page(text("A wide picture, then a small one."), picture("huge.jpg"), picture("small.jpg", credit = app.redacted.reader.model.PictureCredit("small.jpg", author = "Dr. Made Up", license = "CC BY-SA 3.0")))
+        page(
+            text("A wide picture, then a small one."),
+            picture("huge.jpg"),
+            picture(
+                "small.jpg",
+                credit = app.redacted.reader.model.PictureCredit("small.jpg", author = "Dr. Made Up", license = "CC BY-SA 3.0"),
+            ),
+        )
         loaded(2)
         record("exhibit-frames")
     }

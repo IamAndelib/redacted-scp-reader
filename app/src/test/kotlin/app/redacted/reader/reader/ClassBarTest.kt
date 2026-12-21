@@ -1,33 +1,33 @@
 package app.redacted.reader.reader
 
-import androidx.compose.ui.test.assertHasClickAction
-import androidx.compose.ui.test.isSelected
-import androidx.compose.ui.test.isHeading
-import androidx.compose.ui.test.onAllNodesWithText
-import app.redacted.reader.model.Block
-import androidx.compose.ui.test.performScrollToIndex
-import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.isSelected
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.dp
 import app.redacted.reader.ScreenTest
 import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.model.Acs
 import app.redacted.reader.model.Article
+import app.redacted.reader.model.Block
 import app.redacted.reader.model.ClassLabel
 import app.redacted.reader.model.DisruptionClass
 import app.redacted.reader.model.ObjectClass
 import app.redacted.reader.model.ReaderSettings
 import app.redacted.reader.model.RiskClass
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.width
-import androidx.compose.ui.Modifier
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -42,7 +42,9 @@ class ClassBarTest : ScreenTest() {
     fun `the page starts with the class, disruption and risk`() {
         read(Lamp.copy(acs = acs))
         // The words drawn on the tiles are in the screen pictures; a screen reader hears them written out.
-        screen.onNode(hasClickAction() and hasContentDescription("Class: Euclid. Disruption: Vlam, 2 of 5. Risk: Caution, 2 of 5. Threat assessment"))
+        screen.onNode(
+            hasClickAction() and hasContentDescription("Class: Euclid. Disruption: Vlam, 2 of 5. Risk: Caution, 2 of 5. Threat assessment"),
+        )
             .assertIsDisplayed().assertHeightIsAtLeast(48.dp)
     }
 
@@ -53,7 +55,9 @@ class ClassBarTest : ScreenTest() {
         screen.onNodeWithText("THREAT ASSESSMENT").assertIsDisplayed()
         listOf("Containment: uncertain. Constant watch.", "A breach would stay local.", "Harm to personnel: minor.")
             .forEach { screen.onNodeWithText(it).assertIsDisplayed() }
-        listOf("Disruption: Vlam, 2 of 5", "Risk: Caution, 2 of 5").forEach { screen.onNode(hasContentDescription(it) and isHeading()).assertIsDisplayed() }
+        listOf("Disruption: Vlam, 2 of 5", "Risk: Caution, 2 of 5").forEach {
+            screen.onNode(hasContentDescription(it) and isHeading()).assertIsDisplayed()
+        }
         screen.onNodeWithContentDescription("Close").performClick()
         screen.waitForIdle()
         screen.onNodeWithText("THREAT ASSESSMENT").assertDoesNotExist()
@@ -61,7 +65,12 @@ class ClassBarTest : ScreenTest() {
 
     @Test
     fun `an esoteric class shows the name its page gives it`() {
-        read(Lamp.copy(classes = listOf(ClassLabel(ObjectClass.ESOTERIC, "Thaumiel")), acs = Acs(ObjectClass.ESOTERIC, 5, "Thaumiel", null, RiskClass.DANGER)))
+        read(
+            Lamp.copy(
+                classes = listOf(ClassLabel(ObjectClass.ESOTERIC, "Thaumiel")),
+                acs = Acs(ObjectClass.ESOTERIC, 5, "Thaumiel", null, RiskClass.DANGER),
+            ),
+        )
         screen.onNode(hasContentDescription("Class: Thaumiel. Risk: Danger, 4 of 5. Threat assessment")).assertIsDisplayed()
     }
 
@@ -77,14 +86,18 @@ class ClassBarTest : ScreenTest() {
         read(Lamp.copy(acs = acs, blocks = listOf(Block.ClassBar(acs), text("It changed.")) + Lamp.blocks + Block.ClassBar(later)))
         screen.onAllNodes(hasContentDescription("Class: Euclid", substring = true)).assertCountEquals(1)
         screen.onNodeWithTag("article").performScrollToIndex(Lamp.blocks.size + 2)
-        screen.onNode(hasContentDescription("Class: Keter. Disruption: Amida, 5 of 5. Risk: Critical, 5 of 5. Threat assessment")).assertIsDisplayed().performClick()
+        screen.onNode(
+            hasContentDescription("Class: Keter. Disruption: Amida, 5 of 5. Risk: Critical, 5 of 5. Threat assessment"),
+        ).assertIsDisplayed().performClick()
         screen.onNode(hasContentDescription("Risk: Critical, 5 of 5")).assertIsDisplayed()
     }
 
     @Test
     fun `a disruption or risk outside the system shows its word, without a level`() {
         read(Lamp.copy(acs = Acs(ObjectClass.KETER, 3, disruptionName = "Glimmer", riskName = "Murky")))
-        screen.onNode(hasContentDescription("Class: Keter. Disruption: Glimmer. Risk: Murky. Threat assessment")).assertIsDisplayed().performClick()
+        screen.onNode(
+            hasContentDescription("Class: Keter. Disruption: Glimmer. Risk: Murky. Threat assessment"),
+        ).assertIsDisplayed().performClick()
         screen.onNodeWithText("Disruption: Glimmer").assertIsDisplayed()
         screen.onNodeWithText("Risk: Murky").assertIsDisplayed()
         screen.onAllNodesWithText("The page’s own scale.").assertCountEquals(2)
@@ -106,8 +119,13 @@ class ClassBarTest : ScreenTest() {
     @Test
     fun `each ladder names its five steps, and a tap on one says what it means`() {
         screen.setContent { RedactedTheme { ThreatContent(acs) {} } }
-        listOf(listOf("Dark", "Vlam", "Keneq", "Ekhi", "Amida"), listOf("Notice", "Caution", "Warning", "Danger", "Critical")).forEach { ladder ->
-            ladder.forEachIndexed { i, step -> screen.onNode(hasContentDescription("$step, ${i + 1} of 5")).assertHeightIsAtLeast(48.dp).assertHasClickAction() }
+        listOf(
+            listOf("Dark", "Vlam", "Keneq", "Ekhi", "Amida"),
+            listOf("Notice", "Caution", "Warning", "Danger", "Critical"),
+        ).forEach { ladder ->
+            ladder.forEachIndexed { i, step ->
+                screen.onNode(hasContentDescription("$step, ${i + 1} of 5")).assertHeightIsAtLeast(48.dp).assertHasClickAction()
+            }
         }
         screen.onNode(hasContentDescription("Amida, 5 of 5")).performClick()
         screen.onNodeWithText("Amida: A breach would reach the whole world.").assertIsDisplayed()

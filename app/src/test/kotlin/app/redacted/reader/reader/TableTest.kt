@@ -1,25 +1,24 @@
 package app.redacted.reader.reader
 
-import org.junit.Assert.assertNotEquals
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.performClick
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
@@ -32,6 +31,7 @@ import app.redacted.reader.model.LinkTarget
 import app.redacted.reader.model.Span
 import app.redacted.reader.model.TableCell
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -45,8 +45,7 @@ class TableTest : ScreenTest() {
         RedactedTheme { Column(Modifier.width(360.dp)) { TableView(table, actions()) } }
     }
 
-    private fun cell(text: String, header: Boolean = false, columns: Int = 1, rows: Int = 1) =
-        TableCell(listOf(text(text)), header, columns, rows)
+    private fun cell(text: String, header: Boolean = false, columns: Int = 1, rows: Int = 1) = TableCell(listOf(text(text)), header, columns, rows)
 
     private val tests = Block.Table(
         listOf(
@@ -66,14 +65,20 @@ class TableTest : ScreenTest() {
         assertEquals(big.right.value, small.right.value, 1f)
         assertTrue(small.left > big.left)
         // What wasn't measured lines up with the numbers too.
-        assertEquals(screen.onNodeWithText("2.1", useUnmergedTree = true).getBoundsInRoot().right.value, screen.onNodeWithText("—", useUnmergedTree = true).getBoundsInRoot().right.value, 1f)
+        assertEquals(
+            screen.onNodeWithText("2.1", useUnmergedTree = true).getBoundsInRoot().right.value,
+            screen.onNodeWithText("—", useUnmergedTree = true).getBoundsInRoot().right.value,
+            1f,
+        )
     }
 
     @Test
     fun `a screen reader hears where each cell is`() {
         show(tests)
         val info = { text: String ->
-            screen.onNodeWithText(text).fetchSemanticsNode().config[SemanticsProperties.CollectionItemInfo].run { listOf(rowIndex, rowSpan, columnIndex, columnSpan) }
+            screen.onNodeWithText(text).fetchSemanticsNode().config[SemanticsProperties.CollectionItemInfo].run {
+                listOf(rowIndex, rowSpan, columnIndex, columnSpan)
+            }
         }
         assertEquals(listOf(2, 1, 1, 1), info("0"))
         assertEquals(listOf(0, 1, 2, 1), info("Moved (m)"))
@@ -104,7 +109,7 @@ class TableTest : ScreenTest() {
             Block.Table(
                 listOf(
                     listOf(cell("Lamp", header = true, columns = 2)),
-                    listOf(cell("Room", rows = 2), TableCell(listOf(Block.Paragraph(listOf(Span.Link("/scp-0001", words("Dry")))))) ),
+                    listOf(cell("Room", rows = 2), TableCell(listOf(Block.Paragraph(listOf(Span.Link("/scp-0001", words("Dry"))))))),
                     listOf(cell("Dark")),
                 ),
             ),
@@ -131,7 +136,19 @@ class TableTest : ScreenTest() {
 
     @Test
     fun `a cell spanning a thousand columns takes the table's width, no more`() {
-        val table = Block.Table(listOf(listOf(cell("Name", true), cell("Kind", true)), listOf(cell(List(60) { "word" }.joinToString(" "), columns = 1000))))
+        val table = Block.Table(
+            listOf(
+                listOf(cell("Name", true), cell("Kind", true)),
+                listOf(
+                    cell(
+                        List(60) {
+                            "word"
+                        }.joinToString(" "),
+                        columns = 1000,
+                    ),
+                ),
+            ),
+        )
         assertEquals(2, Grid(table).columns)
         show(table)
         screen.onNodeWithText("Name").assertIsDisplayed()
@@ -148,7 +165,12 @@ class TableTest : ScreenTest() {
     fun `a number with a link or a footnote keeps them`() {
         val links = mutableListOf<LinkTarget>()
         show(
-            Block.Table(listOf(listOf(cell("Test", true), cell("Count", true)), listOf(cell("B-1"), TableCell(listOf(Block.Paragraph(listOf(Span.Link("/scp-0173", words("173"))))))))),
+            Block.Table(
+                listOf(
+                    listOf(cell("Test", true), cell("Count", true)),
+                    listOf(cell("B-1"), TableCell(listOf(Block.Paragraph(listOf(Span.Link("/scp-0173", words("173"))))))),
+                ),
+            ),
             links::add,
         )
         screen.onNodeWithText("173").performFirstLinkClick()
@@ -171,7 +193,13 @@ class TableTest : ScreenTest() {
         )
         alone(wide)
         val row = screen.onNodeWithTag("table").getBoundsInRoot()
-        screen.onNodeWithTag("pinned", useUnmergedTree = true).getBoundsInRoot().let { assertEquals(row.bottom.value - row.top.value, it.bottom.value - it.top.value, 1f) }
+        screen.onNodeWithTag("pinned", useUnmergedTree = true).getBoundsInRoot().let {
+            assertEquals(
+                row.bottom.value - row.top.value,
+                it.bottom.value - it.top.value,
+                1f,
+            )
+        }
     }
 
     @Test
@@ -251,7 +279,9 @@ class TableTest : ScreenTest() {
         // A point in the room round the cell's words, just inside its top corner (the node is the whole cell).
         val ground = { text: String ->
             val cell = at(text)
-            with(screen.density) { picture.getPixel((cell.left - table.left + 3.dp).roundToPx(), (cell.top - table.top + 3.dp).roundToPx()) }
+            with(screen.density) {
+                picture.getPixel((cell.left - table.left + 3.dp).roundToPx(), (cell.top - table.top + 3.dp).roundToPx())
+            }
         }
         assertNotEquals(ground("Room 1"), ground("Room 2"))
         assertEquals(ground("Room 1"), ground("Room 3"))

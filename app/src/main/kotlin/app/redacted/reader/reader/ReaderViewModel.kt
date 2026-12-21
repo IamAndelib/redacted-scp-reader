@@ -8,9 +8,9 @@ import app.redacted.reader.R
 import app.redacted.reader.data.ArticleResult
 import app.redacted.reader.data.ArticleSource
 import app.redacted.reader.data.SettingsSource
-import app.redacted.reader.model.tidied
 import app.redacted.reader.model.Article
 import app.redacted.reader.model.ReaderSettings
+import app.redacted.reader.model.tidied
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject

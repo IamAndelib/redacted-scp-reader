@@ -1,8 +1,6 @@
 package app.redacted.reader.reader
 
 import androidx.annotation.StringRes
-import app.redacted.reader.designsystem.Glyph
-import app.redacted.reader.designsystem.Glyphs
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,11 +27,11 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,6 +53,8 @@ import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
 import app.redacted.reader.designsystem.BookFont
 import app.redacted.reader.designsystem.FactFont
+import app.redacted.reader.designsystem.Glyph
+import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.designsystem.OnClassColor
 import app.redacted.reader.designsystem.fill
 import app.redacted.reader.designsystem.heat
@@ -89,7 +89,15 @@ private fun scaleLines(acs: Acs): List<ScaleLine> {
         )
     }
     return listOfNotNull(
-        line(R.string.disruption_tile, R.string.disruption, acs.disruption?.title, acs.disruption?.let { it.ordinal + 1 }, acs.disruptionName),
+        line(
+            R.string.disruption_tile,
+            R.string.disruption,
+            acs.disruption?.title,
+            acs.disruption?.let {
+                it.ordinal + 1
+            },
+            acs.disruptionName,
+        ),
         line(R.string.risk_tile, R.string.risk, acs.risk?.title, acs.risk?.let { it.ordinal + 1 }, acs.riskName),
     )
 }
@@ -108,7 +116,9 @@ internal fun ClassTiles(acs: Acs, onExplain: () -> Unit, modifier: Modifier = Mo
         }
     }
     val scaleTiles = @Composable { tile: Modifier -> scales.forEach { (label, value, step) -> Scale(label, value, step, tile) } }
-    val button = modifier.fillMaxWidth().heightIn(min = 48.dp).clip(Tile).clickable(role = Role.Button, onClickLabel = explain, onClick = onExplain)
+    val button = modifier.fillMaxWidth().heightIn(
+        min = 48.dp,
+    ).clip(Tile).clickable(role = Role.Button, onClickLabel = explain, onClick = onExplain)
         .clearAndSetSemantics { contentDescription = "$said. $explain" }
     BoxWithConstraints(button) {
         // Each tile needs room for its longest word: no word is broken.
@@ -117,8 +127,11 @@ internal fun ClassTiles(acs: Acs, onExplain: () -> Unit, modifier: Modifier = Mo
         fun widest(vararg words: Pair<String, TextStyle>) = with(density) {
             words.maxOf { (text, style) -> text.split(' ').maxOf { measurer.measure(it, style, softWrap = false).size.width } }.toDp()
         }
-        val classNeeds = TilePadding * 2 + SymbolSize + SymbolGap + widest(stringResource(R.string.class_tile) to LabelStyle, name to ValueStyle)
-        val scaleNeeds = scales.maxOfOrNull { (label, value) -> TilePadding * 2 + maxOf(MeterWidth, widest(label to LabelStyle, value to ValueStyle)) } ?: 0.dp
+        val classNeeds =
+            TilePadding * 2 + SymbolSize + SymbolGap + widest(stringResource(R.string.class_tile) to LabelStyle, name to ValueStyle)
+        val scaleNeeds =
+            scales.maxOfOrNull { (label, value) -> TilePadding * 2 + maxOf(MeterWidth, widest(label to LabelStyle, value to ValueStyle)) }
+                ?: 0.dp
         val share = (maxWidth - TileGap * scales.size) / (scales.size + 1)
         val pairShare = (maxWidth - TileGap * (scales.size - 1).coerceAtLeast(0)) / scales.size.coerceAtLeast(1)
         when {
@@ -126,10 +139,16 @@ internal fun ClassTiles(acs: Acs, onExplain: () -> Unit, modifier: Modifier = Mo
                 classTile(Modifier.weight(1f).fillMaxHeight())
                 scaleTiles(Modifier.weight(1f).fillMaxHeight())
             }
+
             scaleNeeds <= pairShare -> Column(verticalArrangement = Arrangement.spacedBy(TileGap)) {
                 classTile(Modifier.fillMaxWidth())
-                if (scales.isNotEmpty()) Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(TileGap)) { scaleTiles(Modifier.weight(1f).fillMaxHeight()) }
+                if (scales.isNotEmpty()) {
+                    Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(TileGap)) {
+                        scaleTiles(Modifier.weight(1f).fillMaxHeight())
+                    }
+                }
             }
+
             else -> Column(verticalArrangement = Arrangement.spacedBy(TileGap)) {
                 classTile(Modifier.fillMaxWidth())
                 scaleTiles(Modifier.fillMaxWidth())
@@ -162,7 +181,15 @@ internal fun Meter(step: Int, ink: Color, modifier: Modifier = Modifier, square:
     Row(modifier, Arrangement.spacedBy(2.dp)) {
         repeat(5) { at ->
             val shape = Modifier.size(square)
-            Box(if (at < step) shape.background(heat(at + 1)).border(1.dp, ink.copy(alpha = 0.35f)) else shape.border(1.dp, ink.copy(alpha = 0.35f)))
+            Box(
+                if (at <
+                    step
+                ) {
+                    shape.background(heat(at + 1)).border(1.dp, ink.copy(alpha = 0.35f))
+                } else {
+                    shape.border(1.dp, ink.copy(alpha = 0.35f))
+                },
+            )
         }
     }
 }
@@ -172,8 +199,8 @@ internal fun Meter(step: Int, ink: Color, modifier: Modifier = Modifier, square:
 private fun said(acs: Acs) = (
     listOf("${stringResource(R.string.class_tile).lowercase().replaceFirstChar { it.uppercase() }}: ${className(acs.label)}") +
         scaleLines(acs).map { it.said }
-    
-).joinToString(". ")
+
+    ).joinToString(". ")
 
 private val Tile = RoundedCornerShape(6.dp)
 private val TilePadding = 12.dp

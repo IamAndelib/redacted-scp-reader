@@ -7,8 +7,7 @@ import org.junit.Test
 class OutlineTest {
     private fun text(value: String) = Span.Text(value)
 
-    private fun paragraph(bold: String, rest: String = " Words.") =
-        Block.Paragraph(listOf(Span.Bold(listOf(text(bold))), text(rest)))
+    private fun paragraph(bold: String, rest: String = " Words.") = Block.Paragraph(listOf(Span.Bold(listOf(text(bold))), text(rest)))
 
     private fun fold(label: String, vararg blocks: Block) = Block.Collapsible(label, "- Close", blocks.toList())
 
@@ -45,16 +44,13 @@ class OutlineTest {
     }
 
     @Test
-    fun `a speaker's name in a log is no section`() =
-        assertEquals(emptyList<String>(), titles(paragraph("Dr. Vale:"), paragraph("Interviewer:"), paragraph("D-0001:")))
+    fun `a speaker's name in a log is no section`() = assertEquals(emptyList<String>(), titles(paragraph("Dr. Vale:"), paragraph("Interviewer:"), paragraph("D-0001:")))
 
     @Test
-    fun `Item and Object Class are no sections`() =
-        assertEquals(emptyList<String>(), titles(paragraph("Item #:"), paragraph("Object Class:")))
+    fun `Item and Object Class are no sections`() = assertEquals(emptyList<String>(), titles(paragraph("Item #:"), paragraph("Object Class:")))
 
     @Test
-    fun `a whole bold paragraph is no section, even when it starts with a known name`() =
-        assertEquals(emptyList<String>(), titles(paragraph("Description of what was lost that night. " + "It went on. ".repeat(10))))
+    fun `a whole bold paragraph is no section, even when it starts with a known name`() = assertEquals(emptyList<String>(), titles(paragraph("Description of what was lost that night. " + "It went on. ".repeat(10))))
 
     @Test
     fun `finds a section inside a fold, and a fold with a known name`() = assertEquals(
@@ -73,7 +69,12 @@ class OutlineTest {
         outline(
             listOf(
                 Block.Divider,
-                Block.Tabs(listOf(Tab("Addendum 1", listOf(Block.Paragraph(listOf(text("a"))))), Tab("Log", listOf(Block.Divider, paragraph("Description:"))))),
+                Block.Tabs(
+                    listOf(
+                        Tab("Addendum 1", listOf(Block.Paragraph(listOf(text("a"))))),
+                        Tab("Log", listOf(Block.Divider, paragraph("Description:"))),
+                    ),
+                ),
             ),
         ),
     )

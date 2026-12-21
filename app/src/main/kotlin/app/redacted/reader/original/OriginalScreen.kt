@@ -1,63 +1,55 @@
 package app.redacted.reader.original
 
-import app.redacted.reader.designsystem.css
-import kotlin.coroutines.resume
-import kotlinx.coroutines.suspendCancellableCoroutine
-import app.redacted.reader.model.linkTarget
-import app.redacted.reader.model.Footnote
-import app.redacted.reader.model.LinkTarget
-import app.redacted.reader.model.Span
-import app.redacted.reader.designsystem.ReadingRoomGround
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.draw.clip
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.border
-import androidx.compose.foundation.background
-import android.graphics.Bitmap
 import android.annotation.SuppressLint
+import android.graphics.Bitmap
 import android.net.Uri
 import android.webkit.PermissionRequest
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
-import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -67,15 +59,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import app.redacted.reader.R
-import app.redacted.reader.reader.BlockActions
-import app.redacted.reader.reader.Declassifying
-import app.redacted.reader.reader.FootnoteCard
-import kotlinx.coroutines.delay
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.designsystem.HazardYellow
+import app.redacted.reader.designsystem.ReadingRoomGround
+import app.redacted.reader.designsystem.css
+import app.redacted.reader.model.Footnote
+import app.redacted.reader.model.LinkTarget
+import app.redacted.reader.model.Span
+import app.redacted.reader.model.linkTarget
+import app.redacted.reader.reader.BlockActions
+import app.redacted.reader.reader.Declassifying
+import app.redacted.reader.reader.FootnoteCard
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.ByteArrayInputStream
+import kotlin.coroutines.resume
 
 /** How long the page must be still before the pill comes back. */
 private const val REST_MS = 700L
@@ -122,7 +122,15 @@ fun OriginalScreen(url: String, title: String, hint: String?, hints: List<String
     val label = stringResource(R.string.withheld_part)
     val color = remember { HazardYellow.css() }
     val ground = remember { ReadingRoomGround.css() }
-    val parts = remember(hint, hints) { if (hint == null) emptyList() else if (hint in hints) hints else listOf(hint) }
+    val parts = remember(hint, hints) {
+        if (hint == null) {
+            emptyList()
+        } else if (hint in hints) {
+            hints
+        } else {
+            listOf(hint)
+        }
+    }
     var part by rememberSaveable { mutableIntStateOf(parts.indexOf(hint).coerceAtLeast(0)) }
     var alone by rememberSaveable { mutableStateOf(true) }
     // Whether the original itself is on screen and finished: links can lead elsewhere inside this screen.
@@ -163,45 +171,49 @@ fun OriginalScreen(url: String, title: String, hint: String?, hints: List<String
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 key(generation) {
-                AndroidView(
-                    factory = { context ->
-                        WebView(context).apply {
-                            lockDown()
-                            webViewClient = Guard(
-                                url,
-                                onPage = { here, done ->
-                                    onOriginal = here
-                                    ready = here && done
-                                },
-                                onFile = onFile,
-                                onFailed = { failed = true },
-                                onGone = {
-                                    crashed = true
-                                    failed = true
-                                },
-                                onNote = { note = it },
-                            )
-                            webChromeClient = object : WebChromeClient() {
-                                override fun onProgressChanged(view: WebView, newProgress: Int) {
-                                    progress = newProgress / 100f
-                                }
+                    AndroidView(
+                        factory = { context ->
+                            WebView(context).apply {
+                                lockDown()
+                                webViewClient = Guard(
+                                    url,
+                                    onPage = { here, done ->
+                                        onOriginal = here
+                                        ready = here && done
+                                    },
+                                    onFile = onFile,
+                                    onFailed = { failed = true },
+                                    onGone = {
+                                        crashed = true
+                                        failed = true
+                                    },
+                                    onNote = { note = it },
+                                )
+                                webChromeClient = object : WebChromeClient() {
+                                    override fun onProgressChanged(view: WebView, newProgress: Int) {
+                                        progress = newProgress / 100f
+                                    }
 
-                                // No camera, microphone or anything else for pages.
-                                override fun onPermissionRequest(request: PermissionRequest) = request.deny()
+                                    // No camera, microphone or anything else for pages.
+                                    override fun onPermissionRequest(request: PermissionRequest) = request.deny()
+                                }
+                                // Any move of the page sets the pill aside until it rests.
+                                setOnScrollChangeListener { _, _, _, _, _ -> moves++ }
+                                web = this
+                                loadUrl(encrypted(url))
                             }
-                            // Any move of the page sets the pill aside until it rests.
-                            setOnScrollChangeListener { _, _, _, _, _ -> moves++ }
-                            web = this
-                            loadUrl(encrypted(url))
-                        }
-                    },
-                    // Unclipped, a web view still loading paints over the whole window: the bar went black, then white.
-                    modifier = Modifier.fillMaxSize().clipToBounds(),
-                    onRelease = { it.destroy() },
-                )
+                        },
+                        // Unclipped, a web view still loading paints over the whole window: the bar went black, then white.
+                        modifier = Modifier.fillMaxSize().clipToBounds(),
+                        onRelease = { it.destroy() },
+                    )
                 }
                 // The page stays covered while it comes in and finds its place; a page that never quite finishes shows anyway.
-                if (!failed && progress < 1f && !waitedLong && !marked) Surface(Modifier.fillMaxSize()) { Declassifying(Modifier.fillMaxSize()) }
+                if (!failed && progress < 1f && !waitedLong &&
+                    !marked
+                ) {
+                    Surface(Modifier.fillMaxSize()) { Declassifying(Modifier.fillMaxSize()) }
+                }
                 PartPillAtBottom(parts.isNotEmpty() && onOriginal && resting && !failed) {
                     PartPill(alone, { alone = it }, part, parts.size, { part = it })
                 }

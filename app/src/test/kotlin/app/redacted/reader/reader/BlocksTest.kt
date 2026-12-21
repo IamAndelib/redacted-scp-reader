@@ -1,14 +1,5 @@
 package app.redacted.reader.reader
 
-import androidx.compose.ui.test.onNodeWithTag
-import org.robolectric.annotation.Config
-import androidx.compose.ui.test.junit4.StateRestorationTester
-import androidx.compose.ui.test.assertIsNotSelected
-import androidx.compose.ui.test.assertIsSelected
-import app.redacted.reader.model.LogLine
-import app.redacted.reader.model.LogField
-import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -18,11 +9,17 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onParent
 import androidx.compose.ui.test.performClick
@@ -37,18 +34,23 @@ import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.model.Article
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.LinkTarget
+import app.redacted.reader.model.LogField
+import app.redacted.reader.model.LogLine
 import app.redacted.reader.model.PictureCredit
 import app.redacted.reader.model.Span
 import coil3.size.pxOrElse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.annotation.Config
 
 class BlocksTest : ScreenTest() {
     private val pictures by lazy { MadeUpPictures(ApplicationProvider.getApplicationContext()) }
 
     /** Pictures load away from the screen's thread; the test waits for them like a reader would. */
-    private fun loaded() = screen.apply { waitUntil(5000) { onAllNodesWithContentDescription("Picture").fetchSemanticsNodes().isNotEmpty() } }
+    private fun loaded() = screen.apply {
+        waitUntil(5000) { onAllNodesWithContentDescription("Picture").fetchSemanticsNodes().isNotEmpty() }
+    }
 
     private fun show(vararg blocks: Block, actions: BlockActions = actions()) = screen.setContent {
         RedactedTheme { WithPictures(pictures) { Column { blocks.forEach { BlockView(it, actions) } } } }
@@ -132,10 +134,23 @@ class BlocksTest : ScreenTest() {
 
     @Test
     fun `each clipping has its own switch, and keeps it when the screen is built anew`() {
-        val one = Block.Clipping(words("The Evening Lamp"), words("Since the first light"), listOf(words("Third of May")), listOf(words("Lamp hums all night")), listOf(text("Seen again.")))
+        val one = Block.Clipping(
+            words("The Evening Lamp"),
+            words("Since the first light"),
+            listOf(words("Third of May")),
+            listOf(words("Lamp hums all night")),
+            listOf(text("Seen again.")),
+        )
         val two = one.copy(masthead = words("The Morning Chair"))
         val restore = StateRestorationTester(screen)
-        restore.setContent { RedactedTheme { Column { BlockView(one, actions()); BlockView(two, actions()) } } }
+        restore.setContent {
+            RedactedTheme {
+                Column {
+                    BlockView(one, actions())
+                    BlockView(two, actions())
+                }
+            }
+        }
         val newsprint = screen.onAllNodesWithText("Newsprint")
         val plain = screen.onAllNodesWithText("Plain")
         newsprint.assertCountEquals(2)
@@ -175,7 +190,9 @@ class BlocksTest : ScreenTest() {
         show(picture("wide.jpg").copy(width = 256), picture("small.jpg"))
         loaded()
         screen.waitForIdle()
-        val widths = screen.onAllNodesWithContentDescription("Picture").fetchSemanticsNodes().map { with(screen.density) { it.size.width.toDp() } }
+        val widths = screen.onAllNodesWithContentDescription("Picture").fetchSemanticsNodes().map {
+            with(screen.density) { it.size.width.toDp() }
+        }
         assertEquals(2, widths.size)
         assertEquals(256f, widths[0].value, 1f)
         assertEquals(120f, widths[1].value, 1f)
@@ -187,7 +204,10 @@ class BlocksTest : ScreenTest() {
     fun `a small picture keeps its own size when the page is built anew, also where a dp is one pixel`() {
         val restore = StateRestorationTester(screen)
         restore.setContent { RedactedTheme { WithPictures(pictures) { Column { BlockView(picture("small.jpg"), actions()) } } } }
-        fun width() = loaded().run { waitForIdle(); onAllNodesWithContentDescription("Picture").fetchSemanticsNodes().single().size.width }
+        fun width() = loaded().run {
+            waitForIdle()
+            onAllNodesWithContentDescription("Picture").fetchSemanticsNodes().single().size.width
+        }
         assertEquals(120, width())
         restore.emulateSavedInstanceStateRestore()
         assertEquals(120, width())
@@ -255,7 +275,13 @@ class BlocksTest : ScreenTest() {
         show(picture("tall.jpg"))
         screen.waitForIdle()
         val (width, height) = pictures.sizes.single()
-        assertEquals(screen.onNodeWithText("Caption of tall.jpg").onParent().fetchSemanticsNode().size.width.toFloat(), width.pxOrElse { 0 }.toFloat(), 4f)
+        assertEquals(
+            screen.onNodeWithText("Caption of tall.jpg").onParent().fetchSemanticsNode().size.width.toFloat(),
+            width.pxOrElse {
+                0
+            }.toFloat(),
+            4f,
+        )
         assertTrue("$height", height.pxOrElse { Int.MAX_VALUE } >= 2 * width.pxOrElse { 0 })
     }
 
@@ -263,7 +289,11 @@ class BlocksTest : ScreenTest() {
     fun `links in the names of sections can be tapped`() {
         val links = mutableListOf<LinkTarget>()
         val link = Span.Link("/document-x", words("Document X"))
-        show(Block.Heading(2, listOf(link)), Block.Paragraph(listOf(Span.Bold(listOf(link)), Span.Text(": Words."))), actions = actions(links::add))
+        show(
+            Block.Heading(2, listOf(link)),
+            Block.Paragraph(listOf(Span.Bold(listOf(link)), Span.Text(": Words."))),
+            actions = actions(links::add),
+        )
         val names = screen.onAllNodes(isHeading())
         names.assertCountEquals(2)
         names[0].performFirstLinkClick()
@@ -288,7 +318,10 @@ class BlocksTest : ScreenTest() {
     @Test
     fun `the card about a page of the wiki isn't hidden behind the picture`() {
         val links = mutableListOf<LinkTarget>()
-        show(picture("wide.jpg", credit = PictureCredit("wide.jpg", "Ann Vale", sourceUrl = "https://scpwiki.com/art-hub")), actions = actions(links::add))
+        show(
+            picture("wide.jpg", credit = PictureCredit("wide.jpg", "Ann Vale", sourceUrl = "https://scpwiki.com/art-hub")),
+            actions = actions(links::add),
+        )
         loaded().onNodeWithContentDescription("Picture").performClick()
         screen.onNodeWithText("scpwiki.com", useUnmergedTree = true).performClick()
         assertEquals(listOf<LinkTarget>(LinkTarget.File("art-hub")), links)

@@ -1,28 +1,28 @@
 package app.redacted.reader.reader
 
-import androidx.compose.ui.test.swipeRight
-import androidx.compose.ui.test.swipeLeft
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.unit.dp
 import app.redacted.reader.ScreenTest
 import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.model.Block
@@ -55,7 +55,11 @@ class FileTabsTest : ScreenTest() {
 
     @Test
     fun `a screen reader hears each as a tab, and which one is chosen`() {
-        screen.setContent { RedactedTheme { BlockView(Block.Tabs(listOf(Tab("Log", listOf(text("It hums."))), Tab("Notes", listOf(text("Twice."))))), actions()) } }
+        screen.setContent {
+            RedactedTheme {
+                BlockView(Block.Tabs(listOf(Tab("Log", listOf(text("It hums."))), Tab("Notes", listOf(text("Twice."))))), actions())
+            }
+        }
         val isTab = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
         screen.onNodeWithText("Log").assert(isTab).assertIsSelected()
         screen.onNodeWithText("Notes").assert(isTab).assertIsNotSelected().performClick()
@@ -65,7 +69,9 @@ class FileTabsTest : ScreenTest() {
 
     @Test
     fun `the sheet has its tabs at the top and no title under them`() {
-        screen.setContent { RedactedTheme { Column(Modifier.fillMaxWidth()) { SheetContent(SheetTab.OUTLINE, {}, sections, sections[0], {}, null) {} } } }
+        screen.setContent {
+            RedactedTheme { Column(Modifier.fillMaxWidth()) { SheetContent(SheetTab.OUTLINE, {}, sections, sections[0], {}, null) {} } }
+        }
         assertEquals(0, screen.onAllNodes(isHeading() and hasText("Outline")).fetchSemanticsNodes().size)
         val tab = screen.onNodeWithText("Outline").fetchSemanticsNode().boundsInRoot
         val first = screen.onNodeWithText("Description").fetchSemanticsNode().boundsInRoot
@@ -73,7 +79,10 @@ class FileTabsTest : ScreenTest() {
     }
 
     private fun columns() = Block.Tabs(
-        listOf(Tab("Tales", listOf(Block.ListBlock(false, listOf(listOf(text("The Lamp")))))), Tab("Files", listOf(Block.ListBlock(false, listOf(listOf(text("The Door"))))))),
+        listOf(
+            Tab("Tales", listOf(Block.ListBlock(false, listOf(listOf(text("The Lamp")))))),
+            Tab("Files", listOf(Block.ListBlock(false, listOf(listOf(text("The Door")))))),
+        ),
         columns = true,
     )
 
@@ -99,7 +108,19 @@ class FileTabsTest : ScreenTest() {
     @Test
     fun `a long list side by side shows its first five, and Show all the rest`() {
         val long = Block.Tabs(
-            listOf(Tab("Files", listOf(Block.Table((1..9).map { row("Lamp $it") }))), Tab("Tales", listOf(Block.ListBlock(false, (1..7).map { listOf(text("Tale $it")) })))),
+            listOf(
+                Tab(
+                    "Files",
+                    listOf(
+                        Block.Table(
+                            (1..9).map {
+                                row("Lamp $it")
+                            },
+                        ),
+                    ),
+                ),
+                Tab("Tales", listOf(Block.ListBlock(false, (1..7).map { listOf(text("Tale $it")) }))),
+            ),
             columns = true,
         )
         screen.setContent { RedactedTheme { Column(Modifier.width(360.dp)) { BlockView(long, actions()) } } }
@@ -118,7 +139,11 @@ class FileTabsTest : ScreenTest() {
     @Test
     fun `a pressed tab tints only the tab, not the finger-high box around it`() {
         screen.setContent {
-            RedactedTheme { CompositionLocalProvider(LocalIndication provides SolidPress) { Column(Modifier.width(360.dp)) { BlockView(columns(), actions()) } } }
+            RedactedTheme {
+                CompositionLocalProvider(LocalIndication provides SolidPress) {
+                    Column(Modifier.width(360.dp)) { BlockView(columns(), actions()) }
+                }
+            }
         }
         val tab = screen.onAllNodesWithTag(FILE_TAB, useUnmergedTree = true)[1]
         val shape = tab.fetchSemanticsNode().boundsInRoot

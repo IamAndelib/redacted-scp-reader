@@ -88,7 +88,7 @@ private fun hub(middle: List<Part>, title: String): Block.Paragraph? {
     val spans = middle.flatMapIndexed { i, part -> (if (i > 0) listOf(Span.Text(" | ")) else emptyList()) + part.tokens }
         .filter { it !is Span.Text || it.text.isNotEmpty() }
     val words = spans.joinToString("") { if (it is Span.Link) words(it.spans) else (it as Span.Text).text }
-    if (words.none(Char::isLetterOrDigit) || middle.all { it.links.isEmpty() } && same(words, title)) return null
+    if (words.none(Char::isLetterOrDigit) || (middle.all { it.links.isEmpty() } && same(words, title))) return null
     return Block.Paragraph(trimmed(spans))
 }
 

@@ -1,8 +1,8 @@
 package app.redacted.reader.reader
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -47,5 +47,9 @@ internal fun ColumnTab(blocks: List<Block>, actions: BlockActions) {
     var all by rememberSaveable(blocks) { mutableStateOf(false) }
     val long = count > FIRST_ENTRIES && !all
     CompositionLocalProvider(LocalInTable provides true) { TabContent(if (long) firstEntries(blocks, FIRST_ENTRIES) else blocks, actions) }
-    if (long) TextAction(stringResource(R.string.show_all, count), { all = true }, glyph = Glyphs.EXPAND, color = MaterialTheme.colorScheme.primary)
+    if (long) {
+        TextAction(stringResource(R.string.show_all, count), {
+            all = true
+        }, glyph = Glyphs.EXPAND, color = MaterialTheme.colorScheme.primary)
+    }
 }

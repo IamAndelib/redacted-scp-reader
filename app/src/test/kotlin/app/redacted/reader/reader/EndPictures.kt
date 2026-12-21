@@ -8,8 +8,8 @@ import app.redacted.reader.model.Article
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.ClassLabel
 import app.redacted.reader.model.Credit
-import app.redacted.reader.model.FileLink
 import app.redacted.reader.model.CreditRole
+import app.redacted.reader.model.FileLink
 import app.redacted.reader.model.ObjectClass
 import app.redacted.reader.model.PictureCredit
 import app.redacted.reader.model.Span
@@ -20,7 +20,9 @@ import org.robolectric.annotation.Config
 @Config(application = Application::class)
 class EndPictures : Screenshots() {
     private val article = Article(
-        "scp-0000", "SCP-0000", "https://scpwiki.com/scp-0000",
+        "scp-0000",
+        "SCP-0000",
+        "https://scpwiki.com/scp-0000",
         classes = listOf(ClassLabel(ObjectClass.EUCLID)),
         credits = listOf(Credit("Ann Vale", CreditRole.AUTHOR), Credit("Bo Reed", CreditRole.REWRITE)),
         pictureCredits = listOf(PictureCredit("a.jpg", "Cy Lane", "CC BY 2.0", "https://photos.example.org/a"), PictureCredit("b.jpg")),
@@ -40,12 +42,16 @@ class EndPictures : Screenshots() {
                 previous = FileLink("scp-0099", "SCP-0099"),
                 next = FileLink("lamp-part-two", "Continued in part two, where the lamp goes out"),
             ),
-            {}, {}, {}, Modifier.padding(24.dp),
+            {},
+            {},
+            {},
+            Modifier.padding(24.dp),
         )
     }
 
     @Test
     fun unnamed() = screenshot("end-unnamed-200", fontScale = 2f) {
-        EndOfFile(article.copy(classes = emptyList(), credits = emptyList(), pictureCredits = emptyList()), {}, {}, {}, Modifier.padding(24.dp))
+        EndOfFile(article.copy(classes = emptyList(), credits = emptyList(), pictureCredits = emptyList()), {
+        }, {}, {}, Modifier.padding(24.dp))
     }
 }

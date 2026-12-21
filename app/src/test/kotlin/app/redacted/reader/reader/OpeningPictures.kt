@@ -1,13 +1,13 @@
 package app.redacted.reader.reader
 
-import app.redacted.reader.model.RiskClass
-import app.redacted.reader.model.DisruptionClass
-import app.redacted.reader.model.Acs
 import android.app.Application
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.runtime.Composable
+import app.redacted.reader.model.Acs
 import app.redacted.reader.model.ClassLabel
+import app.redacted.reader.model.DisruptionClass
 import app.redacted.reader.model.ObjectClass
+import app.redacted.reader.model.RiskClass
 import app.redacted.reader.screenshots.Screenshots
 import org.junit.Test
 import org.robolectric.annotation.Config

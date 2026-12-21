@@ -5,12 +5,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertHeightIsAtLeast
-import app.redacted.reader.model.FileLink
-import androidx.compose.ui.test.hasText
-import app.redacted.reader.model.ObjectClass
-import app.redacted.reader.model.ClassLabel
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -19,8 +16,11 @@ import app.redacted.reader.ScreenTest
 import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.model.Article
 import app.redacted.reader.model.Block
+import app.redacted.reader.model.ClassLabel
 import app.redacted.reader.model.Credit
 import app.redacted.reader.model.CreditRole
+import app.redacted.reader.model.FileLink
+import app.redacted.reader.model.ObjectClass
 import app.redacted.reader.model.PictureCredit
 import app.redacted.reader.model.Span
 import org.junit.Assert.assertEquals
@@ -29,7 +29,9 @@ import org.junit.Test
 class EndOfFileTest : ScreenTest() {
     private val done = mutableListOf<String>()
     private val article = Article(
-        "scp-0000", "SCP-0000", "https://scpwiki.com/scp-0000",
+        "scp-0000",
+        "SCP-0000",
+        "https://scpwiki.com/scp-0000",
         credits = listOf(Credit("Ann Vale", CreditRole.AUTHOR)),
         blocks = listOf(Block.Paragraph(listOf(Span.Link("/scp-096", words("the other one"))))),
     )

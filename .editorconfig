@@ -17,3 +17,7 @@ ktlint_function_naming_ignore_when_annotated_with = Composable
 
 [*.{yml,yaml,json}]
 indent_size = 2
+
+[**/src/test/**.kt]
+# Tests hold made-up pages as written, where breaking a line would change the page.
+ktlint_standard_max-line-length = disabled

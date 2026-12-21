@@ -46,7 +46,15 @@ class ArticleJsonTest {
     fun `logs, clippings and videos survive being saved`() {
         val saved = article.copy(
             blocks = listOf(
-                Block.Log("Interview", listOf(LogField("Interviewer", listOf(Span.Text("Dr. Vale")))), listOf(LogLine.Marker("<Begin>"), LogLine.Said("Dr. Vale", listOf(Span.Text("Hi."))), LogLine.Action(listOf(Span.Text("[Sits.]"))))),
+                Block.Log(
+                    "Interview",
+                    listOf(LogField("Interviewer", listOf(Span.Text("Dr. Vale")))),
+                    listOf(
+                        LogLine.Marker("<Begin>"),
+                        LogLine.Said("Dr. Vale", listOf(Span.Text("Hi."))),
+                        LogLine.Action(listOf(Span.Text("[Sits.]"))),
+                    ),
+                ),
                 Block.Clipping(listOf(Span.Text("Lamp")), dateline = listOf(listOf(Span.Text("1962")))),
                 Block.Video(Block.Video.VIMEO, "123"),
             ),

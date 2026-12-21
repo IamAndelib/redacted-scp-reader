@@ -7,8 +7,8 @@ import app.redacted.reader.data.ArticleSource
 import app.redacted.reader.data.SettingsSource
 import app.redacted.reader.model.Article
 import app.redacted.reader.model.Block
-import app.redacted.reader.model.Span
 import app.redacted.reader.model.ReaderSettings
+import app.redacted.reader.model.Span
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -95,7 +95,10 @@ class ReaderViewModelTest {
     fun `tapping try again twice asks once`() = runTest(main) {
         var asked = 0
         val never = CompletableDeferred<ArticleResult>()
-        val viewModel = reader { asked++; never.await() }
+        val viewModel = reader {
+            asked++
+            never.await()
+        }
         runCurrent()
         viewModel.load()
         runCurrent()
@@ -105,7 +108,13 @@ class ReaderViewModelTest {
     @Test
     fun `leaving the page stops loading`() = runTest(main) {
         var stopped = false
-        val source = ArticleSource { try { awaitCancellation() } finally { stopped = true } }
+        val source = ArticleSource {
+            try {
+                awaitCancellation()
+            } finally {
+                stopped = true
+            }
+        }
         val store = ViewModelStore().apply { put("reader", reader(source = source)) }
         runCurrent()
         store.clear()
@@ -131,7 +140,19 @@ class ReaderViewModelTest {
     @Test
     fun `a closed card stops loading`() = runTest(main) {
         var stopped = false
-        val viewModel = reader { if (it == "scp-131") try { awaitCancellation() } finally { stopped = true } else ArticleResult.Ready(article) }
+        val viewModel = reader {
+            if (it ==
+                "scp-131"
+            ) {
+                try {
+                    awaitCancellation()
+                } finally {
+                    stopped = true
+                }
+            } else {
+                ArticleResult.Ready(article)
+            }
+        }
         runCurrent()
         viewModel.refer("scp-131")
         runCurrent()
@@ -144,7 +165,19 @@ class ReaderViewModelTest {
     @Test
     fun `going to the file goes on loading, so it is fetched once`() = runTest(main) {
         var stopped = false
-        val viewModel = reader { if (it == "scp-131") try { awaitCancellation() } finally { stopped = true } else ArticleResult.Ready(article) }
+        val viewModel = reader {
+            if (it ==
+                "scp-131"
+            ) {
+                try {
+                    awaitCancellation()
+                } finally {
+                    stopped = true
+                }
+            } else {
+                ArticleResult.Ready(article)
+            }
+        }
         runCurrent()
         viewModel.refer("scp-131")
         runCurrent()

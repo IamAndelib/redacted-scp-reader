@@ -11,8 +11,14 @@ class WikiAddressTest {
     @Test
     fun `understands how people write a number`() {
         mapOf(
-            "173" to "scp-173", " scp 49 " to "scp-049", "SCP-0087" to "scp-087", "5" to "scp-005",
-            "1730-j" to "scp-1730-j", "scp173" to "scp-173", "6000" to "scp-6000", "001" to "scp-001",
+            "173" to "scp-173",
+            " scp 49 " to "scp-049",
+            "SCP-0087" to "scp-087",
+            "5" to "scp-005",
+            "1730-j" to "scp-1730-j",
+            "scp173" to "scp-173",
+            "6000" to "scp-6000",
+            "001" to "scp-001",
         ).forEach { (typed, slug) -> assertEquals(typed, slug, slugFor(typed)) }
     }
 
@@ -46,7 +52,10 @@ class WikiAddressTest {
 
     @Test
     fun `a sound file is played, not opened`() {
-        assertEquals(LinkTarget.Audio("https://scp-wiki.wdfiles.com/local--files/scp-0000/hum.mp3"), linkTarget("https://scp-wiki.wdfiles.com/local--files/scp-0000/hum.mp3"))
+        assertEquals(
+            LinkTarget.Audio("https://scp-wiki.wdfiles.com/local--files/scp-0000/hum.mp3"),
+            linkTarget("https://scp-wiki.wdfiles.com/local--files/scp-0000/hum.mp3"),
+        )
         assertEquals(LinkTarget.Audio("https://example.org/a/Hum.OGG"), linkTarget("https://example.org/a/Hum.OGG"))
         assertEquals(LinkTarget.Web("https://example.org/mp3-player"), linkTarget("https://example.org/mp3-player"))
     }

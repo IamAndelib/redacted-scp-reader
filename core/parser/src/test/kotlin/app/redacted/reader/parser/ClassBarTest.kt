@@ -43,14 +43,19 @@ class ClassBarTest {
 
     @Test
     fun `an older class header is read as the class and its level`() {
-        val blocks = WikidotParser().parse("""<div id="page-content">${scale("Keter", "1")}<p>It hums.</p>${scale("resplendent", "0")}</div>""")
+        val blocks = WikidotParser().parse(
+            """<div id="page-content">${scale("Keter", "1")}<p>It hums.</p>${scale("resplendent", "0")}</div>""",
+        )
         assertEquals(Block.ClassBar(Acs(ObjectClass.KETER, 1)), blocks[0])
         assertEquals(Block.ClassBar(Acs(ObjectClass.ESOTERIC, 0, containmentName = "Resplendent")), blocks[2])
     }
 
     @Test
     fun `the page's class is the first bar's`() {
-        val page = """<html><body><div id="page-title">SCP-0000</div><div id="page-content">${scale("Safe", "2")}<p>It hums.</p>${scale("Keter", "4")}</div>
+        val page = """<html><body><div id="page-title">SCP-0000</div><div id="page-content">${scale(
+            "Safe",
+            "2",
+        )}<p>It hums.</p>${scale("Keter", "4")}</div>
             <div id="page-info">page revision: 1</div></body></html>"""
         assertEquals(Acs(ObjectClass.SAFE, 2), WikiPage().article(page, "scp-0000")!!.acs)
     }
@@ -94,7 +99,15 @@ class ClassBarTest {
 
     @Test
     fun `fields the author didn't fill in are not given`() {
-        val acs = read(bar("clear-1 safe {\$secondary-class} {\$disruption-class} {\$risk-class}", "safe", "{\$secondary-class}", "{\$disruption-class}", "n/a"))!!
+        val acs = read(
+            bar(
+                "clear-1 safe {\$secondary-class} {\$disruption-class} {\$risk-class}",
+                "safe",
+                "{\$secondary-class}",
+                "{\$disruption-class}",
+                "n/a",
+            ),
+        )!!
         assertEquals(Acs(ObjectClass.SAFE, 1, null, null, null), acs)
     }
 
@@ -117,7 +130,11 @@ class ClassBarTest {
         val later = bar("clear-5 keter none amida critical", "keter", "none", "amida", "critical")
         val euclid = Block.ClassBar(Acs(ObjectClass.EUCLID, 3, null, DisruptionClass.VLAM, RiskClass.CAUTION))
         assertEquals(
-            listOf(euclid, Block.Paragraph(listOf(app.redacted.reader.model.Span.Text("It changed."))), Block.ClassBar(Acs(ObjectClass.KETER, 5, null, DisruptionClass.AMIDA, RiskClass.CRITICAL))),
+            listOf(
+                euclid,
+                Block.Paragraph(listOf(app.redacted.reader.model.Span.Text("It changed."))),
+                Block.ClassBar(Acs(ObjectClass.KETER, 5, null, DisruptionClass.AMIDA, RiskClass.CRITICAL)),
+            ),
             WikidotParser().parse("""<div id="page-content">$one<p>It changed.</p>$later</div>"""),
         )
         assertEquals(listOf(euclid), WikidotParser().parse("""<div id="page-content"><div class="anom-bar-esoteric">$one</div></div>"""))
@@ -127,7 +144,15 @@ class ClassBarTest {
 
     @Test
     fun `a bar the page hides is no bar to show`() {
-        val page = readHtml("""<div style="display: none !important;">${bar("clear-3 euclid none vlam caution", "euclid", "none", "vlam", "caution")}</div>""").body()
+        val page = readHtml(
+            """<div style="display: none !important;">${bar(
+                "clear-3 euclid none vlam caution",
+                "euclid",
+                "none",
+                "vlam",
+                "caution",
+            )}</div>""",
+        ).body()
         assertEquals(0, readableBars(page))
     }
 }

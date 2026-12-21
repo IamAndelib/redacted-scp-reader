@@ -31,9 +31,11 @@ fun rung(step: Int, at: Int): Rung = when {
 /** The background of [step] and the words on it, on a sheet in [colors] (its `surfaceContainerHigh`). */
 fun rungColors(step: Int, at: Int, colors: ColorScheme): Pair<Color, Color> = when (rung(step, at)) {
     Rung.FULL -> heat(step) to onHeat(step)
+
     Rung.HALF -> heat(step).copy(alpha = 0.22f).let { half ->
         val shown = half.compositeOver(colors.surfaceContainerHigh)
         half to listOf(colors.onSurface, DarkInk, Color.White).maxBy { contrast(it, shown) }
     }
+
     Rung.DARK -> colors.onSurface.copy(alpha = 0.06f) to colors.onSurfaceVariant
 }

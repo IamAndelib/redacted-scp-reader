@@ -1,7 +1,5 @@
 package app.redacted.reader.original
 
-import app.redacted.reader.designsystem.css
-import app.redacted.reader.designsystem.ViewerGround
 import android.annotation.SuppressLint
 import android.os.Handler
 import android.os.Looper
@@ -18,11 +16,13 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import app.redacted.reader.designsystem.ViewerGround
+import app.redacted.reader.designsystem.css
 import app.redacted.reader.model.Block
 import app.redacted.reader.room.Deck
 import app.redacted.reader.room.Feed
@@ -57,7 +57,9 @@ internal class WebFeed(private val site: String, private val player: String) : P
     private val main = Handler(Looper.getMainLooper())
     private val giveUp = Runnable { deck?.lost(canPlayHere = true) }
     private val ask: Runnable = Runnable {
-        view?.evaluateJavascript("window.rd&&rd.news()") { news -> deck?.let { hear(it, news, onAnswer = { main.removeCallbacks(giveUp) }) } }
+        view?.evaluateJavascript("window.rd&&rd.news()") { news ->
+            deck?.let { hear(it, news, onAnswer = { main.removeCallbacks(giveUp) }) }
+        }
         main.postDelayed(ask, NEWS_MS)
     }
     var deck: Deck? = null
@@ -117,8 +119,11 @@ internal fun hear(deck: Deck, news: String, onAnswer: () -> Unit = {}) {
                 onAnswer()
                 deck.ready(length)
             }
+
             "ended" -> deck.ended()
+
             "lost" -> deck.lost(canPlayHere = true).also { onAnswer() }
+
             "refused" -> deck.lost(canPlayHere = false).also { onAnswer() }
         }
     }
@@ -181,15 +186,17 @@ private const val HOME = "https://app.redacted.reader"
  * overflow: with overflow:hidden on html and body, Chromium drew nothing of the player's frame (seen on a phone with
  * WebView 159 and on the emulator), and the video played unseen too. Only the player's own frame is listened to.
  */
+@Suppress("ktlint:standard:max-line-length") // The page, kept as the browser reads it.
 private fun page(site: String, player: String): String {
-    val bridge = if (site == Block.Video.YOUTUBE) YouTubeBridge else VimeoBridge
+    val bridge = if (site == Block.Video.YOUTUBE) YOUTUBE_BRIDGE else VIMEO_BRIDGE
     return """<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>html,body{margin:0;height:100%;background:${ViewerGround.css()}}iframe{display:block;border:0;width:100vw;height:56.25vw}</style></head>""" +
         """<body><iframe id="f" src="${player.escaped()}" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>""" +
         """<script>var f=document.getElementById('f'),len=0,at=0,q=[];function send(o){f.contentWindow.postMessage(JSON.stringify(o),'*');}""" +
         """$bridge;rd.news=function(){return {len:len,at:at,events:q.splice(0)};};</script></body></html>"""
 }
 
-private const val YouTubeBridge = """
+@Suppress("ktlint:standard:max-line-length") // Script, kept as the browser reads it.
+private const val YOUTUBE_BRIDGE = """
 function tell(c,a){send({event:'command',func:c,args:a||[],id:1,channel:'widget'});}
 var heard=false;
 function hello(){if(heard)return;send({event:'listening',id:1,channel:'widget'});tell('addEventListener',['onError']);setTimeout(hello,250);}
@@ -201,7 +208,8 @@ if(d.event==='onError')q.push(d.info===101||d.info===150?'refused':'lost');});
 window.rd={play:function(){tell('playVideo');},pause:function(){tell('pauseVideo');},seek:function(ms){tell('seekTo',[ms/1000,true]);}};
 """
 
-private const val VimeoBridge = """
+@Suppress("ktlint:standard:max-line-length") // Script, kept as the browser reads it.
+private const val VIMEO_BRIDGE = """
 function tell(m,v){send(v===undefined?{method:m}:{method:m,value:v});}
 window.addEventListener('message',function(e){if(e.source!==f.contentWindow)return;var d;try{d=JSON.parse(e.data);}catch(x){return;}
 if(d.event==='ready'){['timeupdate','ended','error'].forEach(function(k){tell('addEventListener',k);});q.push('ready');}

@@ -1,11 +1,11 @@
 package app.redacted.reader.parser
 
-import app.redacted.reader.model.Tab
-import app.redacted.reader.model.TableCell
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.Footnote
 import app.redacted.reader.model.PictureCredit
 import app.redacted.reader.model.Span
+import app.redacted.reader.model.Tab
+import app.redacted.reader.model.TableCell
 import app.redacted.reader.model.plainText
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
@@ -16,8 +16,7 @@ import org.jsoup.parser.Parser
 /** Real pages are up to 20 levels deep. What lies deeper than this moves up, so no page can exhaust the memory. */
 private const val DEEPEST = 40
 
-internal fun readHtml(html: String): Document =
-    Parser.htmlParser().apply { setMaxDepth(DEEPEST) }.parseInput(html, "")
+internal fun readHtml(html: String): Document = Parser.htmlParser().apply { setMaxDepth(DEEPEST) }.parseInput(html, "")
 
 /**
  * Turns the HTML of a Wikidot page (its `#page-content`) into [Block]s.
@@ -42,8 +41,11 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         return when {
             // The page's own button says to read this first; it gets the button's words.
             label != null && about.isNotEmpty() -> listOf(Block.Collapsible("+ $label", "- $label", about.toList())) + story
+
             label != null -> listOf(Block.Paragraph(listOf(Span.Text(label)))) + story
+
             about.isEmpty() -> story
+
             else -> story + Block.Collapsible("+ $ABOUT", "- $ABOUT", about.toList())
         }
     }
@@ -85,26 +87,37 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
 
     private fun block(element: Element): List<Block> = when (element.normalName()) {
         "p" -> blocks(element)
+
         "h1", "h2", "h3", "h4", "h5", "h6" ->
             if (element.holdsOnlyText()) {
                 listOf(Block.Heading(element.normalName().drop(1).toInt(), spans(element.childNodes()).trimmed()))
             } else {
                 listOf(withheld(element))
             }
+
         "hr" -> listOf(Block.Divider)
+
         "img" -> if (element.showsNothing()) emptyList() else listOf(picture(element))
+
         "blockquote" -> listOf(Block.Quote(blocks(element)))
+
         "ul" if element.hasClass("creditRate") -> {
             element.select("#u-credit-view").forEach { about += creditView(it) }
             besidesCredits(element)
         }
+
         "ul", "ol" -> listOf(Block.ListBlock(element.normalName() == "ol", items(element)))
+
         "div" -> div(element)
+
         // The wiki's rating module (the rating, a vote bar, a button to the credits): page information, like the rating.
         "table" -> if (element.classNames().any { it.startsWith("rate_t") }) emptyList() else table(element)
+
         // Never visible on the wiki either.
         "script", "style" -> emptyList()
+
         "iframe" -> listOf(video(element.attr("src")) ?: withheld(element))
+
         else -> offered(element)
     }
 
@@ -136,12 +149,13 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
     private fun columnsOfLists(rows: List<List<TableCell>>): Block.Tabs? {
         val heading = rows.first().takeIf { rows.size == 2 && it.all(TableCell::header) }
         val cells = rows.last().takeIf { rows.size == 1 || heading != null } ?: return null
-        if (cells.size !in 2..4 || heading != null && heading.size != cells.size) return null
+        if (cells.size !in 2..4 || (heading != null && heading.size != cells.size)) return null
         if (cells.any { it.header || it.columnSpan > 1 || it.rowSpan > 1 }) return null
         val tabs = cells.mapIndexed { i, cell ->
             val line = cell.blocks.firstOrNull()?.lineName()
             val lists = if (line != null) cell.blocks.drop(1) else cell.blocks
-            val above = (heading?.get(i)?.blocks?.singleOrNull() as? Block.Paragraph)?.spans?.plainText()?.trim()?.takeIf { it.isNotEmpty() }
+            val above =
+                (heading?.get(i)?.blocks?.singleOrNull() as? Block.Paragraph)?.spans?.plainText()?.trim()?.takeIf { it.isNotEmpty() }
             if (heading != null && above == null) return null
             val named = above ?: line
             // A named table is a list too (a page's links with their scores); an unnamed one may be data side by side.
@@ -154,9 +168,15 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
     /** The words of a heading, or of a paragraph that is all bold: a list's name. */
     private fun Block.lineName(): String? = when (this) {
         is Block.Heading -> spans.plainText().trim()
+
         // All bold: a plain line above a list says what it holds and stays with it.
-        is Block.Paragraph -> spans.takeIf { it.any { span -> span is Span.Bold } && it.all { span -> span is Span.Bold || span is Span.Text && span.text.isBlank() } }
-            ?.plainText()?.trim()
+        is Block.Paragraph ->
+            spans.takeIf {
+                it.any { span -> span is Span.Bold } &&
+                    it.all { span -> span is Span.Bold || (span is Span.Text && span.text.isBlank()) }
+            }
+                ?.plainText()?.trim()
+
         else -> null
     }?.takeIf { it.isNotEmpty() }
 
@@ -186,43 +206,67 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
     private fun div(element: Element): List<Block> = when {
         // Page information, not part of the story: [WikiPage] reads it.
         PAGE_INFORMATION.any(element::hasClass) -> emptyList()
+
         element.id() == "u-credit-view" -> {
             about += creditView(element)
             emptyList()
         }
-        element.hasClass("creditRate") && element.hasClass("content-warning") && element.children().all { it.hasClass("content-warning-arrow") } -> {
+
+        element.hasClass("creditRate") &&
+            element.hasClass("content-warning") &&
+            element.children().all { it.hasClass("content-warning-arrow") } -> {
             warning = warning ?: element.text().trim().ifEmpty { null }
             emptyList()
         }
+
         element.hasClass("creditRate") -> {
             element.select("#u-credit-view").forEach { about += creditView(it) }
             besidesCredits(element)
         }
+
         element.hasClass("authorlink-wrapper") -> {
             about += element.select(".authorbox").flatMap { box -> blocks(box.selectFirst(".authorcontent") ?: box) }
             emptyList()
         }
+
         // A frame the wiki draws around a fold at the top of a page: what is in it stays where it is.
         element.hasClass("info-container") -> blocks(element)
+
         element.hasClass("collapsible-block") -> collapsible(element)
+
         // Hidden on the page: it is what lists of pages show of this one.
         element.hasClass("preview") -> emptyList()
+
         // Frames that only give their text a look, such as an email's or a memo's.
         FRAMES.any(element::hasClass) -> blocks(element)
+
         element.hasClass("scp-image-block") -> listOf(image(element))
+
         element.hasClass("blockquote") -> listOf(Block.Quote(blocks(element)))
+
         element.hasClass("footnotes-footer") -> listOf(footnotes(element))
+
         element.hasClass("code") -> listOf(code(element))
+
         element.hasClass("yui-navset") -> tabs(element)
+
         // Pages that the wiki puts in here: what they hold is part of this one.
         element.hasClass("list-pages-box") || element.hasClass("list-pages-item") -> blocks(element)
+
         // The class bar's words are labels the app writes itself.
         element.hasClass("anom-bar-container") && classBar(element) != null -> listOf(Block.ClassBar(classBar(element)!!))
+
         element.hasClass("scale") && classScale(element) != null -> listOf(Block.ClassBar(classScale(element)!!))
+
         element.hasClass("colmod-block") -> listOf(listFold(element))
-        element.hasClass("anom-bar-esoteric") && element.children().size == 1 && element.child(0).hasClass("anom-bar-container") -> div(element.child(0))
+
+        element.hasClass("anom-bar-esoteric") && element.children().size == 1 && element.child(0).hasClass("anom-bar-container") ->
+            div(element.child(0))
+
         element.classNames().isEmpty() && clipping(element) != null -> listOf(clipping(element)!!)
+
         element.classNames().isEmpty() || element.hasClass("footer-wikiwalk-nav") -> blocks(element)
+
         else -> offered(element)
     }
 
@@ -269,8 +313,7 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
     }
 
     /** Whether every child is one of [tags], with no words of its own beside them. */
-    private fun Element.holdsOnly(vararg tags: String): Boolean =
-        children().all { it.tagName() in tags } && textNodes().all { it.isBlank }
+    private fun Element.holdsOnly(vararg tags: String): Boolean = children().all { it.tagName() in tags } && textNodes().all { it.isBlank }
 
     /** Code as it was typed: every line and space, without the wiki's colours. */
     private fun code(box: Element): Block {
@@ -302,7 +345,10 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
 
     /** What a box marked as the credit area holds besides the credits and the rating, such as a reading time. */
     private fun besidesCredits(box: Element): List<Block> {
-        val rest = box.clone().apply { select("#u-credit-view, .rate-box-with-credit-button, .page-rate-widget-box, .creditButton").remove() }
+        val rest =
+            box.clone().apply {
+                select("#u-credit-view, .rate-box-with-credit-button, .page-rate-widget-box, .creditButton").remove()
+            }
         return if (rest.text().any(Char::isLetterOrDigit)) blocks(rest) else emptyList()
     }
 
@@ -313,7 +359,10 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         // Each part of the credits is only a frame around its text.
         box.select("div.credit").forEach { it.unwrap() }
         // The rules that framed the window's title and end.
-        box.children().filter { it.normalName() == "hr" && (it.previousElementSibling() == null || it.nextElementSibling() == null) }.forEach { it.remove() }
+        box
+            .children()
+            .filter { it.normalName() == "hr" && (it.previousElementSibling() == null || it.nextElementSibling() == null) }
+            .forEach { it.remove() }
         return blocks(box)
     }
 
@@ -332,7 +381,11 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
             val parts = blocks(copy)
             // The words go into the line of the note; a list or a picture in it follows them.
             val words = parts.takeWhile { it is Block.Paragraph }.map { (it as Block.Paragraph).spans }
-            Footnote(number, words.flatMapIndexed { at, it -> (if (at > 0) listOf(Span.LineBreak) else emptyList()) + it }, parts.drop(words.size))
+            Footnote(
+                number,
+                words.flatMapIndexed { at, it -> (if (at > 0) listOf(Span.LineBreak) else emptyList()) + it },
+                parts.drop(words.size),
+            )
         }
         return if (notes.isEmpty()) withheld(footer) else Block.Footnotes(notes)
     }
@@ -344,7 +397,7 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
     private fun collapsible(element: Element): List<Block> {
         // Some folds lack the box around their content; the text then sits next to the links.
         val parts = element.selectFirst(".collapsible-block-content") != null ||
-            element.selectFirst(".collapsible-block-folded") != null && element.selectFirst(".collapsible-block-unfolded") != null
+            (element.selectFirst(".collapsible-block-folded") != null && element.selectFirst(".collapsible-block-unfolded") != null)
         if (!parts) return listOf(withheld(element))
         val closed = element.selectFirst(".collapsible-block-folded")
         val open = element.selectFirst(".collapsible-block-unfolded-link")
@@ -392,7 +445,13 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         val complete = element.text() == caption?.text().orEmpty() && caption?.holdsOnlyText(besides = "p") != false
         if (src.isBlank() || !complete) return withheld(element)
         val altText = picture?.attr("alt")?.let { pictures.description(it, src) }
-        return Block.Image(src, caption?.let(::captionSpans).orEmpty(), pictures.find(src), altText, picture?.let(::shownWidth) ?: pixels(element.style("width")))
+        return Block.Image(
+            src,
+            caption?.let(::captionSpans).orEmpty(),
+            pictures.find(src),
+            altText,
+            picture?.let(::shownWidth) ?: pixels(element.style("width")),
+        )
     }
 
     private fun captionSpans(caption: Element): List<Span> {
@@ -414,16 +473,23 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         if (element.isUserName()) return listOf(Span.Text(element.userName()))
         return when (element.normalName()) {
             "br" -> listOf(Span.LineBreak)
+
             "strong", "b" -> listOf(Span.Bold(inner()))
+
             "em", "i" -> listOf(Span.Italic(inner()))
+
             "s", "del" -> listOf(Span.Strike(inner()))
+
             "u" -> listOf(Span.Underline(inner()))
+
             "a" -> listOf(Span.Link(element.attr("href"), inner()))
+
             "sup" -> if (element.hasClass("footnoteref")) {
                 listOf(Span.FootnoteRef(element.text().trim().toIntOrNull() ?: 0))
             } else {
                 inner()
             }
+
             else -> inner()
         }
     }
@@ -443,7 +509,7 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
     }
 
     /** An inline tag that holds a block, such as a span around a table, is a block too. */
-    private fun Element.isInline(): Boolean = isUserName() || normalName() in INLINE && children().all { it.isInline() }
+    private fun Element.isInline(): Boolean = isUserName() || (normalName() in INLINE && children().all { it.isInline() })
 
     private fun Element.holdsOnlyText(besides: String? = null): Boolean =
         children().all { child -> if (child.normalName() == besides) child.holdsOnlyText() else child.isInline() }
@@ -463,7 +529,6 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
     }
 }
 
-/** A wiki account's name, with its small avatar picture in front. */
 /** How wide the page shows a picture, in CSS pixels: its `width`, or the width in its style. */
 internal fun shownWidth(img: Element): Int? = pixels(img.attr("width")) ?: pixels(img.style("width"))
 
@@ -472,8 +537,12 @@ internal fun pixels(value: String?): Int? =
     Regex("""\s*(\d{1,5})(?:\.\d+)?\s*(?:px)?\s*""").matchEntire(value.orEmpty())?.groupValues?.get(1)?.toInt()?.takeIf { it > 0 }
 
 /** The value of one property in an element's style, such as "300px" for width. */
-internal fun Element.style(property: String): String? =
-    attr("style").split(';').map { it.split(':', limit = 2) }.lastOrNull { it.size == 2 && it[0].trim().equals(property, ignoreCase = true) }?.get(1)?.trim()
+internal fun Element.style(property: String): String? = attr("style")
+    .split(';')
+    .map { it.split(':', limit = 2) }
+    .lastOrNull { it.size == 2 && it[0].trim().equals(property, ignoreCase = true) }
+    ?.get(1)
+    ?.trim()
 
 /** A video of YouTube or Vimeo, from the address of the frame the page shows it in. */
 internal fun video(src: String): Block.Video? {
@@ -489,7 +558,8 @@ private val Vimeo = Regex("""^(?:https?:)?//player\.vimeo\.com/video/(\d{1,12})(
 private const val HEAD = "data-clipping-head"
 
 /** A size such as "450%"; 100 for anything else. */
-internal fun percent(value: String?): Int = Regex("""\s*(\d{1,4})(?:\.\d+)?\s*%\s*""").matchEntire(value.orEmpty())?.groupValues?.get(1)?.toInt() ?: 100
+internal fun percent(value: String?): Int =
+    Regex("""\s*(\d{1,4})(?:\.\d+)?\s*%\s*""").matchEntire(value.orEmpty())?.groupValues?.get(1)?.toInt() ?: 100
 
 /** A part the reader can't draw, with a hint to find it in the original: its first words, or else its picture. */
 internal fun withheld(element: Element): Block.Unsupported {
@@ -520,6 +590,7 @@ private val SeeThrough = Regex("""(?:[\w.-]*[-_])?(?:blank|transparent|spacer|cl
 private const val FEW_WORDS = 12
 private const val HINT = 60
 
+/** A wiki account's name, with its small avatar picture in front. */
 internal fun Element.isUserName() = normalName() == "span" && hasClass("printuser")
 
 /** The name alone: the avatar is left out, and the account page isn't linked. */
@@ -533,7 +604,6 @@ internal const val CREDIT_WINDOW_PARTS = ".fader, .close-credits, .modalbox > di
  * templates; also a hidden row, cell or point of a list. A fold's body and a tab's panel are hidden until chosen; their
  * fold and tabs read them.
  */
-internal fun Element.isHidden(): Boolean =
-    // The last word on display counts, as in a browser.
+internal fun Element.isHidden(): Boolean = // The last word on display counts, as in a browser.
     style("display")?.substringBefore('!')?.trim().equals("none", ignoreCase = true) &&
         !hasClass("collapsible-block-unfolded") && !id().startsWith("wiki-tab-")

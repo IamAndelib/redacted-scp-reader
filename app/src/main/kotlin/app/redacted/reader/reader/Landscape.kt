@@ -1,23 +1,23 @@
 package app.redacted.reader.reader
 
-import app.redacted.reader.designsystem.Glyphs
-import app.redacted.reader.designsystem.Glyph
-import app.redacted.reader.R
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.graphics.Color
-import androidx.compose.material3.IconButton
-import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.runtime.LaunchedEffect
 import android.app.Activity
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.core.util.Consumer
+import app.redacted.reader.R
+import app.redacted.reader.designsystem.Glyph
+import app.redacted.reader.designsystem.Glyphs
 import java.util.WeakHashMap
 
 /** Narrower than this at its narrowest, a screen is a phone's: wider ones are tablets and unfolded phones. */

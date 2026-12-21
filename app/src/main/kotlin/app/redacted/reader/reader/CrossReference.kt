@@ -1,8 +1,6 @@
 package app.redacted.reader.reader
 
 import androidx.compose.foundation.layout.Arrangement
-import app.redacted.reader.designsystem.Glyph
-import app.redacted.reader.designsystem.Glyphs
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,6 +36,8 @@ import app.redacted.reader.R
 import app.redacted.reader.designsystem.BookFont
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Folder
+import app.redacted.reader.designsystem.Glyph
+import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.model.ArticleType
 import app.redacted.reader.model.fileName
 import app.redacted.reader.model.fileNumber
@@ -69,7 +69,9 @@ fun CrossReference(reference: Reference, from: String, onAccess: () -> Unit, onR
                     Button(onRetry, action, shape = RoundedCornerShape(6.dp)) { Text(stringResource(R.string.try_again)) }
                 }
             }
-            IconButton({ scope.launch { sheet.hide() }.invokeOnCompletion { onClose() } }, Modifier.align(Alignment.TopEnd).padding(8.dp).size(48.dp)) {
+            IconButton({
+                scope.launch { sheet.hide() }.invokeOnCompletion { onClose() }
+            }, Modifier.align(Alignment.TopEnd).padding(8.dp).size(48.dp)) {
                 Glyph(Glyphs.CLOSE, stringResource(R.string.close))
             }
         }
@@ -77,49 +79,61 @@ fun CrossReference(reference: Reference, from: String, onAccess: () -> Unit, onR
 }
 
 @Composable
-private fun FileLine(reference: Reference, from: String) = Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
-    val article = (reference.state as? ReaderState.Shown)?.article
-    val label = article?.classes?.firstOrNull()
-    // A page without a number goes by its address until it comes: then by its own title.
-    val name = article?.title?.takeIf { fileNumber(reference.slug) == null } ?: fileName(reference.slug)
-    Folder(fileNumber(reference.slug), label?.main)
-    Column {
-        Text(
-            stringResource(
-                when (steps(from, reference.slug)) {
-                    1 -> R.string.next_file
-                    -1 -> R.string.previous_file
-                    else -> R.string.cross_reference
+private fun FileLine(reference: Reference, from: String) =
+    Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
+        val article = (reference.state as? ReaderState.Shown)?.article
+        val label = article?.classes?.firstOrNull()
+        // A page without a number goes by its address until it comes: then by its own title.
+        val name = article?.title?.takeIf { fileNumber(reference.slug) == null } ?: fileName(reference.slug)
+        Folder(fileNumber(reference.slug), label?.main)
+        Column {
+            Text(
+                stringResource(
+                    when (steps(from, reference.slug)) {
+                        1 -> R.string.next_file
+                        -1 -> R.string.previous_file
+                        else -> R.string.cross_reference
+                    },
+                ),
+                // Room for the cross.
+                Modifier.padding(end = 36.dp),
+                color = MaterialTheme.colorScheme.primary,
+                fontFamily = FactFont,
+                autoSize = with(LocalDensity.current) { TextAutoSize.StepBased(12.dp.toSp(), maxOf(12.sp.toPx(), 12.1.dp.toPx()).toSp()) },
+                maxLines = 1,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 1.2.sp,
+            )
+            Text(
+                name,
+                Modifier.padding(end = 36.dp).semantics {
+                    heading()
                 },
-            ),
-            // Room for the cross.
-            Modifier.padding(end = 36.dp),
-            color = MaterialTheme.colorScheme.primary,
-            fontFamily = FactFont,
-            autoSize = with(LocalDensity.current) { TextAutoSize.StepBased(12.dp.toSp(), maxOf(12.sp.toPx(), 12.1.dp.toPx()).toSp()) },
-            maxLines = 1,
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = 1.2.sp,
-        )
-        Text(name, Modifier.padding(end = 36.dp).semantics { heading() }, fontFamily = BookFont, fontSize = 27.sp, lineHeight = 33.sp, fontWeight = FontWeight.SemiBold)
-        val facts = when (val state = reference.state) {
-            ReaderState.Loading -> stringResource(R.string.retrieving)
-            is ReaderState.Problem -> stringResource(state.kind.message)
-            is ReaderState.Shown -> listOfNotNull(
-                label?.let { className(it) } ?: kind(state.article.type),
-                stringResource(R.string.minutes, minutes(state.article.blocks)),
-            ).joinToString(" · ")
+                fontFamily = BookFont,
+                fontSize = 27.sp,
+                lineHeight = 33.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+            val facts = when (val state = reference.state) {
+                ReaderState.Loading -> stringResource(R.string.retrieving)
+
+                is ReaderState.Problem -> stringResource(state.kind.message)
+
+                is ReaderState.Shown -> listOfNotNull(
+                    label?.let { className(it) } ?: kind(state.article.type),
+                    stringResource(R.string.minutes, minutes(state.article.blocks)),
+                ).joinToString(" · ")
+            }
+            Text(
+                facts,
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontFamily = FactFont,
+                fontSize = 14.sp,
+                lineHeight = 21.sp,
+            )
         }
-        Text(
-            facts,
-            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontFamily = FactFont,
-            fontSize = 14.sp,
-            lineHeight = 21.sp,
-        )
     }
-}
 
 /** What a page is when it isn't a numbered file with a class: a tale, a hub. Null for files and the rest. */
 @Composable

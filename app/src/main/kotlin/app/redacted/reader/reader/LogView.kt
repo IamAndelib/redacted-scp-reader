@@ -1,6 +1,5 @@
 package app.redacted.reader.reader
 
-import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +25,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -46,7 +46,10 @@ import app.redacted.reader.model.plainText
 private val LogText = TextStyle(fontFamily = FactFont, fontSize = 14.sp, lineHeight = 21.sp)
 private val LogLabel = TextStyle(fontFamily = FactFont, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold)
 
-/** A recording as round 4 drew it, without line numbers: a plain sheet, its head (title, fields) at the top, BEGIN and END rules, a color for each speaker. */
+/**
+ * A recording as round 4 drew it, without line numbers: a plain sheet, its head (title, fields) at the top, BEGIN and END
+ * rules, a color for each speaker.
+ */
 @Composable
 internal fun LogView(log: Block.Log, actions: BlockActions, modifier: Modifier = Modifier) {
     val accent = MaterialTheme.colorScheme.primary
@@ -56,7 +59,9 @@ internal fun LogView(log: Block.Log, actions: BlockActions, modifier: Modifier =
     // Nothing in a log is the name of a section.
     CompositionLocalProvider(LocalQuoted provides true) {
         Column(
-            modifier.fillMaxWidth().testTag("log").background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(8.dp)).padding(16.dp),
+            modifier.fillMaxWidth().testTag(
+                "log",
+            ).background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(8.dp)).padding(16.dp),
             Arrangement.spacedBy(12.dp),
         ) {
             log.title?.let {
@@ -68,11 +73,24 @@ internal fun LogView(log: Block.Log, actions: BlockActions, modifier: Modifier =
                         // "Interviewer: Dr. Vale" takes Dr. Vale's color, label and name.
                         val who = field.speakerIn(speakers)?.let { speakerColor(it) }
                         val value = @Composable { m: Modifier ->
-                            SpanText(field.spans, actions, m, style = LogText.copy(fontSize = 13.sp, lineHeight = 19.sp, color = who ?: Color.Unspecified))
+                            SpanText(
+                                field.spans,
+                                actions,
+                                m,
+                                style = LogText.copy(
+                                    fontSize = 13.sp,
+                                    lineHeight = 19.sp,
+                                    color =
+                                    who ?: Color.Unspecified,
+                                ),
+                            )
                         }
                         val label = @Composable { m: Modifier -> Text(field.label, m, style = LogLabel, color = who ?: accent) }
                         if (tall) {
-                            Column(Modifier.padding(vertical = 5.dp).semantics(mergeDescendants = true) {}) { label(Modifier); value(Modifier) }
+                            Column(Modifier.padding(vertical = 5.dp).semantics(mergeDescendants = true) {}) {
+                                label(Modifier)
+                                value(Modifier)
+                            }
                         } else {
                             Row(Modifier.padding(vertical = 5.dp).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(8.dp)) {
                                 label(Modifier.width(104.dp))
@@ -86,8 +104,15 @@ internal fun LogView(log: Block.Log, actions: BlockActions, modifier: Modifier =
             log.lines.forEach { line ->
                 when (line) {
                     is LogLine.Marker -> Marker(line.text, accent)
+
                     is LogLine.Said -> Said(line, speakerColor(speakers.indexOf(line.speaker)), actions)
-                    is LogLine.Action -> SpanText(line.spans, actions, Modifier.padding(start = 17.dp), style = LogText.copy(color = muted, fontStyle = FontStyle.Italic))
+
+                    is LogLine.Action -> SpanText(
+                        line.spans,
+                        actions,
+                        Modifier.padding(start = 17.dp),
+                        style = LogText.copy(color = muted, fontStyle = FontStyle.Italic),
+                    )
                 }
             }
         }
@@ -113,7 +138,9 @@ private fun Said(line: LogLine.Said, color: Color, actions: BlockActions) {
 private fun Marker(text: String, color: Color) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
     val dashes = PathEffect.dashPathEffect(floatArrayOf(12f, 8f))
     val rule = @Composable { m: Modifier ->
-        Canvas(m.height(2.dp)) { drawLine(color, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), size.height, pathEffect = dashes) }
+        Canvas(m.height(2.dp)) {
+            drawLine(color, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), size.height, pathEffect = dashes)
+        }
     }
     rule(Modifier.weight(1f))
     Text(text, Modifier.semantics { contentDescription = text }, style = LogLabel.copy(letterSpacing = 1.sp), color = color)
@@ -135,4 +162,5 @@ private val Role = Regex("(?i)(interviewer|interviewee|interviewed|subject|parti
 /** The words of a name that tell people apart: not titles, not "SCP". */
 private fun nameWords(text: String) = text.uppercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length >= 3 && it !in Titles }.toSet()
 
-private val Titles = setOf("SCP", "THE", "AND", "DOCTOR", "AGENT", "RESEARCHER", "JUNIOR", "SENIOR", "DIRECTOR", "SITE", "CLASS", "PROFESSOR", "OFFICER")
+private val Titles =
+    setOf("SCP", "THE", "AND", "DOCTOR", "AGENT", "RESEARCHER", "JUNIOR", "SENIOR", "DIRECTOR", "SITE", "CLASS", "PROFESSOR", "OFFICER")

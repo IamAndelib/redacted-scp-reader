@@ -28,9 +28,11 @@ class CreditBoxTest {
     private val creditRate = """
         <ul class="creditRate"><li class="rateBox folded">
           <div class="rate-box-with-credit-button"><div class="creditButton foldable-list-container"><p><a href="javascript:;"></a></p></div></div>
-          ${creditView("""<div class="credit first"><p><strong>Author:</strong> ${user("Ann Vale")}<br/>Written for a contest about lamps.</p></div>
+          ${creditView(
+        """<div class="credit first"><p><strong>Author:</strong> ${user("Ann Vale")}<br/>Written for a contest about lamps.</p></div>
             <div class="credit"><p><strong>Images:</strong> The lamp photo is licensed under CC BY-SA 4.0.</p>
-            <table class="rate_t3"><tr><td>91% (+40)</td></tr></table></div>""")}
+            <table class="rate_t3"><tr><td>91% (+40)</td></tr></table></div>""",
+    )}
         </li></ul>"""
 
     private val warningButton = """<div class="content-warning creditRate">⚠️ Content Warning <span class="content-warning-arrow"> </span></div>"""

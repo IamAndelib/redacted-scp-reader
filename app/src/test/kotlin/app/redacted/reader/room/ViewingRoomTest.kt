@@ -1,58 +1,65 @@
 package app.redacted.reader.room
 
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.graphics.toArgb
-import app.redacted.reader.designsystem.viewerAccent
-import app.redacted.reader.model.Scheme
-import androidx.compose.ui.unit.dp
-
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import org.robolectric.annotation.Config
 import android.content.pm.ActivityInfo
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.dp
 import app.redacted.reader.ScreenTest
 import app.redacted.reader.designsystem.RedactedTheme
-import org.junit.Assert.assertEquals
-import androidx.compose.runtime.CompositionLocalProvider
+import app.redacted.reader.designsystem.viewerAccent
+import app.redacted.reader.model.Scheme
 import app.redacted.reader.reader.BarIcons
 import app.redacted.reader.reader.LocalBarIcons
+import app.redacted.reader.reader.brightest
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.getBoundsInRoot
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.graphics.asAndroidBitmap
-import app.redacted.reader.reader.brightest
 import org.junit.Test
+import org.robolectric.annotation.Config
 
 @OptIn(ExperimentalRoborazziApi::class)
 class ViewingRoomTest : ScreenTest() {
     private val asked = mutableListOf<String>()
     private val deck = Deck(
         object : Player {
-            override fun play() { asked += "play" }
-            override fun pause() { asked += "pause" }
-            override fun seekTo(ms: Long) { asked += "seek $ms" }
-            override fun reload() { asked += "reload" }
+            override fun play() {
+                asked += "play"
+            }
+            override fun pause() {
+                asked += "pause"
+            }
+            override fun seekTo(ms: Long) {
+                asked += "seek $ms"
+            }
+            override fun reload() {
+                asked += "reload"
+            }
         },
     )
     private val bars = BarIcons()
@@ -64,23 +71,25 @@ class ViewingRoomTest : ScreenTest() {
         screen.setContent {
             RedactedTheme(dark = false) {
                 CompositionLocalProvider(LocalBarIcons provides bars) {
-                ViewingRoom(
-                    kind = "EXTERNAL FEED",
-                    name = "SCP-0000 · YOUTUBE",
-                    deck = deck,
-                    stage = { Box(it.fillMaxSize().background(Color.DarkGray).testTag("stage")) },
-                    still = if (withStill) ({ Box(it.fillMaxSize().background(Color.Gray).testTag("still")) }) else null,
-                    onOriginal = { originals++ },
-                    onClose = { closed++ },
-                    clock = { screen.mainClock.currentTime },
-                )
+                    ViewingRoom(
+                        kind = "EXTERNAL FEED",
+                        name = "SCP-0000 · YOUTUBE",
+                        deck = deck,
+                        stage = { Box(it.fillMaxSize().background(Color.DarkGray).testTag("stage")) },
+                        still = if (withStill) ({ Box(it.fillMaxSize().background(Color.Gray).testTag("still")) }) else null,
+                        onOriginal = { originals++ },
+                        onClose = { closed++ },
+                        clock = { screen.mainClock.currentTime },
+                    )
                 }
             }
         }
-        if (ready) act {
-            deck.ready(60_000)
-            deck.progress(5_000, 60_000)
-            deck.touched(screen.mainClock.currentTime)
+        if (ready) {
+            act {
+                deck.ready(60_000)
+                deck.progress(5_000, 60_000)
+                deck.touched(screen.mainClock.currentTime)
+            }
         }
         asked.clear()
     }
@@ -160,7 +169,9 @@ class ViewingRoomTest : ScreenTest() {
             RedactedTheme(Scheme.MEMETIC, dark = true) { darkSide = MaterialTheme.colorScheme.primary }
             RedactedTheme(Scheme.MEMETIC, dark = false) {
                 accent = viewerAccent()
-                ViewingRoom("EXTERNAL FEED", "SCP-0000", deck, { Box(it.fillMaxSize().background(Color.DarkGray)) }, {}, {}, clock = { screen.mainClock.currentTime })
+                ViewingRoom("EXTERNAL FEED", "SCP-0000", deck, {
+                    Box(it.fillMaxSize().background(Color.DarkGray))
+                }, {}, {}, clock = { screen.mainClock.currentTime })
             }
         }
         act {

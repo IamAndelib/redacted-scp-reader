@@ -1,17 +1,17 @@
 package app.redacted.reader.reader
 
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Surface
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.redacted.reader.designsystem.PageTheme
 import app.redacted.reader.model.Block
@@ -41,12 +41,32 @@ fun ReadingPage(
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.safeDrawingPadding()) {
                 AnimatedVisibility(bars || article == null, enter = expandVertically(), exit = shrinkVertically()) {
-                    TopBar(article?.title ?: name, article?.classes?.firstOrNull(), onBack, if (article == null) null else ({ sheet = SheetTab.LIGHT }))
+                    TopBar(
+                        article?.title ?: name,
+                        article?.classes?.firstOrNull(),
+                        onBack,
+                        if (article == null) null else ({ sheet = SheetTab.LIGHT }),
+                    )
                 }
                 when (state) {
                     ReaderState.Loading -> Loading()
+
                     is ReaderState.Problem -> ReadingProblem(state.kind, onRetry)
-                    is ReaderState.Shown -> ArticleView(state.article, settings, onChange, onRefer, onWeb, onSite, sheet, onOriginal = onOriginal, onVideo = onVideo, bars = bars, onBars = { bars = it }) { sheet = it }
+
+                    is ReaderState.Shown ->
+                        ArticleView(
+                            state.article,
+                            settings,
+                            onChange,
+                            onRefer,
+                            onWeb,
+                            onSite,
+                            sheet,
+                            onOriginal = onOriginal,
+                            onVideo = onVideo,
+                            bars = bars,
+                            onBars = { bars = it },
+                        ) { sheet = it }
                 }
             }
         }

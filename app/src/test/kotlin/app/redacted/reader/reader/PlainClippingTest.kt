@@ -32,7 +32,9 @@ class PlainClippingTest : ScreenTest() {
     )
 
     private fun plain() = screen.setContent {
-        RedactedTheme { WithPictures(pictures) { Column(Modifier.width(360.dp)) { ClippingView(clipping, actions(), plainAtFirst = true) } } }
+        RedactedTheme {
+            WithPictures(pictures) { Column(Modifier.width(360.dp)) { ClippingView(clipping, actions(), plainAtFirst = true) } }
+        }
     }
 
     @Test
@@ -61,7 +63,9 @@ class PlainClippingTest : ScreenTest() {
 
     @Test
     fun `on newsprint the picture shows as it is`() {
-        screen.setContent { RedactedTheme { WithPictures(pictures) { Column(Modifier.width(360.dp)) { ClippingView(clipping, actions()) } } } }
+        screen.setContent {
+            RedactedTheme { WithPictures(pictures) { Column(Modifier.width(360.dp)) { ClippingView(clipping, actions()) } } }
+        }
         screen.waitUntil(5000) { screen.onAllNodesWithContentDescription("Picture").fetchSemanticsNodes().isNotEmpty() }
         screen.onNodeWithText("Picture: The lamp on the stair").assertDoesNotExist()
     }

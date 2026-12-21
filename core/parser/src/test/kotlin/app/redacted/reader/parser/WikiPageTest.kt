@@ -1,17 +1,17 @@
 package app.redacted.reader.parser
 
-import app.redacted.reader.model.RiskClass
-import app.redacted.reader.model.DisruptionClass
 import app.redacted.reader.model.Acs
 import app.redacted.reader.model.Article
-import app.redacted.reader.model.FileLink
 import app.redacted.reader.model.ArticleType
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.ClassLabel
 import app.redacted.reader.model.Credit
 import app.redacted.reader.model.CreditRole.AUTHOR
 import app.redacted.reader.model.CreditRole.REWRITE
+import app.redacted.reader.model.DisruptionClass
+import app.redacted.reader.model.FileLink
 import app.redacted.reader.model.ObjectClass
+import app.redacted.reader.model.RiskClass
 import app.redacted.reader.model.Span
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -84,8 +84,7 @@ class WikiPageTest {
     }
 
     @Test
-    fun `reads a newer license`() =
-        assertEquals("CC BY-SA 4.0", read(page(licenseBox("Ann Vale", "by-sa/4.0")))?.license)
+    fun `reads a newer license`() = assertEquals("CC BY-SA 4.0", read(page(licenseBox("Ann Vale", "by-sa/4.0")))?.license)
 
     @Test
     fun `reads classes and kinds of pages`() {

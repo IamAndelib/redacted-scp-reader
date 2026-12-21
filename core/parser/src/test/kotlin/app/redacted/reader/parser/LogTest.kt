@@ -1,9 +1,9 @@
 package app.redacted.reader.parser
 
-import app.redacted.reader.model.outline
-import app.redacted.reader.model.LogField
 import app.redacted.reader.model.Block
+import app.redacted.reader.model.LogField
 import app.redacted.reader.model.LogLine
+import app.redacted.reader.model.outline
 import app.redacted.reader.model.plainText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

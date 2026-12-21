@@ -37,7 +37,11 @@ fun ReaderTheme.colors(scheme: Scheme): ReaderColors {
     fun readable(color: Color) = generateSequence(0f) { it + 0.05f }.map { lerp(color, text, it.coerceAtMost(1f)) }
         .first { it == text || (contrast(it, page) >= 4.5 && contrast(it, card) >= 4.5) }
     return ReaderColors(
-        page, text, quiet = readable(lerp(page, text, 0.6f)), link = readable(scheme.colors(isDark).primary), card,
+        page,
+        text,
+        quiet = readable(lerp(page, text, 0.6f)),
+        link = readable(scheme.colors(isDark).primary),
+        card,
     )
 }
 

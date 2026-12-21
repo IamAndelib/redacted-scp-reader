@@ -1,22 +1,18 @@
 package app.redacted.reader.reader
 
 import androidx.compose.animation.core.Animatable
-import app.redacted.reader.model.FileLink
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.clickable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -35,8 +31,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -44,9 +42,10 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
@@ -57,6 +56,7 @@ import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.designsystem.PaperOut
 import app.redacted.reader.model.Article
 import app.redacted.reader.model.CreditRole
+import app.redacted.reader.model.FileLink
 import app.redacted.reader.model.LinkTarget
 import app.redacted.reader.model.ObjectClass
 import app.redacted.reader.model.PictureCredit
@@ -133,9 +133,17 @@ private fun Provenance(article: Article, onWeb: (url: String) -> Unit) = Column(
         }
         Fact(label) { Text(credits.joinToString { it.name }, style = MaterialTheme.typography.bodyMedium) }
     }
-    Fact(stringResource(R.string.license_label), together = false) { TextAction(article.license, { onWeb(licenseUrl(article.license)) }, inLine = true) }
-    Fact(stringResource(R.string.source_label), together = false) { TextAction(article.sourceUrl.substringAfter("://"), { onWeb(article.sourceUrl) }, inLine = true) }
-    if (article.pictureCredits.isNotEmpty()) Fact(stringResource(R.string.images_label), together = false) { PictureCredits(article.pictureCredits, onWeb) }
+    Fact(stringResource(R.string.license_label), together = false) {
+        TextAction(article.license, { onWeb(licenseUrl(article.license)) }, inLine = true)
+    }
+    Fact(stringResource(R.string.source_label), together = false) {
+        TextAction(article.sourceUrl.substringAfter("://"), { onWeb(article.sourceUrl) }, inLine = true)
+    }
+    if (article.pictureCredits.isNotEmpty()) {
+        Fact(stringResource(R.string.images_label), together = false) {
+            PictureCredits(article.pictureCredits, onWeb)
+        }
+    }
 }
 
 /** One line of the provenance: its label in a column at the left, the value beside it; with large text, above it. */
@@ -189,9 +197,21 @@ private fun PictureCredits(credits: List<PictureCredit>, onWeb: (url: String) ->
 @Composable
 private fun UnnamedAuthor() = Fact(pluralStringResource(R.plurals.by_author, 1)) {
     val said = stringResource(R.string.no_author_said)
-    Row(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = said }, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth().clearAndSetSemantics {
+            contentDescription = said
+        },
+        Arrangement.spacedBy(10.dp),
+        Alignment.CenterVertically,
+    ) {
         Box(Modifier.size(width = 72.dp, height = 16.dp).background(MaterialTheme.colorScheme.onSurface))
-        Text(stringResource(R.string.no_author), color = MaterialTheme.colorScheme.onSurfaceVariant, fontFamily = FactFont, fontSize = 13.sp, letterSpacing = 1.sp)
+        Text(
+            stringResource(R.string.no_author),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontFamily = FactFont,
+            fontSize = 13.sp,
+            letterSpacing = 1.sp,
+        )
     }
 }
 
@@ -209,7 +229,11 @@ private fun ClosedFolder(slug: String, objectClass: ObjectClass?) {
         Folder(fileNumber(slug), objectClass) { paper.value }
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.file_closed), fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold)
-            Text(stringResource(R.string.back_in_archive), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                stringResource(R.string.back_in_archive),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
     }
 }
@@ -222,7 +246,13 @@ private fun Neighbours(previous: FileLink?, next: FileLink?, onRefer: (slug: Str
     // As high as each other, whichever name is longer.
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp)) {
         val half = Modifier.weight(1f).fillMaxHeight()
-        if (previous != null) Neighbour(previous, stringResource(R.string.previous_file), Glyphs.BACK, before = true, half, onRefer) else Spacer(half)
+        if (previous !=
+            null
+        ) {
+            Neighbour(previous, stringResource(R.string.previous_file), Glyphs.BACK, before = true, half, onRefer)
+        } else {
+            Spacer(half)
+        }
         if (next != null) Neighbour(next, stringResource(R.string.next_file), Glyphs.NEXT, before = false, half, onRefer) else Spacer(half)
     }
 
@@ -239,7 +269,14 @@ private fun Neighbour(file: FileLink, label: String, arrow: String, before: Bool
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             val glyph = @Composable { Glyph(arrow, null, size = 11.dp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             if (before) glyph()
-            Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontFamily = FactFont, fontSize = 11.sp, lineHeight = 16.sp, letterSpacing = 1.sp)
+            Text(
+                label,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontFamily = FactFont,
+                fontSize = 11.sp,
+                lineHeight = 16.sp,
+                letterSpacing = 1.sp,
+            )
             if (!before) glyph()
         }
         Text(
@@ -279,7 +316,14 @@ private fun CrossReferences(slugs: List<String>, onRefer: (slug: String) -> Unit
             Alignment.CenterVertically,
         ) {
             Box(Modifier.size(width = 5.dp, height = 28.dp).background(MaterialTheme.colorScheme.outline, RoundedCornerShape(2.dp)))
-            Text(fileName(slug), Modifier.weight(1f), fontFamily = FactFont, fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                fileName(slug),
+                Modifier.weight(1f),
+                fontFamily = FactFont,
+                fontSize = 15.sp,
+                lineHeight = 22.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
             Glyph(Glyphs.NEXT, null, size = 16.dp, color = MaterialTheme.colorScheme.primary)
         }
     }

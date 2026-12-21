@@ -1,47 +1,47 @@
 package app.redacted.reader.reader
 
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.ui.layout.layout
+import android.content.pm.ActivityInfo
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
-import android.content.pm.ActivityInfo
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.unit.dp
-import app.redacted.reader.model.Span
-import app.redacted.reader.model.LinkTarget
-import androidx.compose.material3.Text
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.test.performFirstLinkClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.unit.dp
 import app.redacted.reader.ScreenTest
 import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.model.Block
+import app.redacted.reader.model.LinkTarget
+import app.redacted.reader.model.Span
 import app.redacted.reader.model.TableCell
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.annotation.Config
-import kotlinx.coroutines.runBlocking
 
 class TableCardTest : ScreenTest() {
     private fun show(table: Block.Table) = screen.setContent {
@@ -101,7 +101,17 @@ class TableCardTest : ScreenTest() {
         screen.setContent {
             RedactedTheme {
                 Column(Modifier.width(360.dp)) {
-                    BlockView(Block.Table(listOf(listOf(linked, cell("x"))) + (1..8).map { listOf(cell("Lamp $it"), cell("Hums")) }), actions().copy(onLink = { opened = it }))
+                    BlockView(
+                        Block.Table(
+                            listOf(listOf(linked, cell("x"))) + (1..8).map {
+                                listOf(cell("Lamp $it"), cell("Hums"))
+                            },
+                        ),
+                        actions().copy(onLink = {
+                            opened =
+                                it
+                        }),
+                    )
                 }
             }
         }

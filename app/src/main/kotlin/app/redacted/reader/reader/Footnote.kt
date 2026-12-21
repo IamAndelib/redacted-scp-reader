@@ -1,10 +1,6 @@
 package app.redacted.reader.reader
 
-import app.redacted.reader.model.foldContents
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.layout.Arrangement
-import app.redacted.reader.designsystem.Glyph
-import app.redacted.reader.designsystem.Glyphs
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -25,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -34,8 +31,11 @@ import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
 import app.redacted.reader.designsystem.BookFont
 import app.redacted.reader.designsystem.FactFont
+import app.redacted.reader.designsystem.Glyph
+import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.Footnote
+import app.redacted.reader.model.foldContents
 import kotlinx.coroutines.launch
 
 /** The notes where the page has them, usually at its end, so none is only behind a tap. */
@@ -49,7 +49,9 @@ internal fun FootnoteList(block: Block.Footnotes, actions: BlockActions, modifie
         pluralStringResource(R.plurals.footnote_count, block.notes.size, block.notes.size),
         pictures.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.fold_pictures, it, it) },
     ).joinToString(" · ")
-    FoldCard(stringResource(R.string.footnotes_title), holds, warns = false, open = folds.isOpen(path), onTurn = { folds.turn(path) }, modifier = modifier) {
+    FoldCard(stringResource(R.string.footnotes_title), holds, warns = false, open = folds.isOpen(path), onTurn = {
+        folds.turn(path)
+    }, modifier = modifier) {
         FootnoteNotes(block, actions)
     }
 }
@@ -83,7 +85,12 @@ internal fun FootnoteCard(number: Int, words: String, note: Footnote?, actions: 
     val scope = rememberCoroutineScope()
     val close = { scope.launch { sheet.hide() }.invokeOnCompletion { onClose() } }
     // A link in the note leaves the card first.
-    val inside = remember(actions) { actions.copy(onLink = { close(); actions.onLink(it) }) }
+    val inside = remember(actions) {
+        actions.copy(onLink = {
+            close()
+            actions.onLink(it)
+        })
+    }
     ModalBottomSheet(
         onClose,
         sheetState = sheet,
@@ -98,38 +105,38 @@ internal fun FootnoteCard(number: Int, words: String, note: Footnote?, actions: 
 /** What the footnote card shows, apart from the sheet it lies on. */
 @Composable
 internal fun FootnoteContent(number: Int, words: String, note: Footnote?, actions: BlockActions, onClose: () -> Unit) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 12.dp, top = 8.dp, bottom = 24.dp)) {
-            // The cross on the heading's line, whatever the note's length.
-            Row(verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 12.dp, top = 8.dp, bottom = 24.dp)) {
+        // The cross on the heading's line, whatever the note's length.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.footnote, number),
+                Modifier.weight(1f),
+                color = MaterialTheme.colorScheme.primary,
+                fontFamily = FactFont,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 1.2.sp,
+            )
+            IconButton(onClose, Modifier.size(48.dp)) { Glyph(Glyphs.CLOSE, stringResource(R.string.close)) }
+        }
+        Column(Modifier.padding(end = 12.dp), Arrangement.spacedBy(12.dp)) {
+            if (words.isNotEmpty()) {
                 Text(
-                    stringResource(R.string.footnote, number),
-                    Modifier.weight(1f),
-                    color = MaterialTheme.colorScheme.primary,
-                    fontFamily = FactFont,
-                    fontSize = 12.sp,
+                    "“$words”",
+                    Modifier.spokenAs(words),
+                    fontFamily = BookFont,
+                    fontSize = 24.sp,
+                    lineHeight = 30.sp,
                     fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 1.2.sp,
                 )
-                IconButton(onClose, Modifier.size(48.dp)) { Glyph(Glyphs.CLOSE, stringResource(R.string.close)) }
             }
-            Column(Modifier.padding(end = 12.dp), Arrangement.spacedBy(12.dp)) {
-                if (words.isNotEmpty()) {
-                    Text(
-                        "“$words”",
-                        Modifier.spokenAs(words),
-                        fontFamily = BookFont,
-                        fontSize = 24.sp,
-                        lineHeight = 30.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-                if (note == null) {
-                    Stamp(stringResource(R.string.footnote_missing), MaterialTheme.colorScheme.error, small = true)
-                } else {
-                    SpanText(note.spans, actions)
-                    // Places of its own, so a fold in the card isn't one of the page's.
-                    CompositionLocalProvider(LocalPath provides listOf(-number)) { More(note, actions) }
-                }
+            if (note == null) {
+                Stamp(stringResource(R.string.footnote_missing), MaterialTheme.colorScheme.error, small = true)
+            } else {
+                SpanText(note.spans, actions)
+                // Places of its own, so a fold in the card isn't one of the page's.
+                CompositionLocalProvider(LocalPath provides listOf(-number)) { More(note, actions) }
             }
         }
+    }
 }

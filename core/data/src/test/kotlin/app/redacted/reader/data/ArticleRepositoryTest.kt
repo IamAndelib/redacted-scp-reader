@@ -47,7 +47,10 @@ class ArticleRepositoryTest {
 
     @Test
     fun `forgets the oldest of more than ten pages`() = runBlocking {
-        (1..11).forEach { wiki.answer(body = completePage("$it")); title("scp-$it") }
+        (1..11).forEach {
+            wiki.answer(body = completePage("$it"))
+            title("scp-$it")
+        }
         title("scp-11")
         assertEquals(11, wiki.requestCount)
         wiki.answer(body = completePage("1 again"))

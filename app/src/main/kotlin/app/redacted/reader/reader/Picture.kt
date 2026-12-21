@@ -1,17 +1,6 @@
 package app.redacted.reader.reader
 
-import app.redacted.reader.designsystem.ViewerGround
-import app.redacted.reader.designsystem.ViewerInk
-import app.redacted.reader.model.plainText
-import kotlin.math.abs
-import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.background
-import app.redacted.reader.designsystem.Glyph
-import app.redacted.reader.designsystem.Glyphs
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,30 +12,35 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -57,11 +51,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
 import app.redacted.reader.designsystem.FactFont
+import app.redacted.reader.designsystem.Glyph
+import app.redacted.reader.designsystem.Glyphs
+import app.redacted.reader.designsystem.ViewerGround
+import app.redacted.reader.designsystem.ViewerInk
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.LinkTarget
 import app.redacted.reader.model.PictureAddress
 import app.redacted.reader.model.PictureCredit
 import app.redacted.reader.model.pictureAddress
+import app.redacted.reader.model.plainText
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
@@ -70,10 +69,11 @@ import coil3.size.Precision
 import coil3.size.SizeResolver
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import coil3.size.Size as CoilSize
 import java.net.URI
 import java.net.URISyntaxException
+import kotlin.math.abs
 import kotlin.math.roundToInt
+import coil3.size.Size as CoilSize
 
 /** Loads the pictures of articles. Null in previews and tests that need none. */
 val LocalPictures = staticCompositionLocalOf<ImageLoader?> { null }
@@ -95,7 +95,11 @@ internal fun Picture(picture: Block.Image, actions: BlockActions, modifier: Modi
     val address = remember(picture.src) { pictureAddress(picture.src) }
     var wanted by rememberSaveable { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
-    Column(modifier.fillMaxWidth().testTag("picture-frame").clip(Frame).background(colors.surfaceContainer).border(1.dp, colors.outlineVariant, Frame)) {
+    Column(
+        modifier.fillMaxWidth().testTag(
+            "picture-frame",
+        ).clip(Frame).background(colors.surfaceContainer).border(1.dp, colors.outlineVariant, Frame),
+    ) {
         when {
             address == null -> CannotShow(onRetry = null)
             address.onWiki || actions.showOthers || wanted -> Loaded(picture, address, actions)
@@ -135,52 +139,79 @@ private fun Loaded(picture: Block.Image, address: PictureAddress, actions: Block
     var frame by remember { mutableIntStateOf(0) }
     // A picture as wide as its frame fills it edge to edge; a smaller one sits on an even mat.
     val mat = isSmall(widest, frame, density)
-    Box(Modifier.fillMaxWidth().onSizeChanged { frame = it.width }.then(if (mat) Modifier.padding(MAT) else Modifier), Alignment.TopCenter) {
-    Box(Modifier.then(if (widest != null) Modifier.widthIn(max = widest.dp) else Modifier).onSizeChanged { width.pixels.value = it.width }.onPlaced { place[0] = it }.fillMaxWidth().aspectRatio(room), Alignment.Center) {
-        key(tries) {
-            AsyncImage(
-                model = request,
-                contentDescription = null,
-                imageLoader = loader,
-                modifier = Modifier.fillMaxSize().then(
-                    if (loading) {
-                        Modifier
-                    } else {
-                        Modifier.semantics { contentDescription = description }
-                            .clickable(onClickLabel = stringResource(R.string.enlarge), role = Role.Image) { alone = true }
-                    },
-                ),
-                onState = { state ->
-                    when (state) {
-                        is AsyncImagePainter.State.Success -> {
-                            loading = false
-                            // A picture decoded narrower than asked is shown whole: it is at its own size.
-                            val pixels = state.result.image.width
-                            // Once known, its room is that wide: where a dp is one pixel it then fills it exactly.
-                            val own = if (pixels in 1 until width.pixels.value || natural in 1..pixels) pixels else 0
-                            val actual = state.painter.intrinsicSize.proportions()
-                            place[0]?.let { now ->
-                                val shown = if (own > 0) minOf(now.size.width.toFloat(), own * density) else now.size.width.toFloat()
-                                val high = shown / (actual ?: proportions).coerceIn(Proportions)
-                                // A mat that comes or goes moves the text below as well.
-                                val matNow = isSmall(listOfNotNull(picture.width, own.takeIf { it > 0 }).minOrNull(), frame, density)
-                                val matMore = (if (matNow) 2 else 0) - (if (mat) 2 else 0)
-                                val more = high - now.size.height + matMore * MAT.value * density
-                                if (abs(more) > 0.5f) actions.onResize(now, more)
-                            }
-                            natural = own
-                            actual?.let { proportions = it }
-                        }
-                        is AsyncImagePainter.State.Error -> failed = true
-                        else -> Unit
-                    }
+    Box(
+        Modifier.fillMaxWidth().onSizeChanged {
+            frame = it.width
+        }.then(if (mat) Modifier.padding(MAT) else Modifier),
+        Alignment.TopCenter,
+    ) {
+        Box(
+            Modifier.then(
+                if (widest !=
+                    null
+                ) {
+                    Modifier.widthIn(max = widest.dp)
+                } else {
+                    Modifier
                 },
-            )
+            ).onSizeChanged { width.pixels.value = it.width }.onPlaced { place[0] = it }.fillMaxWidth().aspectRatio(room),
+            Alignment.Center,
+        ) {
+            key(tries) {
+                AsyncImage(
+                    model = request,
+                    contentDescription = null,
+                    imageLoader = loader,
+                    modifier = Modifier.fillMaxSize().then(
+                        if (loading) {
+                            Modifier
+                        } else {
+                            Modifier.semantics { contentDescription = description }
+                                .clickable(onClickLabel = stringResource(R.string.enlarge), role = Role.Image) { alone = true }
+                        },
+                    ),
+                    onState = { state ->
+                        when (state) {
+                            is AsyncImagePainter.State.Success -> {
+                                loading = false
+                                // A picture decoded narrower than asked is shown whole: it is at its own size.
+                                val pixels = state.result.image.width
+                                // Once known, its room is that wide: where a dp is one pixel it then fills it exactly.
+                                val own = if (pixels in 1 until width.pixels.value || natural in 1..pixels) pixels else 0
+                                val actual = state.painter.intrinsicSize.proportions()
+                                place[0]?.let { now ->
+                                    val shown = if (own > 0) minOf(now.size.width.toFloat(), own * density) else now.size.width.toFloat()
+                                    val high = shown / (actual ?: proportions).coerceIn(Proportions)
+                                    // A mat that comes or goes moves the text below as well.
+                                    val matNow = isSmall(listOfNotNull(picture.width, own.takeIf { it > 0 }).minOrNull(), frame, density)
+                                    val matMore = (if (matNow) 2 else 0) - (if (mat) 2 else 0)
+                                    val more = high - now.size.height + matMore * MAT.value * density
+                                    if (abs(more) > 0.5f) actions.onResize(now, more)
+                                }
+                                natural = own
+                                actual?.let { proportions = it }
+                            }
+
+                            is AsyncImagePainter.State.Error -> failed = true
+
+                            else -> Unit
+                        }
+                    },
+                )
+            }
+            if (loading) Declassifying(Modifier.matchParentSize())
+            // Says the picture opens larger; the tap is the picture's own.
+            if (!loading) {
+                Glyph(
+                    Glyphs.EXPAND,
+                    null,
+                    Modifier.align(Alignment.BottomEnd).testTag("expand").padding(2.dp),
+                    size = 22.dp,
+                    color = ViewerInk,
+                    shadow = Shadow(ViewerGround, blurRadius = 6f),
+                )
+            }
         }
-        if (loading) Declassifying(Modifier.matchParentSize())
-        // Says the picture opens larger; the tap is the picture's own.
-        if (!loading) Glyph(Glyphs.EXPAND, null, Modifier.align(Alignment.BottomEnd).testTag("expand").padding(2.dp), size = 22.dp, color = ViewerInk, shadow = Shadow(ViewerGround, blurRadius = 6f))
-    }
     }
     if (alone) {
         val onLink = { target: LinkTarget ->
@@ -212,7 +243,10 @@ private fun isSmall(widest: Int?, frame: Int, density: Float) = widest != null &
  * lets them load, as on the page.
  */
 private fun viewable(exhibits: Exhibits?, opened: Block.Image, showOthers: Boolean): Exhibits {
-    val allowed = exhibits?.pictures.orEmpty().filter { it === opened || pictureAddress(it.src)?.let { address -> address.onWiki || showOthers } == true }
+    val allowed = exhibits?.pictures.orEmpty().filter {
+        it === opened ||
+            pictureAddress(it.src)?.let { address -> address.onWiki || showOthers } == true
+    }
     return if (allowed.any { it === opened }) Exhibits(exhibits?.file, allowed) else Exhibits(exhibits?.file, listOf(opened))
 }
 
@@ -239,7 +273,14 @@ private fun CannotShow(onRetry: (() -> Unit)?, modifier: Modifier = Modifier) = 
 @Composable
 private fun Elsewhere(host: String, onShow: () -> Unit, onAlways: () -> Unit) = Message {
     Glyph(Glyphs.PICTURE, null, size = 28.dp)
-    Text(stringResource(R.string.picture_from, host.uppercase()), fontFamily = FactFont, fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 1.sp, textAlign = TextAlign.Center)
+    Text(
+        stringResource(R.string.picture_from, host.uppercase()),
+        fontFamily = FactFont,
+        fontWeight = FontWeight.Bold,
+        fontSize = 12.sp,
+        letterSpacing = 1.sp,
+        textAlign = TextAlign.Center,
+    )
     Text(
         stringResource(R.string.picture_elsewhere),
         color = MaterialTheme.colorScheme.onSurfaceVariant,

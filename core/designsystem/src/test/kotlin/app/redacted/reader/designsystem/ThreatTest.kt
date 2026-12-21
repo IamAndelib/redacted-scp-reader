@@ -18,7 +18,15 @@ class ThreatTest {
     fun `the file's step is full, the steps below half lit, the ones above dark`() = (1..5).forEach { at ->
         assertEquals(
             "at $at",
-            (1..5).map { if (it == at) Rung.FULL else if (it < at) Rung.HALF else Rung.DARK },
+            (1..5).map {
+                if (it == at) {
+                    Rung.FULL
+                } else if (it < at) {
+                    Rung.HALF
+                } else {
+                    Rung.DARK
+                }
+            },
             (1..5).map { rung(it, at) },
         )
     }

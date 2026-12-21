@@ -15,8 +15,7 @@ class ClippingTest {
     private val dateline = """<div class="unmargined" style="font-family: serif; font-size: 125%; border-top-style: solid; border-bottom-style: solid;">
         <table style="border: none; width: 100%;"><tr><td>Price two cents</td><td style="text-align: center;">Third of May, 1962.</td><td style="text-align: right;"></td></tr></table></div>"""
 
-    private fun box(inside: String) =
-        """<div style="border: solid 3px #444444; width: 85%; padding: 1px 15px; margin: auto;"><div style="text-align: center">$inside</div><p>The lamp was seen again on Tuesday.</p></div>"""
+    private fun box(inside: String) = """<div style="border: solid 3px #444444; width: 85%; padding: 1px 15px; margin: auto;"><div style="text-align: center">$inside</div><p>The lamp was seen again on Tuesday.</p></div>"""
 
     @Test
     fun `a box with a masthead, a dateline between rules and headlines is a clipping`() {

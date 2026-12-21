@@ -42,7 +42,8 @@ internal fun classScale(scale: Element): Acs? {
 }
 
 /** One of the known classes, also in British spelling. */
-private fun objectClass(word: String): ObjectClass? = word.replace("ised", "ized", ignoreCase = true).let { w -> ObjectClass.entries.find { it.name.equals(w, true) } }
+private fun objectClass(word: String): ObjectClass? =
+    word.replace("ised", "ized", ignoreCase = true).let { w -> ObjectClass.entries.find { it.name.equals(w, true) } }
 
 /** Authors leave fields of the bar's template unfilled, or write that there is none. */
 private fun String.isGiven() = isNotEmpty() && !startsWith("{$") && lowercase() !in setOf("none", "null", "n/a", "na", "-", "—")

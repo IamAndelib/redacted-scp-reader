@@ -44,16 +44,14 @@ internal fun pictureLoader(context: Context, http: () -> OkHttpClient): ImageLoa
  * The connection for pictures, apart from the one for pages, so a slow picture never holds up a page. It learns nothing
  * about the reader or the article. With [standIn], the wiki's pictures come from there: only for test builds.
  */
-internal fun pictureHttp(
-    version: String,
-    clock: () -> Long,
-    dns: Dns = Dns.SYSTEM,
-    standIn: HttpUrl? = null,
-): OkHttpClient = wikiHttp(version, encryptedOnly = standIn == null).newBuilder()
-    .dns { name -> dns.lookup(name).filter { isPublic(it) || name == standIn?.host }.ifEmpty { throw UnknownHostException("$name isn't public") } }
-    .dispatcher(Dispatcher().apply { maxRequests = 2 })
-    .addInterceptor(PictureRules(Pause(clock), standIn))
-    .build()
+internal fun pictureHttp(version: String, clock: () -> Long, dns: Dns = Dns.SYSTEM, standIn: HttpUrl? = null): OkHttpClient =
+    wikiHttp(version, encryptedOnly = standIn == null).newBuilder()
+        .dns { name ->
+            dns.lookup(name).filter { isPublic(it) || name == standIn?.host }.ifEmpty { throw UnknownHostException("$name isn't public") }
+        }
+        .dispatcher(Dispatcher().apply { maxRequests = 2 })
+        .addInterceptor(PictureRules(Pause(clock), standIn))
+        .build()
 
 private class PictureRules(private val pause: Pause, private val standIn: HttpUrl?) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
@@ -80,7 +78,13 @@ private class PictureRules(private val pause: Pause, private val standIn: HttpUr
 
     private fun target(address: PictureAddress): HttpUrl {
         val url = address.url.toHttpUrl()
-        return if (standIn == null || !address.onWiki) url else url.newBuilder().scheme(standIn.scheme).host(standIn.host).port(standIn.port).build()
+        return if (standIn == null ||
+            !address.onWiki
+        ) {
+            url
+        } else {
+            url.newBuilder().scheme(standIn.scheme).host(standIn.host).port(standIn.port).build()
+        }
     }
 
     private fun Response.limited(): Response {
@@ -113,7 +117,12 @@ private class PictureRules(private val pause: Pause, private val standIn: HttpUr
  * Checked on the very address that is connected to, so it can't change in between.
  */
 internal fun isPublic(address: InetAddress): Boolean {
-    if (address.run { isAnyLocalAddress || isLoopbackAddress || isLinkLocalAddress || isSiteLocalAddress || isMulticastAddress }) return false
+    if (address.run {
+            isAnyLocalAddress || isLoopbackAddress || isLinkLocalAddress || isSiteLocalAddress || isMulticastAddress
+        }
+    ) {
+        return false
+    }
     val bytes = address.address.map { it.toInt() and 0xFF }
     return when (address) {
         is Inet4Address -> when (bytes[0]) {
@@ -123,13 +132,18 @@ internal fun isPublic(address: InetAddress): Boolean {
             198 -> bytes[1] !in 18..19
             else -> bytes[0] < 240
         }
+
         is Inet6Address -> when {
             bytes[0] and 0xFE == 0xFC -> false
+
             OldInNew.any { bytes.subList(0, it.size) == it } -> false
+
             // Mobile networks without old addresses write them inside a new one.
             bytes.take(12) == NAT64 -> isPublic(InetAddress.getByAddress(address.address.copyOfRange(12, 16)))
+
             else -> true
         }
+
         else -> false
     }
 }

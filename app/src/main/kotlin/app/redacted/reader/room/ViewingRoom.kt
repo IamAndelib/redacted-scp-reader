@@ -1,27 +1,10 @@
 package app.redacted.reader.room
 
-import androidx.compose.foundation.layout.width
-import app.redacted.reader.designsystem.onViewerAccent
-import app.redacted.reader.designsystem.viewerAccent
-import androidx.compose.ui.unit.max
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.WindowInsets
-import app.redacted.reader.designsystem.ViewerGround
-import app.redacted.reader.designsystem.ViewerInk
 import android.os.SystemClock
 import android.provider.Settings
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -36,14 +19,20 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -55,16 +44,22 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -73,19 +68,24 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.designsystem.RecordingRed
+import app.redacted.reader.designsystem.ViewerGround
+import app.redacted.reader.designsystem.ViewerInk
 import app.redacted.reader.designsystem.ViewerQuiet
 import app.redacted.reader.designsystem.ViewerWords
+import app.redacted.reader.designsystem.onViewerAccent
+import app.redacted.reader.designsystem.viewerAccent
 import app.redacted.reader.reader.Declassifying
-import app.redacted.reader.reader.LocalBarIcons
 import app.redacted.reader.reader.Landscape
-import app.redacted.reader.reader.TurnMark
+import app.redacted.reader.reader.LocalBarIcons
 import app.redacted.reader.reader.TextAction
+import app.redacted.reader.reader.TurnMark
 import kotlinx.coroutines.delay
 
 /** How often the deck looks whether its controls should fade. */
@@ -150,15 +150,32 @@ internal fun ViewingRoom(
         Box(Modifier.fillMaxSize()) {
             // The picture in the middle of the whole screen; the bar and the deck lie over it, so it never moves.
             Box(Modifier.fillMaxSize(), Alignment.Center) {
-                Box(Modifier.aspectRatio(16f / 9f).then(grow).testTag("monitor").scanLines().onGloballyPositioned { monitorTop = it.boundsInRoot().top }) {
+                Box(
+                    Modifier.aspectRatio(16f / 9f).then(grow).testTag("monitor").scanLines().onGloballyPositioned {
+                        monitorTop =
+                            it.boundsInRoot().top
+                    },
+                ) {
                     stage(Modifier.fillMaxSize())
                     // Over the stage, so a player's own page never takes the room's taps.
                     Box(Modifier.matchParentSize().then(gestures))
                     if (deck.feed == Feed.LOADING) {
-                        if (still == null) Declassifying(Modifier.matchParentSize().background(ViewerGround), ink = ViewerWords, words = ViewerQuiet) else Linking(still, timeTop)
+                        if (still ==
+                            null
+                        ) {
+                            Declassifying(Modifier.matchParentSize().background(ViewerGround), ink = ViewerWords, words = ViewerQuiet)
+                        } else {
+                            Linking(still, timeTop)
+                        }
                     }
                     if (playing) {
-                        TimeCode(deck.position, jump.seconds.takeIf { now - jump.at < JUMP_SHOWN_MS }, Modifier.align(Alignment.TopStart).padding(start = TIME_MARGIN, top = timeTop))
+                        TimeCode(
+                            deck.position,
+                            jump.seconds.takeIf {
+                                now - jump.at < JUMP_SHOWN_MS
+                            },
+                            Modifier.align(Alignment.TopStart).padding(start = TIME_MARGIN, top = timeTop),
+                        )
                     }
                 }
                 when (deck.feed) {
@@ -169,13 +186,19 @@ internal fun ViewingRoom(
             }
             // Everything but the picture fades while it plays.
             Box(
-                Modifier.align(Alignment.TopCenter).fillMaxWidth().testTag("room-bar").onGloballyPositioned { barBottom = it.boundsInRoot().bottom }
+                Modifier.align(Alignment.TopCenter).fillMaxWidth().testTag("room-bar").onGloballyPositioned {
+                    barBottom =
+                        it.boundsInRoot().bottom
+                }
                     .alpha(if (barShown) 1f else 0f)
                     .background(Brush.verticalGradient(listOf(ViewerGround.copy(alpha = 0.7f), Color.Transparent)))
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
             ) {
                 RoomBar(kind, name, onClose) {
-                    TurnMark(sideways, { sideways = !sideways; touch() }, color = ViewerInk)
+                    TurnMark(sideways, {
+                        sideways = !sideways
+                        touch()
+                    }, color = ViewerInk)
                 }
                 // Hidden, the bar's buttons don't act: a tap there only brings the controls back.
                 if (!barShown) Box(Modifier.matchParentSize().then(gestures))
@@ -205,17 +228,18 @@ private val TIME_MARGIN = 10.dp
 private const val JUMP_SHOWN_MS = 1_200L
 
 /** A tap shows or hides the controls, a double tap on either half skips ten seconds that way. */
-private fun Modifier.roomGestures(deck: Deck, onTap: () -> Unit, onTouch: () -> Unit, onJump: (forward: Boolean) -> Unit) = pointerInput(deck) {
-    detectTapGestures(
-        onTap = { onTap() },
-        onDoubleTap = { at ->
-            onTouch()
-            val forward = at.x > size.width / 2
-            deck.skip(forward)
-            onJump(forward)
-        },
-    )
-}
+private fun Modifier.roomGestures(deck: Deck, onTap: () -> Unit, onTouch: () -> Unit, onJump: (forward: Boolean) -> Unit) =
+    pointerInput(deck) {
+        detectTapGestures(
+            onTap = { onTap() },
+            onDoubleTap = { at ->
+                onTouch()
+                val forward = at.x > size.width / 2
+                deck.skip(forward)
+                onJump(forward)
+            },
+        )
+    }
 
 /** ✕, what is playing and whose, and at the end what [more] there is (the turn mark). */
 @Composable
@@ -239,39 +263,71 @@ private fun TimeCode(position: Long, jumped: Int?, modifier: Modifier) =
         Box(Modifier.size(8.dp).background(RecordingRed, CircleShape))
         Text(deckTime(position), color = ViewerInk, fontFamily = FactFont, fontSize = 12.sp, letterSpacing = 1.sp)
         if (jumped != null && jumped != 0) {
-            Text(if (jumped > 0) "+$jumped" else "\u2212${-jumped}", color = ViewerInk, fontFamily = FactFont, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(
+                if (jumped >
+                    0
+                ) {
+                    "+$jumped"
+                } else {
+                    "\u2212${-jumped}"
+                },
+                color = ViewerInk,
+                fontFamily = FactFont,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+            )
         }
     }
 
 @Composable
-private fun Controls(deck: Deck, onTouch: () -> Unit) =
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        // The reader's accent, as on the dark side of their look: it reads on the black in light mode too.
-        val accent = viewerAccent()
-        val timeLine = stringResource(R.string.time_line)
-        Slider(
-            value = if (deck.length > 0) deck.position.toFloat() / deck.length else 0f,
-            onValueChange = { onTouch(); deck.seekTo((it * deck.length).toLong()) },
-            modifier = Modifier.semantics { contentDescription = timeLine }.testTag("timeline"),
-            colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent, inactiveTrackColor = ViewerQuiet.copy(alpha = 0.4f)),
-        )
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(deckTime(deck.position), color = ViewerQuiet, fontFamily = FactFont, fontSize = 12.sp)
-            Spacer(Modifier.weight(1f))
-            val back = stringResource(R.string.skip_back)
-            IconButton({ onTouch(); deck.skip(forward = false) }, Modifier.semantics { contentDescription = back }) { Text("↺10", color = ViewerInk, fontFamily = FactFont, fontSize = 14.sp) }
-            Spacer(Modifier.width(SKIP_GAP))
-            IconButton({ onTouch(); deck.toggle() }, Modifier.size(56.dp).background(accent, CircleShape)) {
-                val playing = deck.feed == Feed.PLAYING
-                Glyph(if (playing) Glyphs.PAUSE else Glyphs.PLAY, stringResource(if (playing) R.string.pause else R.string.play), size = 24.dp, color = onViewerAccent())
-            }
-            Spacer(Modifier.width(SKIP_GAP))
-            val on = stringResource(R.string.skip_forward)
-            IconButton({ onTouch(); deck.skip(forward = true) }, Modifier.semantics { contentDescription = on }) { Text("10↻", color = ViewerInk, fontFamily = FactFont, fontSize = 14.sp) }
-            Spacer(Modifier.weight(1f))
-            Text(deckTime(deck.length), color = ViewerQuiet, fontFamily = FactFont, fontSize = 12.sp)
+private fun Controls(deck: Deck, onTouch: () -> Unit) = Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+    // The reader's accent, as on the dark side of their look: it reads on the black in light mode too.
+    val accent = viewerAccent()
+    val timeLine = stringResource(R.string.time_line)
+    Slider(
+        value = if (deck.length > 0) deck.position.toFloat() / deck.length else 0f,
+        onValueChange = {
+            onTouch()
+            deck.seekTo((it * deck.length).toLong())
+        },
+        modifier = Modifier.semantics { contentDescription = timeLine }.testTag("timeline"),
+        colors = SliderDefaults.colors(
+            thumbColor = accent,
+            activeTrackColor = accent,
+            inactiveTrackColor = ViewerQuiet.copy(alpha = 0.4f),
+        ),
+    )
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(deckTime(deck.position), color = ViewerQuiet, fontFamily = FactFont, fontSize = 12.sp)
+        Spacer(Modifier.weight(1f))
+        val back = stringResource(R.string.skip_back)
+        IconButton({
+            onTouch()
+            deck.skip(forward = false)
+        }, Modifier.semantics { contentDescription = back }) { Text("↺10", color = ViewerInk, fontFamily = FactFont, fontSize = 14.sp) }
+        Spacer(Modifier.width(SKIP_GAP))
+        IconButton({
+            onTouch()
+            deck.toggle()
+        }, Modifier.size(56.dp).background(accent, CircleShape)) {
+            val playing = deck.feed == Feed.PLAYING
+            Glyph(
+                if (playing) Glyphs.PAUSE else Glyphs.PLAY,
+                stringResource(if (playing) R.string.pause else R.string.play),
+                size = 24.dp,
+                color = onViewerAccent(),
+            )
         }
+        Spacer(Modifier.width(SKIP_GAP))
+        val on = stringResource(R.string.skip_forward)
+        IconButton({
+            onTouch()
+            deck.skip(forward = true)
+        }, Modifier.semantics { contentDescription = on }) { Text("10↻", color = ViewerInk, fontFamily = FactFont, fontSize = 14.sp) }
+        Spacer(Modifier.weight(1f))
+        Text(deckTime(deck.length), color = ViewerQuiet, fontFamily = FactFont, fontSize = 12.sp)
     }
+}
 
 /** Between the skip buttons and the play button, so a thumb doesn't land on the wrong one. */
 private val SKIP_GAP = 24.dp
@@ -286,7 +342,11 @@ private fun BoxScope.Linking(still: @Composable (Modifier) -> Unit, top: Dp) {
         animationSpec = infiniteRepeatable(tween(BLINK_MS), RepeatMode.Reverse),
         label = "dot",
     )
-    Row(Modifier.align(Alignment.TopStart).padding(start = TIME_MARGIN, top = top), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+    Row(
+        Modifier.align(Alignment.TopStart).padding(start = TIME_MARGIN, top = top),
+        Arrangement.spacedBy(6.dp),
+        Alignment.CenterVertically,
+    ) {
         Box(Modifier.size(8.dp).alpha(blink).background(RecordingRed, CircleShape))
         Text(stringResource(R.string.linking), color = ViewerInk, fontFamily = FactFont, fontSize = 12.sp, letterSpacing = 1.sp)
     }
@@ -302,9 +362,22 @@ private const val BLINK_MS = 600
 
 @Composable
 private fun Ended(deck: Deck, name: String, onReturn: () -> Unit) = Panel {
-    Text(stringResource(R.string.end_of_recording), Modifier.semantics { heading() }, color = ViewerInk, fontFamily = FactFont, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+    Text(
+        stringResource(R.string.end_of_recording),
+        Modifier.semantics {
+            heading()
+        },
+        color = ViewerInk,
+        fontFamily = FactFont,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 1.5.sp,
+    )
     Text("${deckTime(deck.length)} · ${name.substringAfterLast(" · ")}", color = ViewerQuiet, fontFamily = FactFont, fontSize = 12.sp)
-    Button(deck::replay, Modifier.heightIn(min = 48.dp), colors = ButtonDefaults.buttonColors(containerColor = viewerAccent(), contentColor = onViewerAccent())) {
+    Button(
+        deck::replay,
+        Modifier.heightIn(min = 48.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = viewerAccent(), contentColor = onViewerAccent()),
+    ) {
         Glyph(Glyphs.AGAIN, null, size = 16.dp, color = onViewerAccent())
         Text(stringResource(R.string.replay), Modifier.padding(start = 8.dp))
     }
@@ -313,9 +386,22 @@ private fun Ended(deck: Deck, name: String, onReturn: () -> Unit) = Panel {
 
 @Composable
 private fun Lost(deck: Deck, onOriginal: () -> Unit) = Panel {
-    Text(stringResource(R.string.feed_lost), Modifier.semantics { heading() }, color = ViewerInk, fontFamily = FactFont, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+    Text(
+        stringResource(R.string.feed_lost),
+        Modifier.semantics {
+            heading()
+        },
+        color = ViewerInk,
+        fontFamily = FactFont,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 1.5.sp,
+    )
     Text(stringResource(R.string.feed_lost_why), color = ViewerQuiet, fontSize = 14.sp)
-    Button(deck::retry, Modifier.heightIn(min = 48.dp), colors = ButtonDefaults.buttonColors(containerColor = viewerAccent(), contentColor = onViewerAccent())) {
+    Button(
+        deck::retry,
+        Modifier.heightIn(min = 48.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = viewerAccent(), contentColor = onViewerAccent()),
+    ) {
         Glyph(Glyphs.AGAIN, null, size = 16.dp, color = onViewerAccent())
         Text(stringResource(R.string.try_again), Modifier.padding(start = 8.dp))
     }

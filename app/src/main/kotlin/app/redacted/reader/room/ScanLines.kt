@@ -1,10 +1,10 @@
 package app.redacted.reader.room
 
-import app.redacted.reader.designsystem.ViewerGround
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
+import app.redacted.reader.designsystem.ViewerGround
 
 /** Faint lines across a picture, as on a monitor: the viewing room's stage and a video's card. */
 internal fun Modifier.scanLines() = drawWithContent {

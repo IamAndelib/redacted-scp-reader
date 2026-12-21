@@ -1,24 +1,24 @@
 package app.redacted.reader.reader
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.click
-import org.junit.Assert.assertTrue
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import app.redacted.reader.ScreenTest
 import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.model.Article
 import app.redacted.reader.model.Block
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Every action written as words looks and answers the same: one underlined style, a rounded tint when pressed. */
@@ -40,7 +40,9 @@ class TextActionTest : ScreenTest() {
             }
         }
         assertEquals(listOf("Access original", "CC BY-SA 3.0", "Outline", "scpwiki.com/scp-0000"), actionsOnScreen())
-        listOf("Access original", "Outline").forEach { screen.onNodeWithText(it).performScrollTo().assertHeightIsAtLeast(48.dp).performClick() }
+        listOf("Access original", "Outline").forEach {
+            screen.onNodeWithText(it).performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
+        }
         assertEquals(listOf("original", "outline"), taps)
     }
 

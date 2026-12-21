@@ -1,8 +1,6 @@
 package app.redacted.reader.reader
 
 import androidx.compose.foundation.layout.Arrangement
-import app.redacted.reader.designsystem.Glyph
-import app.redacted.reader.designsystem.Glyphs
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,6 +24,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
+import app.redacted.reader.designsystem.Glyph
+import app.redacted.reader.designsystem.Glyphs
 
 /**
  * Where in the file the reader is. It comes when they look back or jump, and goes when they read on. A hairline sets it
@@ -37,19 +37,30 @@ internal fun PlaceBar(section: String, minutesLeft: Int, onOutline: () -> Unit) 
     color = MaterialTheme.colorScheme.surfaceContainer,
 ) {
     Column {
-    HorizontalDivider(Modifier.testTag("place-line"), 1.dp, MaterialTheme.colorScheme.outlineVariant)
-    Row(Modifier.padding(start = 24.dp, end = 12.dp, top = 10.dp, bottom = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(section, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                stringResource(R.string.minutes_left, minutesLeft),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 13.sp,
-                lineHeight = 18.sp,
-            )
+        HorizontalDivider(Modifier.testTag("place-line"), 1.dp, MaterialTheme.colorScheme.outlineVariant)
+        Row(
+            Modifier.padding(start = 24.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
+            Arrangement.spacedBy(12.dp),
+            Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    section,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    stringResource(R.string.minutes_left, minutesLeft),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                )
+            }
+            TextAction(stringResource(R.string.outline), onOutline)
         }
-        TextAction(stringResource(R.string.outline), onOutline)
-    }
     }
 }
 

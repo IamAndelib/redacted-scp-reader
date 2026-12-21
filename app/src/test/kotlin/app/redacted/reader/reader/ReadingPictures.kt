@@ -1,33 +1,33 @@
 package app.redacted.reader.reader
 
-import androidx.compose.foundation.layout.size
-import app.redacted.reader.model.LogLine
-import app.redacted.reader.model.LogField
-import app.redacted.reader.model.Tab
-import app.redacted.reader.model.TableCell
-import androidx.compose.foundation.layout.Box
-import app.redacted.reader.model.RiskClass
-import app.redacted.reader.model.DisruptionClass
-import app.redacted.reader.model.Acs
-import app.redacted.reader.model.Footnote
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import app.redacted.reader.model.Scheme
+import app.redacted.reader.model.Acs
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.ClassLabel
+import app.redacted.reader.model.DisruptionClass
+import app.redacted.reader.model.Footnote
+import app.redacted.reader.model.LogField
+import app.redacted.reader.model.LogLine
 import app.redacted.reader.model.ObjectClass
+import app.redacted.reader.model.RiskClass
+import app.redacted.reader.model.Scheme
 import app.redacted.reader.model.Span
+import app.redacted.reader.model.Tab
+import app.redacted.reader.model.TableCell
 import app.redacted.reader.screenshots.Screenshots
 import org.junit.Test
 import org.robolectric.annotation.Config
@@ -81,11 +81,26 @@ class ReadingPictures : Screenshots() {
 
     @Test
     fun footnotes() = listOf(true, false).forEach { dark ->
-        val note = Footnote(1, listOf(Span.Text("The room has no windows and no "), Span.Link("/scp-0001", words("water pipes")), Span.Text(".")))
+        val note =
+            Footnote(1, listOf(Span.Text("The room has no windows and no "), Span.Link("/scp-0001", words("water pipes")), Span.Text(".")))
         screenshot("footnotes-${if (dark) "dark" else "light"}", dark = dark) {
             Column {
-                Page(listOf(Block.Paragraph(listOf(Span.Text("One guard reported a smell of rain"), Span.FootnoteRef(1), Span.Text(". The room stays shut."))), Block.Footnotes(listOf(note, Footnote(2, words("Twice."))))))
-                Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)) {
+                Page(
+                    listOf(
+                        Block.Paragraph(
+                            listOf(
+                                Span.Text("One guard reported a smell of rain"),
+                                Span.FootnoteRef(1),
+                                Span.Text(". The room stays shut."),
+                            ),
+                        ),
+                        Block.Footnotes(listOf(note, Footnote(2, words("Twice.")))),
+                    ),
+                )
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+                ) {
                     FootnoteContent(1, "a smell of rain", note, actions()) {}
                 }
             }
@@ -96,7 +111,11 @@ class ReadingPictures : Screenshots() {
     @Test
     fun openFold() = listOf(true, false).forEach { dark ->
         val warning = Block.Collapsible("+ Warning: cognitohazard", "- Close", listOf(text("The second room is never lit.")))
-        val log = Block.Collapsible("+ Interview log", "- Close log", listOf(text("The lamp hums at night."), warning, text("Recorded twice, then not.")))
+        val log = Block.Collapsible(
+            "+ Interview log",
+            "- Close log",
+            listOf(text("The lamp hums at night."), warning, text("Recorded twice, then not.")),
+        )
         val blocks = listOf(text("One guard reported a smell of rain."), log, text("The room stays shut."))
         val folds = Folds(listOf("1", "1.1"))
         screenshot("fold-open-${if (dark) "dark" else "light"}", dark = dark) {
@@ -114,13 +133,19 @@ class ReadingPictures : Screenshots() {
     private fun Bar(acs: Acs) = Column {
         Page(listOf(fact("Item #:", "SCP-0000")))
         Box(Modifier.padding(horizontal = 24.dp)) { ClassTiles(acs, {}) }
-        Surface(Modifier.padding(top = 18.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)) {
+        Surface(
+            Modifier.padding(top = 18.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+        ) {
             ThreatContent(acs) {}
         }
     }
 
     @Test
-    fun classBar() = listOf(true, false).forEach { dark -> screenshot("class-bar-${if (dark) "dark" else "light"}", dark = dark) { Bar(bar) } }
+    fun classBar() = listOf(true, false).forEach { dark ->
+        screenshot("class-bar-${if (dark) "dark" else "light"}", dark = dark) { Bar(bar) }
+    }
 
     @Test
     fun classBarLargeText() = screenshot("class-bar-200", fontScale = 2f) { Box(Modifier.padding(24.dp)) { ClassTiles(bar, {}) } }
@@ -131,7 +156,9 @@ class ReadingPictures : Screenshots() {
 
     @Test
     fun classBarEsoteric() = screenshot("class-bar-esoteric") {
-        Box(Modifier.padding(24.dp)) { ClassTiles(Acs(ObjectClass.ESOTERIC, 6, "Ticonderoga", DisruptionClass.AMIDA, RiskClass.CRITICAL), {}) }
+        Box(Modifier.padding(24.dp)) {
+            ClassTiles(Acs(ObjectClass.ESOTERIC, 6, "Ticonderoga", DisruptionClass.AMIDA, RiskClass.CRITICAL), {})
+        }
     }
 
     private fun cell(text: String, header: Boolean = false, columns: Int = 1) = TableCell(listOf(text(text)), header, columns)
@@ -144,12 +171,27 @@ class ReadingPictures : Screenshots() {
                 listOf("B-3", "2", "0", "1.0", "2.1"),
                 listOf("B-4", "0", "300", "—", "—"),
             ).map { row -> row.map { cell(it) } } +
-            listOf(listOf(TableCell(listOf(Block.Paragraph(listOf(Span.Text("Seen by Dr. ██████, see "), Span.Link("/scp-0001", words("the log")), Span.Text(".")))), columnSpan = 5))),
+            listOf(
+                listOf(
+                    TableCell(
+                        listOf(
+                            Block.Paragraph(
+                                listOf(Span.Text("Seen by Dr. ██████, see "), Span.Link("/scp-0001", words("the log")), Span.Text(".")),
+                            ),
+                        ),
+                        columnSpan = 5,
+                    ),
+                ),
+            ),
     )
 
     private val log = Block.Log(
         "Interview Log 0000-2",
-        listOf(LogField("Interviewed", words("SCP-0000")), LogField("Interviewer", words("Dr. Vale")), LogField("Foreword", words("Held one hour after the rain test."))),
+        listOf(
+            LogField("Interviewed", words("SCP-0000")),
+            LogField("Interviewer", words("Dr. Vale")),
+            LogField("Foreword", words("Held one hour after the rain test.")),
+        ),
         listOf(
             LogLine.Marker("<Begin Log>"),
             LogLine.Said("Dr. Vale", words("What did you hear?")),
@@ -187,14 +229,18 @@ class ReadingPictures : Screenshots() {
     fun video() = screenshot("video") { Page(listOf(text("The tape was copied."), Block.Video(Block.Video.YOUTUBE, "abcDEF12_-x"))) }
 
     @Test
-    fun interviewLog() = listOf(true, false).forEach { dark -> screenshot("log-${if (dark) "dark" else "light"}", dark = dark) { Page(listOf(bold("Addendum:"), log)) } }
+    fun interviewLog() = listOf(true, false).forEach { dark ->
+        screenshot("log-${if (dark) "dark" else "light"}", dark = dark) { Page(listOf(bold("Addendum:"), log)) }
+    }
 
     @Test
     fun interviewLogLargeText() = screenshot("log-200", fontScale = 2f) { Page(listOf(log)) }
 
     @Test
     fun table() = listOf(true, false).forEach { dark ->
-        screenshot("table-${if (dark) "dark" else "light"}", dark = dark) { Page(listOf(text("Table 1. Movement under different conditions."), tests)) }
+        screenshot("table-${if (dark) "dark" else "light"}", dark = dark) {
+            Page(listOf(text("Table 1. Movement under different conditions."), tests))
+        }
     }
 
     @Test
@@ -259,7 +305,13 @@ class ReadingPictures : Screenshots() {
     /** Tabs in an open fold, as the page's rows draw it: the chosen one and its panel stand out from the fold. */
     @Test
     fun tabsInFold() = listOf(true, false).forEach { dark ->
-        val tabs = Block.Tabs(listOf(Tab("Files", listOf(text("SCP-0001 · SCP-0002"))), Tab("Tales", listOf(text("A tale."))), Tab("Other", listOf(text("A hub.")))))
+        val tabs = Block.Tabs(
+            listOf(
+                Tab("Files", listOf(text("SCP-0001 · SCP-0002"))),
+                Tab("Tales", listOf(text("A tale."))),
+                Tab("Other", listOf(text("A hub."))),
+            ),
+        )
         val fold = Block.Collapsible("+ More by this author", "- Less", listOf(tabs))
         val folds = Folds(listOf("1"))
         screenshot("tabs-fold-${if (dark) "dark" else "light"}", dark = dark) {

@@ -1,6 +1,5 @@
 package app.redacted.reader.reader
 
-import app.redacted.reader.model.footnoteWords
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -15,6 +14,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.em
 import app.redacted.reader.model.LinkTarget
 import app.redacted.reader.model.Span
+import app.redacted.reader.model.footnoteWords
 import app.redacted.reader.model.linkTarget
 
 private val Underlined = SpanStyle(textDecoration = TextDecoration.Underline)
@@ -22,7 +22,8 @@ private val Underlined = SpanStyle(textDecoration = TextDecoration.Underline)
 private val Bars = Regex("\u2588+")
 
 /** Words that are a link or a footnote's number: pressed, a soft tint of their color lies behind them, as in a browser. */
-private fun pressable(style: SpanStyle) = TextLinkStyles(style, pressedStyle = style.merge(SpanStyle(background = style.color.copy(alpha = 0.2f))))
+private fun pressable(style: SpanStyle) =
+    TextLinkStyles(style, pressedStyle = style.merge(SpanStyle(background = style.color.copy(alpha = 0.2f))))
 
 /**
  * The text as Compose draws it. Runs of █ are black bars on paper: they get the style [redaction], also inside a link.
@@ -37,12 +38,7 @@ fun List<Span>.toAnnotatedString(
     onLink: (LinkTarget) -> Unit,
 ): AnnotatedString = buildAnnotatedString { add(this@toAnnotatedString, Looks(linkStyle, redaction, onFootnote, footnote), onLink) }
 
-private class Looks(
-    val link: SpanStyle,
-    val redaction: SpanStyle,
-    val onFootnote: ((Int, String) -> Unit)?,
-    val footnote: (Int) -> String,
-)
+private class Looks(val link: SpanStyle, val redaction: SpanStyle, val onFootnote: ((Int, String) -> Unit)?, val footnote: (Int) -> String)
 
 /** Whether a footnote's number is somewhere in the text. */
 internal fun List<Span>.hasFootnote(): Boolean = any {
@@ -78,27 +74,44 @@ private fun AnnotatedString.Builder.add(spans: List<Span>, looks: Looks, onLink:
     spans.forEach { span ->
         when (span) {
             is Span.Text -> addText(span.text, redaction)
+
             is Span.Bold -> styled(SpanStyle(fontWeight = FontWeight.Bold), span.spans)
+
             is Span.Italic -> styled(SpanStyle(fontStyle = FontStyle.Italic), span.spans)
+
             is Span.Strike -> styled(SpanStyle(textDecoration = TextDecoration.LineThrough), span.spans)
+
             is Span.Underline -> styled(Underlined, span.spans)
+
             is Span.FootnoteRef -> {
-                val number = { withStyle(SpanStyle(baselineShift = BaselineShift.Superscript, fontSize = 0.7.em)) { append(looks.footnote(span.number)) } }
+                val number = {
+                    withStyle(SpanStyle(baselineShift = BaselineShift.Superscript, fontSize = 0.7.em)) {
+                        append(looks.footnote(span.number))
+                    }
+                }
                 val tapped = looks.onFootnote
                 if (tapped == null) {
                     number()
                 } else {
                     val words = footnoteWords(toAnnotatedString().text)
-                    withLink(LinkAnnotation.Clickable("footnote:${span.number}", pressable(SpanStyle(looks.link.color))) { tapped(span.number, words) }) { number() }
+                    withLink(
+                        LinkAnnotation.Clickable("footnote:${span.number}", pressable(SpanStyle(looks.link.color))) {
+                            tapped(span.number, words)
+                        },
+                    ) { number() }
                 }
             }
+
             is Span.Link -> when (val target = linkTarget(span.href)) {
                 LinkTarget.None -> add(span.spans, looks, onLink)
+
                 else -> withLink(LinkAnnotation.Clickable(span.href, pressable(looks.link)) { onLink(target) }) {
                     add(span.spans, looks, onLink)
                 }
             }
+
             Span.LineBreak -> append("\n")
+
             Span.Unsupported -> Unit
         }
     }

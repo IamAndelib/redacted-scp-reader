@@ -96,12 +96,16 @@ class CorpusTest {
                 }
                 if (drawn != shown) losses += "$slug: $drawn class bars on the page, $shown shown"
             }
-            println("${file.name}: ${pages.size} pages, $whole fully converted, ${losses.size} lose words, $deepest parts inside each other at most")
+            println(
+                "${file.name}: ${pages.size} pages, $whole fully converted, ${losses.size} lose words, $deepest parts inside each other at most",
+            )
             allLosses += losses
             wholeByKind.merge(kind, whole, Int::plus)
             println("  $logs logs found, in $logPages pages; $leading pages lead to the file before or after")
             println("  $hidden words hidden on the wiki left out, in $hiddenPages pages")
-            println("  $outlined with two or more sections, $credited of $pictures pictures with a license, $barsRead of $bars class bars read")
+            println(
+                "  $outlined with two or more sections, $credited of $pictures pictures with a license, $barsRead of $bars class bars read",
+            )
             println("  Not converted yet, pages with it (and pages held back by it alone):")
             kinds.entries.sortedByDescending { it.value }.take(25).forEach { (kind, n) -> println("    $n (${alone[kind] ?: 0}) $kind") }
             // Which kind to do next, so the most pages become whole.
@@ -122,7 +126,12 @@ class CorpusTest {
         println("Whole pages by kind: $wholeByKind")
         // With the whole dump present, every kind of page holds its floor.
         if (wholeByKind.keys.containsAll(WHOLE_KINDS.keys)) {
-            WHOLE_KINDS.forEach { (kind, floor) -> assertTrue("$kind: only ${wholeByKind[kind]} pages whole, were $floor", wholeByKind.getValue(kind) >= floor) }
+            WHOLE_KINDS.forEach { (kind, floor) ->
+                assertTrue(
+                    "$kind: only ${wholeByKind[kind]} pages whole, were $floor",
+                    wholeByKind.getValue(kind) >= floor,
+                )
+            }
         }
         assertEquals(allLosses.take(30).joinToString("\n"), 0, allLosses.size)
     }

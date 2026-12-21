@@ -63,7 +63,15 @@ enum class ArticleType { SCP, TALE, GOI_FORMAT, HUB, SUPPLEMENT, LOG, ART, GUIDE
 /** What else is true about a page. Several can apply: a joke can also be a tale. */
 @Serializable(with = ArticleFlagSerializer::class)
 enum class ArticleFlag {
-    JOKE, EXPLAINED, ARCHIVED, DECOMMISSIONED, PROPOSAL_001, LOST_SERIES, ADULT, TRANSLATION, INTERACTIVE,
+    JOKE,
+    EXPLAINED,
+    ARCHIVED,
+    DECOMMISSIONED,
+    PROPOSAL_001,
+    LOST_SERIES,
+    ADULT,
+    TRANSLATION,
+    INTERACTIVE,
 
     /** Parts of the article couldn't be fetched. It must never be shown as complete. */
     PARTIAL,

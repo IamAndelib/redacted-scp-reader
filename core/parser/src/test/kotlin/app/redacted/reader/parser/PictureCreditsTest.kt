@@ -50,7 +50,12 @@ class PictureCreditsTest {
 
     @Test
     fun `one entry can be about several pictures`() {
-        assertEquals(listOf("a.jpg", "b.png", "c.gif"), read("<p>a</p>", entry("a.jpg, b.png and c.gif")).pictureCredits.map { it.fileName })
+        assertEquals(
+            listOf("a.jpg", "b.png", "c.gif"),
+            read("<p>a</p>", entry("a.jpg, b.png and c.gif")).pictureCredits.map {
+                it.fileName
+            },
+        )
         val one = "Store, main street.jpg"
         assertEquals(listOf(one), read("<p>a</p>", entry(one)).pictureCredits.map { it.fileName })
     }
@@ -79,12 +84,10 @@ class PictureCreditsTest {
     }
 
     @Test
-    fun `a picture nobody mentions has none`() =
-        assertNull((read(picture("b.jpg"), entry("a.jpg")).blocks.single() as Block.Image).credit)
+    fun `a picture nobody mentions has none`() = assertNull((read(picture("b.jpg"), entry("a.jpg")).blocks.single() as Block.Image).credit)
 
     @Test
-    fun `keeps credits that match no picture`() =
-        assertEquals(listOf(credit("a.jpg"), credit("b.jpg")), read("<p>a</p>", entry("a.jpg") + entry("b.jpg")).pictureCredits)
+    fun `keeps credits that match no picture`() = assertEquals(listOf(credit("a.jpg"), credit("b.jpg")), read("<p>a</p>", entry("a.jpg") + entry("b.jpg")).pictureCredits)
 
     @Test
     fun `what a picture was made from doesn't replace what is said about itself`() {
@@ -96,7 +99,10 @@ class PictureCreditsTest {
     @Test
     fun `what the box leaves open stays open`() = assertEquals(
         listOf(PictureCredit("a.jpg", null, "CC0", null)),
-        read("<p>a</p>", "<blockquote><p><strong>Filename:</strong> a.jpg<br><strong>Author:</strong> <br><b>License</b>: CC0</p></blockquote>").pictureCredits,
+        read(
+            "<p>a</p>",
+            "<blockquote><p><strong>Filename:</strong> a.jpg<br><strong>Author:</strong> <br><b>License</b>: CC0</p></blockquote>",
+        ).pictureCredits,
     )
 
     @Test
@@ -111,8 +117,12 @@ class PictureCreditsTest {
 
     @Test
     fun `a description is kept, a file name isn't one`() {
-        fun described(alt: String) =
-            (read("""<div class="scp-image-block"><img src="https://x.org/lamp.jpg" alt="$alt"></div>""", "").blocks.single() as Block.Image).altText
+        fun described(alt: String) = (
+            read(
+                """<div class="scp-image-block"><img src="https://x.org/lamp.jpg" alt="$alt"></div>""",
+                "",
+            ).blocks.single() as Block.Image
+            ).altText
         assertEquals("A lamp in a hallway", described("A lamp in a hallway"))
         listOf("lamp.jpg", "other-file.png", " ").forEach { assertNull(it, described(it)) }
     }

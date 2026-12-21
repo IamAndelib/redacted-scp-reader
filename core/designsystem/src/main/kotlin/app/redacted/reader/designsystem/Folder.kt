@@ -51,6 +51,7 @@ import app.redacted.reader.model.ObjectClass
 /** A folder nobody has put a class on, or whose page isn't there yet. */
 private val NoClass = Color(0xFFA9A294)
 internal val NoClassBack = lerp(Color(0xFF1C1509), NoClass, 0.52f)
+
 /** How far the paper of a small folder can stick out at the top. */
 val PaperOut = 22.dp
 
@@ -93,7 +94,14 @@ fun FolderFront(
             Alignment.CenterVertically,
         ) {
             if (objectClass != null) Icon(painterResource(objectClass.symbol), null, Modifier.size(17.dp), OnClassColor)
-            Text(label.uppercase(), color = OnClassColor, fontFamily = FactFont, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                label.uppercase(),
+                color = OnClassColor,
+                fontFamily = FactFont,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
         }
         Column(
             Modifier.fillMaxWidth().drawBehind { drawFront({ color }, 13.dp) }.verticalScroll(rememberScrollState())
@@ -125,7 +133,11 @@ fun Folder(number: String?, objectClass: ObjectClass?, modifier: Modifier = Modi
     val color by folderColor(objectClass)
     Box(modifier.size(84.dp, 66.dp).clearAndSetSemantics {}) {
         Back(objectClass, 5.dp, Modifier.padding(start = 12.dp, top = 2.dp).fillMaxWidth().height(40.dp))
-        Spacer(Modifier.offset { IntOffset(0, (PaperOut * -paper()).roundToPx()) }.padding(start = 18.dp, end = 5.dp, top = 5.dp).fillMaxWidth().height(30.dp).background(Color(0xFFE9E3D6)))
+        Spacer(
+            Modifier.offset {
+                IntOffset(0, (PaperOut * -paper()).roundToPx())
+            }.padding(start = 18.dp, end = 5.dp, top = 5.dp).fillMaxWidth().height(30.dp).background(Color(0xFFE9E3D6)),
+        )
         Spacer(Modifier.size(32.dp, 10.dp).drawBehind { drawTab({ color }, slope = 16.dp, radius = 5.dp) })
         Box(
             Modifier.padding(top = 10.dp).fillMaxWidth().height(56.dp).drawBehind { drawFront({ color }, 5.dp) }

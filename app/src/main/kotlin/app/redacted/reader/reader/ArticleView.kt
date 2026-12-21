@@ -1,31 +1,22 @@
 package app.redacted.reader.reader
 
-import app.redacted.reader.model.Block
-import app.redacted.reader.model.fileNumber
-import app.redacted.reader.designsystem.fill
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.runtime.rememberUpdatedState
-import app.redacted.reader.model.classBars
-import androidx.compose.runtime.saveable.Saver
-import app.redacted.reader.model.footnotes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -36,16 +27,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.testTag
@@ -53,13 +48,18 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.redacted.reader.designsystem.BookFont
+import app.redacted.reader.designsystem.fill
 import app.redacted.reader.model.Article
+import app.redacted.reader.model.Block
 import app.redacted.reader.model.LinkTarget
 import app.redacted.reader.model.ReaderSettings
 import app.redacted.reader.model.Section
+import app.redacted.reader.model.classBars
+import app.redacted.reader.model.fileNumber
+import app.redacted.reader.model.footnotes
 import app.redacted.reader.model.minutesLeft
-import app.redacted.reader.model.wordsBefore
 import app.redacted.reader.model.outline
+import app.redacted.reader.model.wordsBefore
 import kotlinx.coroutines.launch
 
 /** Lines longer than this are hard to follow, so wide screens keep a margin. */
@@ -103,8 +103,17 @@ internal fun ArticleView(
     val sections = remember(article) { outline(article.blocks) }
     // An open fold's blocks are rows of their own: the list holds rows, the article blocks.
     val rows by remember(article, folds) { derivedStateOf { pageRows(article.blocks) { folds.isOpen(it) } } }
+
     // The article's block at an item of the list: below 0 for what stands above the blocks, past the last for the end.
-    fun blockAt(item: Int): Int = (item - titles).let { row -> if (row < 0) row else rows.getOrNull(row)?.path?.first() ?: article.blocks.size }
+    fun blockAt(item: Int): Int = (item - titles).let { row ->
+        if (row <
+            0
+        ) {
+            row
+        } else {
+            rows.getOrNull(row)?.path?.first() ?: article.blocks.size
+        }
+    }
     val current by remember(sections, titles) { derivedStateOf { sections.at(blockAt(place.list.firstVisibleItemIndex)) } }
     val scope = rememberCoroutineScope()
 
@@ -173,16 +182,37 @@ internal fun ArticleView(
                         }
                     },
                 place.list,
-                PaddingValues(start = PageMargin, end = PageMargin, top = 24.dp - ItemGap, bottom = if (backtrack.canGoBack) 24.dp + BacktrackHeight else 24.dp),
+                PaddingValues(
+                    start = PageMargin,
+                    end = PageMargin,
+                    top = 24.dp - ItemGap,
+                    bottom = if (backtrack.canGoBack) {
+                        24.dp +
+                            BacktrackHeight
+                    } else {
+                        24.dp
+                    },
+                ),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 // Each item brings its own gap above it: a hidden one (see [hidden]) then takes no room at all.
                 val width = Modifier.widthIn(max = WidestText).fillMaxWidth().padding(top = ItemGap)
                 bar?.let { acs -> item(key = "classes") { ClassBarView(acs, width) } }
                 if (named) {
-                    item(key = "title") { Text(article.title, width.semantics { heading() }.spokenAs(article.title), fontFamily = BookFont, style = MaterialTheme.typography.headlineLarge) }
+                    item(key = "title") {
+                        Text(
+                            article.title,
+                            width.semantics {
+                                heading()
+                            }.spokenAs(article.title),
+                            fontFamily = BookFont,
+                            style = MaterialTheme.typography.headlineLarge,
+                        )
+                    }
                 }
-                itemsIndexed(rows, key = { _, row -> row.key }, contentType = { _, row -> if (row is BlockRow) row.block::class else row::class }) { index, row ->
+                itemsIndexed(rows, key = { _, row ->
+                    row.key
+                }, contentType = { _, row -> if (row is BlockRow) row.block::class else row::class }) { index, row ->
                     PageRowView(row, remember(actions, index, titles) { actions.holding(place.list, index + titles) }, folds.mark(row.path))
                 }
                 item(key = "end") { EndOfFile(article, onWeb, onRefer, onSite, width) }
@@ -193,7 +223,17 @@ internal fun ArticleView(
             val before = remember(article) { wordsBefore(article.blocks) }
             val read by remember(before, titles) { derivedStateOf { place.list.readShare(before, titles, rows) } }
             val color = article.classes.firstOrNull()?.main?.fill ?: MaterialTheme.colorScheme.primary
-            Box(Modifier.align(Alignment.TopStart).testTag("progress").fillMaxWidth().height(2.dp).drawBehind { drawRect(color, size = size.copy(width = size.width * read)) })
+            Box(
+                Modifier.align(Alignment.TopStart).testTag("progress").fillMaxWidth().height(2.dp).drawBehind {
+                    drawRect(
+                        color,
+                        size = size.copy(
+                            width =
+                            size.width * read,
+                        ),
+                    )
+                },
+            )
         }
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             AnimatedVisibility(backtrack.canGoBack, enter = fadeIn(), exit = fadeOut()) {
@@ -263,9 +303,16 @@ internal fun PageRowView(row: PageRow, actions: BlockActions, modifier: Modifier
             LocalFlatFold provides row.flat,
             LocalGround provides (row.frames.lastOrNull()?.let { foldGround(it.warns) } ?: Color.Unspecified),
         ) {
-            val gap = if (depth == 0) ItemGap else if (row.first) 4.dp else 16.dp
+            val gap = if (depth == 0) {
+                ItemGap
+            } else if (row.first) {
+                4.dp
+            } else {
+                16.dp
+            }
             BlockView(row.block, actions, framed.padding(start = FoldIndent * depth, end = FoldEndIndent * depth, top = gap))
         }
+
         is FoldEnd -> Box(framed.height(16.dp))
     }
 }

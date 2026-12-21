@@ -1,17 +1,22 @@
 package app.redacted.reader.designsystem
 
-import java.io.File
-import java.nio.ByteBuffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
+import java.nio.ByteBuffer
 
 class GlyphsTest {
     private val fonts = File("src/main/res/font").listFiles { file -> file.name.startsWith("interface") }.orEmpty()
 
     @Test
     fun `the interface font comes in four weights`() {
-        assertEquals(listOf("interface_bold.ttf", "interface_medium.ttf", "interface_regular.ttf", "interface_semibold.ttf"), fonts.map { it.name }.sorted())
+        assertEquals(
+            listOf("interface_bold.ttf", "interface_medium.ttf", "interface_regular.ttf", "interface_semibold.ttf"),
+            fonts.map {
+                it.name
+            }.sorted(),
+        )
     }
 
     @Test
@@ -46,6 +51,7 @@ class GlyphsTest {
                         if (start != 0xFFFF) found += start..end
                     }
                 }
+
                 12 -> repeat(data.getInt(at + 12)) { g ->
                     found += data.getInt(at + 16 + g * 12)..data.getInt(at + 20 + g * 12)
                 }

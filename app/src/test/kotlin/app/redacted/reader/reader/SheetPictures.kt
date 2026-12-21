@@ -16,7 +16,13 @@ import org.robolectric.annotation.Config
 
 @Config(application = Application::class)
 class SheetPictures : Screenshots() {
-    private val sections = listOf("Special Containment Procedures", "Description", "Interview Log 0000-A", "Addendum", "A name that is far longer than one line of the sheet")
+    private val sections = listOf(
+        "Special Containment Procedures",
+        "Description",
+        "Interview Log 0000-A",
+        "Addendum",
+        "A name that is far longer than one line of the sheet",
+    )
         .mapIndexed { index, name -> Section(name, listOf(index)) }
 
     @Composable

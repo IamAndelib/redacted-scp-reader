@@ -4,23 +4,23 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import app.redacted.reader.ScreenTest
 import app.redacted.reader.designsystem.RedactedTheme
-import app.redacted.reader.original.OriginalScreen
 import app.redacted.reader.model.ReaderSettings
+import app.redacted.reader.original.OriginalScreen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -101,7 +101,12 @@ class DeclassifyingTest : ScreenTest() {
     @Test
     fun `the original shows it until its page has come`() {
         screen.mainClock.autoAdvance = false
-        screen.setContent { RedactedTheme { OriginalScreen("https://scpwiki.com/scp-0000", "Original · SCP-0000", hint = null, hints = emptyList(), onFile = {}, onClose = {}) } }
+        screen.setContent {
+            RedactedTheme {
+                OriginalScreen("https://scpwiki.com/scp-0000", "Original · SCP-0000", hint = null, hints = emptyList(), onFile = {
+                }, onClose = {})
+            }
+        }
         waitFor(400)
         shows(true)
     }
@@ -111,7 +116,9 @@ class DeclassifyingTest : ScreenTest() {
         val pictures = MadeUpPictures(screen.activity)
         screen.mainClock.autoAdvance = false
         screen.setContent {
-            RedactedTheme(dark = false) { WithPictures(pictures) { PictureScreen(Exhibits("SCP-0000", listOf(picture("slow.jpg"))), 0, pictures.loader, {}) {} } }
+            RedactedTheme(dark = false) {
+                WithPictures(pictures) { PictureScreen(Exhibits("SCP-0000", listOf(picture("slow.jpg"))), 0, pictures.loader, {}) {} }
+            }
         }
         waitFor(400)
         shows(true)
@@ -126,9 +133,11 @@ class DeclassifyingTest : ScreenTest() {
 /** The lightness (0 to 1) of the lightest pixel: anything drawn on black in a dark ink stays near 0. */
 internal fun brightest(picture: Bitmap): Float {
     var most = 0f
-    for (y in 0 until picture.height) for (x in 0 until picture.width) {
-        val c = picture.getPixel(x, y)
-        most = maxOf(most, (0.299f * ((c shr 16) and 0xFF) + 0.587f * ((c shr 8) and 0xFF) + 0.114f * (c and 0xFF)) / 255f)
+    for (y in 0 until picture.height) {
+        for (x in 0 until picture.width) {
+            val c = picture.getPixel(x, y)
+            most = maxOf(most, (0.299f * ((c shr 16) and 0xFF) + 0.587f * ((c shr 8) and 0xFF) + 0.114f * (c and 0xFF)) / 255f)
+        }
     }
     return most
 }

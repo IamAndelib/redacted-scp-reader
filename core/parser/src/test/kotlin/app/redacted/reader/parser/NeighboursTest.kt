@@ -17,8 +17,11 @@ class NeighboursTest {
 
     @Test
     fun `the line at the end becomes the file before and the file after`() {
-        val found = read("""<p>The lamp hummed until morning.</p>
-            <div style="text-align: center;"><p>« <a href="/scp-0099">SCP-0099</a> | SCP-0000 | <a href="/scp-0101">SCP-0101</a> »</p></div>""")
+        val found =
+            read(
+                """<p>The lamp hummed until morning.</p>
+            <div style="text-align: center;"><p>« <a href="/scp-0099">SCP-0099</a> | SCP-0000 | <a href="/scp-0101">SCP-0101</a> »</p></div>""",
+            )
         assertEquals(FileLink("scp-0099", "SCP-0099"), found.previous)
         assertEquals(FileLink("scp-0101", "SCP-0101"), found.next)
         assertEquals(listOf(story), found.blocks)
@@ -47,8 +50,11 @@ class NeighboursTest {
     @Test
     fun `footnotes after the line don't hide it, and the same line at the top stays to lead on before reading`() {
         val line = """<p>« <a href="/scp-0099">SCP-0099</a> | SCP-0000 | <a href="/scp-0101">SCP-0101</a> »</p>"""
-        val found = read("""$line<p>The lamp hummed until morning.<sup class="footnoteref"><a id="footnoteref-1" href="javascript:;">1</a></sup></p>$line
-            <div class="footnotes-footer"><div class="title">Footnotes</div><div class="footnote-footer" id="footnote-1"><a href="javascript:;">1</a>. A lamp.</div></div>""")
+        val found =
+            read(
+                """$line<p>The lamp hummed until morning.<sup class="footnoteref"><a id="footnoteref-1" href="javascript:;">1</a></sup></p>$line
+            <div class="footnotes-footer"><div class="title">Footnotes</div><div class="footnote-footer" id="footnote-1"><a href="javascript:;">1</a>. A lamp.</div></div>""",
+            )
         assertEquals(FileLink("scp-0101", "SCP-0101"), found.next)
         assertEquals(3, found.blocks.size)
         assertEquals(true, found.blocks.first() is Block.Paragraph && found.blocks.last() is Block.Footnotes)
@@ -64,7 +70,10 @@ class NeighboursTest {
         assertNull(found.previous)
         assertEquals(FileLink("lamp-three", "Lamp #3"), found.next)
         assertEquals(listOf(story), found.blocks)
-        val hub = read("""<p>The lamp hummed until morning.</p><p>« <a href="/lamp-one">One</a> || <a href="/lamp-hub">HUB</a> || <a href="/lamp-three">Three</a> »</p>""")
+        val hub =
+            read(
+                """<p>The lamp hummed until morning.</p><p>« <a href="/lamp-one">One</a> || <a href="/lamp-hub">HUB</a> || <a href="/lamp-three">Three</a> »</p>""",
+            )
         assertEquals(Block.Paragraph(listOf(Span.Link("/lamp-hub", listOf(Span.Text("HUB"))))), hub.blocks.last())
     }
 

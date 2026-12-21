@@ -1,6 +1,5 @@
 package app.redacted.reader.reader
 
-import app.redacted.reader.model.withheldParts
 import android.net.Uri
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.Transition
@@ -21,12 +20,13 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.redacted.reader.R
 import app.redacted.reader.model.fileName
 import app.redacted.reader.model.sourceUrl
-import androidx.compose.ui.res.stringResource
+import app.redacted.reader.model.withheldParts
 
 /** A file: its summary in a folder, then its text. [shown] is the screen's own coming and going. */
 @Composable

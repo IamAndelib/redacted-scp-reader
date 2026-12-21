@@ -45,7 +45,9 @@ internal fun AudioBar(url: String, onClose: () -> Unit, modifier: Modifier = Mod
     val player = remember(url) { MediaPlayer() }
     DisposableEffect(player) {
         try {
-            player.setAudioAttributes(AudioAttributes.Builder().setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).setUsage(AudioAttributes.USAGE_MEDIA).build())
+            player.setAudioAttributes(
+                AudioAttributes.Builder().setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).setUsage(AudioAttributes.USAGE_MEDIA).build(),
+            )
             player.setOnPreparedListener {
                 ready = true
                 it.start()
@@ -70,7 +72,11 @@ internal fun AudioBar(url: String, onClose: () -> Unit, modifier: Modifier = Mod
             delay(250)
         }
     }
-    Surface(modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)) {
+    Surface(
+        modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp),
+    ) {
         Row(Modifier.heightIn(min = 64.dp).padding(horizontal = 8.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
             IconButton(
                 {

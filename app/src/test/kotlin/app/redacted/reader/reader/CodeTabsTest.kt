@@ -1,31 +1,31 @@
 package app.redacted.reader.reader
 
-import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import app.redacted.reader.ScreenTest
 import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.Tab
-import org.junit.Assert.assertTrue
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.onAllNodesWithTag
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CodeTabsTest : ScreenTest() {
@@ -39,7 +39,10 @@ class CodeTabsTest : ScreenTest() {
         assertTrue("$code", code.right <= 360.dp)
         // More than the two lines typed: the long one wrapped.
         assertTrue("$code", code.bottom - code.top > 45.dp)
-        assertEquals(0, screen.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.HorizontalScrollAxisRange)).fetchSemanticsNodes().size)
+        assertEquals(
+            0,
+            screen.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.HorizontalScrollAxisRange)).fetchSemanticsNodes().size,
+        )
     }
 
     @Test
@@ -74,7 +77,9 @@ class CodeTabsTest : ScreenTest() {
         screen.setContent {
             RedactedTheme {
                 androidx.compose.runtime.CompositionLocalProvider(LocalFolds provides androidx.compose.runtime.remember { Folds() }) {
-                    Column(Modifier.width(360.dp)) { BlockView(Block.Tabs(listOf(Tab("Log", listOf(fold("A"))), Tab("Notes", listOf(fold("B"))))), actions()) }
+                    Column(Modifier.width(360.dp)) {
+                        BlockView(Block.Tabs(listOf(Tab("Log", listOf(fold("A"))), Tab("Notes", listOf(fold("B"))))), actions())
+                    }
                 }
             }
         }
@@ -88,7 +93,14 @@ class CodeTabsTest : ScreenTest() {
     @Test
     fun `tabs shown on their own don't share what is chosen`() {
         val tabs = Block.Tabs(listOf(Tab("Day", listOf(text("Light."))), Tab("Night", listOf(text("Dark.")))))
-        screen.setContent { RedactedTheme { Column(Modifier.width(360.dp)) { BlockView(tabs, actions()); BlockView(tabs, actions()) } } }
+        screen.setContent {
+            RedactedTheme {
+                Column(Modifier.width(360.dp)) {
+                    BlockView(tabs, actions())
+                    BlockView(tabs, actions())
+                }
+            }
+        }
         screen.onAllNodesWithText("Night")[0].performClick()
         screen.onAllNodesWithText("Dark.").assertCountEquals(1)
         screen.onAllNodesWithText("Light.").assertCountEquals(1)

@@ -1,19 +1,26 @@
 package app.redacted.reader.original
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import app.redacted.reader.designsystem.HazardBlack
 import app.redacted.reader.designsystem.Scrim
 import app.redacted.reader.designsystem.css
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OriginalPageTest {
     @Test
     fun `the wiki's own servers`() {
-        listOf("scpwiki.com", "www.scpwiki.com", "SCP-WIKI.wikidot.com", "scp-wiki.wdfiles.com", "cdn.scpwiki.com", "interwiki.scpwiki.com",
+        listOf(
+            "scpwiki.com",
+            "www.scpwiki.com",
+            "SCP-WIKI.wikidot.com",
+            "scp-wiki.wdfiles.com",
+            "cdn.scpwiki.com",
+            "interwiki.scpwiki.com",
             // Wikidot's own scripts: without them the wiki's page never finishes loading.
-            "d3g0gp89917ko0.cloudfront.net").forEach {
+            "d3g0gp89917ko0.cloudfront.net",
+        ).forEach {
             assertTrue(it, isWikiServer(it))
         }
     }

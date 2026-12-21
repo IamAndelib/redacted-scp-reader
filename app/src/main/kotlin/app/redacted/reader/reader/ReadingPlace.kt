@@ -72,5 +72,4 @@ fun BlockActions.holding(list: LazyListState, item: Int): BlockActions = copy(
     },
 )
 
-private fun LazyListState.heightOf(item: Int): Int? =
-    layoutInfo.visibleItemsInfo.find { it.index == item }?.size?.takeIf { it > 0 }
+private fun LazyListState.heightOf(item: Int): Int? = layoutInfo.visibleItemsInfo.find { it.index == item }?.size?.takeIf { it > 0 }

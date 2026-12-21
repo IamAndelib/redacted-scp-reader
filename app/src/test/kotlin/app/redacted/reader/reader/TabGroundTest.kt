@@ -3,8 +3,8 @@ package app.redacted.reader.reader
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
@@ -29,7 +29,11 @@ class TabGroundTest : ScreenTest() {
 
     private fun look(dark: Boolean, inFold: Boolean) {
         val block = if (inFold) Block.Collapsible("+ More by them", "- Less", listOf(tabs)) else tabs
-        screen.setContent { RedactedTheme(dark = dark) { Column(Modifier.width(360.dp).background(MaterialTheme.colorScheme.background)) { BlockView(block, actions()) } } }
+        screen.setContent {
+            RedactedTheme(dark = dark) {
+                Column(Modifier.width(360.dp).background(MaterialTheme.colorScheme.background)) { BlockView(block, actions()) }
+            }
+        }
         if (inFold) screen.onNodeWithText("More by them").performClick()
         val picture: Bitmap = screen.onRoot().captureToImage().asAndroidBitmap()
         val chosen = screen.onAllNodesWithTag(FILE_TAB, useUnmergedTree = true)[0].fetchSemanticsNode().boundsInRoot
@@ -40,7 +44,9 @@ class TabGroundTest : ScreenTest() {
         val panel = picture.getPixel(words.left.toInt() - 4, words.center.y.toInt())
         val strip = picture.getPixel((other.right + 20).toInt(), other.center.y.toInt())
         val behind = picture.getPixel(other.left.toInt() + 4, other.center.y.toInt())
-        val where = "dark=$dark inFold=$inFold: ground ${hex(ground)}, panel ${hex(panel)}, tab ${hex(tab)}, strip ${hex(strip)}, other tab ${hex(behind)}"
+        val where = "dark=$dark inFold=$inFold: ground ${hex(
+            ground,
+        )}, panel ${hex(panel)}, tab ${hex(tab)}, strip ${hex(strip)}, other tab ${hex(behind)}"
         assertTrue(where, apart(panel, ground) >= 9)
         assertTrue(where, apart(tab, panel) <= 2)
         assertTrue(where, apart(strip, ground) >= 6)
@@ -55,7 +61,11 @@ class TabGroundTest : ScreenTest() {
     /** Tabs inside a tab sit on its panel: theirs is one step up again, not the same color. */
     private fun nested(dark: Boolean) {
         val outer = Block.Tabs(listOf(Tab("Outer", listOf(tabs)), Tab("Other", listOf(text("Elsewhere.")))))
-        screen.setContent { RedactedTheme(dark = dark) { Column(Modifier.width(360.dp).background(MaterialTheme.colorScheme.background)) { BlockView(outer, actions()) } } }
+        screen.setContent {
+            RedactedTheme(dark = dark) {
+                Column(Modifier.width(360.dp).background(MaterialTheme.colorScheme.background)) { BlockView(outer, actions()) }
+            }
+        }
         val picture: Bitmap = screen.onRoot().captureToImage().asAndroidBitmap()
         val words = screen.onNodeWithText("First list.").fetchSemanticsNode().boundsInRoot
         val outerPanel = picture.getPixel(4, words.center.y.toInt())

@@ -16,8 +16,7 @@ class PageRowsTest {
     }
 
     @Test
-    fun `a closed fold is one row`() =
-        assertEquals(listOf("block 0 in ", "block 1 in ", "block 2 in "), pageRows(page) { false }.shape())
+    fun `a closed fold is one row`() = assertEquals(listOf("block 0 in ", "block 1 in ", "block 2 in "), pageRows(page) { false }.shape())
 
     @Test
     fun `an open fold is its heading, a row for each of its blocks, and its end`() = assertEquals(

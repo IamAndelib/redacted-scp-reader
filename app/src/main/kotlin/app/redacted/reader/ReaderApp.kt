@@ -1,26 +1,26 @@
 package app.redacted.reader
 
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.findRootCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.Modifier
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.PaddingValues
-import app.redacted.reader.designsystem.Glyph
-import app.redacted.reader.designsystem.Glyphs
 import androidx.annotation.StringRes
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -29,39 +29,46 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
-import app.redacted.reader.room.StillRoute
-import app.redacted.reader.room.GrowingStills
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.fadeIn
-import app.redacted.reader.room.FootageScreen
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import app.redacted.reader.archive.ArchiveScreen
+import app.redacted.reader.designsystem.Glyph
+import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.evidence.EvidenceScreen
 import app.redacted.reader.orientation.OrientationScreen
-import app.redacted.reader.reader.LocalBarIcons
 import app.redacted.reader.original.OriginalScreen
+import app.redacted.reader.reader.LocalBarIcons
 import app.redacted.reader.reader.ReaderScreen
 import app.redacted.reader.reader.Stage
+import app.redacted.reader.room.FootageScreen
+import app.redacted.reader.room.GrowingStills
+import app.redacted.reader.room.StillRoute
 import app.redacted.reader.site.SiteScreen
 import kotlinx.serialization.Serializable
 
 /** Everything with the tab bar. */
 @Serializable data object Tabs
+
 @Serializable data object Site
+
 @Serializable data object Archive
+
 @Serializable data object Orientation
+
 @Serializable data object Evidence
 
 /** One file, over the whole screen. With [summary], it opens at its folder. */
 @Serializable data class ReadFile(val slug: String, val summary: Boolean = false)
 
-/** A page of the web, inside the app: a file's original, opened at [hint] among its withheld parts [hints], or wherever a link leads. */
 /** A video in the viewing room; [original] and [title] open the wiki's page when it can't play in apps. */
 @Serializable data class Footage(val site: String, val id: String, val name: String, val original: String, val title: String)
 
+/**
+ * A page of the web, inside the app: a file's original, opened at [hint] among its withheld parts [hints], or wherever a
+ * link leads.
+ */
 @Serializable data class WebPage(val url: String, val title: String, val hint: String? = null, val hints: List<String> = emptyList())
 
 private const val STAGE = "stage"
@@ -84,59 +91,69 @@ fun ReaderApp() {
     LocalBarIcons.current.Apply()
     val navController = rememberNavController()
     GrowingStills {
-    NavHost(
-        navController,
-        startDestination = Tabs,
-        enterTransition = PageMotion.open,
-        exitTransition = PageMotion.cover,
-        popEnterTransition = PageMotion.uncover,
-        popExitTransition = PageMotion.close,
-        predictivePopEnterTransition = PageMotion.uncoverByHand,
-        predictivePopExitTransition = PageMotion.closeByHand,
-    ) {
-        composable<Tabs> { entry ->
-            TabScreens(onOpen = { if (entry.isOnScreen()) navController.navigate(ReadFile(it, summary = true)) })
-        }
-        composable<ReadFile> { entry ->
-            val stage by entry.savedStateHandle.getStateFlow(STAGE, entry.startStage()).collectAsStateWithLifecycle()
-            StillRoute(this) {
-            ReaderScreen(
-                slug = entry.toRoute<ReadFile>().slug,
-                stage,
-                shown = transition,
-                onRead = { entry.savedStateHandle[STAGE] = Stage.READING },
-                onBack = { if (entry.isOnScreen()) navController.popBackStack() },
-                onOpen = { if (entry.isOnScreen()) navController.navigate(ReadFile(it)) },
-                onSite = { if (entry.isOnScreen()) navController.popBackStack(Tabs, inclusive = false) },
-                onWeb = { url, title, hint, hints -> if (entry.isOnScreen()) navController.navigate(WebPage(url, title, hint, hints)) },
-                onFootage = { site, id, name, original, title -> if (entry.isOnScreen()) navController.navigate(Footage(site, id, name, original, title)) },
-            )
+        NavHost(
+            navController,
+            startDestination = Tabs,
+            enterTransition = PageMotion.open,
+            exitTransition = PageMotion.cover,
+            popEnterTransition = PageMotion.uncover,
+            popExitTransition = PageMotion.close,
+            predictivePopEnterTransition = PageMotion.uncoverByHand,
+            predictivePopExitTransition = PageMotion.closeByHand,
+        ) {
+            composable<Tabs> { entry ->
+                TabScreens(onOpen = { if (entry.isOnScreen()) navController.navigate(ReadFile(it, summary = true)) })
+            }
+            composable<ReadFile> { entry ->
+                val stage by entry.savedStateHandle.getStateFlow(STAGE, entry.startStage()).collectAsStateWithLifecycle()
+                StillRoute(this) {
+                    ReaderScreen(
+                        slug = entry.toRoute<ReadFile>().slug,
+                        stage,
+                        shown = transition,
+                        onRead = { entry.savedStateHandle[STAGE] = Stage.READING },
+                        onBack = { if (entry.isOnScreen()) navController.popBackStack() },
+                        onOpen = { if (entry.isOnScreen()) navController.navigate(ReadFile(it)) },
+                        onSite = { if (entry.isOnScreen()) navController.popBackStack(Tabs, inclusive = false) },
+                        onWeb = { url, title, hint, hints ->
+                            if (entry.isOnScreen()) navController.navigate(WebPage(url, title, hint, hints))
+                        },
+                        onFootage = { site, id, name, original, title ->
+                            if (entry.isOnScreen()) navController.navigate(Footage(site, id, name, original, title))
+                        },
+                    )
+                }
+            }
+            // The room fades in and out around the still, which grows from the card and back.
+            composable<Footage>(
+                enterTransition = { fadeIn() },
+                exitTransition = { fadeOut() },
+                popEnterTransition = { fadeIn() },
+                popExitTransition = { fadeOut() },
+            ) { entry ->
+                val footage = entry.toRoute<Footage>()
+                StillRoute(this) {
+                    FootageScreen(
+                        footage.site,
+                        footage.id,
+                        footage.name,
+                        onOriginal = { if (entry.isOnScreen()) navController.navigate(WebPage(footage.original, footage.title)) },
+                        onClose = { if (entry.isOnScreen()) navController.popBackStack() },
+                    )
+                }
+            }
+            composable<WebPage> { entry ->
+                val page = entry.toRoute<WebPage>()
+                OriginalScreen(
+                    page.url,
+                    page.title,
+                    page.hint,
+                    page.hints,
+                    onFile = { if (entry.isOnScreen()) navController.navigate(ReadFile(it)) },
+                    onClose = { if (entry.isOnScreen()) navController.popBackStack() },
+                )
             }
         }
-        // The room fades in and out around the still, which grows from the card and back.
-        composable<Footage>(enterTransition = { fadeIn() }, exitTransition = { fadeOut() }, popEnterTransition = { fadeIn() }, popExitTransition = { fadeOut() }) { entry ->
-            val footage = entry.toRoute<Footage>()
-            StillRoute(this) {
-            FootageScreen(
-                footage.site,
-                footage.id,
-                footage.name,
-                onOriginal = { if (entry.isOnScreen()) navController.navigate(WebPage(footage.original, footage.title)) },
-                onClose = { if (entry.isOnScreen()) navController.popBackStack() },
-            )
-            }
-        }
-        composable<WebPage> { entry ->
-            val page = entry.toRoute<WebPage>()
-            OriginalScreen(
-                page.url,
-                page.title,
-                page.hint,
-                page.hints,
-                onFile = { if (entry.isOnScreen()) navController.navigate(ReadFile(it)) },
-                onClose = { if (entry.isOnScreen()) navController.popBackStack() })
-        }
-    }
     }
 }
 

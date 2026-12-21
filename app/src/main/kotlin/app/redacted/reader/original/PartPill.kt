@@ -43,17 +43,28 @@ import app.redacted.reader.designsystem.Glyphs
  * filled pill of its own, so the pill reads as something to press; each arrow is a finger wide.
  */
 @Composable
-internal fun PartPill(alone: Boolean, onAlone: (Boolean) -> Unit, part: Int, count: Int, onPart: (Int) -> Unit, modifier: Modifier = Modifier) {
+internal fun PartPill(
+    alone: Boolean,
+    onAlone: (Boolean) -> Unit,
+    part: Int,
+    count: Int,
+    onPart: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = MaterialTheme.colorScheme
     Row(
-        modifier.testTag("parts").clip(CircleShape).background(colors.surfaceContainer).border(1.dp, colors.outlineVariant, CircleShape).padding(4.dp),
+        modifier.testTag(
+            "parts",
+        ).clip(CircleShape).background(colors.surfaceContainer).border(1.dp, colors.outlineVariant, CircleShape).padding(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(Modifier.selectableGroup()) {
             listOf(true to R.string.fragment, false to R.string.source).forEach { (choice, words) ->
                 val chosen = alone == choice
                 Box(
-                    Modifier.heightIn(min = 48.dp).clip(CircleShape).background(if (chosen) colors.surfaceContainerHighest else Color.Transparent)
+                    Modifier.heightIn(
+                        min = 48.dp,
+                    ).clip(CircleShape).background(if (chosen) colors.surfaceContainerHighest else Color.Transparent)
                         .selectable(chosen, role = Role.RadioButton) { onAlone(choice) }.padding(horizontal = 14.dp),
                     Alignment.Center,
                 ) {
@@ -70,9 +81,13 @@ internal fun PartPill(alone: Boolean, onAlone: (Boolean) -> Unit, part: Int, cou
         }
         if (count > 1) {
             Box(Modifier.padding(horizontal = 4.dp).width(1.dp).height(20.dp).background(colors.outlineVariant))
-            IconButton({ onPart(part - 1) }, Modifier.size(48.dp), enabled = part > 0) { Glyph(Glyphs.BACK, stringResource(R.string.previous_part), size = 16.dp) }
+            IconButton({
+                onPart(part - 1)
+            }, Modifier.size(48.dp), enabled = part > 0) { Glyph(Glyphs.BACK, stringResource(R.string.previous_part), size = 16.dp) }
             Text("${part + 1}/$count", fontFamily = FactFont, fontSize = 11.sp, color = colors.onSurfaceVariant)
-            IconButton({ onPart(part + 1) }, Modifier.size(48.dp), enabled = part < count - 1) { Glyph(Glyphs.NEXT, stringResource(R.string.next_part), size = 16.dp) }
+            IconButton({
+                onPart(part + 1)
+            }, Modifier.size(48.dp), enabled = part < count - 1) { Glyph(Glyphs.NEXT, stringResource(R.string.next_part), size = 16.dp) }
         }
     }
 }

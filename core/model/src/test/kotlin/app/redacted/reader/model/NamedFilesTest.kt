@@ -6,8 +6,7 @@ import org.junit.Test
 class NamedFilesTest {
     private fun link(href: String) = Span.Link(href, listOf(Span.Text("a file")))
 
-    private fun article(vararg blocks: Block) =
-        Article("scp-173", "SCP-173", "https://scpwiki.com/scp-173", blocks = blocks.toList())
+    private fun article(vararg blocks: Block) = Article("scp-173", "SCP-173", "https://scpwiki.com/scp-173", blocks = blocks.toList())
 
     @Test
     fun `names linked files once and without previous and next`() {

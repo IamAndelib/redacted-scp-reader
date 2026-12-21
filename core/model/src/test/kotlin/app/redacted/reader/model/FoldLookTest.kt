@@ -9,8 +9,14 @@ class FoldLookTest {
     @Test
     fun `labels that warn`() {
         listOf(
-            "< DO NOT ACCESS WITHOUT PROPER MEMETIC INOCULATION >", "+ Warning: cognitohazard", "Level 4 clearance required",
-            "+ RESTRICTED", "Classified material", "[ACCESS FILE]", "Infohazard ahead", "Authorised personnel only",
+            "< DO NOT ACCESS WITHOUT PROPER MEMETIC INOCULATION >",
+            "+ Warning: cognitohazard",
+            "Level 4 clearance required",
+            "+ RESTRICTED",
+            "Classified material",
+            "[ACCESS FILE]",
+            "Infohazard ahead",
+            "Authorised personnel only",
         ).forEach { assertTrue(it, isWarning(it)) }
     }
 

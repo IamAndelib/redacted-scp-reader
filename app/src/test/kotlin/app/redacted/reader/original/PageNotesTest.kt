@@ -15,7 +15,10 @@ class PageNotesTest {
 
     @Test
     fun `an address from a footnote number gives the number and the note`() {
-        assertEquals(PageNote(2, "A made-up note, with words & signs."), pageNote("redacted://footnote/2?t=A%20made-up%20note%2C%20with%20words%20%26%20signs."))
+        assertEquals(
+            PageNote(2, "A made-up note, with words & signs."),
+            pageNote("redacted://footnote/2?t=A%20made-up%20note%2C%20with%20words%20%26%20signs."),
+        )
         assertNull(pageNote("redacted://footnote/x?t=y"))
         assertNull(pageNote("https://scpwiki.com/footnote/2"))
     }

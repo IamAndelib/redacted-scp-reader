@@ -24,8 +24,12 @@ class PictureAddressTest {
     @Test
     fun `isn't fooled by names that look like them`() {
         listOf(
-            "https://evil-wdfiles.com/a.jpg", "https://wdfiles.com.evil.org/a.jpg", "https://evil.org/scp-wiki.wdfiles.com/a.jpg",
-            "https://evil.org#.wdfiles.com", "https://evil.org?.wdfiles.com", "https://evil.org\\.wdfiles.com/a.jpg",
+            "https://evil-wdfiles.com/a.jpg",
+            "https://wdfiles.com.evil.org/a.jpg",
+            "https://evil.org/scp-wiki.wdfiles.com/a.jpg",
+            "https://evil.org#.wdfiles.com",
+            "https://evil.org?.wdfiles.com",
+            "https://evil.org\\.wdfiles.com/a.jpg",
         ).forEach { assertFalse(it, pictureAddress(it)?.onWiki == true) }
         assertEquals(PictureAddress("https://i.example.org/a.jpg", "i.example.org", onWiki = false), pictureAddress("https://i.example.org/a.jpg"))
     }

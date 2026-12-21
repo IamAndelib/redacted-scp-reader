@@ -5,19 +5,19 @@ import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.invalidateDraw
-import kotlinx.coroutines.launch
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
+import kotlinx.coroutines.launch
 
 /**
  * A press mark the test can see, in place of the ripple (which Robolectric doesn't draw): solid red over the whole of
@@ -30,7 +30,9 @@ internal object SolidPress : IndicationNodeFactory {
 
     override fun hashCode() = 1
 
-    private class Mark(private val source: InteractionSource) : Modifier.Node(), DrawModifierNode {
+    private class Mark(private val source: InteractionSource) :
+        Modifier.Node(),
+        DrawModifierNode {
         private var pressed = false
 
         override fun onAttach() {
@@ -90,4 +92,3 @@ internal fun ComposeTestRule.pressReaches(target: SemanticsNodeInteraction): Pai
     fun changed(x: Float, y: Float) = before.getPixel(x.toInt(), y.toInt()) != pressed.getPixel(x.toInt(), y.toInt())
     return changed(bounds.left + 1, bounds.top + 1) to changed(bounds.center.x, bounds.center.y)
 }
-

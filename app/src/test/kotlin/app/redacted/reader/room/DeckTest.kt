@@ -9,10 +9,18 @@ import org.junit.Test
 class DeckTest {
     private val asked = mutableListOf<String>()
     private val player = object : Player {
-        override fun play() { asked += "play" }
-        override fun pause() { asked += "pause" }
-        override fun seekTo(ms: Long) { asked += "seek $ms" }
-        override fun reload() { asked += "reload" }
+        override fun play() {
+            asked += "play"
+        }
+        override fun pause() {
+            asked += "pause"
+        }
+        override fun seekTo(ms: Long) {
+            asked += "seek $ms"
+        }
+        override fun reload() {
+            asked += "reload"
+        }
     }
     private val deck = Deck(player)
 

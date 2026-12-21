@@ -5,10 +5,10 @@ import android.view.View
 import android.view.ViewGroup
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
-import androidx.lifecycle.Lifecycle
 import android.webkit.WebView
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.lifecycle.Lifecycle
 import app.redacted.reader.ScreenTest
 import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.model.Block
@@ -19,8 +19,8 @@ import org.robolectric.Shadows.shadowOf
 
 /** An outside feed in the viewing room: played at once without cookies, and its page never goes elsewhere. */
 class FootageScreenTest : ScreenTest() {
-    private fun web(view: View = screen.activity.window.decorView): WebView? =
-        view as? WebView ?: (view as? ViewGroup)?.let { group -> (0 until group.childCount).firstNotNullOfOrNull { web(group.getChildAt(it)) } }
+    private fun web(view: View = screen.activity.window.decorView): WebView? = view as? WebView
+        ?: (view as? ViewGroup)?.let { group -> (0 until group.childCount).firstNotNullOfOrNull { web(group.getChildAt(it)) } }
 
     private fun room() = screen.setContent {
         RedactedTheme { FootageScreen(Block.Video.YOUTUBE, "abcDEF12_-x", "SCP-0000 · YOUTUBE", {}) {} }
@@ -81,6 +81,8 @@ class FootageScreenTest : ScreenTest() {
         // "Watch on YouTube" would take the whole page there, where cookies are set.
         assertTrue(client.shouldOverrideUrlLoading(view, request("https://www.youtube.com/watch?v=abcDEF12_-x", page = true)))
         assertTrue(client.shouldOverrideUrlLoading(view, request("intent://x#Intent;end", page = true)))
-        assertFalse(client.shouldOverrideUrlLoading(view, request("https://www.youtube-nocookie.com/embed/abcDEF12_-x?autoplay=1", page = false)))
+        assertFalse(
+            client.shouldOverrideUrlLoading(view, request("https://www.youtube-nocookie.com/embed/abcDEF12_-x?autoplay=1", page = false)),
+        )
     }
 }

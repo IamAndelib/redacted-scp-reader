@@ -1,7 +1,8 @@
 package app.redacted.reader.model
 
 private val Warnings = Regex(
-    """\b(DO NOT|WARNING|RESTRICTED|CLASSIFIED|CLEARANCE|AUTHORI[SZ]ED|MEMETIC|COGNITO\w*|INFOHAZARD\w*|HAZARD\w*|DANGER\w*|CAUTION|LEVEL [0-9])\b""",
+    """\b(DO NOT|WARNING|RESTRICTED|CLASSIFIED|CLEARANCE|AUTHORI[SZ]ED|MEMETIC|""" +
+        """COGNITO\w*|INFOHAZARD\w*|HAZARD\w*|DANGER\w*|CAUTION|LEVEL [0-9])\b""",
 )
 private val Bracketed = Regex("""^\s*[<\[].*\bACCESS\b.*[>\]]\s*$""")
 
@@ -25,18 +26,30 @@ private fun List<Span>.words(): Int = plainText().split(Regex("\\s+")).count { i
 
 private fun contents(block: Block): FoldContents = when (block) {
     is Block.Heading -> FoldContents(block.spans.words())
+
     is Block.Paragraph -> FoldContents(block.spans.words())
+
     is Block.Image -> FoldContents(block.caption.words(), pictures = 1)
+
     is Block.Quote -> foldContents(block.blocks)
+
     is Block.ListBlock -> foldContents(block.items.flatten())
+
     is Block.Table -> foldContents(block.rows.flatten().flatMap { it.blocks }).let { it.copy(tables = it.tables + 1) }
+
     is Block.Collapsible -> foldContents(block.blocks)
+
     // Tables in lists side by side read as lists.
     is Block.Tabs -> foldContents(block.tabs.flatMap { it.blocks }).let { if (block.columns) it.copy(tables = 0) else it }
+
     is Block.Code -> FoldContents(block.text.split(Regex("\\s+")).count { it.isNotBlank() })
+
     is Block.Footnotes -> FoldContents(block.notes.sumOf { it.spans.words() })
+
     is Block.Clipping -> FoldContents(block.headText().split(Regex("\\s+")).count { it.isNotBlank() }) + foldContents(block.body)
+
     is Block.Log -> FoldContents(block.plainText().split(Regex("\\s+")).count { it.isNotBlank() })
+
     is Block.ClassBar, Block.Divider, is Block.Unsupported, is Block.Video -> FoldContents()
 }
 

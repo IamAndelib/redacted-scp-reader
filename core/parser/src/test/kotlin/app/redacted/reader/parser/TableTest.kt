@@ -12,8 +12,7 @@ import org.junit.Test
 class TableTest {
     private fun parse(html: String) = WikidotParser().parse("""<div id="page-content">$html</div>""")
 
-    private fun cell(text: String, header: Boolean = false, columns: Int = 1, rows: Int = 1) =
-        TableCell(listOf(Block.Paragraph(listOf(Span.Text(text)))), header, columns, rows)
+    private fun cell(text: String, header: Boolean = false, columns: Int = 1, rows: Int = 1) = TableCell(listOf(Block.Paragraph(listOf(Span.Text(text)))), header, columns, rows)
 
     @Test
     fun `reads a wiki table with its header`() {
@@ -108,10 +107,9 @@ class TableTest {
         assertTrue(parse("""<table><tr><td>${ul("A")}</td><td>${ul("B")}</td></tr><tr><td>${ul("C")}</td><td>${ul("D")}</td></tr></table>""").single() is Block.Table)
     }
 
-    private fun links(vararg rows: Pair<String, String>) =
-        rows.joinToString("", "<div class=\"list-pages-box\"><table class=\"wiki-content-table\">", "</table></div>") { (name, score) ->
-            "<tr><td><a href=\"/$name\">$name</a></td><td>Score: $score</td></tr>"
-        }
+    private fun links(vararg rows: Pair<String, String>) = rows.joinToString("", "<div class=\"list-pages-box\"><table class=\"wiki-content-table\">", "</table></div>") { (name, score) ->
+        "<tr><td><a href=\"/$name\">$name</a></td><td>Score: $score</td></tr>"
+    }
 
     @Test
     fun `named tables side by side are columns of lists too, each table kept whole`() {

@@ -1,8 +1,6 @@
 package app.redacted.reader.reader
 
 import androidx.compose.animation.EnterExitState
-import app.redacted.reader.designsystem.Glyph
-import app.redacted.reader.designsystem.Glyphs
 import androidx.compose.animation.core.Transition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -40,6 +38,8 @@ import app.redacted.reader.designsystem.FolderBack
 import app.redacted.reader.designsystem.FolderButton
 import app.redacted.reader.designsystem.FolderFront
 import app.redacted.reader.designsystem.FolderTab
+import app.redacted.reader.designsystem.Glyph
+import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.designsystem.OnClassColor
 import app.redacted.reader.designsystem.StampInk
 import app.redacted.reader.model.fileName
@@ -68,7 +68,12 @@ fun OpeningScreen(
     val classLabel = article?.classes?.firstOrNull()
     val motion = rememberFolderMotion(shown, ready = article != null)
     val page = MaterialTheme.colorScheme.background
-    Box(Modifier.fillMaxSize().drawWithContent { drawRect(page, alpha = motion.dark.value); drawContent() }) {
+    Box(
+        Modifier.fillMaxSize().drawWithContent {
+            drawRect(page, alpha = motion.dark.value)
+            drawContent()
+        },
+    ) {
         // Not the keyboard: it closes while the folder comes up, and would push it around.
         Box(Modifier.windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))) {
             Desk(
@@ -109,12 +114,7 @@ private fun Problem(kind: ProblemKind, onRetry: () -> Unit) {
 
 /** Lays out the folder, and the paper above it. On a phone held sideways the paper comes out at the side. */
 @Composable
-private fun Desk(
-    motion: FolderMotion,
-    back: @Composable () -> Unit,
-    paper: @Composable () -> Unit,
-    front: @Composable () -> Unit,
-) {
+private fun Desk(motion: FolderMotion, back: @Composable () -> Unit, paper: @Composable () -> Unit, front: @Composable () -> Unit) {
     var middle by remember { mutableIntStateOf(0) }
     // How much of the paper reaches below the folder and must not be seen there.
     var below by remember { mutableIntStateOf(0) }

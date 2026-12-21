@@ -17,8 +17,13 @@ class CodeTabsTest {
 <span class="hl-code">    color: dim;</span>
 <span class="hl-brackets">}</span></pre></div></div>"""
         assertEquals(listOf(Block.Code(".lamp {\n    color: dim;\n}")), parse(coloured))
-        assertEquals(listOf(Block.Code("if lamp:\n  hum()")), parse("""<div class="code"><pre><code>if lamp:
-  hum()</code></pre></div>"""))
+        assertEquals(
+            listOf(Block.Code("if lamp:\n  hum()")),
+            parse(
+                """<div class="code"><pre><code>if lamp:
+  hum()</code></pre></div>""",
+            ),
+        )
     }
 
     @Test
@@ -42,13 +47,19 @@ class CodeTabsTest {
 
     @Test
     fun `tabs whose names and contents don't match are kept as they are`() {
-        val odd = parse("""<div class="yui-navset"><ul class="yui-nav"><li><a><em>One</em></a></li></ul><div class="yui-content"><div><p>A</p></div><div><p>B</p></div></div></div>""")
+        val odd =
+            parse(
+                """<div class="yui-navset"><ul class="yui-nav"><li><a><em>One</em></a></li></ul><div class="yui-content"><div><p>A</p></div><div><p>B</p></div></div></div>""",
+            )
         assertTrue(odd.single() is Block.Unsupported)
     }
 
     @Test
     fun `a page list is what its items hold`() {
-        val blocks = parse("""<div class="list-pages-box"><div class="list-pages-item"><p>It hums.</p><p><a href="/scp-0001">Next</a></p></div><div class="list-pages-item"><p>Again.</p></div></div>""")
+        val blocks =
+            parse(
+                """<div class="list-pages-box"><div class="list-pages-item"><p>It hums.</p><p><a href="/scp-0001">Next</a></p></div><div class="list-pages-item"><p>Again.</p></div></div>""",
+            )
         assertEquals(3, blocks.size)
         assertTrue(blocks.none { it.hasUnsupported() })
     }

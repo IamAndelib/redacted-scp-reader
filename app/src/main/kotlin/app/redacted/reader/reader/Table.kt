@@ -1,85 +1,74 @@
 package app.redacted.reader.reader
 
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.ui.layout.LocalPinnableContainer
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.wrapContentHeight
-import app.redacted.reader.designsystem.rowShade
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.platform.LocalLayoutDirection
-import kotlin.math.abs
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.Job
-import androidx.compose.ui.input.pointer.util.addPointerInputChange
-import androidx.compose.ui.input.pointer.util.VelocityTracker
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.animation.splineBasedDecay
-import androidx.compose.animation.core.animateDecay
-import androidx.compose.animation.core.DecayAnimationSpec
 import androidx.compose.animation.core.AnimationState
+import androidx.compose.animation.core.DecayAnimationSpec
+import androidx.compose.animation.core.animateDecay
+import androidx.compose.animation.splineBasedDecay
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import app.redacted.reader.R
-import app.redacted.reader.designsystem.Glyph
-import app.redacted.reader.designsystem.Glyphs
-import kotlinx.coroutines.launch
-import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CollectionInfo
 import androidx.compose.ui.semantics.CollectionItemInfo
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.collectionInfo
 import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.semantics
@@ -87,14 +76,25 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastForEachIndexed
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import app.redacted.reader.R
 import app.redacted.reader.designsystem.FactFont
+import app.redacted.reader.designsystem.Glyph
+import app.redacted.reader.designsystem.Glyphs
+import app.redacted.reader.designsystem.rowShade
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.Span
 import app.redacted.reader.model.TableCell
 import app.redacted.reader.model.plainText
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.max
 
 private val CellText = TextStyle(fontSize = 15.sp, lineHeight = 21.sp)
@@ -103,9 +103,11 @@ private val Number = Regex("""[−\-+±~≈<>]?\s?[\d.,:/%°×x\s]*\d[\d.,:/%°]
 private val NarrowestColumn = 48.dp
 private val WidestColumn = 260.dp
 private val PictureColumn = 200.dp
+
 /** A picture in a table that wraps is never narrower than this. */
 private val SmallestPicture = 96.dp
 private val CellPadding = 8.dp
+
 /** About how high a row of short cells is, before the rows are measured. */
 private val GUESSED_ROW = 40.dp
 
@@ -154,14 +156,15 @@ internal class Grid(table: Block.Table) {
         // A cell across the whole row is a line of its own, not a row's name.
         val names = places.filter { it.column == 0 && it.columns == 1 && it.row >= headingRows }
         names.isNotEmpty() && names.map { place ->
-            (place.cell.blocks.singleOrNull() as? Block.Paragraph)?.spans?.takeIf { spans -> spans.all { it is Span.Text } }?.plainText()?.trim()
+            (place.cell.blocks.singleOrNull() as? Block.Paragraph)?.spans?.takeIf { spans ->
+                spans.all { it is Span.Text }
+            }?.plainText()?.trim()
         }.let { labels -> labels.all { it != null && it.isNotEmpty() && it.length <= 24 } && labels.toSet().size == labels.size }
     }
 }
 
 /** Whether a table is shown whole: its longest words fit in [room], and it isn't many columns of long cells. */
-internal fun fits(least: Int, most: Int, columns: Int, room: Int): Boolean =
-    least <= room && (columns <= MOST_COLUMNS || most <= room * 2)
+internal fun fits(least: Int, most: Int, columns: Int, room: Int): Boolean = least <= room && (columns <= MOST_COLUMNS || most <= room * 2)
 
 /**
  * Column widths as a browser gives them: whole when they fit, with the rest of the page in proportion; otherwise each
@@ -189,9 +192,9 @@ internal fun fitColumns(least: IntArray, most: IntArray, room: Int): IntArray {
     }
 }
 
-
 /** More than this many columns are shown whole only when their cells are short. */
 private const val MOST_COLUMNS = 5
+
 /** A longer table is a card: a window this many rows high that the table moves in. */
 private const val WINDOW_ROWS = 5
 
@@ -227,7 +230,9 @@ internal fun TableBlock(table: Block.Table, actions: BlockActions, modifier: Mod
             val whole = measurables.single()
             val room = constraints.maxWidth
             // The table is asked how narrow and how wide it can be before it is shown.
-            if (room != Constraints.Infinity && !fits(whole.minIntrinsicWidth(Constraints.Infinity), whole.maxIntrinsicWidth(Constraints.Infinity), grid.columns, room)) {
+            if (room != Constraints.Infinity &&
+                !fits(whole.minIntrinsicWidth(Constraints.Infinity), whole.maxIntrinsicWidth(Constraints.Infinity), grid.columns, room)
+            ) {
                 cardAt = room
                 layout(room, cardHigh) {}
             } else {
@@ -263,8 +268,24 @@ private fun TableCard(table: Block.Table, grid: Grid, actions: BlockActions, onE
         Box(Modifier.padding(top = 4.dp)) {
             TableView(table, actions, Modifier, scroll = across, fit = false, down = down, window = WINDOW_ROWS)
             val fade = 56.dp
-            if (across.canScrollForward) Box(Modifier.testTag("fade-end").matchParentSize().wrapContentWidth(Alignment.End).width(fade).background(Brush.horizontalGradient(listOf(Color.Transparent, ground))))
-            if (down.canScrollForward) Box(Modifier.testTag("fade-bottom").matchParentSize().wrapContentHeight(Alignment.Bottom).height(fade / 2).background(Brush.verticalGradient(listOf(Color.Transparent, ground))))
+            if (across.canScrollForward) {
+                Box(
+                    Modifier.testTag(
+                        "fade-end",
+                    ).matchParentSize().wrapContentWidth(
+                        Alignment.End,
+                    ).width(fade).background(Brush.horizontalGradient(listOf(Color.Transparent, ground))),
+                )
+            }
+            if (down.canScrollForward) {
+                Box(
+                    Modifier.testTag(
+                        "fade-bottom",
+                    ).matchParentSize().wrapContentHeight(
+                        Alignment.Bottom,
+                    ).height(fade / 2).background(Brush.verticalGradient(listOf(Color.Transparent, ground))),
+                )
+            }
         }
         HorizontalDivider(Modifier.padding(horizontal = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
         TextAction(
@@ -292,7 +313,11 @@ private fun TableScreen(table: Block.Table, grid: Grid, actions: BlockActions, o
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.safeDrawingPadding()) {
-                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(end = 4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(end = 4.dp),
+                    Arrangement.spacedBy(4.dp),
+                    Alignment.CenterVertically,
+                ) {
                     IconButton(onClose) { Glyph(Glyphs.CLOSE, stringResource(R.string.close)) }
                     Text(tableSize(grid), Modifier.weight(1f).testTag("table-title"), fontWeight = FontWeight.SemiBold)
                     TurnMark(sideways, { sideways = !sideways })
@@ -342,7 +367,10 @@ internal fun TableView(
         content = {
             grid.places.forEachIndexed { i, place ->
                 Box(
-                    Modifier.semantics(mergeDescendants = true) { collectionItemInfo = CollectionItemInfo(place.row, place.rows, place.column, place.columns) }
+                    Modifier.semantics(mergeDescendants = true) {
+                        collectionItemInfo =
+                            CollectionItemInfo(place.row, place.rows, place.column, place.columns)
+                    }
                         .padding(CellPadding),
                 ) {
                     // Each cell has places of its own, so folds in two cells don't open together.
@@ -394,7 +422,11 @@ internal fun TableView(
                 if (scroll.value > 0 && lines.pinnedWidth > 0) {
                     val x = scroll.value + lines.pinnedWidth.toFloat()
                     val soft = 8.dp.toPx()
-                    drawRect(Brush.horizontalGradient(listOf(shadow.copy(alpha = 0.25f), Color.Transparent), x, x + soft), Offset(x, 0f), Size(soft, size.height))
+                    drawRect(
+                        Brush.horizontalGradient(listOf(shadow.copy(alpha = 0.25f), Color.Transparent), x, x + soft),
+                        Offset(x, 0f),
+                        Size(soft, size.height),
+                    )
                 }
             },
         measurePolicy = policy,
@@ -453,7 +485,13 @@ private class TablePolicy(
         val viewport = lines.viewport.takeIf { it != Constraints.Infinity } ?: 0
         val least = spread(grid, least(cells))
         val most = spread(grid, most(cells))
-        val widths = if (fit && viewport > 0 && least.sum() <= viewport) fitColumns(least, most, viewport) else slidingColumns(cells, viewport)
+        val widths = if (fit && viewport > 0 &&
+            least.sum() <= viewport
+        ) {
+            fitColumns(least, most, viewport)
+        } else {
+            slidingColumns(cells, viewport)
+        }
         val lefts = widths.toList().runningFold(0) { x, w -> x + w }
         val placeables = grid.places.mapIndexed { i, place ->
             val width = lefts[place.column + place.columns] - lefts[place.column]
@@ -478,13 +516,26 @@ private class TablePolicy(
         lines.pinnedWidth = if (width > viewport && grid.namesRows && first <= viewport * 2 / 5) first else 0
         val pinnedRows = BooleanArray(grid.rows)
         if (lines.pinnedWidth > 0) {
-            grid.places.filter { it.column == 0 && it.columns == 1 }.forEach { place -> (place.row until place.row + place.rows).forEach { pinnedRows[it] = true } }
+            grid.places.filter { it.column == 0 && it.columns == 1 }.forEach { place ->
+                (place.row until place.row + place.rows).forEach {
+                    pinnedRows[it] =
+                        true
+                }
+            }
         }
         val coverings = covers.mapIndexed { r, cover ->
             cover.measure(if (pinnedRows[r]) Constraints.fixed(lines.pinnedWidth, tops[r + 1] - tops[r]) else Constraints.fixed(0, 0))
         }
         val header = tops.getOrElse(lines.headerRows) { 0 }
-        val headerCovering = headerCover.measure(if (down != null && lines.headerRows > 0) Constraints.fixed(width, header) else Constraints.fixed(0, 0))
+        val headerCovering = headerCover.measure(
+            if (down != null &&
+                lines.headerRows > 0
+            ) {
+                Constraints.fixed(width, header)
+            } else {
+                Constraints.fixed(0, 0)
+            },
+        )
         return layout(width, tops.last()) {
             val stays = down?.value ?: 0
             placeables.forEachIndexed { i, placeable ->
@@ -495,7 +546,19 @@ private class TablePolicy(
                 val y = tops[place.row] + if (inHeader) stays else 0
                 placeable.place(x, y, zIndex = (if (pinned) 1f else 0f) + (if (inHeader && down != null) 2f else 0f))
             }
-            coverings.forEachIndexed { r, cover -> cover.place(scroll.value, tops[r] + if (r < lines.headerRows) stays else 0, zIndex = if (r < lines.headerRows && down != null) 2.5f else 0.5f) }
+            coverings.forEachIndexed { r, cover ->
+                cover.place(
+                    scroll.value,
+                    tops[r] + if (r <
+                        lines.headerRows
+                    ) {
+                        stays
+                    } else {
+                        0
+                    },
+                    zIndex = if (r < lines.headerRows && down != null) 2.5f else 0.5f,
+                )
+            }
             headerCovering.place(0, stays, zIndex = 1.5f)
         }
     }

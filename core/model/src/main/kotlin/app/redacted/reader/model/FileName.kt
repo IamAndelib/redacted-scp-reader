@@ -12,12 +12,10 @@ fun steps(from: String, to: String): Int? {
 }
 
 /** What a file is called before its page is there. */
-fun fileName(slug: String): String =
-    fileNumber(slug)?.let { "SCP-$it" } ?: slug.replace('-', ' ').replaceFirstChar { it.uppercase() }
+fun fileName(slug: String): String = fileNumber(slug)?.let { "SCP-$it" } ?: slug.replace('-', ' ').replaceFirstChar { it.uppercase() }
 
 /** The pictures of an article, also those inside quotes and folds. */
-fun pictures(blocks: List<Block>): List<Block.Image> =
-    blocks.flatMap { if (it is Block.Image) listOf(it) else pictures(it.inside) }
+fun pictures(blocks: List<Block>): List<Block.Image> = blocks.flatMap { if (it is Block.Image) listOf(it) else pictures(it.inside) }
 
 /** The class bars of an article, also those inside quotes and folds. */
 fun classBars(blocks: List<Block>): List<Block.ClassBar> = blocks.flatMap { if (it is Block.ClassBar) listOf(it) else classBars(it.inside) }
@@ -26,12 +24,19 @@ fun classBars(blocks: List<Block>): List<Block.ClassBar> = blocks.flatMap { if (
 internal val Block.inside: List<Block>
     get() = when (this) {
         is Block.Quote -> blocks
+
         is Block.Collapsible -> blocks
+
         is Block.ListBlock -> items.flatten()
+
         is Block.Table -> rows.flatten().flatMap { it.blocks }
+
         is Block.Tabs -> tabs.flatMap { it.blocks }
+
         is Block.Footnotes -> notes.flatMap { it.more }
+
         is Block.Clipping -> body
+
         is Block.Heading, is Block.Paragraph, is Block.Image, is Block.Code, Block.Divider,
         is Block.Unsupported, is Block.ClassBar, is Block.Log, is Block.Video,
         -> emptyList()

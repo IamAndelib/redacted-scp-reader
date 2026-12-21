@@ -97,15 +97,16 @@ internal fun Summary(article: Article, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ClassLine(label: ClassLabel) = Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-    Box(Modifier.size(52.dp).background(label.main.fill, RoundedCornerShape(4.dp)), Alignment.Center) {
-        Icon(painterResource(label.main.symbol), null, Modifier.size(30.dp), OnClassColor)
+private fun ClassLine(label: ClassLabel) =
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(52.dp).background(label.main.fill, RoundedCornerShape(4.dp)), Alignment.Center) {
+            Icon(painterResource(label.main.symbol), null, Modifier.size(30.dp), OnClassColor)
+        }
+        Column {
+            Text(className(label), color = PaperInk, fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold)
+            Quiet(stringResource(label.main.about))
+        }
     }
-    Column {
-        Text(className(label), color = PaperInk, fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold)
-        Quiet(stringResource(label.main.about))
-    }
-}
 
 /** One of the bar's scales: its name, the meter, and the step it is on. */
 @Composable
@@ -128,7 +129,15 @@ private fun Labelled(label: String, value: String) = Row(
     Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
     Arrangement.spacedBy(12.dp),
 ) {
-    Text(label, Modifier.width(76.dp).alignByBaseline(), color = PaperQuiet, fontFamily = FactFont, fontSize = 11.sp, lineHeight = 20.sp, letterSpacing = 1.sp)
+    Text(
+        label,
+        Modifier.width(76.dp).alignByBaseline(),
+        color = PaperQuiet,
+        fontFamily = FactFont,
+        fontSize = 11.sp,
+        lineHeight = 20.sp,
+        letterSpacing = 1.sp,
+    )
     Text(value, Modifier.weight(1f).alignByBaseline(), color = PaperInk, fontSize = 14.sp, lineHeight = 20.sp)
 }
 
@@ -139,7 +148,13 @@ private fun Quiet(text: String) = Text(text, color = PaperQuiet, fontSize = 13.s
 private fun DashedLine() = Spacer(
     Modifier.fillMaxWidth().height(1.dp).drawBehind {
         val dash = 4.dp.toPx()
-        drawLine(PaperQuiet, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash)))
+        drawLine(
+            PaperQuiet,
+            Offset(0f, 0f),
+            Offset(size.width, 0f),
+            1.dp.toPx(),
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash)),
+        )
     },
 )
 

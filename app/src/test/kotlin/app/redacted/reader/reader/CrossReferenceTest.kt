@@ -70,7 +70,8 @@ class CrossReferenceTest : ScreenTest() {
     fun `a page without a number goes by its address until it comes, then by its title and kind`() {
         open("lamp-duty")
         screen.onNodeWithText("Lamp duty").assertIsDisplayed()
-        state = ReaderState.Shown(Lamp.copy(slug = "lamp-duty", title = "The Lamp Proposal", type = ArticleType.TALE, classes = emptyList()))
+        state =
+            ReaderState.Shown(Lamp.copy(slug = "lamp-duty", title = "The Lamp Proposal", type = ArticleType.TALE, classes = emptyList()))
         screen.onNodeWithText("The Lamp Proposal").assertIsDisplayed()
         screen.onNodeWithText("Lamp duty").assertDoesNotExist()
         screen.onNodeWithText("Tale · 1 min").assertIsDisplayed()

@@ -16,7 +16,8 @@ private val KnownName = Regex(
 private const val LONGEST_NAME = 80
 
 /** What folds are called before and after their name: "+ Interview Log 1", "[Open Addendum]". */
-private val FoldMarks = Regex("""^[^\p{L}\p{N}]*(?:(?:open|show|access|view|display|click (?:here )?(?:to|for)) )*|[^\p{L}\p{N})]*$""", RegexOption.IGNORE_CASE)
+private val FoldMarks =
+    Regex("""^[^\p{L}\p{N}]*(?:(?:open|show|access|view|display|click (?:here )?(?:to|for)) )*|[^\p{L}\p{N})]*$""", RegexOption.IGNORE_CASE)
 
 /** The sections of an article, also those inside folds. */
 fun outline(blocks: List<Block>): List<Section> = sections(blocks, emptyList())
@@ -26,12 +27,16 @@ private fun sections(blocks: List<Block>, above: List<Int>): List<Section> = blo
     fun section(title: String?) = listOfNotNull(title?.takeIf { it.isNotBlank() }?.let { Section(it, path) })
     when (block) {
         is Block.Heading -> section(block.spans.plainText().trim())
+
         is Block.Paragraph -> section(block.named()?.name)
+
         is Block.Collapsible -> section(knownName(block.showLabel.replace(FoldMarks, ""))) + sections(block.blocks, path)
+
         // A tab is reached by choosing it: its place is the tabs' place, then the tab's.
         is Block.Tabs -> block.tabs.flatMapIndexed { tab, it ->
             listOfNotNull(knownName(it.title)?.let { name -> Section(name, path + tab) }) + sections(it.blocks, path + tab)
         }
+
         else -> emptyList()
     }
 }

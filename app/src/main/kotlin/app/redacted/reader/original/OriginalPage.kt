@@ -1,19 +1,19 @@
 package app.redacted.reader.original
 
-import app.redacted.reader.designsystem.css
-import app.redacted.reader.designsystem.ReadingRoomPaper
 import app.redacted.reader.designsystem.HazardBlack
+import app.redacted.reader.designsystem.ReadingRoomPaper
+import app.redacted.reader.designsystem.css
 import app.redacted.reader.model.LinkTarget
 import app.redacted.reader.model.linkTarget
 private val WikiServers = listOf("scpwiki.com", "wikidot.com", "wdfiles.com")
 
 /** Wikidot's own scripts and styles: the wiki's page waits for them and never finishes without them. */
-private const val WikidotFiles = "d3g0gp89917ko0.cloudfront.net"
+private const val WIKIDOT_FILES = "d3g0gp89917ko0.cloudfront.net"
 
 /** Whether a server belongs to the wiki. On the wiki's pages nothing else may load: no ads, no trackers. */
 fun isWikiServer(host: String?): Boolean {
     val name = host?.lowercase()?.trimEnd('.') ?: return false
-    return name == WikidotFiles || WikiServers.any { name == it || name.endsWith(".$it") }
+    return name == WIKIDOT_FILES || WikiServers.any { name == it || name.endsWith(".$it") }
 }
 
 /**
@@ -33,6 +33,7 @@ fun partArguments(hint: String, label: String, color: String, alone: Boolean, gr
 fun partScript(hint: String, label: String, color: String, alone: Boolean, ground: String): String =
     "($PartFunction)(${partArguments(hint, label, color, alone, ground)});"
 
+@Suppress("ktlint:standard:max-line-length") // Script, kept as the browser reads it.
 private val PartFunction = """
 function (hint, label, color, alone, ground) {
   var kept = document.querySelectorAll('[data-rd-kept]');

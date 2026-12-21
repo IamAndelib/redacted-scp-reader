@@ -11,11 +11,10 @@ import org.junit.Test
 
 /** Pages that nobody writes by accident. None may crash the app, hang it or get a script through. */
 class HostilePageTest {
-    private fun article(content: String, information: String = "", title: String = "SCP-0000"): Article =
-        WikiPage().article(
-            """<div id="page-title">$title</div><div id="page-content">$content</div><div id="page-info">$information</div>""",
-            "scp-0000",
-        )!!
+    private fun article(content: String, information: String = "", title: String = "SCP-0000"): Article = WikiPage().article(
+        """<div id="page-title">$title</div><div id="page-content">$content</div><div id="page-info">$information</div>""",
+        "scp-0000",
+    )!!
 
     private fun depth(blocks: List<Block>): Int = blocks.maxOfOrNull {
         1 + when (it) {
@@ -38,7 +37,11 @@ class HostilePageTest {
     /** On a thread with as little room as Android gives its workers. */
     private fun <T> onSmallStack(work: () -> T): T {
         var result: Result<T>? = null
-        Thread(null, { result = runCatching(work) }, "small", 512 * 1024).apply { isDaemon = true; start(); join(5_000) }
+        Thread(null, { result = runCatching(work) }, "small", 512 * 1024).apply {
+            isDaemon = true
+            start()
+            join(5_000)
+        }
         return (result ?: error("took longer than 5 s")).getOrThrow()
     }
 

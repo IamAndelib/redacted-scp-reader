@@ -1,6 +1,5 @@
 package app.redacted.reader
 
-import app.redacted.reader.designsystem.Scrim
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.EnterTransition
@@ -14,6 +13,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.unveilIn
 import androidx.compose.animation.veilOut
 import androidx.navigation.NavBackStackEntry
+import app.redacted.reader.designsystem.Scrim
 
 private typealias Pages = AnimatedContentTransitionScope<NavBackStackEntry>
 
@@ -33,7 +33,9 @@ internal object PageMotion {
     private val Shadow = Scrim
     val Settle = CubicBezierEasing(0.4f, 0f, 0.4f, 1f)
 
-    val open: Pages.() -> EnterTransition = { if (targetState.showsFolder()) EnterTransition.None else slideIntoContainer(SlideDirection.Start, time(Settle)) }
+    val open: Pages.() -> EnterTransition = {
+        if (targetState.showsFolder()) EnterTransition.None else slideIntoContainer(SlideDirection.Start, time(Settle))
+    }
     val cover: Pages.() -> ExitTransition = {
         if (targetState.showsFolder()) {
             ExitTransition.KeepUntilTransitionsFinished

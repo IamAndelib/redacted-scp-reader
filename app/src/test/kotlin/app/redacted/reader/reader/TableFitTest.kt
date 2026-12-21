@@ -34,7 +34,13 @@ class TableFitTest {
     }
 
     private fun cell(text: String, header: Boolean = false) = app.redacted.reader.model.TableCell(listOf(text(text)), header)
-    private fun table(vararg first: String) = Grid(app.redacted.reader.model.Block.Table(listOf(listOf(cell("Name", true), cell("Seen", true))) + first.map { listOf(cell(it), cell("x")) }))
+    private fun table(vararg first: String) = Grid(
+        app.redacted.reader.model.Block.Table(
+            listOf(listOf(cell("Name", true), cell("Seen", true))) + first.map {
+                listOf(cell(it), cell("x"))
+            },
+        ),
+    )
 
     @Test
     fun `a first column of short labels, all different, names the rows`() = assertTrue(table("B-1", "B-2", "The north room").namesRows)

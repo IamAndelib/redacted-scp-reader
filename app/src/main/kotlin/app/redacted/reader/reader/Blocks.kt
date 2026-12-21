@@ -1,33 +1,19 @@
 package app.redacted.reader.reader
 
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.addOutline
-import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import app.redacted.reader.designsystem.HazardBlack
-import app.redacted.reader.designsystem.HazardYellow
-import app.redacted.reader.designsystem.warningInk
-import app.redacted.reader.model.foldContents
-import app.redacted.reader.model.foldTitle
-import app.redacted.reader.model.isWarning
-import app.redacted.reader.model.withheldAt
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalContentColor
@@ -39,10 +25,17 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.res.pluralStringResource
@@ -57,22 +50,29 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.redacted.reader.R
 import app.redacted.reader.designsystem.BookFont
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
-import app.redacted.reader.R
+import app.redacted.reader.designsystem.HazardBlack
+import app.redacted.reader.designsystem.HazardYellow
+import app.redacted.reader.designsystem.warningInk
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.LinkTarget
 import app.redacted.reader.model.Span
+import app.redacted.reader.model.foldContents
+import app.redacted.reader.model.foldTitle
 import app.redacted.reader.model.isFact
+import app.redacted.reader.model.isWarning
 import app.redacted.reader.model.mapText
 import app.redacted.reader.model.named
 import app.redacted.reader.model.plainText
+import app.redacted.reader.model.withheldAt
 
 private val Corner = RoundedCornerShape(8.dp)
 internal val BookText = TextStyle(fontFamily = BookFont, fontSize = 18.sp, lineHeight = 29.sp)
@@ -127,7 +127,8 @@ fun BlockView(block: Block, actions: BlockActions, modifier: Modifier = Modifier
 }
 
 @Composable
-private fun BlockColumn(blocks: List<Block>, actions: BlockActions, modifier: Modifier = Modifier) = BlockColumn(blocks, actions, modifier, 16.dp)
+private fun BlockColumn(blocks: List<Block>, actions: BlockActions, modifier: Modifier = Modifier) =
+    BlockColumn(blocks, actions, modifier, 16.dp)
 
 /** What a chosen tab holds. */
 @Composable
@@ -166,7 +167,9 @@ private fun Paragraph(block: Block.Paragraph, actions: BlockActions, modifier: M
             SectionName(named.title, actions)
             if (named.rest.plainText().isNotBlank()) SpanText(named.rest, actions)
         }
+
         block.isFact() -> SpanText(block.spans, actions, modifier, FactText.copy(MaterialTheme.colorScheme.onSurfaceVariant))
+
         else -> SpanText(block.spans, actions, modifier, LocalBodyText.current)
     }
 }
@@ -207,7 +210,9 @@ internal fun SpanText(
         if (aloud === spans && !hasBars(drawn.text) && !spans.hasFootnote()) {
             null
         } else {
-            aloud.mapText { spoken(it, redacted) }.toAnnotatedString(onFootnote = actions.onFootnote, footnote = { footnote.format(it) }, onLink = actions.onLink)
+            aloud.mapText {
+                spoken(it, redacted)
+            }.toAnnotatedString(onFootnote = actions.onFootnote, footnote = { footnote.format(it) }, onLink = actions.onLink)
         }
     }
     Text(drawn, if (said == null) modifier else modifier.semantics { text = said }, style = style)
@@ -273,7 +278,15 @@ private fun Fold(fold: Block.Collapsible, actions: BlockActions, modifier: Modif
  * of the card, and the rows below draw the rest ([foldFrames]).
  */
 @Composable
-internal fun FoldCard(label: String, holds: String, warns: Boolean, open: Boolean, onTurn: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+internal fun FoldCard(
+    label: String,
+    holds: String,
+    warns: Boolean,
+    open: Boolean,
+    onTurn: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
     val flat = LocalFlatFold.current
     val state = stringResource(if (open) R.string.fold_open else R.string.fold_closed)
     val colors = MaterialTheme.colorScheme
@@ -307,14 +320,16 @@ internal fun FoldCard(label: String, holds: String, warns: Boolean, open: Boolea
                     fontWeight = FontWeight.SemiBold,
                     letterSpacing = 0.4.sp,
                 )
-                if (holds.isNotEmpty()) Text(
-                    holds,
-                    color = if (warns) ink.copy(alpha = 0.75f) else colors.onSurfaceVariant,
-                    fontFamily = FactFont,
-                    fontSize = 11.sp,
-                    lineHeight = 15.sp,
-                    letterSpacing = 0.4.sp,
-                )
+                if (holds.isNotEmpty()) {
+                    Text(
+                        holds,
+                        color = if (warns) ink.copy(alpha = 0.75f) else colors.onSurfaceVariant,
+                        fontFamily = FactFont,
+                        fontSize = 11.sp,
+                        lineHeight = 15.sp,
+                        letterSpacing = 0.4.sp,
+                    )
+                }
             }
             Box(Modifier.size(28.dp).border(1.5.dp, ink, CircleShape), Alignment.Center) {
                 Glyph(if (open) Glyphs.MINUS else Glyphs.PLUS, null, size = 14.dp, color = ink)
@@ -387,7 +402,11 @@ private fun DrawScope.hazard(x: Float, width: Float) {
         var y = -width
         while (y < size.height) {
             val path = androidx.compose.ui.graphics.Path().apply {
-                moveTo(x, y + stripe); lineTo(x + width, y); lineTo(x + width, y + stripe); lineTo(x, y + 2 * stripe); close()
+                moveTo(x, y + stripe)
+                lineTo(x + width, y)
+                lineTo(x + width, y + stripe)
+                lineTo(x, y + 2 * stripe)
+                close()
             }
             drawPath(path, HazardYellow)
             y += 2 * stripe

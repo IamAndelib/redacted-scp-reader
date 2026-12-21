@@ -18,8 +18,15 @@ import app.redacted.reader.model.Scheme
 
 /** The nine colors a scheme is made of. [edge] outlines controls, [line] separates rows. */
 private data class Palette(
-    val background: Color, val card: Color, val sheet: Color, val ink: Color, val mute: Color,
-    val line: Color, val edge: Color, val accent: Color, val onAccent: Color,
+    val background: Color,
+    val card: Color,
+    val sheet: Color,
+    val ink: Color,
+    val mute: Color,
+    val line: Color,
+    val edge: Color,
+    val accent: Color,
+    val onAccent: Color,
 )
 
 private data class Look(val dark: Palette, val light: Palette)
@@ -108,11 +115,7 @@ private fun Palette.over(defaults: ColorScheme) = defaults.copy(
 
 /** The look of the app. The page being read can have its own colors: [PageTheme]. */
 @Composable
-fun RedactedTheme(
-    scheme: Scheme = Scheme.NIGHT_SHIFT,
-    dark: Boolean = isSystemInDarkTheme(),
-    content: @Composable () -> Unit,
-) {
+fun RedactedTheme(scheme: Scheme = Scheme.NIGHT_SHIFT, dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalScheme provides scheme) {
         MaterialTheme(scheme.colors(dark), typography = AppTypography) { Inked(content) }
     }

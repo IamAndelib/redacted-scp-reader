@@ -1,11 +1,5 @@
 package app.redacted.reader
 
-import app.redacted.reader.model.Tab
-import app.redacted.reader.model.TableCell
-import app.redacted.reader.model.ObjectClass
-import app.redacted.reader.model.RiskClass
-import app.redacted.reader.model.DisruptionClass
-import app.redacted.reader.model.Acs
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -22,18 +16,24 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.dp
 import app.redacted.reader.designsystem.RedactedTheme
+import app.redacted.reader.model.Acs
 import app.redacted.reader.model.Article
 import app.redacted.reader.model.Block
+import app.redacted.reader.model.DisruptionClass
 import app.redacted.reader.model.Footnote
+import app.redacted.reader.model.ObjectClass
 import app.redacted.reader.model.ReaderSettings
 import app.redacted.reader.model.ReaderTheme
+import app.redacted.reader.model.RiskClass
 import app.redacted.reader.model.Span
+import app.redacted.reader.model.Tab
+import app.redacted.reader.model.TableCell
 import app.redacted.reader.reader.Lamp
 import app.redacted.reader.reader.OpeningScreen
 import app.redacted.reader.reader.ProblemKind
@@ -54,12 +54,19 @@ class LegibilityTest : ScreenTest() {
 
     private val page = Lamp.copy(
         acs = Acs(ObjectClass.EUCLID, 2, null, DisruptionClass.VLAM, RiskClass.CAUTION),
-        blocks = Lamp.blocks + Block.Paragraph(listOf(Span.Text("See "), Span.Link("/scp-174", listOf(Span.Text("the next file"))), Span.Text(". "))) +
+        blocks =
+        Lamp.blocks +
+            Block.Paragraph(listOf(Span.Text("See "), Span.Link("/scp-174", listOf(Span.Text("the next file"))), Span.Text(". "))) +
             Block.Quote(listOf(Block.Paragraph(listOf(Span.Text("It hums when nobody listens."), Span.FootnoteRef(1))))) +
             Block.Footnotes(listOf(Footnote(1, listOf(Span.Text("Only at night."))))) +
             Block.Tabs(listOf(Tab("Log", listOf(Block.Paragraph(listOf(Span.Text("It hums."))))), Tab("Notes", emptyList()))) +
             Block.Code("hum()") +
-            Block.Table(listOf(listOf(TableCell(listOf(Block.Paragraph(listOf(Span.Text("Test")))), header = true)), listOf(TableCell(listOf(Block.Paragraph(listOf(Span.Link("/scp-0001", listOf(Span.Text("B-1"))))))))) ),
+            Block.Table(
+                listOf(
+                    listOf(TableCell(listOf(Block.Paragraph(listOf(Span.Text("Test")))), header = true)),
+                    listOf(TableCell(listOf(Block.Paragraph(listOf(Span.Link("/scp-0001", listOf(Span.Text("B-1")))))))),
+                ),
+            ),
     )
 
     private fun contrast(a: Color, b: Color): Float {
@@ -75,12 +82,17 @@ class LegibilityTest : ScreenTest() {
             val node = all[i]
             val semantics = node.fetchSemanticsNode()
             val box = node.getBoundsInRoot()
-            if (box.right - box.left < 2.dp || box.bottom - box.top < 2.dp || box.left < root.left || box.top < root.top || box.right > root.right || box.bottom > root.bottom) {
+            if (box.right - box.left < 2.dp || box.bottom - box.top < 2.dp || box.left < root.left || box.top < root.top ||
+                box.right > root.right ||
+                box.bottom > root.bottom
+            ) {
                 return@mapNotNull null
             }
             // Partly scrolled out of sight: what shows may be only an edge. The walk down the page shows it whole elsewhere.
             val density = semantics.layoutInfo.density.density
-            if ((box.bottom - box.top).value * density < semantics.size.height - 1 || (box.right - box.left).value * density < semantics.size.width - 1) {
+            if ((box.bottom - box.top).value * density < semantics.size.height - 1 ||
+                (box.right - box.left).value * density < semantics.size.width - 1
+            ) {
                 return@mapNotNull null
             }
             val pixels = node.captureToImage().toPixelMap()
@@ -126,7 +138,9 @@ class LegibilityTest : ScreenTest() {
         *(listOf<ReaderTheme?>(null) + ReaderTheme.entries).flatMap { theme ->
             listOf(true, false).filter { theme == null || it }.map { dark ->
                 "page ${theme ?: if (dark) "app dark" else "app light"}" to @Composable {
-                    RedactedTheme(dark = dark) { ReadingPage("SCP-173", ReaderState.Shown(page), ReaderSettings(theme), {}, {}, {}, {}, {}, {}) }
+                    RedactedTheme(dark = dark) {
+                        ReadingPage("SCP-173", ReaderState.Shown(page), ReaderSettings(theme), {}, {}, {}, {}, {}, {})
+                    }
                 }
             }
         }.toTypedArray(),

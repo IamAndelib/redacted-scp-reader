@@ -1,8 +1,6 @@
 package app.redacted.reader.reader
 
 import androidx.compose.foundation.layout.padding
-import app.redacted.reader.designsystem.Glyph
-import app.redacted.reader.designsystem.Glyphs
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -24,6 +22,8 @@ import app.redacted.reader.R
 import app.redacted.reader.designsystem.BookFont
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.FolderEdge
+import app.redacted.reader.designsystem.Glyph
+import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.designsystem.symbol
 import app.redacted.reader.model.ClassLabel
 
@@ -37,7 +37,15 @@ internal fun TopBar(name: String, label: ClassLabel?, onBack: () -> Unit, onSett
             // Larger than this it would not fit into the button.
             val size = with(LocalDensity.current) { minOf(18.sp.toPx(), 26.dp.toPx()).toSp() }
             IconButton(onSettings, Modifier.padding(end = 8.dp).semantics { contentDescription = settings }) {
-                Text(stringResource(R.string.letters), Modifier.clearAndSetSemantics {}, fontFamily = BookFont, fontSize = size, maxLines = 1, fontWeight = FontWeight.SemiBold)
+                Text(
+                    stringResource(R.string.letters),
+                    Modifier.clearAndSetSemantics {
+                    },
+                    fontFamily = BookFont,
+                    fontSize = size,
+                    maxLines = 1,
+                    fontWeight = FontWeight.SemiBold,
+                )
             }
         }
     },

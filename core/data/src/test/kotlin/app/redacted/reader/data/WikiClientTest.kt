@@ -32,8 +32,7 @@ class WikiClientTest {
     @After
     fun stop() = wiki.close()
 
-    private fun client(base: String = wiki.url("/").toString()) =
-        WikiClient(wikiHttp("1.2.3", encryptedOnly = false, callTimeout = 800.milliseconds), WikiBase(base)) { now }
+    private fun client(base: String = wiki.url("/").toString()) = WikiClient(wikiHttp("1.2.3", encryptedOnly = false, callTimeout = 800.milliseconds), WikiBase(base)) { now }
 
     @Test
     fun `gets a page and says only which app is asking`() = runBlocking {
@@ -128,7 +127,12 @@ class WikiClientTest {
 
     @Test
     fun `refuses an answer that is cut off or far too long`() = runBlocking {
-        wiki.enqueue(MockResponse.Builder().setHeader("Content-Type", "text/html").body("x".repeat(200_000)).onResponseBody(SocketEffect.CloseSocket()).build())
+        wiki.enqueue(
+            MockResponse.Builder().setHeader(
+                "Content-Type",
+                "text/html",
+            ).body("x".repeat(200_000)).onResponseBody(SocketEffect.CloseSocket()).build(),
+        )
         assertEquals(Failed, client().page("scp-173"))
         wiki.answer(body = "x".repeat(5_000_001))
         assertEquals(Failed, client().page("scp-173"))

@@ -35,8 +35,11 @@ internal fun pictureCredits(page: Element): List<PictureCredit> {
                 found += entry
                 current = null
             }
+
             kind.startsWith("author") -> current = entry.copy(author = entry.author ?: text)
+
             kind == "license" -> current = entry.copy(license = entry.license ?: text)
+
             else -> current = entry.copy(sourceUrl = entry.sourceUrl ?: value.firstNotNullOfOrNull(::address))
         }
     }

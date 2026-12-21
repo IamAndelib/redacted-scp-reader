@@ -34,10 +34,8 @@ internal object DataModule {
 
     @Provides
     @Singleton
-    fun articles(@ApplicationContext context: Context, base: WikiBase): ArticleSource {
-        return ArticleRepository {
-            WikiClient(wikiHttp(context.version(), encryptedOnly = base.url.startsWith("https:")), base, SystemClock::elapsedRealtime)
-        }
+    fun articles(@ApplicationContext context: Context, base: WikiBase): ArticleSource = ArticleRepository {
+        WikiClient(wikiHttp(context.version(), encryptedOnly = base.url.startsWith("https:")), base, SystemClock::elapsedRealtime)
     }
 
     @Provides

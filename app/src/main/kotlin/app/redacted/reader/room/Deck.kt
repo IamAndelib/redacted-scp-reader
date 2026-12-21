@@ -58,10 +58,12 @@ internal class Deck(private val player: Player) {
             feed = Feed.PAUSED
             player.pause()
         }
+
         Feed.PAUSED -> {
             feed = Feed.PLAYING
             player.play()
         }
+
         else -> Unit
     }
 

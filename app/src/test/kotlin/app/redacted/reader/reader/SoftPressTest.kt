@@ -24,12 +24,13 @@ import org.junit.Test
 class SoftPressTest : ScreenTest() {
     private fun show(scrolls: Boolean = false, content: @Composable ColumnScope.() -> Unit) = screen.setContent {
         val scroll = if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier
-        RedactedTheme { CompositionLocalProvider(LocalIndication provides SolidPress) { Column(Modifier.fillMaxWidth().then(scroll)) { content() } } }
+        RedactedTheme {
+            CompositionLocalProvider(LocalIndication provides SolidPress) { Column(Modifier.fillMaxWidth().then(scroll)) { content() } }
+        }
     }
 
     /** The tint reaches the row's middle, not its corner. */
-    private fun assertSoft(words: String) =
-        assertEquals("corner tinted, middle tinted", false to true, screen.pressReaches(screen.onNodeWithText(words).performScrollTo()))
+    private fun assertSoft(words: String) = assertEquals("corner tinted, middle tinted", false to true, screen.pressReaches(screen.onNodeWithText(words).performScrollTo()))
 
     private val sections = listOf(Section("Description", listOf(0)), Section("Addendum", listOf(1)))
 
@@ -47,7 +48,21 @@ class SoftPressTest : ScreenTest() {
 
     @Test
     fun `a cross-reference`() {
-        show(scrolls = true) { EndOfFile(Article("scp-0000", "SCP-0000", "https://scpwiki.com/scp-0000", blocks = listOf(Block.Paragraph(listOf(Span.Link("/scp-096", listOf(Span.Text("one"))))))), {}, {}, {}, Modifier) }
+        show(scrolls = true) {
+            EndOfFile(
+                Article(
+                    "scp-0000",
+                    "SCP-0000",
+                    "https://scpwiki.com/scp-0000",
+                    blocks = listOf(Block.Paragraph(listOf(Span.Link("/scp-096", listOf(Span.Text("one")))))),
+                ),
+                {
+                },
+                {},
+                {},
+                Modifier,
+            )
+        }
         assertSoft("SCP-096")
     }
 }

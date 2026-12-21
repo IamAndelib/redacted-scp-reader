@@ -20,8 +20,12 @@ internal fun words(text: String) = listOf(Span.Text(text))
 
 internal fun text(text: String) = Block.Paragraph(words(text))
 
-internal fun picture(name: String, caption: String = "Caption of $name", credit: PictureCredit? = null, server: String = "scp-wiki.wdfiles.com") =
-    Block.Image("https://$server/$name", listOf(Span.Text(caption)), credit)
+internal fun picture(
+    name: String,
+    caption: String = "Caption of $name",
+    credit: PictureCredit? = null,
+    server: String = "scp-wiki.wdfiles.com",
+) = Block.Image("https://$server/$name", listOf(Span.Text(caption)), credit)
 
 /** Pictures without a network: "wide.jpg" is 2:1, "huge.jpg" 2:1 and wider than any phone, "tall.jpg" 1:2, "small.jpg" 120 by 60 pixels, "slow.jpg" waits for [arrive], "late.jpg" too and then fails like anything else. */
 internal class MadeUpPictures(context: Context) {
@@ -53,11 +57,6 @@ internal class MadeUpPictures(context: Context) {
 }
 
 @Composable
-internal fun WithPictures(pictures: MadeUpPictures, content: @Composable () -> Unit) =
-    CompositionLocalProvider(LocalPictures provides pictures.loader, content = content)
+internal fun WithPictures(pictures: MadeUpPictures, content: @Composable () -> Unit) = CompositionLocalProvider(LocalPictures provides pictures.loader, content = content)
 
-internal fun actions(
-    onLink: (LinkTarget) -> Unit = {},
-    always: Boolean = false,
-    onAlways: () -> Unit = {},
-) = BlockActions(onLink, onOpenOriginal = { _ -> }, showOthers = always, onShowOthers = onAlways)
+internal fun actions(onLink: (LinkTarget) -> Unit = {}, always: Boolean = false, onAlways: () -> Unit = {}) = BlockActions(onLink, onOpenOriginal = { _ -> }, showOthers = always, onShowOthers = onAlways)

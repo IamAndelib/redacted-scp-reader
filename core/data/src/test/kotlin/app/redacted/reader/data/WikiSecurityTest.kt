@@ -35,7 +35,9 @@ class WikiSecurityTest {
     @After
     fun stop() = wiki.close()
 
-    private fun client() = WikiClient(wikiHttp("1", encryptedOnly = false, callTimeout = 2.seconds), WikiBase(wiki.url("/").toString())) { 0L }
+    private fun client() = WikiClient(wikiHttp("1", encryptedOnly = false, callTimeout = 2.seconds), WikiBase(wiki.url("/").toString())) {
+        0L
+    }
 
     @Test
     fun `without encryption nothing is sent`() {

@@ -43,7 +43,13 @@ class TableCoversTest : ScreenTest() {
         RedactedTheme {
             line = MaterialTheme.colorScheme.outlineVariant.toArgb()
             ground = MaterialTheme.colorScheme.surfaceContainerLow.toArgb()
-            if (pan) Box(Modifier.size(360.dp, 420.dp)) { TableView(table, actions(), pan = true) } else Column(Modifier.width(360.dp)) { TableView(table, actions()) }
+            if (pan) {
+                Box(Modifier.size(360.dp, 420.dp)) {
+                    TableView(table, actions(), pan = true)
+                }
+            } else {
+                Column(Modifier.width(360.dp)) { TableView(table, actions()) }
+            }
         }
     }
 
@@ -95,7 +101,16 @@ class TableCoversTest : ScreenTest() {
     @Test
     fun `a cell spanning rows that slides under the staying row names doesn't cut their line`() {
         val rows = (1..6).map { r ->
-            listOf(cell("Room $r")) + (if (r == 1) listOf(cell("Long", rows = 2)) else if (r == 2) emptyList() else listOf(cell("Short $r"))) +
+            listOf(cell("Room $r")) +
+                (
+                    if (r == 1) {
+                        listOf(cell("Long", rows = 2))
+                    } else if (r == 2) {
+                        emptyList()
+                    } else {
+                        listOf(cell("Short $r"))
+                    }
+                    ) +
                 (2..8).map { cell("Cell $it of row $r") }
         }
         show(Block.Table(listOf(listOf(cell("Room", true)) + (1..8).map { cell("Column number $it", true) }) + rows), pan = true)

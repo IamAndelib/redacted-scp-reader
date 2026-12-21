@@ -1,36 +1,35 @@
 package app.redacted.reader.reader
 
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.test.click
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.isSelected
-import androidx.compose.ui.test.assertAll
-import app.redacted.reader.model.Tab
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertAll
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
@@ -43,6 +42,7 @@ import app.redacted.reader.model.Article
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.ReaderSettings
 import app.redacted.reader.model.ReaderTheme
+import app.redacted.reader.model.Tab
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -54,7 +54,9 @@ class ReadingPageTest : ScreenTest() {
     private fun filler(name: String) = List(15) { text("$name $it. " + "It hums. ".repeat(30)) }
 
     private val article = Article(
-        "scp-0000", "SCP-0000", "https://scpwiki.com/scp-0000",
+        "scp-0000",
+        "SCP-0000",
+        "https://scpwiki.com/scp-0000",
         blocks = listOf(bold("Special Containment Procedures:")) + filler("Procedure") + bold("Description:") + filler("Word") +
             Block.Collapsible("+ Interview Log", "- Close", filler("Line") + bold("Addendum:") + filler("More")) + filler("Last"),
     )
@@ -129,7 +131,10 @@ class ReadingPageTest : ScreenTest() {
         assertEquals(heading + 15, item("b15.14"))
         assertEquals(heading + 16, item("e15"))
         // Its text starts where the heading's text starts.
-        assertEquals(screen.onNodeWithText("Files", useUnmergedTree = true).getBoundsInRoot().left, screen.onNodeWithText("Inside 0.", substring = true).getBoundsInRoot().left)
+        assertEquals(
+            screen.onNodeWithText("Files", useUnmergedTree = true).getBoundsInRoot().left,
+            screen.onNodeWithText("Inside 0.", substring = true).getBoundsInRoot().left,
+        )
     }
 
     @Test
@@ -162,7 +167,11 @@ class ReadingPageTest : ScreenTest() {
 
     @Test
     fun `Backtrack closes the fold again that the jump opened`() {
-        val log = Block.Collapsible("+ Interview Log", "- Close", List(20) { text("Line $it. " + "It hums. ".repeat(30)) } + bold("Addendum:"))
+        val log = Block.Collapsible(
+            "+ Interview Log",
+            "- Close",
+            List(20) { text("Line $it. " + "It hums. ".repeat(30)) } + bold("Addendum:"),
+        )
         open(article.copy(blocks = listOf(log) + filler("Last")))
         screen.onNodeWithTag("article").performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 60f) }
         // Reading on put the bars away; a tap in the middle brings them back.

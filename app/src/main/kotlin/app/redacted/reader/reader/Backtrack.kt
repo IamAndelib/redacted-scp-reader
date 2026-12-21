@@ -38,7 +38,9 @@ class Backtrack(places: List<Place> = emptyList()) {
 
         /** Places as "index;part;folds", and first how far was read since the jump. */
         val Saver = listSaver<Backtrack, String>(
-            save = { track -> listOf(track.readOn.toString()) + track.places.map { "${it.index};${it.part};${it.opened.joinToString(",")}" } },
+            save = { track ->
+                listOf(track.readOn.toString()) + track.places.map { "${it.index};${it.part};${it.opened.joinToString(",")}" }
+            },
             restore = { saved ->
                 val places = saved.drop(1).map {
                     val (index, part, opened) = it.split(';')

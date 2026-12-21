@@ -40,11 +40,7 @@ internal sealed interface PageResult {
  * The connection to the wiki. It tells the wiki the app's name and version, nothing about the phone or the reader.
  * With [encryptedOnly], an address without encryption is refused before anything is sent.
  */
-internal fun wikiHttp(
-    version: String,
-    encryptedOnly: Boolean,
-    callTimeout: Duration = 30.seconds,
-): OkHttpClient = OkHttpClient.Builder()
+internal fun wikiHttp(version: String, encryptedOnly: Boolean, callTimeout: Duration = 30.seconds): OkHttpClient = OkHttpClient.Builder()
     .connectTimeout(10.seconds)
     .callTimeout(callTimeout)
     .followRedirects(false)
@@ -101,8 +97,11 @@ internal class WikiClient(private val http: OkHttpClient, base: WikiBase, clock:
         val address = response.request.url
         return when {
             response.isSuccessful -> Answer.Done(page(address, response))
+
             response.code == 404 -> Answer.Done(PageResult.NotFound)
+
             response.isRedirect -> forward(address, response)
+
             else -> {
                 pause.after(response)
                 Answer.Done(PageResult.Failed)

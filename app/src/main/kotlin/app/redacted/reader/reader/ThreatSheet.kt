@@ -95,9 +95,21 @@ internal fun ThreatContent(acs: Acs, onClose: () -> Unit) = Box(Modifier.fillMax
         val disruption = stringResource(R.string.disruption)
         val risk = stringResource(R.string.risk)
         val level = acs.disruption
-        if (level != null) Ladder(disruption, DisruptionClass.entries.map { it.title to it.meaning }, level.ordinal + 1) else acs.disruptionName?.let { OwnScale(disruption, it) }
+        if (level !=
+            null
+        ) {
+            Ladder(disruption, DisruptionClass.entries.map { it.title to it.meaning }, level.ordinal + 1)
+        } else {
+            acs.disruptionName?.let { OwnScale(disruption, it) }
+        }
         val harm = acs.risk
-        if (harm != null) Ladder(risk, RiskClass.entries.map { it.title to it.meaning }, harm.ordinal + 1) else acs.riskName?.let { OwnScale(risk, it) }
+        if (harm !=
+            null
+        ) {
+            Ladder(risk, RiskClass.entries.map { it.title to it.meaning }, harm.ordinal + 1)
+        } else {
+            acs.riskName?.let { OwnScale(risk, it) }
+        }
     }
     IconButton(onClose, Modifier.align(Alignment.TopEnd).padding(8.dp).size(48.dp)) {
         Glyph(Glyphs.CLOSE, stringResource(R.string.close))
@@ -115,9 +127,26 @@ private fun Ladder(name: String, steps: List<Pair<Int, Int>>, at: Int) {
     val meanings = steps.map { stringResource(it.second) }
     val said = stringResource(R.string.level_of, name, titles[at - 1], at)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(Modifier.fillMaxWidth().clearAndSetSemantics { heading(); contentDescription = said }) {
-            Text(name.uppercase(), Modifier.weight(1f), fontFamily = FactFont, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-            Text(stringResource(R.string.step_of, at), color = MaterialTheme.colorScheme.onSurfaceVariant, fontFamily = FactFont, fontSize = 12.sp)
+        Row(
+            Modifier.fillMaxWidth().clearAndSetSemantics {
+                heading()
+                contentDescription = said
+            },
+        ) {
+            Text(
+                name.uppercase(),
+                Modifier.weight(1f),
+                fontFamily = FactFont,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp,
+            )
+            Text(
+                stringResource(R.string.step_of, at),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontFamily = FactFont,
+                fontSize = 12.sp,
+            )
         }
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(3.dp)) {
             titles.forEachIndexed { index, title ->
@@ -179,9 +208,10 @@ private fun Explained(sign: @Composable () -> Unit, name: String, about: String)
     }
 
 @Composable
-private fun Step(step: String) = Box(Modifier.size(40.dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(4.dp)), Alignment.Center) {
-    Text(step, color = MaterialTheme.colorScheme.onPrimary, fontFamily = FactFont, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-}
+private fun Step(step: String) =
+    Box(Modifier.size(40.dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(4.dp)), Alignment.Center) {
+        Text(step, color = MaterialTheme.colorScheme.onPrimary, fontFamily = FactFont, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+    }
 
 /** What containing a class takes, in the archive's words. */
 @get:StringRes

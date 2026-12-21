@@ -19,9 +19,18 @@ class MediaTest {
 
     @Test
     fun `videos from YouTube and Vimeo are videos`() {
-        assertEquals(Block.Video(Block.Video.YOUTUBE, "abcDEF12_-x"), parse("""<iframe src="https://www.youtube.com/embed/abcDEF12_-x?rel=0" width="560" height="315"></iframe>""").single())
-        assertEquals(Block.Video(Block.Video.YOUTUBE, "abcDEF12_-x"), parse("""<iframe src="//www.youtube-nocookie.com/embed/abcDEF12_-x"></iframe>""").single())
-        assertEquals(Block.Video(Block.Video.VIMEO, "123456"), parse("""<iframe src="https://player.vimeo.com/video/123456"></iframe>""").single())
+        assertEquals(
+            Block.Video(Block.Video.YOUTUBE, "abcDEF12_-x"),
+            parse("""<iframe src="https://www.youtube.com/embed/abcDEF12_-x?rel=0" width="560" height="315"></iframe>""").single(),
+        )
+        assertEquals(
+            Block.Video(Block.Video.YOUTUBE, "abcDEF12_-x"),
+            parse("""<iframe src="//www.youtube-nocookie.com/embed/abcDEF12_-x"></iframe>""").single(),
+        )
+        assertEquals(
+            Block.Video(Block.Video.VIMEO, "123456"),
+            parse("""<iframe src="https://player.vimeo.com/video/123456"></iframe>""").single(),
+        )
     }
 
     @Test

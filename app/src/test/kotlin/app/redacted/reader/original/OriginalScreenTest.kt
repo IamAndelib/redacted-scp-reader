@@ -1,30 +1,30 @@
 package app.redacted.reader.original
 
-import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsNotSelected
-import androidx.compose.ui.test.assertIsSelected
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertNotNull
-import android.webkit.WebResourceRequest
 import android.net.Uri
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import androidx.compose.runtime.snapshots.Snapshot
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onRoot
-import org.junit.Assert.assertTrue
-import android.webkit.RenderProcessGoneDetail
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import app.redacted.reader.ScreenTest
 import app.redacted.reader.designsystem.RedactedTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 
@@ -32,12 +32,16 @@ class OriginalScreenTest : ScreenTest() {
     private var closed = 0
     private val opened = mutableListOf<String>()
 
-    private fun show(url: String = "https://scpwiki.com/scp-0000", hints: List<String> = listOf("The lamp hums"), hint: String? = hints.firstOrNull()) = screen.setContent {
+    private fun show(
+        url: String = "https://scpwiki.com/scp-0000",
+        hints: List<String> = listOf("The lamp hums"),
+        hint: String? = hints.firstOrNull(),
+    ) = screen.setContent {
         RedactedTheme { OriginalScreen(url, "Original · SCP-0000", hint, hints, onFile = { opened += it }, onClose = { closed++ }) }
     }
 
-    private fun web(view: View = screen.activity.window.decorView): WebView? =
-        view as? WebView ?: (view as? ViewGroup)?.let { group -> (0 until group.childCount).firstNotNullOfOrNull { web(group.getChildAt(it)) } }
+    private fun web(view: View = screen.activity.window.decorView): WebView? = view as? WebView
+        ?: (view as? ViewGroup)?.let { group -> (0 until group.childCount).firstNotNullOfOrNull { web(group.getChildAt(it)) } }
 
     @Test
     fun `the original opens inside the app, under a bar that names it and its site`() {
@@ -179,7 +183,11 @@ class OriginalScreenTest : ScreenTest() {
         show()
         val view = web()!!
         screen.runOnUiThread {
-            assertTrue(shadowOf(view).webViewClient.shouldOverrideUrlLoading(view, request("redacted://footnote/3?t=Moved%20at%20night.", page = true)))
+            assertTrue(
+                shadowOf(
+                    view,
+                ).webViewClient.shouldOverrideUrlLoading(view, request("redacted://footnote/3?t=Moved%20at%20night.", page = true)),
+            )
         }
         screen.onNodeWithText("FOOTNOTE 3").assertExists()
         screen.onNodeWithText("Moved at night.").assertExists()
@@ -220,6 +228,8 @@ class OriginalScreenTest : ScreenTest() {
 
     private fun scrollListener(view: View): View.OnScrollChangeListener {
         val info = View::class.java.getDeclaredMethod("getListenerInfo").apply { isAccessible = true }.invoke(view)!!
-        return info.javaClass.getDeclaredField("mOnScrollChangeListener").apply { isAccessible = true }.get(info) as View.OnScrollChangeListener
+        return info.javaClass.getDeclaredField("mOnScrollChangeListener").apply {
+            isAccessible = true
+        }.get(info) as View.OnScrollChangeListener
     }
 }

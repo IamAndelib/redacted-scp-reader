@@ -1,8 +1,5 @@
 package app.redacted.reader.reader
 
-import app.redacted.reader.designsystem.Scrim
-import app.redacted.reader.designsystem.Glyph
-import app.redacted.reader.designsystem.Glyphs
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -46,7 +43,10 @@ import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
 import app.redacted.reader.designsystem.BookFont
 import app.redacted.reader.designsystem.FactFont
+import app.redacted.reader.designsystem.Glyph
+import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.designsystem.RedactedTheme
+import app.redacted.reader.designsystem.Scrim
 import app.redacted.reader.designsystem.page
 import app.redacted.reader.designsystem.text
 import app.redacted.reader.model.ReaderTheme
@@ -101,7 +101,12 @@ internal fun ColumnScope.SheetContent(
         MaterialTheme.colorScheme.surfaceContainerHigh,
         Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer).padding(start = 16.dp, top = 8.dp),
     )
-    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 24.dp)) {
+    Column(
+        Modifier.weight(
+            1f,
+            fill = false,
+        ).verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 24.dp),
+    ) {
         when (tab) {
             SheetTab.OUTLINE -> Outline(sections, current, onJump)
             SheetTab.LIGHT -> Light(theme, onTheme)
@@ -117,7 +122,13 @@ private fun ColumnScope.Outline(sections: List<Section>, current: Section?, onJu
     sections.forEachIndexed { index, section ->
         val read = stringResource(R.string.section_read)
         Row(
-            Modifier.fillMaxWidth().rowClick { onJump(section) }.semantics { if (index < here) stateDescription = read }.heightIn(min = 50.dp),
+            Modifier.fillMaxWidth().rowClick { onJump(section) }.semantics {
+                if (index <
+                    here
+                ) {
+                    stateDescription = read
+                }
+            }.heightIn(min = 50.dp),
             Arrangement.spacedBy(14.dp),
             Alignment.CenterVertically,
         ) {
@@ -136,7 +147,13 @@ private fun ColumnScope.Outline(sections: List<Section>, current: Section?, onJu
                 fontWeight = if (index == here) FontWeight.Bold else FontWeight.Normal,
             )
             if (index == here) {
-                Text(stringResource(R.string.you_are_here), color = colors.onSurfaceVariant, fontFamily = FactFont, fontSize = 12.sp, lineHeight = 16.sp)
+                Text(
+                    stringResource(R.string.you_are_here),
+                    color = colors.onSurfaceVariant,
+                    fontFamily = FactFont,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                )
             }
         }
     }
@@ -159,7 +176,16 @@ private fun Light(theme: ReaderTheme?, onTheme: (ReaderTheme?) -> Unit) = Column
                     .heightIn(min = 52.dp),
                 Alignment.Center,
             ) {
-                Text(stringResource(R.string.letters), Modifier.clearAndSetSemantics {}, color = it.text, fontFamily = BookFont, fontSize = letters, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(
+                    stringResource(R.string.letters),
+                    Modifier.clearAndSetSemantics {
+                    },
+                    color = it.text,
+                    fontFamily = BookFont,
+                    fontSize = letters,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                )
             }
         }
     }

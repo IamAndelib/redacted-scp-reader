@@ -45,8 +45,15 @@ internal fun VideoCard(video: Block.Video, actions: BlockActions, modifier: Modi
             .clickable(enabled = videoPlayer(video.site, video.id) != null, role = Role.Button) { actions.onVideo(video, name) },
     ) {
         // The video's still on a monitor; dark while it loads, or for a site with none.
-        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).then(growingStill(video.site, video.id)).testTag("monitor").background(MaterialTheme.colorScheme.surfaceContainerHighest), Alignment.Center) {
-            Box(Modifier.matchParentSize().scanLines()) { videoStill(video.site, video.id)?.let { VideoStill(it, Modifier.matchParentSize()) } }
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(
+                16f / 9f,
+            ).then(growingStill(video.site, video.id)).testTag("monitor").background(MaterialTheme.colorScheme.surfaceContainerHighest),
+            Alignment.Center,
+        ) {
+            Box(Modifier.matchParentSize().scanLines()) {
+                videoStill(video.site, video.id)?.let { VideoStill(it, Modifier.matchParentSize()) }
+            }
             Box(Modifier.size(56.dp).background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.5f), CircleShape), Alignment.Center) {
                 Glyph(Glyphs.PLAY, null, size = 28.dp, color = ViewerWords)
             }

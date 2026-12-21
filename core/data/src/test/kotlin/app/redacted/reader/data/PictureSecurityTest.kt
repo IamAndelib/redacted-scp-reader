@@ -64,8 +64,7 @@ class PictureSecurityTest {
 
     private inner class ToServer : SocketFactory() {
         override fun createSocket(): Socket = object : Socket() {
-            override fun connect(endpoint: SocketAddress?, timeout: Int) =
-                super.connect(InetSocketAddress(server.hostName, server.port), timeout)
+            override fun connect(endpoint: SocketAddress?, timeout: Int) = super.connect(InetSocketAddress(server.hostName, server.port), timeout)
         }
 
         override fun createSocket(host: String, port: Int) = createSocket()
@@ -224,8 +223,7 @@ class PictureSecurityTest {
     @Test
     fun `waiting pictures don't hold up a page`() {
         server.dispatcher = object : Dispatcher() {
-            override fun dispatch(request: RecordedRequest): MockResponse =
-                MockResponse.Builder().headersDelay(20, TimeUnit.SECONDS).build()
+            override fun dispatch(request: RecordedRequest): MockResponse = MockResponse.Builder().headersDelay(20, TimeUnit.SECONDS).build()
         }
         val pictures = client()
         val waiting = List(4) { pictures.newCall(Request.Builder().url("https://$WIKI/$it.jpg").build()) }

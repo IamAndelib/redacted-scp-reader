@@ -1,25 +1,22 @@
 package app.redacted.reader.reader
 
-import app.redacted.reader.model.RiskClass
-import app.redacted.reader.model.DisruptionClass
-import app.redacted.reader.model.Acs
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
-import androidx.compose.animation.core.SeekableTransitionState
-import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.SeekableTransitionState
+import androidx.compose.animation.core.rememberTransition
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -27,11 +24,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
 import app.redacted.reader.ScreenTest
 import app.redacted.reader.designsystem.RedactedTheme
+import app.redacted.reader.model.Acs
 import app.redacted.reader.model.Article
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.ClassLabel
 import app.redacted.reader.model.Credit
+import app.redacted.reader.model.DisruptionClass
 import app.redacted.reader.model.ObjectClass
+import app.redacted.reader.model.RiskClass
 import app.redacted.reader.model.Span
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -41,7 +41,11 @@ import org.robolectric.annotation.Config
 internal fun bold(text: String) = Block.Paragraph(listOf(Span.Bold(listOf(Span.Text(text))), Span.Text(" It hums.")))
 
 internal val Lamp = Article(
-    "scp-173", "SCP-173", "https://scpwiki.com/scp-173", classes = listOf(ClassLabel(ObjectClass.EUCLID)), credits = listOf(Credit("Ann Vale")),
+    "scp-173",
+    "SCP-173",
+    "https://scpwiki.com/scp-173",
+    classes = listOf(ClassLabel(ObjectClass.EUCLID)),
+    credits = listOf(Credit("Ann Vale")),
     blocks = listOf(bold("Special Containment Procedures:"), bold("Description:"), Block.Image("a.jpg")),
 )
 
@@ -81,7 +85,9 @@ class OpeningTest : ScreenTest() {
     fun `the summary says what is in the file`() {
         open()
         state = ReaderState.Shown(Lamp)
-        listOf("SUMMARY", "Euclid", "Has to be watched", "2 sections", "1 picture").forEach { screen.onNodeWithText(it).assertIsDisplayed() }
+        listOf("SUMMARY", "Euclid", "Has to be watched", "2 sections", "1 picture").forEach {
+            screen.onNodeWithText(it).assertIsDisplayed()
+        }
         screen.onNodeWithText("Read · 1 min").assertIsDisplayed().assertHeightIsAtLeast(48.dp).performClick()
         assertEquals(listOf("read"), taps)
     }
@@ -121,7 +127,10 @@ class OpeningTest : ScreenTest() {
 
     @Test
     fun `a file without class says nothing about one`() {
-        state = ReaderState.Shown(Lamp.copy(classes = emptyList(), credits = emptyList(), blocks = listOf(Block.Paragraph(listOf(Span.Text("It hums."))))))
+        state =
+            ReaderState.Shown(
+                Lamp.copy(classes = emptyList(), credits = emptyList(), blocks = listOf(Block.Paragraph(listOf(Span.Text("It hums."))))),
+            )
         open()
         screen.onNodeWithText("Read · 1 min").assertIsDisplayed()
         screen.onNodeWithText("FILE").assertIsDisplayed()
@@ -163,7 +172,10 @@ class OpeningTest : ScreenTest() {
             screen.mainClock.advanceTimeBy(64)
         }
         turn(true)
-        val growing = List(8) { screen.mainClock.advanceTimeBy(16); width() }
+        val growing = List(8) {
+            screen.mainClock.advanceTimeBy(16)
+            width()
+        }
         assertTrue("$growing", growing.last() > growing.first())
         turn(false)
         val shrinking = List(6) { width().also { screen.mainClock.advanceTimeBy(16) } }

@@ -20,8 +20,7 @@ class ReaderSettingsRepositoryTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    private fun TestScope.store() =
-        settingsStore(backgroundScope) { folder.root.resolve("test.preferences_pb") }
+    private fun TestScope.store() = settingsStore(backgroundScope) { folder.root.resolve("test.preferences_pb") }
 
     @Test
     fun `starts with the defaults`() = runTest {

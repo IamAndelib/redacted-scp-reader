@@ -4,11 +4,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import app.redacted.reader.R
-import app.redacted.reader.original.WebFeed
 import app.redacted.reader.original.VideoStill
+import app.redacted.reader.original.WebFeed
 import app.redacted.reader.original.WebFeedStage
-import app.redacted.reader.original.videoStill
 import app.redacted.reader.original.videoPlayer
+import app.redacted.reader.original.videoStill
 
 /**
  * An outside feed (YouTube or Vimeo, [site] and [id]) in the viewing room, as a screen of its own: a web view's video

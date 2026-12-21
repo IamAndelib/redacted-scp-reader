@@ -32,8 +32,8 @@ internal fun hiddenWords(html: String): Int {
 internal fun List<Block>.everyBlock(): List<Block> = flatMap { listOf(it) + it.children().everyBlock() }
 
 /** The class bars and older class headers the app draws itself, so the word check leaves out their words. */
-internal fun readableBars(page: Element): Int =
-    page.select(".anom-bar-container").count { shown(it) && classBar(it) != null } + page.select("div.scale").count { shown(it) && classScale(it) != null }
+internal fun readableBars(page: Element): Int = page.select(".anom-bar-container").count { shown(it) && classBar(it) != null } +
+    page.select("div.scale").count { shown(it) && classScale(it) != null }
 
 /** Not hidden on the page, by itself or by a box around it. */
 private fun shown(element: Element) = !element.isHidden() && element.parents().none(Element::isHidden)
@@ -42,7 +42,10 @@ internal fun Block.hasUnsupported(): Boolean = this is Block.Unsupported || chil
 
 /** What kinds of parts couldn't be converted, by their outer tag and first class, such as `div.anom-bar-container`. */
 internal fun Block.unsupportedKinds(): Set<String> = if (this is Block.Unsupported) {
-    setOf(readHtml(html).body().children().firstOrNull()?.let { it.tagName() + (it.classNames().firstOrNull()?.let { c -> ".$c" } ?: "") } ?: "text")
+    setOf(
+        readHtml(html).body().children().firstOrNull()?.let { it.tagName() + (it.classNames().firstOrNull()?.let { c -> ".$c" } ?: "") }
+            ?: "text",
+    )
 } else {
     children().flatMap { it.unsupportedKinds() }.toSet()
 }
@@ -58,10 +61,21 @@ private fun Element.readable(): String {
     // small picture belongs to their name.
     select("img").filter { img -> img.parents().none { it.hasClass("printuser") } }.forEach { it.before(" ").after(" ") }
     // What the wiki hides is left out on purpose (counted by [hiddenWords]); a hidden footnote list or credits window still counts.
-    select("*").filter { it.isHidden() }.forEach { hidden -> hidden.select(".footnotes-footer, #u-credit-view").forEach(hidden::before); hidden.remove() }
+    select("*").filter { it.isHidden() }.forEach { hidden ->
+        hidden.select(".footnotes-footer, #u-credit-view").forEach(hidden::before)
+        hidden.remove()
+    }
     // A class bar that was read is shown as the class tiles, with the app's own labels. A word the tiles don't keep stays.
-    select(".anom-bar-container").forEach { bar -> classBar(bar)?.let { bar.after(" " + bar.select(".class-text").map { it.text() }.filterNot(it::keeps).joinToString(" ") + " ").remove() } }
-    select("div.scale").forEach { scale -> classScale(scale)?.let { scale.after(" " + scale.select(".obj-text").map { it.text() }.filterNot(it::keeps).joinToString(" ") + " ").remove() } }
+    select(".anom-bar-container").forEach { bar ->
+        classBar(bar)?.let {
+            bar.after(" " + bar.select(".class-text").map { it.text() }.filterNot(it::keeps).joinToString(" ") + " ").remove()
+        }
+    }
+    select("div.scale").forEach { scale ->
+        classScale(scale)?.let {
+            scale.after(" " + scale.select(".obj-text").map { it.text() }.filterNot(it::keeps).joinToString(" ") + " ").remove()
+        }
+    }
     // A list fold's "show" and "hide" links touch each other; the app shows them as two labels.
     select(".colmod-link-top a").forEach { it.after(" ") }
     // A list fold's link at its end closes it again, with the same words as its labels; the app's fold has its own.
@@ -80,7 +94,17 @@ private fun Element.readable(): String {
 /** Whether the tiles show this word of the bar; words that say nothing is given count as kept. */
 private fun app.redacted.reader.model.Acs.keeps(word: String): Boolean {
     val w = word.trim().lowercase().replace("ised", "ized")
-    val shown = listOfNotNull(containment.name, containmentName, secondaryClass, disruption?.name, disruptionName, risk?.name, riskName).map { it.lowercase() }
+    val shown = listOfNotNull(
+        containment.name,
+        containmentName,
+        secondaryClass,
+        disruption?.name,
+        disruptionName,
+        risk?.name,
+        riskName,
+    ).map {
+        it.lowercase()
+    }
     return w in shown || w.isEmpty() || w.startsWith("{$") || w in setOf("none", "null", "n/a", "na", "-", "—")
 }
 
