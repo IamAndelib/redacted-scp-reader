@@ -28,6 +28,8 @@ detekt {
     source.setFrom(fileTree(".") { include("app/src/*/kotlin/**/*.kt", "core/*/src/*/kotlin/**/*.kt") })
     buildUponDefaultConfig = true
     parallel = true
+    // What was there when detekt came, to be made simpler bit by bit; nothing new may join it.
+    baseline = file("config/detekt/baseline.xml")
 }
 
 // Kotlin's extra checks (unused variables, redundant code and the like) in every module.

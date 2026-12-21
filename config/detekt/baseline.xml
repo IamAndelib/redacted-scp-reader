@@ -1,0 +1,56 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:Landscape.kt:Hold$upright &amp;&amp; orientation == Configuration.ORIENTATION_LANDSCAPE &amp;&amp; rotationLocked() &amp;&amp; activity is ComponentActivity</ID>
+    <ID>ComplexCondition:LegibilityTest.kt:LegibilityTest$box.right - box.left &lt; 2.dp || box.bottom - box.top &lt; 2.dp || box.left &lt; root.left || box.top &lt; root.top || box.right &gt; root.right || box.bottom &gt; root.bottom</ID>
+    <ID>ComplexCondition:Logs.kt:!framed &amp;&amp; !(lines.any { it is Candidate.Marker &amp;&amp; it.begins } &amp;&amp; lines.any { it is Candidate.Marker &amp;&amp; !it.begins })</ID>
+    <ID>ComplexCondition:Logs.kt:keep - 1 &gt; lastSpoken &amp;&amp; run[keep - 1].let { (it is Candidate.Said &amp;&amp; counts[it.speaker] == 1) || it is Candidate.Plain || it is Candidate.Aside || (it is Candidate.Marker &amp;&amp; it.begins) }</ID>
+    <ID>ComplexCondition:Logs.kt:name.isEmpty() || name.length &gt; 40 || name.split(' ').size &gt; 6 || name.first() in "[&lt;("</ID>
+    <ID>ComplexCondition:Logs.kt:next is Candidate.Plain &amp;&amp; before !is Candidate.Said &amp;&amp; before !is Candidate.Plain &amp;&amp; before !is Candidate.Section</ID>
+    <ID>ComplexCondition:Logs.kt:next is Candidate.Section &amp;&amp; run.any { it !is Candidate.Said &amp;&amp; it !is Candidate.Plain &amp;&amp; it !is Candidate.Section }</ID>
+    <ID>ComplexCondition:Logs.kt:run.lastOrNull().let { it is Candidate.Plain || it is Candidate.Aside || (it is Candidate.Marker &amp;&amp; it.begins) }</ID>
+    <ID>ComplexCondition:OriginalScreen.kt:!failed &amp;&amp; progress &lt; 1f &amp;&amp; !waitedLong &amp;&amp; !marked</ID>
+    <ID>ComplexCondition:PictureLoader.kt:address.run { isAnyLocalAddress || isLoopbackAddress || isLinkLocalAddress || isSiteLocalAddress || isMulticastAddress }</ID>
+    <ID>ComplexCondition:Tables.kt:lists.isEmpty() || lists.any { it !is Block.ListBlock &amp;&amp; !(it is Block.Table &amp;&amp; named != null) }</ID>
+    <ID>CyclomaticComplexMethod:ArticleView.kt:@Composable internal fun ArticleView</ID>
+    <ID>CyclomaticComplexMethod:CorpusTest.kt:CorpusTest$@Test fun `no word of a real page gets lost`</ID>
+    <ID>CyclomaticComplexMethod:LegibilityTest.kt:LegibilityTest$private fun problems: List&lt;String&gt;</ID>
+    <ID>CyclomaticComplexMethod:Logs.kt:private fun candidate: Candidate?</ID>
+    <ID>CyclomaticComplexMethod:Logs.kt:private fun logAt: Found?</ID>
+    <ID>CyclomaticComplexMethod:Neighbours.kt:internal fun neighbours: Neighbours</ID>
+    <ID>CyclomaticComplexMethod:OriginalScreen.kt:@Composable fun OriginalScreen</ID>
+    <ID>CyclomaticComplexMethod:Picture.kt:@Composable private fun Loaded</ID>
+    <ID>CyclomaticComplexMethod:TableView.kt:@Composable internal fun TableView</ID>
+    <ID>CyclomaticComplexMethod:TableView.kt:TablePolicy$override fun MeasureScope.measure: MeasureResult</ID>
+    <ID>CyclomaticComplexMethod:Tables.kt:internal fun WikidotParser.columnsOfLists: Block.Tabs?</ID>
+    <ID>CyclomaticComplexMethod:ViewingRoom.kt:@Composable internal fun ViewingRoom</ID>
+    <ID>CyclomaticComplexMethod:WikidotParser.kt:WikidotParser$private fun clipping: Block.Clipping?</ID>
+    <ID>CyclomaticComplexMethod:WikidotParser.kt:WikidotParser$private fun div: List&lt;Block&gt;</ID>
+    <ID>LongMethod:ArticleView.kt:@Composable internal fun ArticleView</ID>
+    <ID>LongMethod:AudioBar.kt:@Composable internal fun AudioBar</ID>
+    <ID>LongMethod:ClippingView.kt:@Composable internal fun ClippingView</ID>
+    <ID>LongMethod:CorpusTest.kt:CorpusTest$@Test fun `no word of a real page gets lost`</ID>
+    <ID>LongMethod:LogView.kt:@Composable internal fun LogView</ID>
+    <ID>LongMethod:Logs.kt:private fun logAt: Found?</ID>
+    <ID>LongMethod:OriginalScreen.kt:@Composable fun OriginalScreen</ID>
+    <ID>LongMethod:Picture.kt:@Composable private fun Loaded</ID>
+    <ID>LongMethod:ReaderApp.kt:@Composable fun ReaderApp</ID>
+    <ID>LongMethod:TableView.kt:@Composable internal fun TableView</ID>
+    <ID>LongMethod:TableView.kt:TablePolicy$override fun MeasureScope.measure: MeasureResult</ID>
+    <ID>LongMethod:ViewingRoom.kt:@Composable internal fun ViewingRoom</ID>
+    <ID>LoopWithTooManyJumpStatements:Logs.kt:while</ID>
+    <ID>LoopWithTooManyJumpStatements:OriginalScreen.kt:while</ID>
+    <ID>LoopWithTooManyJumpStatements:PictureCredits.kt:for</ID>
+    <ID>ReturnCount:Elements.kt:internal fun video: Block.Video?</ID>
+    <ID>ReturnCount:Logs.kt:private fun candidate: Candidate?</ID>
+    <ID>ReturnCount:Logs.kt:private fun logAt: Found?</ID>
+    <ID>ReturnCount:Logs.kt:private fun said: Candidate.Said?</ID>
+    <ID>ReturnCount:OriginalScreen.kt:Guard$override fun shouldOverrideUrlLoading: Boolean</ID>
+    <ID>ThrowsCount:PictureLoader.kt:PictureRules$override fun intercept: Response</ID>
+    <ID>TooManyFunctions:Deck.kt:Deck</ID>
+    <ID>TooManyFunctions:EndOfFile.kt:app.redacted.reader.reader.EndOfFile.kt</ID>
+    <ID>TooManyFunctions:Picture.kt:app.redacted.reader.reader.Picture.kt</ID>
+    <ID>TooManyFunctions:WikidotParser.kt:WikidotParser</ID>
+  </CurrentIssues>
+</SmellBaseline>

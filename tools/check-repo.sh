@@ -70,6 +70,11 @@ elif ! unformatted=$($GRADLE -q spotlessCheck 2>&1); then
   printf 'FAIL  Code not formatted: run spotlessApply\n%s\n\n' "$(grep -E '^\s+\S+\.kts?$|ktlint|wrong' <<<"$unformatted" | head -20)"
   failed=1
 fi
+# Long or tangled functions (detekt; config/detekt). The baseline holds the ones from before, and nothing new joins it.
+if [[ -n ${GRADLE:-} ]] && ! tangled=$($GRADLE -q detekt 2>&1); then
+  printf 'FAIL  detekt\n%s\n\n' "$(grep -E '^\S+\.kt:[0-9]+|\.kt:[0-9]+:[0-9]+|wrong' <<<"$tangled" | head -20)"
+  failed=1
+fi
 
 [[ $failed == 0 ]] && echo "Codebase rules: all passed"
 exit "$failed"
