@@ -38,8 +38,10 @@ import androidx.compose.ui.unit.sp
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.speakerColor
 import app.redacted.reader.model.Block
+import app.redacted.reader.model.LogField
 import app.redacted.reader.model.LogLine
 import app.redacted.reader.model.Span
+import app.redacted.reader.model.plainText
 
 private val LogText = TextStyle(fontFamily = FactFont, fontSize = 14.sp, lineHeight = 21.sp)
 private val LogLabel = TextStyle(fontFamily = FactFont, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold)
@@ -63,8 +65,12 @@ internal fun LogView(log: Block.Log, actions: BlockActions, modifier: Modifier =
             if (log.fields.isNotEmpty()) {
                 Column {
                     log.fields.forEach { field ->
-                        val value = @Composable { m: Modifier -> SpanText(field.spans, actions, m, style = LogText.copy(fontSize = 13.sp, lineHeight = 19.sp)) }
-                        val label = @Composable { m: Modifier -> Text(field.label, m, style = LogLabel, color = accent) }
+                        // "Interviewer: Dr. Vale" takes Dr. Vale's color, label and name.
+                        val who = field.speakerIn(speakers)?.let { speakerColor(it) }
+                        val value = @Composable { m: Modifier ->
+                            SpanText(field.spans, actions, m, style = LogText.copy(fontSize = 13.sp, lineHeight = 19.sp, color = who ?: Color.Unspecified))
+                        }
+                        val label = @Composable { m: Modifier -> Text(field.label, m, style = LogLabel, color = who ?: accent) }
                         if (tall) {
                             Column(Modifier.padding(vertical = 5.dp).semantics(mergeDescendants = true) {}) { label(Modifier); value(Modifier) }
                         } else {
@@ -113,3 +119,20 @@ private fun Marker(text: String, color: Color) = Row(Modifier.fillMaxWidth(), Ar
     Text(text, Modifier.semantics { contentDescription = text }, style = LogLabel.copy(letterSpacing = 1.sp), color = color)
     rule(Modifier.weight(1f))
 }
+
+/**
+ * The speaker that a role in the log's head names (Interviewer, Subject…), by a word of their name; null for other
+ * fields such as a foreword, and for a role that names no speaker, or several.
+ */
+internal fun LogField.speakerIn(speakers: List<String>): Int? {
+    if (!Role.matches(label.trim().trimEnd(':').trim())) return null
+    val named = nameWords(spans.plainText())
+    return speakers.indices.filter { nameWords(speakers[it]).any(named::contains) }.singleOrNull()
+}
+
+private val Role = Regex("(?i)(interviewer|interviewee|interviewed|subject|participants?|researcher|speaker|respondent)s?")
+
+/** The words of a name that tell people apart: not titles, not "SCP". */
+private fun nameWords(text: String) = text.uppercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length >= 3 && it !in Titles }.toSet()
+
+private val Titles = setOf("SCP", "THE", "AND", "DOCTOR", "AGENT", "RESEARCHER", "JUNIOR", "SENIOR", "DIRECTOR", "SITE", "CLASS", "PROFESSOR", "OFFICER")
