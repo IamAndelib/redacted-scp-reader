@@ -26,6 +26,8 @@ fail_if_found "Web pages run only in the locked-down screens of the original and
 fail_if_found "Pages get no way into the app" 'addJavascriptInterface|setAllowFileAccess\(true|allowFileAccess = true|setJavaScriptInterface' app/src core/data/src core/designsystem/src
 fail_if_found "Nothing opens the browser outside the app" 'ACTION_VIEW|openInBrowser|CustomTabsIntent' app/src/main core/data/src/main core/designsystem/src/main
 fail_if_found "Versions belong in gradle/libs.versions.toml" '([iI]mplementation|api|ksp)\("' --include='*.gradle.kts' app core
+fail_if_found "Comments describe the code, not how the work on it went" \
+  '\b(round|sweep|ruling) [0-9]+\b|\bPERFORMANCE [0-9]|\(owner, [0-9]' --include='*.kt' --include='*.kts' --include='*.xml' app/src core/*/src gradle
 fail_if_found "Actions must be pinned to a full commit" 'uses: [^@]*(@.{0,39}$|@[0-9a-f]{0,39}[^0-9a-f])' .github/workflows
 
 large=$(find app core docs tools -type f -size +500k -not -path '*/build/*')
