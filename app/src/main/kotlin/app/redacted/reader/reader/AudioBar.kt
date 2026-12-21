@@ -103,7 +103,7 @@ internal fun AudioBar(url: String, onClose: () -> Unit, modifier: Modifier = Mod
 @Composable
 internal fun AskToPlay(url: String, onPlay: () -> Unit, onCancel: () -> Unit) = AlertDialog(
     onDismissRequest = onCancel,
-    title = { Text(stringResource(R.string.play_sound_from, Uri.parse(url).host.orEmpty())) },
+    title = { Text(stringResource(R.string.play_sound_from, Uri.parse(url).host.orEmpty().uppercase())) },
     text = { Text(stringResource(R.string.play_sound_why)) },
     confirmButton = { TextButton(onPlay) { Text(stringResource(R.string.play)) } },
     dismissButton = { TextButton(onCancel) { Text(stringResource(R.string.not_now)) } },

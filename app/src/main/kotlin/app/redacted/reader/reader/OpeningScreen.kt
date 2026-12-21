@@ -40,6 +40,7 @@ import app.redacted.reader.designsystem.FolderButton
 import app.redacted.reader.designsystem.FolderFront
 import app.redacted.reader.designsystem.FolderTab
 import app.redacted.reader.designsystem.OnClassColor
+import app.redacted.reader.designsystem.StampInk
 import app.redacted.reader.model.fileName
 import app.redacted.reader.model.fileNumber
 import app.redacted.reader.model.minutes
@@ -82,7 +83,7 @@ fun OpeningScreen(
                         if (article != null) {
                             FolderButton(onRead) { Text(stringResource(R.string.read, minutes(article.blocks))) }
                         } else if (state is ReaderState.Problem) {
-                            Problem(state.kind, onBack, onRetry)
+                            Problem(state.kind, onRetry)
                         }
                     }
                 },
@@ -95,13 +96,11 @@ fun OpeningScreen(
 }
 
 @Composable
-private fun Problem(kind: ProblemKind, onBack: () -> Unit, onRetry: () -> Unit) {
+private fun Problem(kind: ProblemKind, onRetry: () -> Unit) {
+    Stamp(stringResource(kind.stamp), StampInk)
     Text(stringResource(kind.message), color = OnClassColor)
-    if (kind == ProblemKind.NOT_FOUND) {
-        FolderButton(onBack) { Text(stringResource(R.string.back)) }
-    } else {
-        FolderButton(onRetry) { Text(stringResource(R.string.try_again)) }
-    }
+    // The way back is the arrow at the top; a button only where there is something to retry.
+    if (kind != ProblemKind.NOT_FOUND) FolderButton(onRetry) { Text(stringResource(R.string.try_again)) }
 }
 
 /** Lays out the folder, and the paper above it. On a phone held sideways the paper comes out at the side. */

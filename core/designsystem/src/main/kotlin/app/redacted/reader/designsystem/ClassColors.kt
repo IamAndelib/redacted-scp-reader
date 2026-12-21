@@ -8,6 +8,9 @@ import app.redacted.reader.model.Scheme
 /** For text and symbols on [fill]. */
 val OnClassColor = Color(0xFF17191C)
 
+/** The ink of a rubber stamp on a folder: dark red, readable on every class color. */
+val StampInk = Color(0xFF5E0F0F)
+
 /**
  * The color of an object class, the same in every scheme. Some look alike to color-blind readers, so it always comes with
  * the symbol or the name.

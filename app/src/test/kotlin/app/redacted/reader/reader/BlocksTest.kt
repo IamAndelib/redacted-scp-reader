@@ -192,8 +192,8 @@ class BlocksTest : ScreenTest() {
         val credit = PictureCredit("wide.jpg", "Ann Vale", "CC BY 2.0", "https://photos.example.org/1")
         show(picture("wide.jpg", credit = credit), picture("tall.jpg"))
         screen.onNodeWithText("Caption of wide.jpg").assertIsDisplayed()
-        screen.onNodeWithText("Picture by Ann Vale, CC BY 2.0, from photos.example.org").assertIsDisplayed()
-        screen.onNodeWithText("The page doesn’t name who made this picture").assertExists()
+        screen.onNodeWithText("ATTRIBUTED: Ann Vale · CC BY 2.0 · photos.example.org").assertIsDisplayed()
+        screen.onNodeWithText("ATTRIBUTION WITHHELD").assertExists()
         val (wide, tall) = screen.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Picture")))
             .fetchSemanticsNodes().map { it.size }
         assertEquals(2f, wide.width.toFloat() / wide.height, 0.05f)
@@ -207,7 +207,7 @@ class BlocksTest : ScreenTest() {
         screen.waitUntil(5000) { screen.onAllNodesWithText("This picture can’t be shown.").fetchSemanticsNodes().size == 2 }
         screen.onNodeWithText("Caption of broken.jpg").assertIsDisplayed()
         screen.onNodeWithText("Strange address").assertIsDisplayed()
-        screen.onNodeWithText("Try again").performClick()
+        screen.onNodeWithText("Retry").performClick()
         screen.waitForIdle()
         assertEquals(2, pictures.asked.size)
     }
@@ -300,7 +300,7 @@ class BlocksTest : ScreenTest() {
 
     @Test
     fun `the text being read stays when a picture above it fails`() {
-        stays("late.jpg") { screen.onAllNodesWithText("Try again").fetchSemanticsNodes().isNotEmpty() }
+        stays("late.jpg") { screen.onAllNodesWithText("Retry").fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test

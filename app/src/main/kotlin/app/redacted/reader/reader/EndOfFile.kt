@@ -35,6 +35,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -188,16 +189,13 @@ private fun PictureCredits(credits: List<PictureCredit>, onWeb: (url: String) ->
     }
 }
 
-/** A redacted name, and in plain words why: it must never look as if the app hid it. */
+/** A redacted name and WITHHELD, in the archive's voice; a screen reader hears in plain words that the page names nobody. */
 @Composable
 private fun UnnamedAuthor() = Fact(pluralStringResource(R.plurals.by_author, 1)) {
-    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
-        Box(Modifier.size(width = 112.dp, height = 16.dp).background(MaterialTheme.colorScheme.onSurface).clearAndSetSemantics {})
-        Text(
-            stringResource(R.string.no_author),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium,
-        )
+    val said = stringResource(R.string.no_author_said)
+    Row(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = said }, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        Box(Modifier.size(width = 72.dp, height = 16.dp).background(MaterialTheme.colorScheme.onSurface))
+        Text(stringResource(R.string.no_author), color = MaterialTheme.colorScheme.onSurfaceVariant, fontFamily = FactFont, fontSize = 13.sp, letterSpacing = 1.sp)
     }
 }
 

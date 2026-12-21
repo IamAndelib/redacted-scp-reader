@@ -91,7 +91,7 @@ internal fun PictureScreen(
             Glyph(Glyphs.CLOSE, stringResource(R.string.close), color = Color.White)
         }
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(ground).safeDrawingPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
-            Text(creditLine(credit), color = Color.White, fontSize = 14.sp, lineHeight = 21.sp)
+            CreditLine(credit, Color.White)
             val source = credit?.sourceUrl?.let(::linkTarget)
             val host = credit?.sourceHost()
             if (source != null && source != LinkTarget.None && host != null) TextButton({ onLink(source) }) { Text(host, color = Color.White) }

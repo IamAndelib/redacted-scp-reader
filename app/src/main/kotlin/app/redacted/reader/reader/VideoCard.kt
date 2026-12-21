@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
+import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.model.Block
@@ -42,7 +43,7 @@ internal fun VideoCard(video: Block.Video, modifier: Modifier = Modifier) {
         else -> video.site
     }
     val player = videoPlayer(video.site, video.id)
-    val name = stringResource(R.string.video_on, site)
+    val name = stringResource(R.string.video_on, site.uppercase())
     Column(modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainer)) {
         if (playing && player != null) {
             VideoFrame(player, name, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
@@ -52,9 +53,9 @@ internal fun VideoCard(video: Block.Video, modifier: Modifier = Modifier) {
             }
         }
         Column(Modifier.padding(16.dp), Arrangement.spacedBy(8.dp)) {
-            Text(name, fontWeight = FontWeight.SemiBold)
+            Text(name, fontFamily = FactFont, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
             if (!playing) {
-                Text(stringResource(R.string.video_why, site), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.video_why), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row {
                     Button({ playing = true }, Modifier.heightIn(min = 48.dp), enabled = player != null) {
                         Glyph(Glyphs.PLAY, null, size = 16.dp)

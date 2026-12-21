@@ -64,7 +64,8 @@ class MediaTest : ScreenTest() {
     fun `a sound from elsewhere asks first`() {
         page(sound("https://sounds.example.org/hum.mp3"))
         screen.onNodeWithText("Hear", substring = true).performFirstLinkClick()
-        screen.onNodeWithText("Play a sound from sounds.example.org?").assertIsDisplayed()
+        screen.onNodeWithText("EXTERNAL FEED · SOUNDS.EXAMPLE.ORG").assertIsDisplayed()
+        screen.onNodeWithText("Relayed from outside the archive. The relay notes each playback.").assertIsDisplayed()
         screen.onNodeWithText("hum.mp3").assertDoesNotExist()
         screen.onNodeWithText("Play").performClick()
         screen.onNodeWithText("hum.mp3").assertIsDisplayed()
@@ -73,11 +74,12 @@ class MediaTest : ScreenTest() {
     @Test
     fun `a video asks, then plays inside the page without cookies`() {
         page(Block.Video(Block.Video.YOUTUBE, "abcDEF12_-x"))
-        screen.onNodeWithText("Video on YouTube").assertIsDisplayed()
+        screen.onNodeWithText("EXTERNAL FEED · YOUTUBE").assertIsDisplayed()
+        screen.onNodeWithText("Relayed from outside the archive. The relay notes each viewing.").assertIsDisplayed()
         assertTrue(web() == null)
         screen.onNodeWithText("Play").performClick()
         screen.waitForIdle()
-        screen.onNodeWithText("It plays from", substring = true).assertDoesNotExist()
+        screen.onNodeWithText("The relay notes", substring = true).assertDoesNotExist()
         val loaded = shadowOf(web()).lastLoadDataWithBaseURL
         assertTrue(loaded.data, loaded.data.contains("https://www.youtube-nocookie.com/embed/abcDEF12_-x"))
     }
@@ -87,7 +89,7 @@ class MediaTest : ScreenTest() {
         page(Block.Video(Block.Video.YOUTUBE, "abcDEF12_-x"))
         screen.onNodeWithText("Play").performClick()
         screen.waitForIdle()
-        screen.onNodeWithText("It plays from", substring = true).assertDoesNotExist()
+        screen.onNodeWithText("The relay notes", substring = true).assertDoesNotExist()
         val view = web()!!
         val client = shadowOf(view).webViewClient
         fun request(url: String, page: Boolean) = object : WebResourceRequest {

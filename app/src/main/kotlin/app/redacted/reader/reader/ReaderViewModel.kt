@@ -31,10 +31,11 @@ sealed interface ReaderState {
     data class Problem(val kind: ProblemKind) : ReaderState
 }
 
-enum class ProblemKind(@param:StringRes val message: Int) {
-    NOT_FOUND(R.string.problem_not_found),
-    OFFLINE(R.string.problem_offline),
-    FAILED(R.string.problem_failed),
+/** What went wrong, as the archive stamps it, and in a short line under the stamp. */
+enum class ProblemKind(@param:StringRes val stamp: Int, @param:StringRes val message: Int) {
+    NOT_FOUND(R.string.stamp_not_found, R.string.problem_not_found),
+    OFFLINE(R.string.stamp_offline, R.string.problem_offline),
+    FAILED(R.string.stamp_failed, R.string.problem_failed),
 }
 
 /** A file is opened at its summary, or at its text when the reader has seen what it is. */

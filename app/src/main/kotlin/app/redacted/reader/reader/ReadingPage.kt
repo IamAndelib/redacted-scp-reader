@@ -50,7 +50,7 @@ fun ReadingPage(
                 }
                 when (state) {
                     ReaderState.Loading -> Loading()
-                    is ReaderState.Problem -> ReadingProblem(state.kind, onBack, onRetry)
+                    is ReaderState.Problem -> ReadingProblem(state.kind, onRetry)
                     is ReaderState.Shown -> ArticleView(state.article, settings, onChange, onRefer, onWeb, onSite, sheet, onOriginal = onOriginal, bars = bars, onBars = { bars = it }) { sheet = it }
                 }
             }

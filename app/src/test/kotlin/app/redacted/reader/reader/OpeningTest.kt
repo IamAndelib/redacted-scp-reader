@@ -103,12 +103,19 @@ class OpeningTest : ScreenTest() {
     fun `a problem shows in the folder's place and keeps its messages`() {
         open()
         state = ReaderState.Problem(ProblemKind.OFFLINE)
-        screen.onNodeWithText("No internet connection", substring = true).assertIsDisplayed()
-        screen.onNodeWithText("Try again").performClick()
+        screen.onNodeWithText("NO SECURE LINK").assertIsDisplayed()
+        screen.onNodeWithText("No copy of this file on this device.").assertIsDisplayed()
+        screen.onNodeWithText("Retry").performClick()
+        state = ReaderState.Problem(ProblemKind.FAILED)
+        screen.onNodeWithText("ARCHIVE UNRESPONSIVE").assertIsDisplayed()
+        screen.onNodeWithText("Retry in a moment.").assertIsDisplayed()
         state = ReaderState.Problem(ProblemKind.NOT_FOUND)
-        screen.onNodeWithText("There is no file with this number.").assertIsDisplayed()
-        screen.onNodeWithText("Back").performClick()
-        assertEquals(listOf("again", "back"), taps)
+        screen.onNodeWithText("NO FILE ON RECORD").assertIsDisplayed()
+        screen.onNodeWithText("This number was never assigned.").assertIsDisplayed()
+        // One way back: the arrow at the top, no second button.
+        screen.onNodeWithText("Back").assertDoesNotExist()
+        screen.onNodeWithText("Retry").assertDoesNotExist()
+        assertEquals(listOf("again"), taps)
     }
 
     @Test

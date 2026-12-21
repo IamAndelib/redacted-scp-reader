@@ -72,7 +72,7 @@ class EndOfFileTest : ScreenTest() {
         show(article.copy(pictureCredits = credits(4)))
         screen.onNodeWithText("Maker 3", substring = true).assertDoesNotExist()
         tap("4 picture credits")
-        tap("Picture by Maker 3, CC0, from photos.example.org")
+        tap("ATTRIBUTED: Maker 3 · CC0 · photos.example.org")
         assertEquals(listOf("https://photos.example.org/3"), done)
     }
 
@@ -94,6 +94,6 @@ class EndOfFileTest : ScreenTest() {
     @Test
     fun `few picture credits need no tap`() {
         show(article.copy(pictureCredits = credits(3)))
-        screen.onNodeWithText("Picture by Maker 2, CC0, from photos.example.org").performScrollTo().assertIsDisplayed()
+        screen.onNodeWithText("ATTRIBUTED: Maker 2 · CC0 · photos.example.org").performScrollTo().assertIsDisplayed()
     }
 }

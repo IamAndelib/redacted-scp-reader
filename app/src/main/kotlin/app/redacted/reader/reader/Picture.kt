@@ -55,6 +55,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
+import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.LinkTarget
 import app.redacted.reader.model.PictureAddress
@@ -96,7 +97,7 @@ internal fun Picture(picture: Block.Image, actions: BlockActions, modifier: Modi
         }
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), Arrangement.spacedBy(4.dp)) {
             if (picture.caption.isNotEmpty()) SpanText(picture.caption, actions, style = MaterialTheme.typography.bodyMedium)
-            Text(creditLine(picture.credit), color = colors.onSurfaceVariant, fontSize = 12.sp, lineHeight = 18.sp)
+            CreditLine(picture.credit, colors.onSurfaceVariant)
         }
     }
 }
@@ -222,10 +223,25 @@ private fun Message(modifier: Modifier = Modifier, content: @Composable () -> Un
 
 /** Who made it, its license and where it is from, as far as the page says. */
 @Composable
-internal fun creditLine(credit: PictureCredit?): String {
-    val author = credit?.author?.let { stringResource(R.string.picture_by, it) } ?: stringResource(R.string.no_picture_author)
+internal fun creditLine(credit: PictureCredit?, unknown: Int = R.string.no_picture_author): String {
+    val author = credit?.author?.let { stringResource(R.string.picture_by, it) } ?: stringResource(unknown)
     val from = credit?.sourceHost()?.let { stringResource(R.string.picture_source, it) }
-    return listOfNotNull(author, credit?.license, from).joinToString(", ")
+    return listOfNotNull(author, credit?.license, from).joinToString(" · ")
+}
+
+/** Who made a picture, in typewriter capitals; a screen reader hears in plain words when the page doesn't say. */
+@Composable
+internal fun CreditLine(credit: PictureCredit?, color: Color, modifier: Modifier = Modifier) {
+    val said = if (credit?.author == null) creditLine(credit, R.string.no_picture_author_said) else null
+    Text(
+        creditLine(credit),
+        if (said == null) modifier else modifier.semantics { contentDescription = said },
+        color = color,
+        fontFamily = FactFont,
+        fontSize = 11.sp,
+        lineHeight = 17.sp,
+        letterSpacing = 0.6.sp,
+    )
 }
 
 internal fun PictureCredit.sourceHost(): String? = try {
