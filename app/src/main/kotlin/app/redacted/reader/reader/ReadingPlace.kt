@@ -28,7 +28,7 @@ class ReadingPlace(start: Place) {
     suspend fun goTo(place: Place) {
         list.scrollToItem(place.index)
         // The page can have become shorter since.
-        list.heightOf(place.index)?.let { list.scrollToItem(place.index, (place.part * it).toInt()) }
+        list.heightOf(place.index)?.let { list.scrollToItem(place.index, (place.part * it).roundToInt()) }
     }
 
     internal suspend fun follow() {
