@@ -19,8 +19,8 @@ internal const val FIT_PAGE =
 /**
  * A box the fit narrowed to the screen loses the side margins it had beside its desktop width, so it fills its parent
  * and is not pushed past one edge (6019's records: 570 px wide, 40 px in from the left; 6484's floats). Only boxes as
- * wide as their parent allows, not placed apart from the page's flow. Again when a fold or tab opens: what it hides has
- * no width until then.
+ * wide as their parent allows, not placed apart from the page's flow. Again when a fold (of either kind) or tab opens:
+ * what it hides has no width until then; and when the page turns, from the author's own margins.
  */
 internal const val CENTRE_BOXES =
     "(function(){if(window.redactedCentre)return;window.redactedCentre=1;" +
@@ -28,7 +28,15 @@ internal const val CENTRE_BOXES =
         "if(s.position==='absolute'||s.position==='fixed'||s.display.indexOf('inline')===0)return false;" +
         "var q=getComputedStyle(p);var room=p.clientWidth-parseFloat(q.paddingLeft)-parseFloat(q.paddingRight);" +
         "return e.offsetWidth>=room-1&&(parseFloat(s.marginLeft)!==0||parseFloat(s.marginRight)!==0)}" +
-        "function centre(){[].forEach.call(document.querySelectorAll('#page-content *'),function(e){if(wide(e)){" +
-        "e.style.setProperty('margin-left','0','important');e.style.setProperty('margin-right','0','important')}})}" +
-        "centre();document.addEventListener('click',function(ev){" +
-        "if(ev.target.closest&&ev.target.closest('.collapsible-block-link,.yui-nav a'))setTimeout(centre,0)})})()"
+        "var moved=[];function centre(){[].forEach.call(document.querySelectorAll('#page-content *'),function(e){if(wide(e)){" +
+        "var st=e.style;moved.push([e,st.getPropertyValue('margin-left'),st.getPropertyPriority('margin-left')," +
+        "st.getPropertyValue('margin-right'),st.getPropertyPriority('margin-right')]);" +
+        "st.setProperty('margin-left','0','important');st.setProperty('margin-right','0','important')}})}" +
+        // Turned, the page is laid out again at another width: the author's margins come back and are measured anew.
+        "function again(){moved.splice(0).forEach(function(m){m[0].style.setProperty('margin-left',m[1],m[2]);" +
+        "m[0].style.setProperty('margin-right',m[3],m[4])});centre()}var w=innerWidth;" +
+        "addEventListener('resize',function(){if(innerWidth!==w){w=innerWidth;again()}});" +
+        // Run while the page may still be loading its styles: measured again once they are in.
+        "centre();if(document.readyState!=='complete')addEventListener('load',again);" +
+        "document.addEventListener('click',function(ev){" +
+        "if(ev.target.closest&&ev.target.closest('.collapsible-block-link,.yui-nav a,.colmod-link-top a'))setTimeout(again,0)})})()"
