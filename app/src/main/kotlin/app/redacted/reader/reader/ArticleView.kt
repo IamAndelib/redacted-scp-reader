@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -256,7 +257,12 @@ internal fun PageRowView(row: PageRow, actions: BlockActions, modifier: Modifier
     val depth = row.frames.size
     val framed = modifier.widthIn(max = WidestText).fillMaxWidth().foldFrames(row.frames, closing = row is FoldEnd)
     when (row) {
-        is BlockRow -> CompositionLocalProvider(LocalPath provides row.path, LocalSiblings provides row.siblings, LocalFlatFold provides row.flat) {
+        is BlockRow -> CompositionLocalProvider(
+            LocalPath provides row.path,
+            LocalSiblings provides row.siblings,
+            LocalFlatFold provides row.flat,
+            LocalGround provides (row.frames.lastOrNull()?.let { foldGround(it.warns) } ?: Color.Unspecified),
+        ) {
             val gap = if (depth == 0) ItemGap else if (row.first) 4.dp else 16.dp
             BlockView(row.block, actions, framed.padding(start = FoldIndent * depth, end = FoldEndIndent * depth, top = gap))
         }

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import app.redacted.reader.designsystem.HazardBlack
 import app.redacted.reader.designsystem.HazardYellow
-import app.redacted.reader.designsystem.warningGround
 import app.redacted.reader.designsystem.warningInk
 import app.redacted.reader.model.foldContents
 import app.redacted.reader.model.foldTitle
@@ -279,7 +278,7 @@ internal fun FoldCard(label: String, holds: String, warns: Boolean, open: Boolea
     val state = stringResource(if (open) R.string.fold_open else R.string.fold_closed)
     val colors = MaterialTheme.colorScheme
     val ink = if (warns) warningInk() else colors.primary
-    val ground = if (warns) warningGround() else colors.surfaceContainer
+    val ground = foldGround(warns)
     val band = colors.outline
     Column(
         modifier.fillMaxWidth()
@@ -322,7 +321,7 @@ internal fun FoldCard(label: String, holds: String, warns: Boolean, open: Boolea
             }
         }
         if (open && !flat) {
-            CompositionLocalProvider(LocalFlatFold provides false) {
+            CompositionLocalProvider(LocalFlatFold provides false, LocalGround provides ground) {
                 Box(Modifier.padding(start = FoldIndent, end = FoldEndIndent, top = 4.dp, bottom = 16.dp)) { content() }
             }
         }
@@ -354,8 +353,8 @@ private fun DrawScope.foldBand(warns: Boolean, band: Color, left: Float, width: 
 @Composable
 internal fun Modifier.foldFrames(frames: List<FoldFrame>, closing: Boolean = false): Modifier {
     if (frames.isEmpty()) return this
-    val plain = MaterialTheme.colorScheme.surfaceContainer
-    val warning = warningGround()
+    val plain = foldGround(warns = false)
+    val warning = foldGround(warns = true)
     val band = MaterialTheme.colorScheme.outline
     return drawBehind {
         frames.forEachIndexed { depth, frame ->

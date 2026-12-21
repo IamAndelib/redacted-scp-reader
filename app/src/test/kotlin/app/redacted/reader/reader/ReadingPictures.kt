@@ -255,4 +255,19 @@ class ReadingPictures : Screenshots() {
             )
         }
     }
+
+    /** Tabs in an open fold, as the page's rows draw it: the chosen one and its panel stand out from the fold. */
+    @Test
+    fun tabsInFold() = listOf(true, false).forEach { dark ->
+        val tabs = Block.Tabs(listOf(Tab("Files", listOf(text("SCP-0001 · SCP-0002"))), Tab("Tales", listOf(text("A tale."))), Tab("Other", listOf(text("A hub.")))))
+        val fold = Block.Collapsible("+ More by this author", "- Less", listOf(tabs))
+        val folds = Folds(listOf("1"))
+        screenshot("tabs-fold-${if (dark) "dark" else "light"}", dark = dark) {
+            CompositionLocalProvider(LocalFolds provides folds) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = PageMargin)) {
+                    pageRows(listOf(text("Written in the dark."), fold)) { folds.isOpen(it) }.forEach { PageRowView(it, actions()) }
+                }
+            }
+        }
+    }
 }

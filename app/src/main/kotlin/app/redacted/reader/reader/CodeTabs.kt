@@ -1,6 +1,9 @@
 package app.redacted.reader.reader
 
 import app.redacted.reader.designsystem.fadeWhereMore
+import app.redacted.reader.designsystem.tabBehind
+import app.redacted.reader.designsystem.tabStrip
+import app.redacted.reader.designsystem.tabPanel
 import kotlin.math.abs
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
@@ -54,8 +57,9 @@ internal fun CodeView(code: Block.Code, modifier: Modifier = Modifier) {
     }
 }
 
-/** Square at the corner under the first tab, so the chosen tab and its panel are one sheet. */
-private val PanelShape = RoundedCornerShape(topEnd = 10.dp, bottomStart = 10.dp, bottomEnd = 10.dp)
+/** The strip and the panel under it are one card: the strip rounds its top, the panel its bottom. */
+private val StripShape = RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp)
+private val PanelShape = RoundedCornerShape(bottomStart = 10.dp, bottomEnd = 10.dp)
 
 /**
  * A row of tabs as in the agreed drawing, and what the chosen one holds. Lists the page set side by side are tabs too,
@@ -68,10 +72,20 @@ internal fun TabsView(tabs: Block.Tabs, actions: BlockActions, modifier: Modifie
     val folds = currentFolds()
     val path = LocalPath.current
     val chosen = folds.tab(path).coerceIn(0, (tabs.tabs.size - 1).coerceAtLeast(0))
-    val panel = MaterialTheme.colorScheme.surfaceContainer
+    // One step up from whatever they sit on, page or fold, on a strip one step back: as in the reading sheet.
+    val ground = ground()
+    val panel = tabPanel(ground)
+    val under = tabStrip(ground)
     Column(modifier.fillMaxWidth()) {
         val strip = rememberScrollState()
-        FileTabs(tabs.tabs.map { it.title }, chosen, { folds.choose(path, it) }, panel, Modifier.fadeWhereMore(strip).horizontalScroll(strip))
+        FileTabs(
+            tabs.tabs.map { it.title },
+            chosen,
+            { folds.choose(path, it) },
+            panel,
+            Modifier.fillMaxWidth().background(under, StripShape).padding(start = 6.dp).fadeWhereMore(strip).horizontalScroll(strip),
+            behind = tabBehind(panel, under),
+        )
         // Each tab has places of its own, so a fold opened in one doesn't open the one at the same place in another.
         tabs.tabs.getOrNull(chosen)?.let { tab ->
             val swipe = if (tabs.columns) Modifier.swipeBetween(chosen, tabs.tabs.size) { folds.choose(path, it) } else Modifier

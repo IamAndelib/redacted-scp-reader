@@ -38,8 +38,8 @@ private val TabShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp)
 
 /**
  * Typewriter tabs on top of the panel they show (code tabs, the clipping switch, the sheet, columns of lists). The chosen
- * one is of the panel's own [panel] color and joins it; the others are darker sheets with dimmed words, a little lower,
- * lying behind. The panel below is drawn by the caller, square at the corner under the tabs.
+ * one is of the panel's own [panel] color and joins it; the others are sheets of [behind] with dimmed words, a little
+ * lower, lying behind. The panel below is drawn by the caller, square at the corner under the tabs.
  */
 @Composable
 internal fun FileTabs(
@@ -49,6 +49,7 @@ internal fun FileTabs(
     panel: Color,
     modifier: Modifier = Modifier,
     ink: Color = MaterialTheme.colorScheme.onSurface,
+    behind: Color = tabBehind(panel),
 ) = Row(modifier.selectableGroup(), Arrangement.spacedBy(3.dp), Alignment.Bottom) {
     labels.forEachIndexed { index, label ->
         val on = index == chosen
@@ -64,7 +65,7 @@ internal fun FileTabs(
                     // Heard as written, not letter by letter.
                     .clearAndSetSemantics { text = AnnotatedString(label) }
                     .clip(TabShape)
-                    .background(if (on) panel else tabBehind(panel))
+                    .background(if (on) panel else behind)
                     .indication(press, LocalIndication.current)
                     .padding(horizontal = 14.dp, vertical = if (on) 8.dp else 6.dp),
                 color = if (on) ink else ink.copy(alpha = 0.85f),

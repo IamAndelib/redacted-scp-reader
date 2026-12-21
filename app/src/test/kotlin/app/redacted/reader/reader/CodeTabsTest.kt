@@ -48,7 +48,8 @@ class CodeTabsTest : ScreenTest() {
         val picture = screen.onRoot().captureToImage().asAndroidBitmap()
         val tab = screen.onAllNodesWithTag(FILE_TAB, useUnmergedTree = true)[0].fetchSemanticsNode().boundsInRoot
         val x = with(screen.density) { 360.dp.toPx() }.toInt() - 3
-        val ground = picture.getPixel(x, 2)
+        // What lies under the tabs there: their strip.
+        val ground = picture.getPixel(x, tab.top.toInt() - 2)
         val edge = picture.getPixel(x, tab.center.y.toInt())
         val apart = listOf(16, 8, 0).maxOf { kotlin.math.abs((ground shr it and 255) - (edge shr it and 255)) }
         assertTrue("the edge is ${Integer.toHexString(edge)}, the ground ${Integer.toHexString(ground)}", apart <= 8)
