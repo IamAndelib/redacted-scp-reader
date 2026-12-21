@@ -109,7 +109,7 @@ fun BlockView(block: Block, actions: BlockActions, modifier: Modifier = Modifier
         is Block.Code -> CodeView(block, modifier)
         Block.Divider -> HorizontalDivider(modifier.padding(vertical = 8.dp))
         is Block.Footnotes -> FootnoteList(block, actions, modifier)
-        is Block.Table -> TableView(block, actions, modifier)
+        is Block.Table -> TableBlock(block, actions, modifier)
         is Block.Tabs -> TabsView(block, actions, modifier)
         is Block.ClassBar -> ClassBarView(block.acs, modifier)
         is Block.Unsupported -> NotYet(block, actions, modifier)

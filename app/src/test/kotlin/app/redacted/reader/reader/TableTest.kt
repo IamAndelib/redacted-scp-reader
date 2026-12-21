@@ -78,7 +78,8 @@ class TableTest : ScreenTest() {
         show(wide)
         screen.onNodeWithText("A long cell, number 8").assertIsNotDisplayed()
         val before = screen.onNodeWithText("Lamp").getBoundsInRoot()
-        repeat(4) { screen.onNodeWithTag("table").performTouchInput { swipeLeft() } }
+        // From the middle: the arrow at the right edge takes taps.
+        repeat(8) { screen.onNodeWithTag("table").performTouchInput { swipeLeft(startX = centerX, endX = left) } }
         screen.onNodeWithText("A long cell, number 8").assertIsDisplayed()
         screen.onNodeWithText("Lamp").assertIsDisplayed()
         assertEquals(before.left.value, screen.onNodeWithText("Lamp").getBoundsInRoot().left.value, 1f)
@@ -183,7 +184,8 @@ class TableTest : ScreenTest() {
         )
         show(wide)
         val before = screen.onNodeWithText("A first column", substring = true).getBoundsInRoot()
-        repeat(4) { screen.onNodeWithTag("table").performTouchInput { swipeLeft() } }
+        // From the middle: the arrow at the right edge takes taps.
+        repeat(8) { screen.onNodeWithTag("table").performTouchInput { swipeLeft(startX = centerX, endX = left) } }
         screen.onNodeWithText("A long cell, number 8").assertIsDisplayed()
         assertTrue(screen.onNodeWithText("A first column", substring = true).getBoundsInRoot().left < before.left)
     }
