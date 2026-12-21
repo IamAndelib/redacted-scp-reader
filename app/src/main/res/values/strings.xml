@@ -192,8 +192,6 @@
     <string name="skip_back">Back 10 seconds</string>
     <string name="skip_forward">On 10 seconds</string>
     <string name="time_line">Time line</string>
-    <string name="turn_sideways">Show it sideways</string>
-    <string name="turn_back">Show it upright</string>
     <string name="video_why">Relayed from outside the archive.</string>
     <string name="linking">LINKING</string>
     <string name="original_of">Original · %1$s</string>

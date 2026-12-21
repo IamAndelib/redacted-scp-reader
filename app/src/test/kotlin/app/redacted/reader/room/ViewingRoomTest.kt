@@ -1,5 +1,12 @@
 package app.redacted.reader.room
 
+import androidx.compose.ui.unit.dp
+
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import org.robolectric.annotation.Config
+import android.content.pm.ActivityInfo
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -47,7 +54,7 @@ class ViewingRoomTest : ScreenTest() {
     private var closed = 0
     private var originals = 0
 
-    private fun room(canTurn: Boolean = false, ready: Boolean = true, withStill: Boolean = true) {
+    private fun room(ready: Boolean = true, withStill: Boolean = true) {
         screen.mainClock.autoAdvance = false
         screen.setContent {
             RedactedTheme(dark = false) {
@@ -58,7 +65,6 @@ class ViewingRoomTest : ScreenTest() {
                     deck = deck,
                     stage = { Box(it.fillMaxSize().background(Color.DarkGray).testTag("stage")) },
                     still = if (withStill) ({ Box(it.fillMaxSize().background(Color.Gray).testTag("still")) }) else null,
-                    canTurn = canTurn,
                     onOriginal = { originals++ },
                     onClose = { closed++ },
                     clock = { screen.mainClock.currentTime },
@@ -173,21 +179,21 @@ class ViewingRoomTest : ScreenTest() {
     }
 
     @Test
-    fun `with rotation locked, the turn mark draws the recording sideways`() {
-        room(canTurn = true)
-        val upright = screen.onNodeWithTag("stage").getBoundsInRoot()
-        assertTrue(upright.right - upright.left > upright.bottom - upright.top)
-        screen.onNodeWithContentDescription("Show it sideways").performClick()
-        screen.mainClock.advanceTimeBy(600)
-        val turned = screen.onNodeWithTag("stage").getBoundsInRoot()
-        assertTrue("$turned", turned.bottom - turned.top > turned.right - turned.left)
-        screen.onNodeWithContentDescription("Show it upright").assertExists()
+    fun `the room turns the window to landscape on a phone while it is open, and back when it closes`() {
+        var there by mutableStateOf(true)
+        screen.setContent { RedactedTheme { if (there) ViewingRoom("EXTERNAL FEED", "SCP-0000", deck, { Box(it) }, {}, {}) } }
+        screen.waitForIdle()
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, screen.activity.requestedOrientation)
+        screen.runOnUiThread { there = false }
+        screen.waitForIdle()
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, screen.activity.requestedOrientation)
     }
 
     @Test
-    fun `without rotation locked there is no turn mark, the phone turns the room itself`() {
-        room(canTurn = false)
-        screen.onNodeWithContentDescription("Show it sideways").assertDoesNotExist()
+    @Config(qualifiers = "w800dp-h1280dp")
+    fun `on a tablet the room keeps the window's way up`() {
+        room()
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, screen.activity.requestedOrientation)
     }
 
     @Test
@@ -198,7 +204,7 @@ class ViewingRoomTest : ScreenTest() {
 
     @Test
     fun pictures() {
-        room(canTurn = true)
+        room()
         record("room-playing")
         screen.onNodeWithTag("room").performTouchInput { doubleClick(Offset(width * 0.15f, centerY)) }
         screen.mainClock.advanceTimeBy(400)
@@ -207,6 +213,28 @@ class ViewingRoomTest : ScreenTest() {
         record("room-ended")
         act { deck.lost(canPlayHere = false) }
         record("room-lost")
+    }
+
+    @Test
+    @Config(qualifiers = "w891dp-h411dp-land-xhdpi")
+    fun `held sideways, the time code moves below the bar while it shows, and back to the corner after`() {
+        room()
+        val bar = screen.onNodeWithTag("room-bar").getBoundsInRoot()
+        val monitor = screen.onNodeWithTag("monitor").getBoundsInRoot()
+        assertTrue("the bar lies over the picture here: $bar, $monitor", bar.bottom > monitor.top)
+        val shown = screen.onNodeWithTag("time-code", useUnmergedTree = true).getBoundsInRoot()
+        assertTrue("under the bar: $shown, bar $bar", shown.top >= bar.bottom)
+        screen.mainClock.advanceTimeBy(4_000)
+        val hidden = screen.onNodeWithTag("time-code", useUnmergedTree = true).getBoundsInRoot()
+        assertEquals((monitor.top + 10.dp).value, hidden.top.value, 1f)
+    }
+
+    /** Held sideways, as the room turns a phone: the bar and the deck over the picture's edges. */
+    @Test
+    @Config(qualifiers = "w891dp-h411dp-land-xhdpi")
+    fun picturesLandscape() {
+        room()
+        record("room-landscape")
     }
 
     private fun record(name: String) = captureScreenRoboImage("${System.getProperty("screenshots")}/$name.png")

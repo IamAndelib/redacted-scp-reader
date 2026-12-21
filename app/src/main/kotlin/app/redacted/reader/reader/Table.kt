@@ -204,7 +204,7 @@ internal val LocalInTable = compositionLocalOf { false }
 internal fun TableBlock(table: Block.Table, actions: BlockActions, modifier: Modifier = Modifier) {
     if (LocalInTable.current) return TableView(table, actions, modifier)
     val grid = remember(table) { Grid(table) }
-    // Here, not in the card: turned sideways for the full screen, the page may then have room for the whole table.
+    // Here, not in the card: in landscape for the full table, the page may then have room for the whole table.
     var open by rememberSaveable { mutableStateOf(false) }
     // The width at which the table was found too wide; at another width it is measured again.
     var cardAt by rememberSaveable(table) { mutableIntStateOf(-1) }
@@ -276,22 +276,19 @@ private fun tableSize(grid: Grid) = stringResource(
     pluralStringResource(R.plurals.table_rows, grid.rows, grid.rows),
 )
 
-/** The whole table over the screen, turned sideways; its first column and header row stay while it slides. */
+/** The whole table over the screen, in landscape on a phone; its first column and header row stay while it slides. */
 @Composable
 private fun TableScreen(table: Block.Table, grid: Grid, actions: BlockActions, onClose: () -> Unit) {
+    Landscape()
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize()) {
-            Box(Modifier.safeDrawingPadding()) {
-                Sideways {
-                    Column {
-                        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(end = 16.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-                            IconButton(onClose) { Glyph(Glyphs.CLOSE, stringResource(R.string.close)) }
-                            Text(tableSize(grid), Modifier.testTag("table-title"), fontWeight = FontWeight.SemiBold)
-                        }
-                        CompositionLocalProvider(LocalInTable provides true) {
-                            TableView(table, actions, Modifier.padding(horizontal = 12.dp).weight(1f, fill = false), pan = true)
-                        }
-                    }
+            Column(Modifier.safeDrawingPadding()) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(end = 16.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+                    IconButton(onClose) { Glyph(Glyphs.CLOSE, stringResource(R.string.close)) }
+                    Text(tableSize(grid), Modifier.testTag("table-title"), fontWeight = FontWeight.SemiBold)
+                }
+                CompositionLocalProvider(LocalInTable provides true) {
+                    TableView(table, actions, Modifier.padding(horizontal = 12.dp).weight(1f, fill = false), pan = true)
                 }
             }
         }

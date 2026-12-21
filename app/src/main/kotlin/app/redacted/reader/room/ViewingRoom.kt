@@ -1,5 +1,11 @@
 package app.redacted.reader.room
 
+import androidx.compose.ui.unit.max
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.safeDrawing
@@ -73,7 +79,7 @@ import app.redacted.reader.designsystem.ViewerQuiet
 import app.redacted.reader.designsystem.ViewerWords
 import app.redacted.reader.reader.Declassifying
 import app.redacted.reader.reader.LocalBarIcons
-import app.redacted.reader.reader.Sideways
+import app.redacted.reader.reader.Landscape
 import app.redacted.reader.reader.TextAction
 import kotlinx.coroutines.delay
 
@@ -81,13 +87,14 @@ import kotlinx.coroutines.delay
 private const val TICK_MS = 250L
 
 /**
- * The viewing room: a recording alone on black. A bar says what it is ([kind]: recovered footage or an outside feed)
- * and whose ([name]); it plays centered on the [stage] with the
- * deck under it. The controls fade three seconds after the last touch while it plays, and a tap brings them back; a
- * double tap on either side skips ten seconds; Back, the side swipe or ✕ closes the room. At the end: END OF RECORDING; a
- * lost feed: FEED LOST, and the wiki's page in the app ([onOriginal]) when the feed may not play in apps. A feed with a
- * [still] shows it while linking, with a blinking LINKING and a running line, until the first frame; one without shows
- * the loader; [grow] lets the stage grow from the card it was opened from. With [canTurn] (rotation locked), the turn mark draws the room sideways.
+ * The viewing room: a recording alone on black, in the middle of the screen. A bar over it says what it is ([kind]:
+ * recovered footage or an outside feed) and whose ([name]); the deck lies over its foot. The controls fade three seconds
+ * after the last touch while it plays, and a tap brings them back; a double tap on either side skips ten seconds and
+ * says so beside the time code; Back, the side swipe or ✕ closes the room. At the end: END OF RECORDING; a lost feed:
+ * FEED LOST, and the wiki's page in the app ([onOriginal]) when the feed may not play in apps. A feed with a [still]
+ * shows it while linking, with a blinking LINKING and a running line, until the first frame; one without shows the
+ * loader; [grow] lets the stage grow from the card it was opened from. On a phone the window turns to landscape while
+ * the room is open.
  */
 @Composable
 internal fun ViewingRoom(
@@ -99,10 +106,10 @@ internal fun ViewingRoom(
     onClose: () -> Unit,
     still: (@Composable (Modifier) -> Unit)? = null,
     grow: Modifier = Modifier,
-    canTurn: Boolean = rotationLocked(),
     clock: () -> Long = { SystemClock.uptimeMillis() },
 ) {
     LocalBarIcons.current.Follow(light = false)
+    Landscape()
     var now by remember { mutableLongStateOf(clock()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -110,7 +117,6 @@ internal fun ViewingRoom(
             delay(TICK_MS)
         }
     }
-    var turned by rememberSaveable { mutableStateOf(false) }
     val shown = deck.controlsShown(now)
     val touch = {
         deck.touched(clock())
@@ -123,51 +129,55 @@ internal fun ViewingRoom(
         val step = (if (forward) SKIP_MS else -SKIP_MS).toInt() / 1000
         jump = Jump(if (at - jump.at < JUMP_SHOWN_MS && jump.seconds * step > 0) jump.seconds + step else step, at)
     }
+    // Held sideways, the bar lies over the picture's top: the time code moves below it while it shows.
+    var barBottom by remember { mutableFloatStateOf(0f) }
+    var monitorTop by remember { mutableFloatStateOf(0f) }
+    val playing = deck.feed == Feed.PLAYING || deck.feed == Feed.PAUSED
+    val barShown = shown || !playing
+    val under = with(LocalDensity.current) { (barBottom - monitorTop).toDp() }
+    val timeTop by animateDpAsState(if (barShown) max(TIME_MARGIN, under + 4.dp) else TIME_MARGIN, label = "time code")
     Box(Modifier.fillMaxSize().background(ViewerGround).testTag("room").then(gestures)) {
-        Sideways(turned && canTurn) {
-            Box(Modifier.fillMaxSize()) {
-                val playing = deck.feed == Feed.PLAYING || deck.feed == Feed.PAUSED
-                // The picture in the middle of the whole screen; the bar and the deck lie over it, so it never moves.
-                Box(Modifier.fillMaxSize(), Alignment.Center) {
-                    Box(Modifier.aspectRatio(16f / 9f).then(grow).testTag("monitor").scanLines()) {
-                        stage(Modifier.fillMaxSize())
-                        // Over the stage, so a player's own page never takes the room's taps.
-                        Box(Modifier.matchParentSize().then(gestures))
-                        if (deck.feed == Feed.LOADING) {
-                            if (still == null) Declassifying(Modifier.matchParentSize().background(ViewerGround), ink = ViewerWords, words = ViewerQuiet) else Linking(still)
-                        }
-                        if (playing) TimeCode(deck.position, jump.seconds.takeIf { now - jump.at < JUMP_SHOWN_MS }, Modifier.align(Alignment.TopStart).padding(10.dp))
+        Box(Modifier.fillMaxSize()) {
+            // The picture in the middle of the whole screen; the bar and the deck lie over it, so it never moves.
+            Box(Modifier.fillMaxSize(), Alignment.Center) {
+                Box(Modifier.aspectRatio(16f / 9f).then(grow).testTag("monitor").scanLines().onGloballyPositioned { monitorTop = it.boundsInRoot().top }) {
+                    stage(Modifier.fillMaxSize())
+                    // Over the stage, so a player's own page never takes the room's taps.
+                    Box(Modifier.matchParentSize().then(gestures))
+                    if (deck.feed == Feed.LOADING) {
+                        if (still == null) Declassifying(Modifier.matchParentSize().background(ViewerGround), ink = ViewerWords, words = ViewerQuiet) else Linking(still)
                     }
-                    when (deck.feed) {
-                        Feed.ENDED -> Ended(deck, name, onClose)
-                        Feed.LOST -> Lost(deck, onOriginal)
-                        else -> Unit
+                    if (playing) {
+                        TimeCode(deck.position, jump.seconds.takeIf { now - jump.at < JUMP_SHOWN_MS }, Modifier.align(Alignment.TopStart).padding(start = TIME_MARGIN, top = timeTop))
                     }
                 }
-                // Everything but the picture fades while it plays.
+                when (deck.feed) {
+                    Feed.ENDED -> Ended(deck, name, onClose)
+                    Feed.LOST -> Lost(deck, onOriginal)
+                    else -> Unit
+                }
+            }
+            // Everything but the picture fades while it plays.
+            Box(
+                Modifier.align(Alignment.TopCenter).fillMaxWidth().testTag("room-bar").onGloballyPositioned { barBottom = it.boundsInRoot().bottom }
+                    .alpha(if (barShown) 1f else 0f)
+                    .background(Brush.verticalGradient(listOf(ViewerGround.copy(alpha = 0.7f), Color.Transparent)))
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+            ) {
+                RoomBar(kind, name, onClose)
+                // Hidden, the bar's buttons don't act: a tap there only brings the controls back.
+                if (!barShown) Box(Modifier.matchParentSize().then(gestures))
+            }
+            AnimatedVisibility(
+                shown && playing,
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+                enter = fadeIn(),
+                exit = fadeOut(),
+            ) {
                 Box(
-                    Modifier.align(Alignment.TopCenter).fillMaxWidth().alpha(if (shown || !playing) 1f else 0f)
-                        .background(Brush.verticalGradient(listOf(ViewerGround.copy(alpha = 0.7f), Color.Transparent)))
-                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
-                ) {
-                    RoomBar(kind, name, onClose, turned.takeIf { canTurn }) {
-                        turned = !turned
-                        touch()
-                    }
-                    // Hidden, the bar's buttons don't act: a tap there only brings the controls back.
-                    if (!shown && playing) Box(Modifier.matchParentSize().then(gestures))
-                }
-                AnimatedVisibility(
-                    shown && playing,
-                    Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
-                    enter = fadeIn(),
-                    exit = fadeOut(),
-                ) {
-                    Box(
-                        Modifier.background(Brush.verticalGradient(listOf(Color.Transparent, ViewerGround.copy(alpha = 0.7f))))
-                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
-                    ) { Controls(deck, touch) }
-                }
+                    Modifier.background(Brush.verticalGradient(listOf(Color.Transparent, ViewerGround.copy(alpha = 0.7f))))
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
+                ) { Controls(deck, touch) }
             }
         }
     }
@@ -175,6 +185,9 @@ internal fun ViewingRoom(
 
 /** A run of double taps: how many seconds they jumped in all, and when the last came. */
 private class Jump(val seconds: Int, val at: Long)
+
+/** How far the time code sits in from the picture's corner. */
+private val TIME_MARGIN = 10.dp
 
 /** How long a jump stays beside the time code. */
 private const val JUMP_SHOWN_MS = 1_200L
@@ -192,23 +205,15 @@ private fun Modifier.roomGestures(deck: Deck, onTouch: () -> Unit, onJump: (forw
     )
 }
 
-/** Whether the phone's own rotation is locked: only then does the room offer to draw a recording sideways. */
+/** ✕, and what is playing and whose. */
 @Composable
-private fun rotationLocked(): Boolean {
-    val resolver = LocalContext.current.contentResolver
-    return remember { Settings.System.getInt(resolver, Settings.System.ACCELEROMETER_ROTATION, 0) == 0 }
-}
-
-/** ✕, what is playing and whose, and the turn mark when there is one ([turned] not null). */
-@Composable
-private fun RoomBar(kind: String, name: String, onClose: () -> Unit, turned: Boolean?, onTurn: () -> Unit) =
+private fun RoomBar(kind: String, name: String, onClose: () -> Unit) =
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClose) { Glyph(Glyphs.CLOSE, stringResource(R.string.close), color = ViewerInk) }
         Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
             Text(kind, color = ViewerQuiet, fontFamily = FactFont, fontSize = 11.sp, letterSpacing = 1.sp)
             Text(name, color = ViewerWords, fontFamily = FactFont, fontSize = 13.sp)
         }
-        if (turned != null) TurnMark(turned, onTurn)
     }
 
 /**
@@ -217,7 +222,7 @@ private fun RoomBar(kind: String, name: String, onClose: () -> Unit, turned: Boo
  */
 @Composable
 private fun TimeCode(position: Long, jumped: Int?, modifier: Modifier) =
-    Row(modifier, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+    Row(modifier.testTag("time-code"), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
         Box(Modifier.size(8.dp).background(RecordingRed, CircleShape))
         Text(deckTime(position), color = ViewerInk, fontFamily = FactFont, fontSize = 12.sp, letterSpacing = 1.sp)
         if (jumped != null && jumped != 0) {
@@ -250,15 +255,6 @@ private fun Controls(deck: Deck, onTouch: () -> Unit) =
             Text(deckTime(deck.length), color = ViewerQuiet, fontFamily = FactFont, fontSize = 12.sp)
         }
     }
-
-/** A quarter turn: the room is drawn sideways, the app stays as it is. */
-@Composable
-private fun TurnMark(turned: Boolean, onTurn: () -> Unit) {
-    val turn = stringResource(if (turned) R.string.turn_back else R.string.turn_sideways)
-    IconButton(onTurn, Modifier.semantics { contentDescription = turn }) {
-        Text("↷", color = if (turned) ViewerInk else ViewerQuiet, fontFamily = FactFont, fontSize = 22.sp)
-    }
-}
 
 /** While a feed links: its [still], a blinking red dot and LINKING where the time code will be, a line running under it. */
 @Composable

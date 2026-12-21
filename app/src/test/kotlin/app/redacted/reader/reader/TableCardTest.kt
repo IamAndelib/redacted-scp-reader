@@ -37,6 +37,7 @@ import app.redacted.reader.model.TableCell
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.annotation.Config
 import kotlinx.coroutines.runBlocking
 
 class TableCardTest : ScreenTest() {
@@ -124,25 +125,25 @@ class TableCardTest : ScreenTest() {
     }
 
     @Test
-    fun `expand shows the whole table sideways, and back returns to the card`() {
+    fun `expand turns the window to landscape on a phone, and close turns it back`() {
         show(wide)
         screen.onNodeWithText("Expand table · 7 rows").performClick()
-        screen.onNodeWithTag("table-title").assertExists()
-        // Drawn turned on an upright phone: its title reads from top to bottom.
+        // Drawn upright in the turned window: its title reads across.
         val title = screen.onNodeWithTag("table-title").getBoundsInRoot()
-        assertTrue("$title", title.bottom - title.top > title.right - title.left)
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, screen.activity.requestedOrientation)
+        assertTrue("$title", title.right - title.left > title.bottom - title.top)
         screen.onNodeWithContentDescription("Close").performClick()
         screen.onNodeWithTag("table-title").assertDoesNotExist()
         screen.onNodeWithText("Expand table · 7 rows").assertIsDisplayed()
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, screen.activity.requestedOrientation)
     }
 
     @Test
-    fun `the app is never turned for the table, so nothing has to turn it back`() {
+    @Config(qualifiers = "w800dp-h1280dp")
+    fun `on a tablet the window keeps its way up`() {
         show(wide)
         screen.onNodeWithText("Expand table · 7 rows").performClick()
-        assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, screen.activity.requestedOrientation)
-        screen.onNodeWithContentDescription("Close").performClick()
-        screen.onNodeWithText("Expand table · 7 rows").assertIsDisplayed()
+        screen.onNodeWithTag("table-title").assertExists()
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, screen.activity.requestedOrientation)
     }
 
