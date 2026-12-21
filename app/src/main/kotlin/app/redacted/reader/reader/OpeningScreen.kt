@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
@@ -84,6 +85,9 @@ fun OpeningScreen(
                             FolderButton(onRead) { Text(stringResource(R.string.read, minutes(article.blocks))) }
                         } else if (state is ReaderState.Problem) {
                             Problem(state.kind, onRetry)
+                        } else {
+                            // A slow file: the folder says it is on its way, in the folder's own ink.
+                            Declassifying(Modifier.fillMaxWidth(), ink = OnClassColor, words = OnClassColor)
                         }
                     }
                 },

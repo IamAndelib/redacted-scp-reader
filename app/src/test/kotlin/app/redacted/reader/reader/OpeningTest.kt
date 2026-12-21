@@ -56,6 +56,17 @@ class OpeningTest : ScreenTest() {
     }
 
     @Test
+    fun `a slow file shows the bars in its folder until the page is there`() {
+        open()
+        screen.waitForIdle()
+        screen.mainClock.advanceTimeBy(400)
+        screen.onNodeWithText("DECLASSIFYING…").assertIsDisplayed()
+        state = ReaderState.Shown(Lamp)
+        screen.waitForIdle()
+        screen.onNodeWithText("DECLASSIFYING…").assertDoesNotExist()
+    }
+
+    @Test
     fun `the folder shows the number before the page is there`() {
         open()
         screen.onNodeWithText("173").assertIsDisplayed()
