@@ -1,7 +1,5 @@
 package app.redacted.reader.reader
 
-import android.content.pm.ActivityInfo
-import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,7 +15,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -265,32 +262,39 @@ private fun tableSize(grid: Grid) = stringResource(
 /** The whole table over the screen, turned sideways; its first column and header row stay while it slides. */
 @Composable
 private fun TableScreen(table: Block.Table, grid: Grid, actions: BlockActions, onClose: () -> Unit) {
-    val activity = LocalActivity.current
-    // What the app asked for before: kept while Android builds the screen anew for the turn.
-    val before = rememberSaveable { activity?.requestedOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
-    DisposableEffect(activity) {
-        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        onDispose {
-            // Gone only for the turn itself: the table comes back sideways at once.
-            if (activity != null && !activity.isChangingConfigurations) {
-                // "Unspecified" leaves a phone whose rotation is locked lying sideways; the reader's own way round
-                // follows the lock, or the phone's sensor when it is free.
-                activity.requestedOrientation = before.takeIf { it != ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED } ?: ActivityInfo.SCREEN_ORIENTATION_USER
+    Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Surface(Modifier.fillMaxSize()) {
+            Box(Modifier.safeDrawingPadding()) {
+                Sideways {
+                    Column {
+                        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(end = 16.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+                            IconButton(onClose) { Glyph(Glyphs.CLOSE, stringResource(R.string.close)) }
+                            Text(tableSize(grid), Modifier.testTag("table-title"), fontWeight = FontWeight.SemiBold)
+                        }
+                        CompositionLocalProvider(LocalInTable provides true) {
+                            TableView(table, actions, Modifier.padding(horizontal = 12.dp).weight(1f, fill = false), down = rememberScrollState())
+                        }
+                    }
+                }
             }
         }
     }
-    Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Surface(Modifier.fillMaxSize()) {
-            Column(Modifier.safeDrawingPadding()) {
-                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(end = 16.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-                    IconButton(onClose) { Glyph(Glyphs.CLOSE, stringResource(R.string.close)) }
-                    Text(tableSize(grid), fontWeight = FontWeight.SemiBold)
-                }
-                CompositionLocalProvider(LocalInTable provides true) {
-                    TableView(table, actions, Modifier.padding(horizontal = 12.dp).weight(1f, fill = false), down = rememberScrollState())
-                }
-            }
-        }
+}
+
+/**
+ * Where the room is taller than wide, [content] is drawn a quarter turn round, to be read with the phone held sideways.
+ * The app itself is never turned: a phone whose rotation is locked would stay sideways after it, and every turn
+ * builds the screen anew.
+ */
+@Composable
+private fun Sideways(content: @Composable () -> Unit) = Layout(content) { measurables, constraints ->
+    val wide = constraints.maxWidth
+    val high = constraints.maxHeight
+    val turn = high > wide
+    val placeable = measurables.single().measure(if (turn) Constraints.fixed(high, wide) else Constraints.fixed(wide, high))
+    layout(wide, high) {
+        // Turned round its middle, with its top towards the phone's right edge, the way a phone turns to landscape.
+        if (turn) placeable.placeWithLayer((wide - high) / 2, (high - wide) / 2) { rotationZ = 90f } else placeable.place(0, 0)
     }
 }
 

@@ -90,22 +90,22 @@ class TableCardTest : ScreenTest() {
         show(wide)
         screen.onNodeWithText("Expand table").performClick()
         screen.onNodeWithText("Lamp 6").assertExists()
-        assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, screen.activity.requestedOrientation)
+        // Drawn turned on an upright phone: its title reads from top to bottom.
+        val title = screen.onNodeWithTag("table-title").getBoundsInRoot()
+        assertTrue("$title", title.bottom - title.top > title.right - title.left)
         screen.onNodeWithContentDescription("Close").performClick()
         screen.onNodeWithText("Lamp 6").assertDoesNotExist()
         screen.onNodeWithText("Expand table").assertIsDisplayed()
-        // "Unspecified" would leave a phone with rotation locked lying sideways: the reader's own rotation comes back.
-        assertEquals(ActivityInfo.SCREEN_ORIENTATION_USER, screen.activity.requestedOrientation)
     }
 
     @Test
-    fun `closing the table gives back the orientation the app asked for before`() {
-        screen.runOnUiThread { screen.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+    fun `the app is never turned for the table, so nothing has to turn it back`() {
         show(wide)
         screen.onNodeWithText("Expand table").performClick()
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, screen.activity.requestedOrientation)
         screen.onNodeWithContentDescription("Close").performClick()
         screen.onNodeWithText("Expand table").assertIsDisplayed()
-        assertEquals(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, screen.activity.requestedOrientation)
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, screen.activity.requestedOrientation)
     }
 
     @Test
