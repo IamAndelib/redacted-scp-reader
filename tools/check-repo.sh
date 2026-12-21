@@ -44,5 +44,14 @@ PY
 )
 [[ -n $wordy ]] && { printf 'FAIL  Strings over 12 words\n%s\n\n' "$wordy"; failed=1; }
 
+# One format for all code (ktlint, set in .editorconfig). GRADLE says how to run Gradle here, such as ./gradlew in CI.
+if [[ -z ${GRADLE:-} ]]; then
+  printf 'FAIL  Format not checked: set GRADLE to the command that runs Gradle\n\n'
+  failed=1
+elif ! unformatted=$($GRADLE -q spotlessCheck 2>&1); then
+  printf 'FAIL  Code not formatted: run spotlessApply\n%s\n\n' "$(grep -E '^\s+\S+\.kts?$|ktlint|wrong' <<<"$unformatted" | head -20)"
+  failed=1
+fi
+
 [[ $failed == 0 ]] && echo "Codebase rules: all passed"
 exit "$failed"
