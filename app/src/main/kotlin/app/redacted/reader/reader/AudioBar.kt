@@ -10,13 +10,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -90,6 +88,8 @@ internal fun AudioBar(url: String, onClose: () -> Unit, modifier: Modifier = Mod
                 }
                 if (failed) {
                     Text(stringResource(R.string.cannot_play), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else if (!ready) {
+                    LiftingBars()
                 } else {
                     LinearProgressIndicator({ heard }, Modifier.fillMaxWidth())
                 }
@@ -98,15 +98,5 @@ internal fun AudioBar(url: String, onClose: () -> Unit, modifier: Modifier = Mod
         }
     }
 }
-
-/** Asks before a sound from a server that isn't the wiki's plays: that server learns who listens. */
-@Composable
-internal fun AskToPlay(url: String, onPlay: () -> Unit, onCancel: () -> Unit) = AlertDialog(
-    onDismissRequest = onCancel,
-    title = { Text(stringResource(R.string.play_sound_from, Uri.parse(url).host.orEmpty().uppercase())) },
-    text = { Text(stringResource(R.string.play_sound_why)) },
-    confirmButton = { TextButton(onPlay) { Text(stringResource(R.string.play)) } },
-    dismissButton = { TextButton(onCancel) { Text(stringResource(R.string.not_now)) } },
-)
 
 private fun fileOf(url: String) = Uri.parse(url).lastPathSegment ?: url

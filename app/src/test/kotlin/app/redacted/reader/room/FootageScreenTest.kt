@@ -17,7 +17,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 
-/** An outside feed in the viewing room: asked for first, played without cookies, and its page never goes elsewhere. */
+/** An outside feed in the viewing room: played at once without cookies, and its page never goes elsewhere. */
 class FootageScreenTest : ScreenTest() {
     private fun web(view: View = screen.activity.window.decorView): WebView? =
         view as? WebView ?: (view as? ViewGroup)?.let { group -> (0 until group.childCount).firstNotNullOfOrNull { web(group.getChildAt(it)) } }
@@ -27,11 +27,10 @@ class FootageScreenTest : ScreenTest() {
     }
 
     @Test
-    fun `it asks before the feed loads, then plays it without cookies`() {
+    fun `the feed loads at once, without cookies`() {
         room()
         screen.onNodeWithText("SCP-0000 · YOUTUBE").assertExists()
-        assertTrue(web() == null)
-        screen.onNodeWithText("Play").performClick()
+        screen.onNodeWithText("Play").assertDoesNotExist()
         screen.waitForIdle()
         val loaded = shadowOf(web()).lastLoadDataWithBaseURL
         assertTrue(loaded.data, loaded.data.contains("https://www.youtube-nocookie.com/embed/abcDEF12_-x?"))
@@ -45,7 +44,6 @@ class FootageScreenTest : ScreenTest() {
     @Test
     fun `a crashed player says the feed is lost, and the app goes on`() {
         room()
-        screen.onNodeWithText("Play").performClick()
         screen.waitForIdle()
         val view = web()!!
         val gone = object : RenderProcessGoneDetail() {
@@ -59,7 +57,6 @@ class FootageScreenTest : ScreenTest() {
     @Test
     fun `the recording pauses when the app leaves the screen`() {
         room()
-        screen.onNodeWithText("Play").performClick()
         screen.waitForIdle()
         val view = web()!!
         screen.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
@@ -70,7 +67,6 @@ class FootageScreenTest : ScreenTest() {
     @Test
     fun `the feed's page never goes elsewhere, the player in it does as it does`() {
         room()
-        screen.onNodeWithText("Play").performClick()
         screen.waitForIdle()
         val view = web()!!
         val client = shadowOf(view).webViewClient

@@ -171,10 +171,7 @@
     <string name="plain">Plain</string>
     <string name="play">Play</string>
     <string name="pause">Pause</string>
-    <string name="not_now">Not now</string>
     <string name="cannot_play">This sound can’t be played.</string>
-    <string name="play_sound_from">EXTERNAL FEED · %1$s</string>
-    <string name="play_sound_why">Relayed from outside the archive. The relay notes each playback.</string>
     <string name="video_on">EXTERNAL FEED · %1$s</string>
     <!-- The viewing room. -->
     <string name="external_feed">EXTERNAL FEED</string>
@@ -189,7 +186,8 @@
     <string name="time_line">Time line</string>
     <string name="turn_sideways">Show it sideways</string>
     <string name="turn_back">Show it upright</string>
-    <string name="video_why">Relayed from outside the archive. The relay notes each viewing.</string>
+    <string name="video_why">Relayed from outside the archive.</string>
+    <string name="linking">LINKING</string>
     <string name="original_of">Original · %1$s</string>
     <string name="withheld_part">WITHHELD PART</string>
     <!-- The original's switch: the withheld part alone, or the whole page at it. -->

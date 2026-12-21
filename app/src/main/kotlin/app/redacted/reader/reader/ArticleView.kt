@@ -9,8 +9,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.rememberUpdatedState
-import app.redacted.reader.original.isWikiServer
-import android.net.Uri
 import app.redacted.reader.model.classBars
 import androidx.compose.runtime.saveable.Saver
 import app.redacted.reader.model.footnotes
@@ -130,15 +128,13 @@ internal fun ArticleView(
     }
 
     var sound by rememberSaveable { mutableStateOf<String?>(null) }
-    var asking by rememberSaveable { mutableStateOf<String?>(null) }
     val actions = remember(article, settings.otherPictures) {
         BlockActions(
             onLink = { target ->
                 when (target) {
                     is LinkTarget.File -> onRefer(target.slug)
                     is LinkTarget.Web -> onWeb(target.url)
-                    // The wiki's own sounds play at once; another server learns who listens, so it waits for a yes.
-                    is LinkTarget.Audio -> if (isWikiServer(Uri.parse(target.url).host)) sound = target.url else asking = target.url
+                    is LinkTarget.Audio -> sound = target.url
                     LinkTarget.None -> Unit
                 }
             },
@@ -212,7 +208,6 @@ internal fun ArticleView(
             sound?.let { AudioBar(it, onClose = { sound = null }) }
         }
     }
-    asking?.let { url -> AskToPlay(url, onPlay = { sound = url; asking = null }, onCancel = { asking = null }) }
     note?.let { (number, words) -> FootnoteCard(number, words, notes[number], actions) { note = null } }
     if (sheet != null) {
         ReadingSheet(sheet, onSheet, sections, current, ::jump, settings.theme) { theme -> onChange { it.copy(theme = theme) } }

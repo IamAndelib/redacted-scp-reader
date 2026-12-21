@@ -18,6 +18,10 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
+import app.redacted.reader.room.StillRoute
+import app.redacted.reader.room.GrowingStills
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
 import app.redacted.reader.room.FootageScreen
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -68,6 +72,7 @@ private enum class TopTab(val route: Any, @param:StringRes val label: Int, val i
 fun ReaderApp() {
     LocalBarIcons.current.Apply()
     val navController = rememberNavController()
+    GrowingStills {
     NavHost(
         navController,
         startDestination = Tabs,
@@ -83,6 +88,7 @@ fun ReaderApp() {
         }
         composable<ReadFile> { entry ->
             val stage by entry.savedStateHandle.getStateFlow(STAGE, entry.startStage()).collectAsStateWithLifecycle()
+            StillRoute(this) {
             ReaderScreen(
                 slug = entry.toRoute<ReadFile>().slug,
                 stage,
@@ -94,9 +100,12 @@ fun ReaderApp() {
                 onWeb = { url, title, hint, hints -> if (entry.isOnScreen()) navController.navigate(WebPage(url, title, hint, hints)) },
                 onFootage = { site, id, name, original, title -> if (entry.isOnScreen()) navController.navigate(Footage(site, id, name, original, title)) },
             )
+            }
         }
-        composable<Footage> { entry ->
+        // The room fades in and out around the still, which grows from the card and back.
+        composable<Footage>(enterTransition = { fadeIn() }, exitTransition = { fadeOut() }, popEnterTransition = { fadeIn() }, popExitTransition = { fadeOut() }) { entry ->
             val footage = entry.toRoute<Footage>()
+            StillRoute(this) {
             FootageScreen(
                 footage.site,
                 footage.id,
@@ -104,6 +113,7 @@ fun ReaderApp() {
                 onOriginal = { if (entry.isOnScreen()) navController.navigate(WebPage(footage.original, footage.title)) },
                 onClose = { if (entry.isOnScreen()) navController.popBackStack() },
             )
+            }
         }
         composable<WebPage> { entry ->
             val page = entry.toRoute<WebPage>()
@@ -115,6 +125,7 @@ fun ReaderApp() {
                 onFile = { if (entry.isOnScreen()) navController.navigate(ReadFile(it)) },
                 onClose = { if (entry.isOnScreen()) navController.popBackStack() })
         }
+    }
     }
 }
 

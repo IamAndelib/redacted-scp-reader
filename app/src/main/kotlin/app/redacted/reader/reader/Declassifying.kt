@@ -1,6 +1,7 @@
 package app.redacted.reader.reader
 
 import android.animation.ValueAnimator
+import androidx.compose.animation.core.InfiniteTransition
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.StartOffset
@@ -12,9 +13,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -63,13 +66,7 @@ internal fun Declassifying(modifier: Modifier = Modifier, still: Boolean = !Valu
         val lift = if (still) null else rememberInfiniteTransition("lift")
         Column(Modifier.widthIn(max = 220.dp).fillMaxWidth(0.6f).padding(16.dp), Arrangement.spacedBy(9.dp), Alignment.Start) {
             LiftingLines.forEachIndexed { i, width ->
-                val shown = lift?.animateFloat(
-                    1f,
-                    0.3f,
-                    infiniteRepeatable(tween(LIFT_MS, easing = LinearEasing), RepeatMode.Reverse, StartOffset(i * LIFT_MS / LiftingLines.size)),
-                    "line $i",
-                )
-                Box(Modifier.fillMaxWidth(width).height(10.dp).alpha(shown?.value ?: 1f).background(ink))
+                Box(Modifier.fillMaxWidth(width).height(10.dp).alpha(lift.lifted(i)).background(ink))
             }
             Text(
                 stringResource(R.string.declassifying),
@@ -80,5 +77,25 @@ internal fun Declassifying(modifier: Modifier = Modifier, still: Boolean = !Valu
                 letterSpacing = 1.3.sp,
             )
         }
+    }
+}
+
+/** How far line [i] has lifted: its bar's opacity, in turn with the others; fully there when the loader stands still. */
+@Composable
+private fun InfiniteTransition?.lifted(i: Int): Float = this?.animateFloat(
+    1f,
+    0.3f,
+    infiniteRepeatable(tween(LIFT_MS, easing = LinearEasing), RepeatMode.Reverse, StartOffset(i * LIFT_MS / LiftingLines.size)),
+    "line $i",
+)?.value ?: 1f
+
+/** The loader in one line, for a wait inside a small control (a sound being prepared): the same bars, side by side. */
+@Composable
+internal fun LiftingBars(modifier: Modifier = Modifier, still: Boolean = !ValueAnimator.areAnimatorsEnabled()) {
+    val label = stringResource(R.string.loading)
+    val ink = MaterialTheme.colorScheme.onSurface
+    val lift = if (still) null else rememberInfiniteTransition("lift")
+    Row(modifier.semantics { contentDescription = label }, Arrangement.spacedBy(4.dp)) {
+        LiftingLines.indices.forEach { i -> Box(Modifier.width(26.dp).height(5.dp).alpha(lift.lifted(i)).background(ink)) }
     }
 }

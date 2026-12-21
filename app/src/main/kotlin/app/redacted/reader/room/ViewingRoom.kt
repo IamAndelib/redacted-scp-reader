@@ -4,19 +4,25 @@ import android.os.SystemClock
 import android.provider.Settings
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -25,6 +31,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -39,8 +46,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
@@ -69,12 +74,12 @@ private const val TICK_MS = 250L
 
 /**
  * The viewing room: a recording alone on black. A bar says what it is ([kind]: recovered footage or an outside feed)
- * and whose ([name]); the redaction-lifting loader shows until it plays; then it plays centered on the [stage] with the
+ * and whose ([name]); it plays centered on the [stage] with the
  * deck under it. The controls fade three seconds after the last touch while it plays, and a tap brings them back; a
- * double tap on either side skips ten seconds; a swipe down or Back closes the room. At the end: END OF RECORDING; a
- * lost feed: FEED LOST, and the wiki's page in the app ([onOriginal]) when the feed may not play in apps. An outside feed
- * first says what it is ([ask]) and loads only once the reader agrees. With [canTurn] (rotation locked), the turn mark
- * draws the room sideways.
+ * double tap on either side skips ten seconds; Back, the side swipe or ✕ closes the room. At the end: END OF RECORDING; a
+ * lost feed: FEED LOST, and the wiki's page in the app ([onOriginal]) when the feed may not play in apps. A feed with a
+ * [still] shows it while linking, with a blinking LINKING and a running line, until the first frame; one without shows
+ * the loader; [grow] lets the stage grow from the card it was opened from. With [canTurn] (rotation locked), the turn mark draws the room sideways.
  */
 @Composable
 internal fun ViewingRoom(
@@ -84,7 +89,8 @@ internal fun ViewingRoom(
     stage: @Composable (Modifier) -> Unit,
     onOriginal: () -> Unit,
     onClose: () -> Unit,
-    ask: String? = null,
+    still: (@Composable (Modifier) -> Unit)? = null,
+    grow: Modifier = Modifier,
     canTurn: Boolean = rotationLocked(),
     clock: () -> Long = { SystemClock.uptimeMillis() },
 ) {
@@ -97,13 +103,12 @@ internal fun ViewingRoom(
         }
     }
     var turned by rememberSaveable { mutableStateOf(false) }
-    var allowed by rememberSaveable { mutableStateOf(ask == null) }
     val shown = deck.controlsShown(now)
     val touch = {
         deck.touched(clock())
         now = clock()
     }
-    val gestures = Modifier.roomGestures(deck, touch, onClose)
+    val gestures = Modifier.roomGestures(deck, touch)
     Box(Modifier.fillMaxSize().background(Color.Black).testTag("room").then(gestures)) {
         Sideways(turned && canTurn) {
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -118,11 +123,13 @@ internal fun ViewingRoom(
                     if (!shown && playing) Box(Modifier.matchParentSize().then(gestures))
                 }
                 Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
-                    Box(Modifier.aspectRatio(16f / 9f).scanLines()) {
-                        if (allowed) stage(Modifier.fillMaxSize())
+                    Box(Modifier.aspectRatio(16f / 9f).then(grow).testTag("monitor").scanLines()) {
+                        stage(Modifier.fillMaxSize())
                         // Over the stage, so a player's own page never takes the room's taps.
                         Box(Modifier.matchParentSize().then(gestures))
-                        if (!allowed) Asking(ask.orEmpty()) { allowed = true } else if (deck.feed == Feed.LOADING) Declassifying(Modifier.matchParentSize().background(Color.Black))
+                        if (deck.feed == Feed.LOADING) {
+                            if (still == null) Declassifying(Modifier.matchParentSize().background(Color.Black)) else Linking(still)
+                        }
                         if (playing) TimeCode(deck.position, Modifier.align(Alignment.TopStart).padding(10.dp))
                     }
                     when (deck.feed) {
@@ -137,15 +144,8 @@ internal fun ViewingRoom(
     }
 }
 
-/** A tap shows the controls, a double tap on either half skips ten seconds that way, a swipe down closes the room. */
-private fun Modifier.roomGestures(deck: Deck, onTouch: () -> Unit, onClose: () -> Unit) = pointerInput(deck) {
-    var down = 0f
-    detectVerticalDragGestures(
-        onDragStart = { down = 0f },
-        onDragEnd = { if (down > 120.dp.toPx()) onClose() },
-        onVerticalDrag = { _, drag -> down += drag },
-    )
-}.pointerInput(deck) {
+/** A tap shows the controls, a double tap on either half skips ten seconds that way. */
+private fun Modifier.roomGestures(deck: Deck, onTouch: () -> Unit) = pointerInput(deck) {
     detectTapGestures(
         onTap = { onTouch() },
         onDoubleTap = { at ->
@@ -182,17 +182,6 @@ private fun TimeCode(position: Long, modifier: Modifier) =
         Text(deckTime(position), color = Color.White, fontFamily = FactFont, fontSize = 12.sp, letterSpacing = 1.sp)
     }
 
-/** Faint lines across the picture, as on a monitor. */
-private fun Modifier.scanLines() = drawWithContent {
-    drawContent()
-    val gap = 3.dp.toPx()
-    var y = 0f
-    while (y < size.height) {
-        drawLine(Color.Black.copy(alpha = 0.12f), Offset(0f, y), Offset(size.width, y), 1f)
-        y += gap
-    }
-}
-
 @Composable
 private fun Controls(deck: Deck, onTouch: () -> Unit) =
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -228,15 +217,29 @@ private fun TurnMark(turned: Boolean, onTurn: () -> Unit) {
     }
 }
 
-/** What an outside feed is, before anything is asked of its server. */
+/** While a feed links: its [still], a blinking red dot and LINKING where the time code will be, a line running under it. */
 @Composable
-private fun Asking(why: String, onPlay: () -> Unit) = Panel {
-    Text(why, color = ViewerWords, fontSize = 14.sp)
-    Button(onPlay, Modifier.heightIn(min = 48.dp), colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black)) {
-        Glyph(Glyphs.PLAY, null, size = 16.dp, color = Color.Black)
-        Text(stringResource(R.string.play), Modifier.padding(start = 8.dp))
+private fun BoxScope.Linking(still: @Composable (Modifier) -> Unit) {
+    still(Modifier.matchParentSize())
+    val blink by rememberInfiniteTransition(label = "blink").animateFloat(
+        initialValue = 1f,
+        targetValue = 0.2f,
+        animationSpec = infiniteRepeatable(tween(BLINK_MS), RepeatMode.Reverse),
+        label = "dot",
+    )
+    Row(Modifier.align(Alignment.TopStart).padding(10.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+        Box(Modifier.size(8.dp).alpha(blink).background(RecordingRed, CircleShape))
+        Text(stringResource(R.string.linking), color = Color.White, fontFamily = FactFont, fontSize = 12.sp, letterSpacing = 1.sp)
     }
+    LinearProgressIndicator(
+        Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(2.dp).testTag("running-line"),
+        color = Color.White,
+        trackColor = Color.Transparent,
+    )
 }
+
+/** Half a blink of the red dot while a feed links. */
+private const val BLINK_MS = 600
 
 @Composable
 private fun Ended(deck: Deck, name: String, onReturn: () -> Unit) = Panel {

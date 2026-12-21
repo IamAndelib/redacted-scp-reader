@@ -156,6 +156,7 @@ internal fun WebFeedStage(feed: WebFeed, modifier: Modifier = Modifier) = key(fe
                 }
                 webChromeClient = WebChromeClient()
                 setBackgroundColor(android.graphics.Color.BLACK)
+                quietPlayers(this)
                 feed.attach(this)
                 view = this
             }

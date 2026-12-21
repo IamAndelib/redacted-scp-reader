@@ -11,6 +11,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performFirstLinkClick
 import app.redacted.reader.ScreenTest
@@ -23,11 +25,17 @@ import app.redacted.reader.model.Span
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowMediaPlayer
+import org.robolectric.shadows.util.DataSource
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.compose.ui.test.onNodeWithContentDescription
 import app.redacted.reader.room.FootageScreen
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import app.redacted.reader.room.StillRoute
+import app.redacted.reader.room.GrowingStills
 import org.junit.Assert.assertEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.performScrollToNode
@@ -71,14 +79,23 @@ class MediaTest : ScreenTest() {
     }
 
     @Test
-    fun `a sound from elsewhere asks first`() {
+    fun `a sound from elsewhere plays at once, without asking`() {
         page(sound("https://sounds.example.org/hum.mp3"))
         screen.onNodeWithText("Hear", substring = true).performFirstLinkClick()
-        screen.onNodeWithText("EXTERNAL FEED · SOUNDS.EXAMPLE.ORG").assertIsDisplayed()
-        screen.onNodeWithText("Relayed from outside the archive. The relay notes each playback.").assertIsDisplayed()
-        screen.onNodeWithText("hum.mp3").assertDoesNotExist()
-        screen.onNodeWithText("Play").performClick()
         screen.onNodeWithText("hum.mp3").assertIsDisplayed()
+        screen.onNodeWithText("EXTERNAL FEED · SOUNDS.EXAMPLE.ORG").assertDoesNotExist()
+    }
+
+    @Test
+    fun `while a sound is prepared, the loader's bars lift where its line will be`() {
+        val url = "https://scp-wiki.wdfiles.com/local--files/scp-0000/hum.mp3"
+        // Known to the test's player, and prepared only when told: it stays in its wait.
+        ShadowMediaPlayer.addMediaInfo(DataSource.toDataSource(url), ShadowMediaPlayer.MediaInfo(60_000, -1))
+        page(sound(url))
+        screen.onNodeWithText("Hear", substring = true).performFirstLinkClick()
+        screen.mainClock.advanceTimeBy(1_000)
+        screen.onNodeWithContentDescription("Loading").assertExists()
+        screen.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo(0f, 0f..1f))).assertDoesNotExist()
     }
 
     @Test
@@ -86,7 +103,7 @@ class MediaTest : ScreenTest() {
         var opened: Pair<Block.Video, String>? = null
         val video = Block.Video(Block.Video.YOUTUBE, "abcDEF12_-x")
         page(video, onVideo = { v, name -> opened = v to name })
-        screen.onNodeWithText("Relayed from outside the archive. The relay notes each viewing.").assertIsDisplayed()
+        screen.onNodeWithText("Relayed from outside the archive.").assertIsDisplayed()
         assertTrue(web() == null)
         screen.onNodeWithText("EXTERNAL FEED · YOUTUBE").performClick()
         assertEquals(video to "SCP-0000 · YOUTUBE", opened)
@@ -113,5 +130,36 @@ class MediaTest : ScreenTest() {
         screen.onNodeWithContentDescription("Close").performClick()
         screen.waitForIdle()
         assertEquals(before, screen.onNodeWithText("EXTERNAL FEED · YOUTUBE").getUnclippedBoundsInRoot().top)
+    }
+
+    @Test
+    fun `the card's still grows into the room`() {
+        val blocks = listOf(text("Before the tape."), Block.Video(Block.Video.YOUTUBE, "abcDEF12_-x"), text("After the tape."))
+        screen.mainClock.autoAdvance = false
+        screen.setContent {
+            val nav = rememberNavController()
+            RedactedTheme {
+                GrowingStills {
+                    NavHost(nav, startDestination = "file") {
+                        composable("file") {
+                            StillRoute(this) {
+                                ReadingPage("SCP-0000", ReaderState.Shown(Article("scp-0000", "SCP-0000", "https://scpwiki.com/scp-0000", blocks = blocks)), ReaderSettings(), {}, {}, {}, {}, {}, {}, onVideo = { _, _ -> nav.navigate("room") })
+                            }
+                        }
+                        composable("room") { StillRoute(this) { FootageScreen(Block.Video.YOUTUBE, "abcDEF12_-x", "SCP-0000 · YOUTUBE", {}) { nav.popBackStack() } } }
+                    }
+                }
+            }
+        }
+        screen.mainClock.advanceTimeBy(1_000)
+        fun monitors() = screen.onAllNodesWithTag("monitor", useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
+        val card = monitors().single()
+        screen.onNodeWithText("EXTERNAL FEED · YOUTUBE").performClick()
+        screen.mainClock.advanceTimeBy(100)
+        val between = monitors()
+        screen.mainClock.advanceTimeBy(2_000)
+        val room = monitors().single()
+        // Partway, a monitor is wider than the card and narrower than the room: the still is growing from one to the other.
+        assertTrue("$card → $between → $room", between.any { it.width > card.width + 1 && it.width < room.width - 1 })
     }
 }

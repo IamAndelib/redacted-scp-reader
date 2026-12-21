@@ -44,7 +44,7 @@ class ViewingRoomTest : ScreenTest() {
     private var closed = 0
     private var originals = 0
 
-    private fun room(ask: String? = null, canTurn: Boolean = false) {
+    private fun room(canTurn: Boolean = false, ready: Boolean = true) {
         screen.mainClock.autoAdvance = false
         screen.setContent {
             RedactedTheme(dark = false) {
@@ -54,7 +54,7 @@ class ViewingRoomTest : ScreenTest() {
                     name = "SCP-0000 · YOUTUBE",
                     deck = deck,
                     stage = { Box(it.fillMaxSize().background(Color.DarkGray).testTag("stage")) },
-                    ask = ask,
+                    still = { Box(it.fillMaxSize().background(Color.Gray).testTag("still")) },
                     canTurn = canTurn,
                     onOriginal = { originals++ },
                     onClose = { closed++ },
@@ -63,7 +63,7 @@ class ViewingRoomTest : ScreenTest() {
                 }
             }
         }
-        act {
+        if (ready) act {
             deck.ready(60_000)
             deck.progress(5_000, 60_000)
             deck.touched(screen.mainClock.currentTime)
@@ -128,13 +128,17 @@ class ViewingRoomTest : ScreenTest() {
     }
 
     @Test
-    fun `an outside feed asks before it loads`() {
-        room(ask = "Relayed from outside the archive.")
-        screen.onNodeWithTag("stage").assertDoesNotExist()
-        screen.onNodeWithText("Relayed from outside the archive.").assertIsDisplayed()
-        screen.onNodeWithText("Play").performClick()
-        screen.mainClock.advanceTimeBy(600)
+    fun `the feed loads at once, its still with LINKING and a running line until the first frame`() {
+        room(ready = false)
         screen.onNodeWithTag("stage").assertExists()
+        screen.onNodeWithTag("still").assertIsDisplayed()
+        screen.onNodeWithText("LINKING").assertIsDisplayed()
+        screen.onNodeWithTag("running-line").assertExists()
+        screen.onNodeWithText("Play").assertDoesNotExist()
+        act { deck.ready(60_000) }
+        screen.onNodeWithTag("still").assertDoesNotExist()
+        screen.onNodeWithText("LINKING").assertDoesNotExist()
+        screen.onNodeWithTag("running-line").assertDoesNotExist()
     }
 
     @Test
@@ -174,10 +178,10 @@ class ViewingRoomTest : ScreenTest() {
     private fun record(name: String) = captureScreenRoboImage("${System.getProperty("screenshots")}/$name.png")
 
     @Test
-    fun `a swipe down closes the room`() {
+    fun `a swipe down leaves the room open`() {
         room()
         screen.onNodeWithTag("room").performTouchInput { swipeDown() }
         screen.mainClock.advanceTimeBy(600)
-        assertEquals(1, closed)
+        assertEquals(0, closed)
     }
 }

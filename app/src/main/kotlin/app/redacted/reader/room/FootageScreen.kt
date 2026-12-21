@@ -5,7 +5,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import app.redacted.reader.R
 import app.redacted.reader.original.WebFeed
+import app.redacted.reader.original.VideoStill
 import app.redacted.reader.original.WebFeedStage
+import app.redacted.reader.original.videoStill
 import app.redacted.reader.original.videoPlayer
 
 /**
@@ -25,6 +27,7 @@ fun FootageScreen(site: String, id: String, name: String, onOriginal: () -> Unit
         stage = { WebFeedStage(feed, it) },
         onOriginal = onOriginal,
         onClose = onClose,
-        ask = stringResource(R.string.video_why),
+        still = videoStill(site, id)?.let { address -> { VideoStill(address, it) } },
+        grow = growingStill(site, id),
     )
 }
