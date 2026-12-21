@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -85,6 +86,22 @@ class ReadingPictures : Screenshots() {
                 Page(listOf(Block.Paragraph(listOf(Span.Text("One guard reported a smell of rain"), Span.FootnoteRef(1), Span.Text(". The room stays shut."))), Block.Footnotes(listOf(note, Footnote(2, words("Twice."))))))
                 Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)) {
                     FootnoteContent(1, "a smell of rain", note, actions()) {}
+                }
+            }
+        }
+    }
+
+    /** An open fold with an open warning inside, as rows of the page's list. */
+    @Test
+    fun openFold() = listOf(true, false).forEach { dark ->
+        val warning = Block.Collapsible("+ Warning: cognitohazard", "- Close", listOf(text("The second room is never lit.")))
+        val log = Block.Collapsible("+ Interview log", "- Close log", listOf(text("The lamp hums at night."), warning, text("Recorded twice, then not.")))
+        val blocks = listOf(text("One guard reported a smell of rain."), log, text("The room stays shut."))
+        val folds = Folds(listOf("1", "1.1"))
+        screenshot("fold-open-${if (dark) "dark" else "light"}", dark = dark) {
+            CompositionLocalProvider(LocalFolds provides folds) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = PageMargin)) {
+                    pageRows(blocks) { folds.isOpen(it) }.forEach { PageRowView(it, actions()) }
                 }
             }
         }

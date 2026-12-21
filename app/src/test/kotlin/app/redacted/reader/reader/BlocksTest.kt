@@ -69,11 +69,11 @@ class BlocksTest : ScreenTest() {
     }
 
     @Test
-    fun `the text in an open fold starts where the text outside it starts`() {
+    fun `the text in an open fold starts where its heading's text starts`() {
         show(text("outside"), Block.Collapsible("+ Log", "- Log", listOf(text("inside"))))
         screen.onNodeWithText("Log").performClick()
-        val outside = screen.onNodeWithText("outside").getBoundsInRoot().left
-        assertEquals(outside, screen.onNodeWithText("inside").getBoundsInRoot().left)
+        val heading = screen.onNodeWithText("Log", useUnmergedTree = true).getBoundsInRoot().left
+        assertEquals(heading, screen.onNodeWithText("inside").getBoundsInRoot().left)
     }
 
     @Test

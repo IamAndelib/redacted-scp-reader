@@ -117,6 +117,21 @@ class ReadingPageTest : ScreenTest() {
         screen.onAllNodesWithText("WITHHELD", substring = true).assertCountEquals(1)
     }
 
+    private fun item(key: String) = screen.onNodeWithTag("article").fetchSemanticsNode().config[SemanticsProperties.IndexForKey](key)
+
+    @Test
+    fun `an open fold's blocks are items of the page's list, so a big fold is never built at once`() {
+        open(article.copy(blocks = filler("First") + Block.Collapsible("+ Files", "- Files", filler("Inside")) + filler("Last")))
+        screen.onNodeWithTag("article").performScrollToNode(hasText("Files"))
+        screen.onNodeWithText("Files").performClick()
+        val heading = item("b15")
+        assertEquals(heading + 1, item("b15.0"))
+        assertEquals(heading + 15, item("b15.14"))
+        assertEquals(heading + 16, item("e15"))
+        // Its text starts where the heading's text starts.
+        assertEquals(screen.onNodeWithText("Files", useUnmergedTree = true).getBoundsInRoot().left, screen.onNodeWithText("Inside 0.", substring = true).getBoundsInRoot().left)
+    }
+
     @Test
     fun `a jump into a fold opens it`() {
         open()
@@ -137,7 +152,10 @@ class ReadingPageTest : ScreenTest() {
         screen.onNodeWithText("Addendum").performClick()
         isAtTop("Addendum")
         screen.onAllNodes(notesTab).assertAll(isSelected()).assertCountEquals(1)
-        screen.onNodeWithText("Files").performScrollTo().performClick()
+        // The fold's heading is a row of its own, made when it comes into view.
+        screen.onNodeWithTag("article").performScrollToNode(hasText("Files"))
+        screen.onNodeWithText("Files").performClick()
+        screen.onNodeWithTag("article").performScrollToNode(hasText("Files"))
         screen.onNodeWithText("Files").performClick()
         screen.onAllNodes(notesTab).assertAll(isSelected()).assertCountEquals(1)
     }

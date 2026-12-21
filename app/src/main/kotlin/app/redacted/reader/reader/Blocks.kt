@@ -1,5 +1,10 @@
 package app.redacted.reader.reader
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
@@ -245,33 +250,47 @@ private fun BulletList(list: Block.ListBlock, actions: BlockActions, modifier: M
 /** The room at each side of the page. Folds and boxes add none, so their text starts where the page's does. */
 internal val PageMargin = 20.dp
 
+/** Whether the fold being drawn is opened out as rows of the page's list (see [pageRows]): then it draws its heading alone. */
+internal val LocalFlatFold = compositionLocalOf { false }
+
 /** A part the reader opens and closes: a band at the left, its name in capitals, what it holds, and + or −. */
 @Composable
 private fun Fold(fold: Block.Collapsible, actions: BlockActions, modifier: Modifier) {
     val folds = currentFolds()
     val path = LocalPath.current
     val open = folds.isOpen(path)
-    val state = stringResource(if (open) R.string.fold_open else R.string.fold_closed)
     val label = foldTitle((if (open) fold.hideLabel else fold.showLabel).ifBlank { stringResource(R.string.fold_unnamed) })
     val warns = remember(fold) { isWarning(fold.showLabel) || isWarning(fold.hideLabel) }
+    FoldCard(label, holds(fold.blocks, warns), warns, open, { folds.turn(path) }, modifier) {
+        BlockColumn(fold.blocks, actions)
+    }
+}
+
+/**
+ * A fold's card: the heading, and when [open] what it holds, in one card with the band down its whole left side; the
+ * content's text starts where the heading's does. No closing line. Opened out as rows ([LocalFlatFold]), it is the top
+ * of the card, and the rows below draw the rest ([foldFrames]).
+ */
+@Composable
+internal fun FoldCard(label: String, holds: String, warns: Boolean, open: Boolean, onTurn: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val flat = LocalFlatFold.current
+    val state = stringResource(if (open) R.string.fold_open else R.string.fold_closed)
     val colors = MaterialTheme.colorScheme
     val ink = if (warns) warningInk() else colors.primary
+    val ground = if (warns) warningGround() else colors.surfaceContainer
     val band = colors.outline
-    val line = colors.outlineVariant
-    Column(modifier.fillMaxWidth()) {
+    Column(
+        modifier.fillMaxWidth()
+            .clip(if (open && flat) FoldTop else FoldShape)
+            .background(ground)
+            .drawBehind { foldBand(warns, band, 0f, size.width) },
+    ) {
         Row(
             Modifier.fillMaxWidth()
-                .clip(FoldShape)
-                .background(if (warns) warningGround() else colors.surfaceContainer)
-                .drawBehind {
-                    val width = 8.dp.toPx()
-                    val x = if (layoutDirection == LayoutDirection.Ltr) 0f else size.width - width
-                    if (warns) hazard(x, width) else drawRect(band, Offset(x, 0f), Size(width, size.height))
-                }
-                .clickable(role = Role.Button) { folds.turn(path) }
+                .clickable(role = Role.Button, onClick = onTurn)
                 .semantics { stateDescription = state }
                 .heightIn(min = 56.dp)
-                .padding(start = 24.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
+                .padding(start = FoldIndent, end = FoldEndIndent, top = 10.dp, bottom = 10.dp),
             Arrangement.spacedBy(12.dp),
             Alignment.CenterVertically,
         ) {
@@ -287,7 +306,6 @@ private fun Fold(fold: Block.Collapsible, actions: BlockActions, modifier: Modif
                     fontWeight = FontWeight.SemiBold,
                     letterSpacing = 0.4.sp,
                 )
-                val holds = holds(fold.blocks, warns)
                 if (holds.isNotEmpty()) Text(
                     holds,
                     color = if (warns) ink.copy(alpha = 0.75f) else colors.onSurfaceVariant,
@@ -301,24 +319,67 @@ private fun Fold(fold: Block.Collapsible, actions: BlockActions, modifier: Modif
                 Glyph(if (open) Glyphs.MINUS else Glyphs.PLUS, null, size = 14.dp, color = ink)
             }
         }
-        if (open) {
-            BlockColumn(
-                fold.blocks,
-                actions,
-                Modifier.drawBehind {
-                    // In the page's margin, so the text keeps the page's width.
-                    val x = if (layoutDirection == LayoutDirection.Ltr) -10.dp.toPx() else size.width + 8.dp.toPx()
-                    drawRect(line, Offset(x, 0f), Size(2.dp.toPx(), size.height))
-                }.padding(top = 12.dp, bottom = 8.dp),
-            )
+        if (open && !flat) {
+            CompositionLocalProvider(LocalFlatFold provides false) {
+                Box(Modifier.padding(start = FoldIndent, end = FoldEndIndent, top = 4.dp, bottom = 16.dp)) { content() }
+            }
         }
     }
 }
 
+/** Where a fold's text starts, from the card's edge: after the band. */
+internal val FoldIndent = 24.dp
+
+/** The room at the other side of a fold's card. */
+internal val FoldEndIndent = 12.dp
+
 private val FoldShape = RoundedCornerShape(8.dp)
+private val FoldTop = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp)
+private val FoldBottom = RoundedCornerShape(bottomStart = 8.dp, bottomEnd = 8.dp)
+
+/** The band of a fold's card from [left], [width] wide: plain, or striped when the fold warns. */
+private fun DrawScope.foldBand(warns: Boolean, band: Color, left: Float, width: Float) {
+    val wide = 8.dp.toPx()
+    val x = if (layoutDirection == LayoutDirection.Ltr) left else left + width - wide
+    if (warns) hazard(x, wide) else drawRect(band, Offset(x, 0f), Size(wide, size.height))
+}
+
+/**
+ * The part of the open folds' cards beside a row of the page that lies inside them ([frames], the outermost first): each
+ * fold's ground and band, the inner ones set in where their fold's text starts. [closing] rounds off the innermost: it
+ * is the bottom of that fold's card.
+ */
+@Composable
+internal fun Modifier.foldFrames(frames: List<FoldFrame>, closing: Boolean = false): Modifier {
+    if (frames.isEmpty()) return this
+    val plain = MaterialTheme.colorScheme.surfaceContainer
+    val warning = warningGround()
+    val band = MaterialTheme.colorScheme.outline
+    return drawBehind {
+        frames.forEachIndexed { depth, frame ->
+            val start = FoldIndent.toPx() * depth
+            val end = FoldEndIndent.toPx() * depth
+            val left = if (layoutDirection == LayoutDirection.Ltr) start else end
+            val width = size.width - start - end
+            val ground = if (frame.warns) warning else plain
+            if (closing && depth == frames.lastIndex) {
+                val outline = FoldBottom.createOutline(Size(width, size.height), layoutDirection, this)
+                translate(left = left) {
+                    clipPath(androidx.compose.ui.graphics.Path().apply { addOutline(outline) }) {
+                        drawRect(ground, size = Size(width, size.height))
+                        foldBand(frame.warns, band, 0f, width)
+                    }
+                }
+            } else {
+                drawRect(ground, Offset(left, 0f), Size(width, size.height))
+                foldBand(frame.warns, band, left, width)
+            }
+        }
+    }
+}
 
 /** Yellow and black stripes, like tape across a door. */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.hazard(x: Float, width: Float) {
+private fun DrawScope.hazard(x: Float, width: Float) {
     drawRect(HazardBlack, Offset(x, 0f), Size(width, size.height))
     val stripe = 6.dp.toPx()
     clipRect(x, 0f, x + width, size.height) {

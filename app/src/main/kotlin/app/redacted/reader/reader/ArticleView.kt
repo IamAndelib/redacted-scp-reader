@@ -99,7 +99,11 @@ internal fun ArticleView(
     // What stands above the first block: the class bar's tiles and the name.
     val titles = listOf(bar != null, named).count { it }
     val sections = remember(article) { outline(article.blocks) }
-    val current by remember(sections, titles) { derivedStateOf { sections.at(place.list.firstVisibleItemIndex - titles) } }
+    // An open fold's blocks are rows of their own: the list holds rows, the article blocks.
+    val rows by remember(article, folds) { derivedStateOf { pageRows(article.blocks) { folds.isOpen(it) } } }
+    // The article's block at an item of the list: below 0 for what stands above the blocks, past the last for the end.
+    fun blockAt(item: Int): Int = (item - titles).let { row -> if (row < 0) row else rows.getOrNull(row)?.path?.first() ?: article.blocks.size }
+    val current by remember(sections, titles) { derivedStateOf { sections.at(blockAt(place.list.firstVisibleItemIndex)) } }
     val scope = rememberCoroutineScope()
 
     fun jump(section: Section) {
@@ -108,7 +112,11 @@ internal fun ArticleView(
         onBars(true)
         placeBar = true
         onSheet(null)
-        scope.launch { place.goTo(Place(section.path.first() + titles, 0f)) }
+        scope.launch {
+            // The row of the section itself, now that its folds are open; through tabs, the row that holds them.
+            val row = rows.indexOfLast { it is BlockRow && section.path.take(it.path.size) == it.path }
+            place.goTo(Place((if (row >= 0) row else section.path.first()) + titles, 0f))
+        }
     }
 
     suspend fun goBack(to: Place) {
@@ -172,13 +180,8 @@ internal fun ArticleView(
                 if (named) {
                     item(key = "title") { Text(article.title, width.semantics { heading() }.spokenAs(article.title), fontFamily = BookFont, style = MaterialTheme.typography.headlineLarge) }
                 }
-                itemsIndexed(article.blocks, key = { index, _ -> index }) { index, block ->
-                    // Hidden ones keep their place in the list, so places and the outline still count every block.
-                    if (!article.blocks.hidden(index)) {
-                        CompositionLocalProvider(LocalPath provides listOf(index), LocalSiblings provides article.blocks) {
-                            BlockView(block, remember(actions, index, titles) { actions.holding(place.list, index + titles) }, width)
-                        }
-                    }
+                itemsIndexed(rows, key = { _, row -> row.key }, contentType = { _, row -> if (row is BlockRow) row.block::class else row::class }) { index, row ->
+                    PageRowView(row, remember(actions, index, titles) { actions.holding(place.list, index + titles) }, folds.mark(row.path))
                 }
                 item(key = "end") { EndOfFile(article, onWeb, onRefer, onSite, width) }
             }
@@ -186,7 +189,7 @@ internal fun ArticleView(
         if (!bars) {
             // While the bars are away, a thin line in the class's color says how far the reader is.
             val before = remember(article) { wordsBefore(article.blocks) }
-            val read by remember(before, titles) { derivedStateOf { place.list.readShare(before, titles) } }
+            val read by remember(before, titles) { derivedStateOf { place.list.readShare(before, titles, rows) } }
             val color = article.classes.firstOrNull()?.main?.fill ?: MaterialTheme.colorScheme.primary
             Box(Modifier.align(Alignment.TopStart).testTag("progress").fillMaxWidth().height(2.dp).drawBehind { drawRect(color, size = size.copy(width = size.width * read)) })
         }
@@ -197,7 +200,7 @@ internal fun ArticleView(
             AnimatedVisibility(bars && placeBar, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
                 val left = remember(article) { minutesLeft(article.blocks) }
                 val now by remember(left, titles) {
-                    derivedStateOf { left[(place.list.firstVisibleItemIndex - titles).coerceIn(left.indices)] }
+                    derivedStateOf { left[blockAt(place.list.firstVisibleItemIndex).coerceIn(left.indices)] }
                 }
                 PlaceBar(current?.title ?: article.title, now) { onSheet(SheetTab.OUTLINE) }
             }
@@ -229,14 +232,34 @@ private val ItemGap = 18.dp
  * counts; long blocks and short ones weigh what they hold. [before] is [wordsBefore] of the blocks, which come after
  * [titles] items.
  */
-private fun LazyListState.readShare(before: List<Int>, titles: Int): Float {
+private fun LazyListState.readShare(before: List<Int>, titles: Int, rows: List<PageRow>): Float {
     val total = before.last()
     if (!canScrollForward || total == 0) return if (canScrollForward) 0f else 1f
     val first = layoutInfo.visibleItemsInfo.firstOrNull() ?: return 0f
-    val block = first.index - titles
-    if (block < 0) return 0f
+    val row = first.index - titles
+    if (row < 0) return 0f
+    val block = rows.getOrNull(row)?.path?.first() ?: return 1f
     if (block >= before.lastIndex) return 1f
-    // The part of the first block already above the top of the screen.
-    val above = (-first.offset).toFloat() / first.size.coerceAtLeast(1)
+    // The part of the first block already above the top of the screen. An open fold is several rows, each an equal part.
+    val start = rows.indexOfFirst { it.path.first() == block }
+    val count = rows.count { it.path.first() == block }
+    val above = (row - start + (-first.offset).toFloat() / first.size.coerceAtLeast(1)) / count
     return ((before[block] + (before[block + 1] - before[block]) * above.coerceIn(0f, 1f)) / total).coerceIn(0f, 1f)
+}
+
+/**
+ * One row of the page's list (see [pageRows]), [WidestText] wide at most, with the room above it. Inside a fold the
+ * card's ground fills that room too, so the card stays one.
+ */
+@Composable
+internal fun PageRowView(row: PageRow, actions: BlockActions, modifier: Modifier = Modifier) {
+    val depth = row.frames.size
+    val framed = modifier.widthIn(max = WidestText).fillMaxWidth().foldFrames(row.frames, closing = row is FoldEnd)
+    when (row) {
+        is BlockRow -> CompositionLocalProvider(LocalPath provides row.path, LocalSiblings provides row.siblings, LocalFlatFold provides row.flat) {
+            val gap = if (depth == 0) ItemGap else if (row.first) 4.dp else 16.dp
+            BlockView(row.block, actions, framed.padding(start = FoldIndent * depth, end = FoldEndIndent * depth, top = gap))
+        }
+        is FoldEnd -> Box(framed.height(16.dp))
+    }
 }

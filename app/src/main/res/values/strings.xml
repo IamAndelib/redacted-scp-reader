@@ -70,6 +70,7 @@
     <string name="about_critical">Kills, quickly, or worse.</string>
     <string name="footnote_said">" (footnote %1$d)"</string>
     <string name="footnotes">FOOTNOTES</string>
+    <string name="footnotes_title">Footnotes</string>
     <string name="footnote_missing">This note isn’t on the page.</string>
     <string name="previous_file">PREVIOUS FILE</string>
     <string name="retrieving">Retrieving…</string>
@@ -99,6 +100,10 @@
     <string name="fold_closed">Closed</string>
     <string name="fold_unnamed">More</string>
     <string name="fold_restricted">RESTRICTED</string>
+    <plurals name="footnote_count">
+        <item quantity="one">%1$d NOTE</item>
+        <item quantity="other">%1$d NOTES</item>
+    </plurals>
     <plurals name="fold_words">
         <item quantity="one">%1$d WORD</item>
         <item quantity="other">%1$d WORDS</item>

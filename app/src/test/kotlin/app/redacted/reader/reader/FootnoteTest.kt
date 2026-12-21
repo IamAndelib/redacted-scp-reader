@@ -46,8 +46,8 @@ class FootnoteTest : ScreenTest() {
         screen.onNodeWithText("At night", substring = true).performFirstLinkClick()
         screen.onNodeWithText("FOOTNOTE 1").assertIsDisplayed()
         screen.onNodeWithText("“the lamp hums”").assertIsDisplayed()
-        // In the card and in the list at the end.
-        screen.onAllNodesWithText("Only when nobody listens.").assertCountEquals(2)
+        // In the card; the list at the end is folded.
+        screen.onAllNodesWithText("Only when nobody listens.").assertCountEquals(1)
         screen.onNodeWithContentDescription("Close").performClick()
         screen.waitForIdle()
         screen.onNodeWithText("FOOTNOTE 1").assertDoesNotExist()
@@ -86,9 +86,12 @@ class FootnoteTest : ScreenTest() {
     }
 
     @Test
-    fun `the notes are also listed where the page has them`() {
-        open(hums, notes)
-        screen.onNodeWithText("FOOTNOTES").assertIsDisplayed()
+    fun `the notes are also listed where the page has them, in a fold that is closed at first`() {
+        val picture = Block.Image("https://scp-wiki.wdfiles.com/a.jpg")
+        open(hums, Block.Footnotes(listOf(Footnote(1, words("Only when nobody listens.")), Footnote(2, words("Seen:"), listOf(picture)))))
+        screen.onNodeWithText("2 NOTES · 1 IMAGE").assertIsDisplayed()
+        screen.onNodeWithText("Only when nobody listens.").assertDoesNotExist()
+        screen.onNodeWithText("Footnotes").performClick()
         screen.onNodeWithText("Only when nobody listens.").assertIsDisplayed()
     }
 
@@ -96,6 +99,7 @@ class FootnoteTest : ScreenTest() {
     fun `a note holding a list shows it, in the card and at the end`() {
         val list = Block.ListBlock(false, listOf(listOf(text("Ann")), listOf(text("Ben"))))
         open(hums, Block.Footnotes(listOf(Footnote(1, words("Seen by:"), listOf(list)))))
+        screen.onNodeWithText("Footnotes").performClick()
         screen.onNodeWithText("At night", substring = true).performFirstLinkClick()
         screen.onAllNodesWithText("Ben").assertCountEquals(2)
     }

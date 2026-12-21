@@ -50,6 +50,7 @@ class MediaTest : ScreenTest() {
         screen.setContent {
             RedactedTheme { WithPictures(pictures) { Column { FootnoteList(Block.Footnotes(listOf(Footnote(4, emptyList(), listOf(picture("wide.jpg"))))), actions()) } } }
         }
+        screen.onNodeWithText("Footnotes").performClick()
         screen.waitUntil(5000) { screen.onAllNodesWithContentDescription("Picture").fetchSemanticsNodes().isNotEmpty() }
     }
 

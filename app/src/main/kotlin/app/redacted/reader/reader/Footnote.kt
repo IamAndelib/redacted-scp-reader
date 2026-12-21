@@ -1,5 +1,7 @@
 package app.redacted.reader.reader
 
+import app.redacted.reader.model.foldContents
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.layout.Arrangement
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
@@ -39,12 +41,22 @@ import kotlinx.coroutines.launch
 /** The notes where the page has them, usually at its end, so none is only behind a tap. */
 @Composable
 internal fun FootnoteList(block: Block.Footnotes, actions: BlockActions, modifier: Modifier = Modifier) {
-    Column(modifier.padding(top = 8.dp), Arrangement.spacedBy(10.dp)) {
-        Text(
-            stringResource(R.string.footnotes),
-            Modifier.semantics { heading() },
-            style = SectionText.copy(MaterialTheme.colorScheme.onSurfaceVariant),
-        )
+    // A fold of the same family, closed at first: each note also opens on its own from its number.
+    val folds = currentFolds()
+    val path = LocalPath.current
+    val pictures = remember(block) { foldContents(block.notes.flatMap { it.more }).pictures }
+    val holds = listOfNotNull(
+        pluralStringResource(R.plurals.footnote_count, block.notes.size, block.notes.size),
+        pictures.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.fold_pictures, it, it) },
+    ).joinToString(" · ")
+    FoldCard(stringResource(R.string.footnotes_title), holds, warns = false, open = folds.isOpen(path), onTurn = { folds.turn(path) }, modifier = modifier) {
+        FootnoteNotes(block, actions)
+    }
+}
+
+@Composable
+private fun FootnoteNotes(block: Block.Footnotes, actions: BlockActions) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         block.notes.forEach { note ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("${note.number}.", Modifier.widthIn(min = 22.dp), fontFamily = FactFont, fontSize = 14.sp, lineHeight = 26.sp)
