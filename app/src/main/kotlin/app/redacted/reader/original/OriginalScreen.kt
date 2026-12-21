@@ -129,11 +129,12 @@ fun OriginalScreen(url: String, title: String, hint: String?, hints: List<String
     var onOriginal by remember { mutableStateOf(true) }
     var ready by remember { mutableStateOf(false) }
     var marked by remember { mutableStateOf(false) }
-    LaunchedEffect(onOriginal, ready, part, alone) {
+    LaunchedEffect(onOriginal, ready, part, alone, failed) {
         val at = parts.getOrNull(part)
         marked = false
         // The wiki's page takes long to finish: the part is looked for while it comes in, until it is there.
-        while (onOriginal && at != null) {
+        // The web view's own error page has finished too, and holds no part.
+        while (onOriginal && at != null && !failed) {
             val found = web?.ask(partScript(at, label, color, alone, ground)) == "true"
             if (found) {
                 marked = true
@@ -212,6 +213,7 @@ fun OriginalScreen(url: String, title: String, hint: String?, hints: List<String
                 if (failed) {
                     Unreachable {
                         failed = false
+                        ready = false
                         if (crashed) {
                             crashed = false
                             generation++
@@ -288,6 +290,8 @@ private class Guard(
     @Volatile private var onWiki = isWikiServer(start.toUri().host)
 
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+        // A frame inside the page stays in its frame, over https only: it never moves the page or opens the reader.
+        if (!request.isForMainFrame) return !request.url.scheme.equals("https", ignoreCase = true)
         pageNote(request.url.toString())?.let {
             onNote(it)
             return true

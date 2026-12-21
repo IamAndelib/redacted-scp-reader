@@ -4,9 +4,11 @@ import android.net.Uri
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.RenderProcessGoneDetail
+import android.webkit.TestWebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
+import android.webkit.WebViewClient.ERROR_HOST_LOOKUP
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -135,6 +137,33 @@ class OriginalScreenTest : ScreenTest() {
     fun `a page opened by http opens over https`() {
         show("http://example.org/notes")
         assertEquals("https://example.org/notes", shadowOf(web()).lastLoadedUrl)
+    }
+
+    @Test
+    fun `a frame inside the page never moves the page or opens the reader`() {
+        show()
+        val view = web()!!
+        val guard = shadowOf(view).webViewClient
+        assertEquals(false, guard.shouldOverrideUrlLoading(view, request("https://scpwiki.com/scp-173")))
+        assertEquals(emptyList<String>(), opened)
+        assertEquals(true, guard.shouldOverrideUrlLoading(view, request("http://example.org/frame")))
+        assertEquals("https://scpwiki.com/scp-0000", shadowOf(view).lastLoadedUrl)
+    }
+
+    @Test
+    fun `a page that couldn't be reached opens on the part alone again, once tried again`() {
+        show()
+        val view = web()!!
+        val guard = shadowOf(view).webViewClient
+        screen.runOnUiThread {
+            guard.onReceivedError(view, request("https://scpwiki.com/scp-0000", page = true), TestWebResourceError(ERROR_HOST_LOOKUP, "offline"))
+            // The web view shows its own error page, and says that page has finished.
+            guard.onPageFinished(view, "https://scpwiki.com/scp-0000")
+        }
+        screen.waitForIdle()
+        screen.runOnUiThread { shadowOf(view).lastEvaluatedJavascriptCallback?.onReceiveValue("false") }
+        screen.onNodeWithText("Retry").performClick()
+        screen.onNodeWithText("FRAGMENT").assertIsSelected()
     }
 
     @Test

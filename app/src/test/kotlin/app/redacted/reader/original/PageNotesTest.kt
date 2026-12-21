@@ -22,4 +22,7 @@ class PageNotesTest {
         assertNull(pageNote("redacted://footnote/x?t=y"))
         assertNull(pageNote("https://scpwiki.com/footnote/2"))
     }
+
+    @Test
+    fun `a plus sign in a note stays a plus sign, as the page's script leaves it unencoded`() = assertEquals(PageNote(1, "Made-up 1 + 1 at +5 degrees"), pageNote("redacted://footnote/1?t=Made-up%201%20+%201%20at%20+5%20degrees"))
 }

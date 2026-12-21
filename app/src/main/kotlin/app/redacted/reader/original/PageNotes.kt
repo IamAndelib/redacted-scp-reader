@@ -23,5 +23,6 @@ internal fun pageNote(url: String): PageNote? {
     if (address.scheme != "redacted" || address.host != "footnote") return null
     val number = address.path.removePrefix("/").toIntOrNull() ?: return null
     val text = address.rawQuery?.split('&')?.firstOrNull { it.startsWith("t=") }?.removePrefix("t=").orEmpty()
-    return PageNote(number, URLDecoder.decode(text, "UTF-8"))
+    // The page's encodeURIComponent leaves a plus sign as it is; URLDecoder would read it as a space.
+    return PageNote(number, URLDecoder.decode(text.replace("+", "%2B"), "UTF-8"))
 }
