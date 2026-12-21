@@ -91,4 +91,24 @@ class TableCoversTest : ScreenTest() {
         assertTrue("a line across the spanning cell: ${across.map(Integer::toHexString)}", line !in across)
         assertNotEquals(beside, across)
     }
+
+    @Test
+    fun `a cell spanning rows that slides under the staying row names doesn't cut their line`() {
+        val rows = (1..6).map { r ->
+            listOf(cell("Room $r")) + (if (r == 1) listOf(cell("Long", rows = 2)) else if (r == 2) emptyList() else listOf(cell("Short $r"))) +
+                (2..8).map { cell("Cell $it of row $r") }
+        }
+        show(Block.Table(listOf(listOf(cell("Room", true)) + (1..8).map { cell("Column number $it", true) }) + rows), pan = true)
+        screen.onNodeWithTag("table").performTouchInput { swipe(Offset(centerX, centerY), Offset(centerX - 200f, centerY), 300) }
+        screen.waitForIdle()
+        val frame = screen.onNodeWithTag("table").getBoundsInRoot()
+        val first = screen.onNodeWithText("Room 1").getBoundsInRoot()
+        val second = screen.onNodeWithText("Room 2").getBoundsInRoot()
+        assertTrue("the second column slid under the row names", screen.onNodeWithText("Long").getBoundsInRoot().left < first.right)
+        val image = picture()
+        val x = px(first.right - frame.left) - px(2.dp)
+        val edge = px(second.top - frame.top)
+        val between = (edge - 2..edge + 2).map { image.getPixel(x, it) }
+        assertTrue("no line between the row names: ${between.map(Integer::toHexString)}", line in between)
+    }
 }

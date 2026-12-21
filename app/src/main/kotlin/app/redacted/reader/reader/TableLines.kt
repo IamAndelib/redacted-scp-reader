@@ -28,12 +28,19 @@ internal fun DrawScope.rowLines(grid: Grid, lines: Lines, color: Color, stays: I
     }
 }
 
-/** Where cells span across the line under row [r], from left to right: a row name that stays is where it stays. */
-private fun spanningGaps(grid: Grid, lines: Lines, r: Int, slid: Int): List<Pair<Float, Float>> =
-    grid.places.filter { it.row <= r && it.row + it.rows - 1 > r }.map { place ->
-        if (lines.pinnedWidth > 0 && place.column == 0 && place.columns == 1) {
-            slid.toFloat() to (slid + lines.pinnedWidth).toFloat()
-        } else {
-            lines.lefts[place.column].toFloat() to lines.lefts[place.column + place.columns].toFloat()
+/**
+ * Where cells span across the line under row [r], from left to right: a row name that stays is where it stays, and
+ * another cell is hidden where it has slid under the row names, so it makes no gap there.
+ */
+private fun spanningGaps(grid: Grid, lines: Lines, r: Int, slid: Int): List<Pair<Float, Float>> {
+    val pinned = slid.toFloat() to (slid + lines.pinnedWidth).toFloat()
+    return grid.places.filter { it.row <= r && it.row + it.rows - 1 > r }.flatMap { place ->
+        val from = lines.lefts[place.column].toFloat()
+        val to = lines.lefts[place.column + place.columns].toFloat()
+        when {
+            lines.pinnedWidth <= 0 -> listOf(from to to)
+            place.column == 0 && place.columns == 1 -> listOf(pinned)
+            else -> listOf(from to minOf(to, pinned.first), maxOf(from, pinned.second) to to).filter { it.first < it.second }
         }
     }.sortedBy { it.first }
+}
