@@ -41,6 +41,8 @@ android {
 
     buildFeatures.compose = true
     testOptions.unitTests.isIncludeAndroidResources = true
+    // The modules this app uses are checked with it, so a resource only they hold but nobody uses shows up too.
+    lint.checkDependencies = true
 
     // Google's encrypted dependency list in the APK can't be reproduced, and F-Droid rejects it.
     dependenciesInfo {

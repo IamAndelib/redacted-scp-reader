@@ -56,7 +56,6 @@ private fun MutableList<PageRow>.addRows(blocks: List<Block>, at: List<Int>, fra
         add(BlockRow(path, block, blocks, frames, first, flat))
         first = false
         if (flat) {
-            block as Block.Collapsible
             val inside = frames + FoldFrame(path, isWarning(block.showLabel) || isWarning(block.hideLabel))
             addRows(block.blocks, path, inside, isOpen)
             add(FoldEnd(path, inside))

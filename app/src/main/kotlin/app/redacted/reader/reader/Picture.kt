@@ -61,6 +61,7 @@ import app.redacted.reader.model.PictureAddress
 import app.redacted.reader.model.PictureCredit
 import app.redacted.reader.model.pictureAddress
 import app.redacted.reader.model.plainText
+import app.redacted.reader.model.siteOf
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
@@ -69,8 +70,6 @@ import coil3.size.Precision
 import coil3.size.SizeResolver
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import java.net.URI
-import java.net.URISyntaxException
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import coil3.size.Size as CoilSize
@@ -302,7 +301,7 @@ private fun Message(modifier: Modifier = Modifier, content: @Composable () -> Un
 @Composable
 internal fun creditLine(credit: PictureCredit?, unknown: Int = R.string.no_picture_author): String {
     val author = credit?.author?.let { stringResource(R.string.picture_by, it) } ?: stringResource(unknown)
-    val from = credit?.sourceHost()?.let { stringResource(R.string.picture_source, it) }
+    val from = siteOf(credit?.sourceUrl)?.let { stringResource(R.string.picture_source, it) }
     return listOfNotNull(author, credit?.license, from).joinToString(" · ")
 }
 
@@ -319,10 +318,4 @@ internal fun CreditLine(credit: PictureCredit?, color: Color, modifier: Modifier
         lineHeight = 17.sp,
         letterSpacing = 0.6.sp,
     )
-}
-
-internal fun PictureCredit.sourceHost(): String? = try {
-    sourceUrl?.let { URI(it.trim()).host }?.removePrefix("www.")
-} catch (_: URISyntaxException) {
-    null
 }

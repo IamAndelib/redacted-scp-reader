@@ -2,7 +2,6 @@ package app.redacted.reader.original
 
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
-import android.net.Uri
 import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
@@ -58,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.net.toUri
 import app.redacted.reader.R
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Glyph
@@ -69,6 +69,7 @@ import app.redacted.reader.model.Footnote
 import app.redacted.reader.model.LinkTarget
 import app.redacted.reader.model.Span
 import app.redacted.reader.model.linkTarget
+import app.redacted.reader.model.siteOf
 import app.redacted.reader.reader.BlockActions
 import app.redacted.reader.reader.Declassifying
 import app.redacted.reader.reader.FootnoteCard
@@ -155,7 +156,7 @@ fun OriginalScreen(url: String, title: String, hint: String?, hints: List<String
             delay(TRY_AGAIN_MS)
         }
     }
-    val host = remember(url) { Uri.parse(url).host.orEmpty().removePrefix("www.") }
+    val host = remember(url) { siteOf(url).orEmpty() }
     BackHandler(onBack = onClose)
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.safeDrawingPadding()) {
@@ -293,7 +294,7 @@ private class Guard(
 ) : WebViewClient() {
     // From the page's own request on, which comes before anything the page asks for; not from when it says it
     // started, which can come after.
-    @Volatile private var onWiki = isWikiServer(Uri.parse(start).host)
+    @Volatile private var onWiki = isWikiServer(start.toUri().host)
 
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
         pageNote(request.url.toString())?.let {

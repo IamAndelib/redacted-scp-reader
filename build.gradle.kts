@@ -21,3 +21,10 @@ spotless {
         ktlint(libs.versions.ktlint.get())
     }
 }
+
+// Kotlin's extra checks (unused variables, redundant code and the like) in every module.
+subprojects {
+    tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask<*>>().configureEach {
+        compilerOptions.extraWarnings.set(true)
+    }
+}

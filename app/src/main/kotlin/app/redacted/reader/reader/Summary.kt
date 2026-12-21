@@ -50,6 +50,7 @@ import app.redacted.reader.model.ObjectClass
 import app.redacted.reader.model.fileName
 import app.redacted.reader.model.outline
 import app.redacted.reader.model.pictures
+import app.redacted.reader.model.siteOf
 
 /** What to know about a file before reading it. Only what its page says: what is missing is left out. */
 @Composable
@@ -91,7 +92,7 @@ internal fun Summary(article: Article, modifier: Modifier = Modifier) {
             val authors = article.credits.map { it.name }.distinct().joinToString()
             if (authors.isNotEmpty()) Labelled(stringResource(R.string.fact_author), authors)
             Labelled(stringResource(R.string.fact_license), article.license)
-            Labelled(stringResource(R.string.fact_source), article.sourceUrl.substringAfter("://").substringBefore('/'))
+            Labelled(stringResource(R.string.fact_source), siteOf(article.sourceUrl) ?: article.sourceUrl)
         }
     }
 }

@@ -57,6 +57,7 @@ import app.redacted.reader.model.LinkTarget
 import app.redacted.reader.model.linkTarget
 import app.redacted.reader.model.pictureAddress
 import app.redacted.reader.model.plainText
+import app.redacted.reader.model.siteOf
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
@@ -104,7 +105,7 @@ internal fun PictureScreen(exhibits: Exhibits, start: Int, loader: ImageLoader, 
                 }
                 CreditLine(picture.credit, ViewerQuiet)
                 val source = picture.credit?.sourceUrl?.let(::linkTarget)
-                val host = picture.credit?.sourceHost()
+                val host = siteOf(picture.credit?.sourceUrl)
                 if (source != null && source != LinkTarget.None && host != null) {
                     TextAction(host, { onLink(source) }, color = ViewerInk, inLine = true)
                 }

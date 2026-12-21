@@ -59,4 +59,14 @@ class WikiAddressTest {
         assertEquals(LinkTarget.Audio("https://example.org/a/Hum.OGG"), linkTarget("https://example.org/a/Hum.OGG"))
         assertEquals(LinkTarget.Web("https://example.org/mp3-player"), linkTarget("https://example.org/mp3-player"))
     }
+
+    @Test
+    fun `a site is named by its host, without www`() {
+        assertEquals("scpwiki.com", siteOf("https://www.scpwiki.com/scp-173"))
+        assertEquals("scp-wiki.wikidot.com", siteOf(" https://scp-wiki.wikidot.com/a?b=c "))
+        assertEquals("example.org", siteOf("http://example.org:8080/a"))
+        assertNull(siteOf("not an address"))
+        assertNull(siteOf("https://exa mple.org/"))
+        assertNull(siteOf(null))
+    }
 }

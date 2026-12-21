@@ -64,6 +64,7 @@ import app.redacted.reader.model.fileName
 import app.redacted.reader.model.fileNumber
 import app.redacted.reader.model.linkTarget
 import app.redacted.reader.model.namedFiles
+import app.redacted.reader.model.siteOf
 
 /** So many picture credits stand open. More would push everything else away. */
 private const val FEW = 3
@@ -187,7 +188,7 @@ private fun PictureCredits(credits: List<PictureCredit>, onWeb: (url: String) ->
         val line = creditLine(credit).let { if (credit.author == null) stringResource(R.string.of_picture, credit.fileName, it) else it }
         val source = credit.sourceUrl?.let(::linkTarget)
         when {
-            source is LinkTarget.Web && credit.sourceHost() != null -> Link(line) { onWeb(source.url) }
+            source is LinkTarget.Web && siteOf(credit.sourceUrl) != null -> Link(line) { onWeb(source.url) }
             else -> Text(line, Modifier.padding(vertical = 4.dp), style = MaterialTheme.typography.bodyMedium)
         }
     }

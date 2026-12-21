@@ -1,5 +1,6 @@
 package app.redacted.reader.reader
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
@@ -95,6 +96,8 @@ private class Hold(private val activity: Activity) {
     }
 
     /** Gives the way up back when the last one goes; true when it was the last. */
+    // Only to hand the screen back upright after a sideways table or video; the reader turns it again freely.
+    @SuppressLint("SourceLockedOrientationActivity")
     fun release(): Boolean {
         if (--count > 0) return false
         if (upright && orientation == Configuration.ORIENTATION_LANDSCAPE && rotationLocked() && activity is ComponentActivity) {

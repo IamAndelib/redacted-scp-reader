@@ -1,6 +1,5 @@
 package app.redacted.reader.reader
 
-import android.net.Uri
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.animateFloatAsState
@@ -25,6 +24,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.redacted.reader.R
 import app.redacted.reader.model.fileName
+import app.redacted.reader.model.siteOf
 import app.redacted.reader.model.sourceUrl
 import app.redacted.reader.model.withheldParts
 
@@ -65,7 +65,7 @@ fun ReaderScreen(
                 onBack,
                 viewModel::load,
                 viewModel::refer,
-                { url -> onWeb(url, Uri.parse(url).host.orEmpty().removePrefix("www."), null, emptyList()) },
+                { url -> onWeb(url, siteOf(url).orEmpty(), null, emptyList()) },
                 onSite,
                 onOriginal = { hint ->
                     val parts = (state as? ReaderState.Shown)?.article?.blocks?.let(::withheldParts).orEmpty()

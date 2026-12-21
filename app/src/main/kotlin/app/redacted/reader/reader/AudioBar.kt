@@ -2,7 +2,6 @@ package app.redacted.reader.reader
 
 import android.media.AudioAttributes
 import android.media.MediaPlayer
-import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
 import app.redacted.reader.R
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Glyph
@@ -105,4 +105,4 @@ internal fun AudioBar(url: String, onClose: () -> Unit, modifier: Modifier = Mod
     }
 }
 
-private fun fileOf(url: String) = Uri.parse(url).lastPathSegment ?: url
+private fun fileOf(url: String) = url.toUri().lastPathSegment ?: url

@@ -90,7 +90,6 @@
     <string name="risk_danger">Danger</string>
     <string name="risk_critical">Critical</string>
     <string name="footnote_said">" (footnote %1$d)"</string>
-    <string name="footnotes">FOOTNOTES</string>
     <string name="footnotes_title">Footnotes</string>
     <string name="footnote_missing">NOTE NOT ON FILE</string>
     <string name="previous_file">PREVIOUS FILE</string>

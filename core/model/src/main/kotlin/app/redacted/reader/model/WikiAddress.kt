@@ -18,6 +18,13 @@ fun slugFor(input: String): String? {
 /** Whether [name] can be the name of a page. Anything else is never asked for. */
 fun isSlug(name: String): Boolean = Slug.matches(name)
 
+/** The site an address leads to, such as "scpwiki.com", as a reader would name it. Null when [url] isn't an address. */
+fun siteOf(url: String?): String? = try {
+    url?.let { URI(it.trim()).host }?.removePrefix("www.")
+} catch (_: URISyntaxException) {
+    null
+}
+
 /** Where readers find the original page. */
 fun sourceUrl(slug: String): String = "https://scpwiki.com/$slug"
 
