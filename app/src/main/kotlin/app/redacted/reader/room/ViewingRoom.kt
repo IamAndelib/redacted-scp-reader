@@ -59,8 +59,10 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -125,6 +127,8 @@ internal fun ViewingRoom(
         deck.touched(clock())
         now = clock()
     }
+    // A recording that starts shows its controls for a while, as after a touch.
+    LaunchedEffect(deck.feed) { if (deck.feed == Feed.PLAYING) touch() }
     // How far the last double taps jumped, shown beside the time code for a moment; quick ones add up.
     var jump by remember { mutableStateOf(Jump(0, 0L)) }
     val tap = {
@@ -143,7 +147,15 @@ internal fun ViewingRoom(
     val barShown = shown || !playing
     val under = with(LocalDensity.current) { (barBottom - monitorTop).toDp() }
     val timeTop by animateDpAsState(if (barShown) max(TIME_MARGIN, under + 4.dp) else TIME_MARGIN, label = "time code")
-    Box(Modifier.fillMaxSize().background(ViewerGround).testTag("room").then(gestures)) {
+    val showControls = stringResource(R.string.show_controls)
+    // TalkBack has no taps on the picture: the room itself calls the controls back.
+    val room = Modifier.semantics {
+        onClick(showControls) {
+            touch()
+            true
+        }
+    }
+    Box(Modifier.fillMaxSize().background(ViewerGround).testTag("room").then(room).then(gestures)) {
         Box(Modifier.fillMaxSize()) {
             // The picture in the middle of the whole screen; the bar and the deck lie over it, so it never moves.
             Box(Modifier.fillMaxSize(), Alignment.Center) {
@@ -191,11 +203,14 @@ internal fun ViewingRoom(
                     .background(Brush.verticalGradient(listOf(ViewerGround.copy(alpha = 0.7f), Color.Transparent)))
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
             ) {
-                RoomBar(kind, name, onClose) {
-                    TurnMark(sideways, {
-                        sideways = !sideways
-                        touch()
-                    }, color = ViewerInk)
+                // Hidden, the bar is out of TalkBack's reach too.
+                Box(if (barShown) Modifier else Modifier.clearAndSetSemantics {}) {
+                    RoomBar(kind, name, onClose) {
+                        TurnMark(sideways, {
+                            sideways = !sideways
+                            touch()
+                        }, color = ViewerInk)
+                    }
                 }
                 // Hidden, the bar's buttons don't act: a tap there only brings the controls back.
                 if (!barShown) Box(Modifier.matchParentSize().then(gestures))

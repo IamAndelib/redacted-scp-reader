@@ -100,6 +100,7 @@
     <!-- A picture in a plain clipping, before it is shown: what it shows. -->
     <string name="picture_line">Picture: %1$s</string>
     <string name="exhibit">EXHIBIT %1$d OF %2$d</string>
+    <string name="show_controls">Show controls</string>
     <string name="close">Close</string>
     <string name="turn_upright">Turn upright</string>
     <string name="turn_sideways">Turn sideways</string>

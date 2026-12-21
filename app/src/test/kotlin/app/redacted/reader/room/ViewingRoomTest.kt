@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
@@ -25,6 +26,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.unit.dp
@@ -65,6 +67,9 @@ class ViewingRoomTest : ScreenTest() {
     private var closed = 0
     private var originals = 0
 
+    /** Where the phone's clock stands when the test begins: a phone that has been on a while is far from zero. */
+    private var since = 0L
+
     private fun room(ready: Boolean = true, withStill: Boolean = true) {
         screen.mainClock.autoAdvance = false
         screen.setContent {
@@ -78,7 +83,7 @@ class ViewingRoomTest : ScreenTest() {
                         still = if (withStill) ({ Box(it.fillMaxSize().background(Color.Gray).testTag("still")) }) else null,
                         onOriginal = { originals++ },
                         onClose = { closed++ },
-                        clock = { screen.mainClock.currentTime },
+                        clock = { since + screen.mainClock.currentTime },
                     )
                 }
             }
@@ -106,12 +111,31 @@ class ViewingRoomTest : ScreenTest() {
         screen.onNodeWithContentDescription("Pause").assertIsDisplayed()
         screen.mainClock.advanceTimeBy(4_000)
         screen.onNodeWithContentDescription("Pause").assertDoesNotExist()
-        screen.onNodeWithContentDescription("Close").performClick()
+        screen.onNodeWithContentDescription("Close").assertDoesNotExist()
+        screen.onNodeWithTag("room-bar").performTouchInput { click(Offset(24.dp.toPx(), height / 2f)) }
         screen.mainClock.advanceTimeBy(600)
         assertEquals("a hidden ✕ doesn't close the room", 0, closed)
         screen.onNodeWithContentDescription("Pause").assertIsDisplayed()
         screen.mainClock.advanceTimeBy(4_000)
         screen.onNodeWithTag("room").performTouchInput { click(center) }
+        screen.mainClock.advanceTimeBy(600)
+        screen.onNodeWithContentDescription("Pause").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the controls show when the recording starts, on a phone that has been on for an hour`() {
+        since = 3_600_000
+        room(ready = false)
+        act { deck.ready(60_000) }
+        screen.onNodeWithContentDescription("Pause").assertIsDisplayed()
+    }
+
+    @Test
+    fun `with the controls hidden, TalkBack can call them back`() {
+        room()
+        screen.mainClock.advanceTimeBy(4_000)
+        screen.onNodeWithContentDescription("Pause").assertDoesNotExist()
+        screen.onNodeWithTag("room").performSemanticsAction(SemanticsActions.OnClick)
         screen.mainClock.advanceTimeBy(600)
         screen.onNodeWithContentDescription("Pause").assertIsDisplayed()
     }
