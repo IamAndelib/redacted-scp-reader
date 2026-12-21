@@ -1,5 +1,10 @@
 package app.redacted.reader.room
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.graphics.toArgb
+import app.redacted.reader.designsystem.viewerAccent
+import app.redacted.reader.model.Scheme
 import androidx.compose.ui.unit.dp
 
 import androidx.compose.runtime.setValue
@@ -101,6 +106,83 @@ class ViewingRoomTest : ScreenTest() {
         screen.onNodeWithTag("room").performTouchInput { click(center) }
         screen.mainClock.advanceTimeBy(600)
         screen.onNodeWithContentDescription("Pause").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a tap while the controls show hides them at once, as a second tap on a player does`() {
+        room()
+        screen.onNodeWithContentDescription("Pause").assertIsDisplayed()
+        screen.onNodeWithTag("room").performTouchInput { click(center) }
+        // The tap counts once no second one follows (300 ms); the controls then fade out.
+        screen.mainClock.advanceTimeBy(1_200)
+        screen.onNodeWithContentDescription("Pause").assertDoesNotExist()
+        screen.onNodeWithTag("room").performTouchInput { click(center) }
+        screen.mainClock.advanceTimeBy(600)
+        screen.onNodeWithContentDescription("Pause").assertIsDisplayed()
+    }
+
+    @Test
+    fun `paused, a tap leaves the controls where they are`() {
+        room()
+        screen.onNodeWithContentDescription("Pause").performClick()
+        screen.mainClock.advanceTimeBy(600)
+        screen.onNodeWithTag("room").performTouchInput { click(center) }
+        screen.mainClock.advanceTimeBy(600)
+        screen.onNodeWithContentDescription("Play").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the turn mark sets the room upright and sideways again, on a phone`() {
+        room()
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, screen.activity.requestedOrientation)
+        screen.onNodeWithContentDescription("Turn upright").performClick()
+        screen.mainClock.advanceTimeBy(600)
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, screen.activity.requestedOrientation)
+        screen.onNodeWithContentDescription("Turn sideways").performClick()
+        screen.mainClock.advanceTimeBy(600)
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, screen.activity.requestedOrientation)
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h1280dp")
+    fun `a tablet has no turn mark`() {
+        room()
+        screen.onNodeWithContentDescription("Turn upright").assertDoesNotExist()
+        screen.onNodeWithContentDescription("Turn sideways").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the play button and the time line take the accent of the reader's look, also in light mode`() {
+        var accent = Color.Unspecified
+        var darkSide = Color.Unspecified
+        screen.mainClock.autoAdvance = false
+        screen.setContent {
+            RedactedTheme(Scheme.MEMETIC, dark = true) { darkSide = MaterialTheme.colorScheme.primary }
+            RedactedTheme(Scheme.MEMETIC, dark = false) {
+                accent = viewerAccent()
+                ViewingRoom("EXTERNAL FEED", "SCP-0000", deck, { Box(it.fillMaxSize().background(Color.DarkGray)) }, {}, {}, clock = { screen.mainClock.currentTime })
+            }
+        }
+        act {
+            deck.ready(60_000)
+            deck.progress(30_000, 60_000)
+            deck.touched(screen.mainClock.currentTime)
+        }
+        val picture = screen.onRoot().captureToImage().asAndroidBitmap()
+        val play = screen.onNodeWithContentDescription("Pause").getBoundsInRoot()
+        val at = with(screen.density) { Offset(play.left.toPx() + 10.dp.toPx(), ((play.top + play.bottom) / 2).toPx()) }
+        assertEquals("the play button's disc", accent.toArgb(), picture.getPixel(at.x.toInt(), at.y.toInt()))
+        assertEquals("the accent of the look's dark side, readable on black", darkSide, accent)
+    }
+
+    @Test
+    fun `the skip buttons stand apart from the play button`() {
+        room()
+        val back = screen.onNodeWithContentDescription("Back 10 seconds").getBoundsInRoot()
+        val play = screen.onNodeWithContentDescription("Pause").getBoundsInRoot()
+        val on = screen.onNodeWithContentDescription("On 10 seconds").getBoundsInRoot()
+        assertTrue("back $back, play $play", play.left - back.right >= 20.dp)
+        assertTrue("play $play, on $on", on.left - play.right >= 20.dp)
     }
 
     @Test

@@ -88,6 +88,8 @@
     <string name="picture_line">Picture: %1$s</string>
     <string name="exhibit">EXHIBIT %1$d OF %2$d</string>
     <string name="close">Close</string>
+    <string name="turn_upright">Turn upright</string>
+    <string name="turn_sideways">Turn sideways</string>
     <string name="class_safe">Safe</string>
     <string name="class_euclid">Euclid</string>
     <string name="class_keter">Keter</string>

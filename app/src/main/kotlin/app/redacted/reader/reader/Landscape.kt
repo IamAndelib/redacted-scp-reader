@@ -1,5 +1,13 @@
 package app.redacted.reader.reader
 
+import app.redacted.reader.designsystem.Glyphs
+import app.redacted.reader.designsystem.Glyph
+import app.redacted.reader.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.LaunchedEffect
 import android.app.Activity
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
@@ -22,9 +30,9 @@ private const val TABLET_DP = 600
  * already, and Android 16 ignores the request there.
  */
 @Composable
-internal fun Landscape() {
+internal fun Landscape(sideways: Boolean = true) {
     val activity = LocalActivity.current ?: return
-    val phone = LocalConfiguration.current.smallestScreenWidthDp < TABLET_DP
+    val phone = turnsHere()
     DisposableEffect(activity, phone) {
         if (!phone) return@DisposableEffect onDispose {}
         val hold = holds.getOrPut(activity) { Hold(activity) }
@@ -33,6 +41,26 @@ internal fun Landscape() {
             // Two may be shown at once (a table's feed opening over the table): the last to go gives the way up back.
             if (hold.release()) holds.remove(activity)
         }
+    }
+    // The reader's own choice, by the turn mark: upright for a while, and sideways again.
+    LaunchedEffect(activity, phone, sideways) { if (phone) holds[activity]?.ask(sideways) }
+}
+
+/** Whether [Landscape] turns the screen here: on a phone, not on a tablet. */
+@Composable
+@ReadOnlyComposable
+internal fun turnsHere(): Boolean = LocalConfiguration.current.smallestScreenWidthDp < TABLET_DP
+
+/** The mark that turns a screen held by [Landscape] upright, or back to lying [sideways]; shown on a phone only. */
+@Composable
+internal fun TurnMark(sideways: Boolean, onTurn: () -> Unit, color: Color = Color.Unspecified) {
+    if (!turnsHere()) return
+    IconButton(onTurn) {
+        Glyph(
+            if (sideways) Glyphs.TURN_UPRIGHT else Glyphs.TURN_SIDEWAYS,
+            stringResource(if (sideways) R.string.turn_upright else R.string.turn_sideways),
+            color = color,
+        )
     }
 }
 
@@ -55,6 +83,15 @@ private class Hold(private val activity: Activity) {
         turningBack = false
         count++
         activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+    }
+
+    /**
+     * Sideways, or upright as the reader chose. Upright is asked for as such, not left to the phone: with auto-rotate
+     * off, that also sets the locked way up back.
+     */
+    fun ask(sideways: Boolean) {
+        activity.requestedOrientation =
+            if (sideways) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
     }
 
     /** Gives the way up back when the last one goes; true when it was the last. */

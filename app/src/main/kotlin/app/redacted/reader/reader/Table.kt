@@ -287,13 +287,15 @@ private fun tableSize(grid: Grid) = stringResource(
 /** The whole table over the screen, in landscape on a phone; its first column and header row stay while it slides. */
 @Composable
 private fun TableScreen(table: Block.Table, grid: Grid, actions: BlockActions, onClose: () -> Unit) {
-    Landscape()
+    var sideways by rememberSaveable { mutableStateOf(true) }
+    Landscape(sideways)
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.safeDrawingPadding()) {
-                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(end = 16.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(end = 4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
                     IconButton(onClose) { Glyph(Glyphs.CLOSE, stringResource(R.string.close)) }
-                    Text(tableSize(grid), Modifier.testTag("table-title"), fontWeight = FontWeight.SemiBold)
+                    Text(tableSize(grid), Modifier.weight(1f).testTag("table-title"), fontWeight = FontWeight.SemiBold)
+                    TurnMark(sideways, { sideways = !sideways })
                 }
                 CompositionLocalProvider(LocalInTable provides true) {
                     TableView(table, actions, Modifier.padding(horizontal = 12.dp).weight(1f, fill = false), pan = true)

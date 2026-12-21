@@ -106,6 +106,11 @@ internal class Deck(private val player: Player) {
         lastTouch = now
     }
 
+    /** A tap on the picture: it hides the controls while they show over a playing recording, and else brings them. */
+    fun tapped(now: Long) {
+        lastTouch = if (feed == Feed.PLAYING && controlsShown(now)) now - FADE_MS else now
+    }
+
     /** Whether the controls show: always unless the recording plays and was left alone for three seconds. */
     fun controlsShown(now: Long): Boolean = feed != Feed.PLAYING || now - lastTouch < FADE_MS
 }

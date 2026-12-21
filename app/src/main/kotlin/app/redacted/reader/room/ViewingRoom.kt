@@ -1,5 +1,8 @@
 package app.redacted.reader.room
 
+import androidx.compose.foundation.layout.width
+import app.redacted.reader.designsystem.onViewerAccent
+import app.redacted.reader.designsystem.viewerAccent
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.boundsInRoot
@@ -81,6 +84,7 @@ import app.redacted.reader.designsystem.ViewerWords
 import app.redacted.reader.reader.Declassifying
 import app.redacted.reader.reader.LocalBarIcons
 import app.redacted.reader.reader.Landscape
+import app.redacted.reader.reader.TurnMark
 import app.redacted.reader.reader.TextAction
 import kotlinx.coroutines.delay
 
@@ -110,7 +114,8 @@ internal fun ViewingRoom(
     clock: () -> Long = { SystemClock.uptimeMillis() },
 ) {
     LocalBarIcons.current.Follow(light = false)
-    Landscape()
+    var sideways by rememberSaveable { mutableStateOf(true) }
+    Landscape(sideways)
     var now by remember { mutableLongStateOf(clock()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -125,7 +130,11 @@ internal fun ViewingRoom(
     }
     // How far the last double taps jumped, shown beside the time code for a moment; quick ones add up.
     var jump by remember { mutableStateOf(Jump(0, 0L)) }
-    val gestures = Modifier.roomGestures(deck, touch) { forward ->
+    val tap = {
+        deck.tapped(clock())
+        now = clock()
+    }
+    val gestures = Modifier.roomGestures(deck, tap, touch) { forward ->
         val at = clock()
         val step = (if (forward) SKIP_MS else -SKIP_MS).toInt() / 1000
         jump = Jump(if (at - jump.at < JUMP_SHOWN_MS && jump.seconds * step > 0) jump.seconds + step else step, at)
@@ -165,7 +174,9 @@ internal fun ViewingRoom(
                     .background(Brush.verticalGradient(listOf(ViewerGround.copy(alpha = 0.7f), Color.Transparent)))
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
             ) {
-                RoomBar(kind, name, onClose)
+                RoomBar(kind, name, onClose) {
+                    TurnMark(sideways, { sideways = !sideways; touch() }, color = ViewerInk)
+                }
                 // Hidden, the bar's buttons don't act: a tap there only brings the controls back.
                 if (!barShown) Box(Modifier.matchParentSize().then(gestures))
             }
@@ -193,10 +204,10 @@ private val TIME_MARGIN = 10.dp
 /** How long a jump stays beside the time code. */
 private const val JUMP_SHOWN_MS = 1_200L
 
-/** A tap shows the controls, a double tap on either half skips ten seconds that way. */
-private fun Modifier.roomGestures(deck: Deck, onTouch: () -> Unit, onJump: (forward: Boolean) -> Unit) = pointerInput(deck) {
+/** A tap shows or hides the controls, a double tap on either half skips ten seconds that way. */
+private fun Modifier.roomGestures(deck: Deck, onTap: () -> Unit, onTouch: () -> Unit, onJump: (forward: Boolean) -> Unit) = pointerInput(deck) {
     detectTapGestures(
-        onTap = { onTouch() },
+        onTap = { onTap() },
         onDoubleTap = { at ->
             onTouch()
             val forward = at.x > size.width / 2
@@ -206,15 +217,16 @@ private fun Modifier.roomGestures(deck: Deck, onTouch: () -> Unit, onJump: (forw
     )
 }
 
-/** ✕, and what is playing and whose. */
+/** ✕, what is playing and whose, and at the end what [more] there is (the turn mark). */
 @Composable
-private fun RoomBar(kind: String, name: String, onClose: () -> Unit) =
+private fun RoomBar(kind: String, name: String, onClose: () -> Unit, more: @Composable () -> Unit) =
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClose) { Glyph(Glyphs.CLOSE, stringResource(R.string.close), color = ViewerInk) }
         Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
             Text(kind, color = ViewerQuiet, fontFamily = FactFont, fontSize = 11.sp, letterSpacing = 1.sp)
             Text(name, color = ViewerWords, fontFamily = FactFont, fontSize = 13.sp)
         }
+        more()
     }
 
 /**
@@ -234,28 +246,35 @@ private fun TimeCode(position: Long, jumped: Int?, modifier: Modifier) =
 @Composable
 private fun Controls(deck: Deck, onTouch: () -> Unit) =
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        // The reader's accent, as on the dark side of their look: it reads on the black in light mode too.
+        val accent = viewerAccent()
         val timeLine = stringResource(R.string.time_line)
         Slider(
             value = if (deck.length > 0) deck.position.toFloat() / deck.length else 0f,
             onValueChange = { onTouch(); deck.seekTo((it * deck.length).toLong()) },
             modifier = Modifier.semantics { contentDescription = timeLine }.testTag("timeline"),
-            colors = SliderDefaults.colors(thumbColor = ViewerInk, activeTrackColor = ViewerInk, inactiveTrackColor = ViewerQuiet.copy(alpha = 0.4f)),
+            colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent, inactiveTrackColor = ViewerQuiet.copy(alpha = 0.4f)),
         )
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(deckTime(deck.position), color = ViewerQuiet, fontFamily = FactFont, fontSize = 12.sp)
             Spacer(Modifier.weight(1f))
             val back = stringResource(R.string.skip_back)
             IconButton({ onTouch(); deck.skip(forward = false) }, Modifier.semantics { contentDescription = back }) { Text("↺10", color = ViewerInk, fontFamily = FactFont, fontSize = 14.sp) }
-            IconButton({ onTouch(); deck.toggle() }, Modifier.size(56.dp)) {
+            Spacer(Modifier.width(SKIP_GAP))
+            IconButton({ onTouch(); deck.toggle() }, Modifier.size(56.dp).background(accent, CircleShape)) {
                 val playing = deck.feed == Feed.PLAYING
-                Glyph(if (playing) Glyphs.PAUSE else Glyphs.PLAY, stringResource(if (playing) R.string.pause else R.string.play), size = 26.dp, color = ViewerInk)
+                Glyph(if (playing) Glyphs.PAUSE else Glyphs.PLAY, stringResource(if (playing) R.string.pause else R.string.play), size = 24.dp, color = onViewerAccent())
             }
+            Spacer(Modifier.width(SKIP_GAP))
             val on = stringResource(R.string.skip_forward)
             IconButton({ onTouch(); deck.skip(forward = true) }, Modifier.semantics { contentDescription = on }) { Text("10↻", color = ViewerInk, fontFamily = FactFont, fontSize = 14.sp) }
             Spacer(Modifier.weight(1f))
             Text(deckTime(deck.length), color = ViewerQuiet, fontFamily = FactFont, fontSize = 12.sp)
         }
     }
+
+/** Between the skip buttons and the play button, so a thumb doesn't land on the wrong one. */
+private val SKIP_GAP = 24.dp
 
 /** While a feed links: its [still], a blinking red dot and LINKING where the time code will be ([top] down), a line running under it. */
 @Composable
@@ -273,7 +292,7 @@ private fun BoxScope.Linking(still: @Composable (Modifier) -> Unit, top: Dp) {
     }
     LinearProgressIndicator(
         Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(2.dp).testTag("running-line"),
-        color = ViewerInk,
+        color = viewerAccent(),
         trackColor = Color.Transparent,
     )
 }
@@ -285,8 +304,8 @@ private const val BLINK_MS = 600
 private fun Ended(deck: Deck, name: String, onReturn: () -> Unit) = Panel {
     Text(stringResource(R.string.end_of_recording), Modifier.semantics { heading() }, color = ViewerInk, fontFamily = FactFont, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
     Text("${deckTime(deck.length)} · ${name.substringAfterLast(" · ")}", color = ViewerQuiet, fontFamily = FactFont, fontSize = 12.sp)
-    Button(deck::replay, Modifier.heightIn(min = 48.dp), colors = ButtonDefaults.buttonColors(containerColor = ViewerInk, contentColor = ViewerGround)) {
-        Glyph(Glyphs.AGAIN, null, size = 16.dp, color = ViewerGround)
+    Button(deck::replay, Modifier.heightIn(min = 48.dp), colors = ButtonDefaults.buttonColors(containerColor = viewerAccent(), contentColor = onViewerAccent())) {
+        Glyph(Glyphs.AGAIN, null, size = 16.dp, color = onViewerAccent())
         Text(stringResource(R.string.replay), Modifier.padding(start = 8.dp))
     }
     TextAction(stringResource(R.string.return_to_file), onReturn, glyph = Glyphs.RETURN, color = ViewerInk)
@@ -296,8 +315,8 @@ private fun Ended(deck: Deck, name: String, onReturn: () -> Unit) = Panel {
 private fun Lost(deck: Deck, onOriginal: () -> Unit) = Panel {
     Text(stringResource(R.string.feed_lost), Modifier.semantics { heading() }, color = ViewerInk, fontFamily = FactFont, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
     Text(stringResource(R.string.feed_lost_why), color = ViewerQuiet, fontSize = 14.sp)
-    Button(deck::retry, Modifier.heightIn(min = 48.dp), colors = ButtonDefaults.buttonColors(containerColor = ViewerInk, contentColor = ViewerGround)) {
-        Glyph(Glyphs.AGAIN, null, size = 16.dp, color = ViewerGround)
+    Button(deck::retry, Modifier.heightIn(min = 48.dp), colors = ButtonDefaults.buttonColors(containerColor = viewerAccent(), contentColor = onViewerAccent())) {
+        Glyph(Glyphs.AGAIN, null, size = 16.dp, color = onViewerAccent())
         Text(stringResource(R.string.try_again), Modifier.padding(start = 8.dp))
     }
     if (!deck.canPlayHere) TextAction(stringResource(R.string.open_wiki_page), onOriginal, glyph = Glyphs.GLOBE, color = ViewerInk)

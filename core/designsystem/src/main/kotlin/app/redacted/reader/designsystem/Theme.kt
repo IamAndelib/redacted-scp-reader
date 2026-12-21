@@ -8,6 +8,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
@@ -139,3 +140,13 @@ internal fun ReaderTheme.material(scheme: Scheme): ColorScheme = with(colors(sch
         line = lerp(page, text, 0.18f), edge = lerp(page, text, 0.5f), accent = link, onAccent = page,
     ).over(if (isDark) darkColorScheme() else lightColorScheme())
 }
+
+/** The accent of the reader's look on its dark side, for controls on a viewer's black whatever the theme. */
+@Composable
+@ReadOnlyComposable
+fun viewerAccent(): Color = Looks.getValue(LocalScheme.current).dark.accent
+
+/** Marks drawn on [viewerAccent]. */
+@Composable
+@ReadOnlyComposable
+fun onViewerAccent(): Color = Looks.getValue(LocalScheme.current).dark.onAccent

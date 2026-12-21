@@ -160,12 +160,25 @@ class TableCardTest : ScreenTest() {
     }
 
     @Test
+    fun `the full table's turn mark sets it upright and sideways again`() {
+        show(wide)
+        screen.onNodeWithText("Expand table · 7 rows").performClick()
+        screen.onNodeWithContentDescription("Turn upright").performClick()
+        screen.waitForIdle()
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, screen.activity.requestedOrientation)
+        screen.onNodeWithContentDescription("Turn sideways").performClick()
+        screen.waitForIdle()
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, screen.activity.requestedOrientation)
+    }
+
+    @Test
     @Config(qualifiers = "w800dp-h1280dp")
     fun `on a tablet the window keeps its way up`() {
         show(wide)
         screen.onNodeWithText("Expand table · 7 rows").performClick()
         screen.onNodeWithTag("table-title").assertExists()
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, screen.activity.requestedOrientation)
+        screen.onNodeWithContentDescription("Turn upright").assertDoesNotExist()
     }
 
     @Test
