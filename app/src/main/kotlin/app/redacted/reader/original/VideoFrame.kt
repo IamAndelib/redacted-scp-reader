@@ -37,7 +37,7 @@ fun VideoFrame(player: String, title: String, modifier: Modifier = Modifier) = A
             }
             webChromeClient = WebChromeClient()
             setBackgroundColor(android.graphics.Color.BLACK)
-            val page = """<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>html,body{margin:0;height:100%;background:#000}iframe{border:0;width:100%;height:100%}</style></head>""" +
+            val page = """<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>html,body{margin:0;height:100%;background:#000}iframe{display:block;border:0;width:100vw;height:56.25vw}</style></head>""" +
                 """<body><iframe src="${player.escaped()}" title="${title.escaped()}" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></body></html>"""
             loadDataWithBaseURL(HOME, page, "text/html", "utf-8", null)
         }
