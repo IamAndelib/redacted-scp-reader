@@ -33,6 +33,8 @@ roborazzi = "1.82.0"
 # Formatting: Spotless runs ktlint; the style itself is set in .editorconfig.
 spotless = "8.12.0"
 ktlint = "1.8.0"
+# Code checks: long functions, complexity. 2.0 is the line that reads current Kotlin.
+detekt = "2.0.0-alpha.8"
 serialization = "1.13.0"
 
 [libraries]
@@ -78,3 +80,4 @@ kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
+detekt = { id = "dev.detekt", version.ref = "detekt" }

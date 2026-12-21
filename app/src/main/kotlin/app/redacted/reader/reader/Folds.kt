@@ -44,7 +44,7 @@ class Folds(open: List<String> = emptyList(), tabs: Map<String, Int> = emptyMap(
         val closed = (1..path.size).map { path.take(it).key() }.filterNot(open::contains)
         open.addAll(closed)
         // Where the way goes through tabs, the next step is the tab to choose. Other steps don't read it.
-        (1 until path.size).forEach { tabs[path.take(it).key()] = path[it] }
+        for (depth in 1 until path.size) tabs[path.take(depth).key()] = path[depth]
         this.onFound = onFound
         target = path.takeIf { it.size > 1 }
         return closed

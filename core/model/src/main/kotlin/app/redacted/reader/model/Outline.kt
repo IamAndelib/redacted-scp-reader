@@ -33,8 +33,8 @@ private fun sections(blocks: List<Block>, above: List<Int>): List<Section> = blo
         is Block.Collapsible -> section(knownName(block.showLabel.replace(FoldMarks, ""))) + sections(block.blocks, path)
 
         // A tab is reached by choosing it: its place is the tabs' place, then the tab's.
-        is Block.Tabs -> block.tabs.flatMapIndexed { tab, it ->
-            listOfNotNull(knownName(it.title)?.let { name -> Section(name, path + tab) }) + sections(it.blocks, path + tab)
+        is Block.Tabs -> block.tabs.flatMapIndexed { tab, shown ->
+            listOfNotNull(knownName(shown.title)?.let { name -> Section(name, path + tab) }) + sections(shown.blocks, path + tab)
         }
 
         else -> emptyList()

@@ -8,6 +8,7 @@ plugins {
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.hilt) apply false
     alias(libs.plugins.spotless)
+    alias(libs.plugins.detekt)
 }
 
 // One formatter for the whole codebase: ktlint, with the style set in .editorconfig.
@@ -20,6 +21,13 @@ spotless {
         target("*.gradle.kts", "app/*.gradle.kts", "core/*/*.gradle.kts", "gradle/*.gradle.kts")
         ktlint(libs.versions.ktlint.get())
     }
+}
+
+// Code checks for every module, from the root: long functions, deep nesting and the like.
+detekt {
+    source.setFrom(fileTree(".") { include("app/src/*/kotlin/**/*.kt", "core/*/src/*/kotlin/**/*.kt") })
+    buildUponDefaultConfig = true
+    parallel = true
 }
 
 // Kotlin's extra checks (unused variables, redundant code and the like) in every module.

@@ -517,10 +517,7 @@ private class TablePolicy(
         val pinnedRows = BooleanArray(grid.rows)
         if (lines.pinnedWidth > 0) {
             grid.places.filter { it.column == 0 && it.columns == 1 }.forEach { place ->
-                (place.row until place.row + place.rows).forEach {
-                    pinnedRows[it] =
-                        true
-                }
+                for (row in place.row until place.row + place.rows) pinnedRows[row] = true
             }
         }
         val coverings = covers.mapIndexed { r, cover ->

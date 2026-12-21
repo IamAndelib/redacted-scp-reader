@@ -383,7 +383,7 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
             val words = parts.takeWhile { it is Block.Paragraph }.map { (it as Block.Paragraph).spans }
             Footnote(
                 number,
-                words.flatMapIndexed { at, it -> (if (at > 0) listOf(Span.LineBreak) else emptyList()) + it },
+                words.flatMapIndexed { at, line -> (if (at > 0) listOf(Span.LineBreak) else emptyList()) + line },
                 parts.drop(words.size),
             )
         }

@@ -1,0 +1,28 @@
+# Only what differs from detekt's defaults.
+
+style:
+  # ktlint keeps lines short (.editorconfig).
+  MaxLineLength:
+    active: false
+  # Colors, sizes and timings are values of the look; where a number means more, it has a name.
+  MagicNumber:
+    active: false
+  # Early returns that turn away what doesn't fit read better than nesting.
+  ReturnCount:
+    excludeGuardClauses: true
+  # Scripts and made-up pages keep the quotes they are written with.
+  StringShouldBeRawString:
+    active: false
+
+naming:
+  # A file is named for its job, often its main composable, not for the one class it also holds.
+  MatchingDeclarationName:
+    active: false
+  # Composables are named like classes.
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
+
+complexity:
+  # A `when` that only picks one of many cases is long, not complex.
+  CyclomaticComplexMethod:
+    ignoreSimpleWhenEntries: true
