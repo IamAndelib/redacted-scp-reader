@@ -1,5 +1,7 @@
 package app.redacted.reader.reader
 
+import app.redacted.reader.model.LogLine
+import app.redacted.reader.model.LogField
 import app.redacted.reader.model.Tab
 import app.redacted.reader.model.TableCell
 import androidx.compose.foundation.layout.Box
@@ -126,6 +128,28 @@ class ReadingPictures : Screenshots() {
             ).map { row -> row.map { cell(it) } } +
             listOf(listOf(TableCell(listOf(Block.Paragraph(listOf(Span.Text("Seen by Dr. ██████, see "), Span.Link("/scp-0001", words("the log")), Span.Text(".")))), columnSpan = 5))),
     )
+
+    private val log = Block.Log(
+        "Interview Log 0000-2",
+        listOf(LogField("Interviewed", words("SCP-0000")), LogField("Interviewer", words("Dr. Vale")), LogField("Foreword", words("Held one hour after the rain test."))),
+        listOf(
+            LogLine.Marker("<Begin Log>"),
+            LogLine.Said("Dr. Vale", words("What did you hear?")),
+            LogLine.Said("SCP-0000", words("Nothing. That was the problem.")),
+            LogLine.Action(words("[SCP-0000 is silent for eleven seconds.]")),
+            LogLine.Said("Dr. Vale", words("And before that?")),
+            LogLine.Said("SCP-0000", words("Someone was counting.")),
+            LogLine.Said("SCP-0000", words("I think it was me."), continued = true),
+            LogLine.Said("Agent Moss", words("The tape ran out here.")),
+            LogLine.Marker("<End Log>"),
+        ),
+    )
+
+    @Test
+    fun interviewLog() = listOf(true, false).forEach { dark -> screenshot("log-${if (dark) "dark" else "light"}", dark = dark) { Page(listOf(bold("Addendum:"), log)) } }
+
+    @Test
+    fun interviewLogLargeText() = screenshot("log-200", fontScale = 2f) { Page(listOf(log)) }
 
     @Test
     fun table() = listOf(true, false).forEach { dark ->

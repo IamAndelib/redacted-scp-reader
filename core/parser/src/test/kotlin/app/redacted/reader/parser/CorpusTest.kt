@@ -34,6 +34,8 @@ class CorpusTest {
             val kinds = mutableMapOf<String, Int>()
             val alone = mutableMapOf<String, Int>()
             val held = mutableListOf<Set<String>>()
+            var logs = 0
+            var logPages = 0
             pages.forEach { (slug, page) ->
                 val html = page.jsonObject.getValue("raw_content").jsonPrimitive.content
                 val content = readHtml(html).body()
@@ -54,6 +56,9 @@ class CorpusTest {
                 found.singleOrNull()?.let { alone.merge(it, 1, Int::plus) }
                 if (found.isNotEmpty()) held += found
                 deepest = maxOf(deepest, blocks.depth())
+                val logged = blocks.everyBlock().count { it is Block.Log }
+                logs += logged
+                if (logged > 0) logPages++
                 val lost = lostWords(html, blocks)
                 if (lost.isNotEmpty()) losses += "$slug: ${lost.size} lost, such as ${lost.take(6)}"
                 // The word check leaves out what the app draws with its own labels; each of those must have its block.
@@ -71,6 +76,7 @@ class CorpusTest {
             println("${file.name}: ${pages.size} pages, $whole fully converted, ${losses.size} lose words, $deepest parts inside each other at most")
             allLosses += losses
             val enough = ENOUGH.getValue(file.name)
+            println("  $logs logs found, in $logPages pages")
             println("  $outlined with two or more sections, $credited of $pictures pictures with a license, $barsRead of $bars class bars read")
             println("  Not converted yet, pages with it (and pages held back by it alone):")
             kinds.entries.sortedByDescending { it.value }.take(25).forEach { (kind, n) -> println("    $n (${alone[kind] ?: 0}) $kind") }

@@ -84,5 +84,6 @@ internal fun Block.text(): String = when (this) {
     is Block.Code -> text
     is Block.Tabs -> tabs.joinToString(" ") { it.title }
     is Block.Footnotes -> notes.joinToString(" ") { it.spans.plainText() }
+    is Block.Log -> plainText()
     else -> ""
 } + children().joinToString("") { " " + it.text() }

@@ -113,6 +113,7 @@ fun BlockView(block: Block, actions: BlockActions, modifier: Modifier = Modifier
         is Block.Tabs -> TabsView(block, actions, modifier)
         is Block.ClassBar -> ClassBarView(block.acs, modifier)
         is Block.Unsupported -> NotYet(block, actions, modifier)
+        is Block.Log -> LogView(block, actions, modifier)
     }
 }
 

@@ -34,6 +34,7 @@ private fun contents(block: Block): FoldContents = when (block) {
     is Block.Tabs -> foldContents(block.tabs.flatMap { it.blocks })
     is Block.Code -> FoldContents(block.text.split(Regex("\\s+")).count { it.isNotBlank() })
     is Block.Footnotes -> FoldContents(block.notes.sumOf { it.spans.words() })
+    is Block.Log -> FoldContents(block.plainText().split(Regex("\\s+")).count { it.isNotBlank() })
     is Block.ClassBar, Block.Divider, is Block.Unsupported -> FoldContents()
 }
 

@@ -63,6 +63,17 @@ sealed interface Block {
     @SerialName("footnotes")
     data class Footnotes(val notes: List<Footnote>) : Block
 
+    /** A recorded interview or exchange: who said what, in order, with what happened between. */
+    @Serializable
+    @SerialName("log")
+    data class Log(
+        /** The line above it that names it, such as "Interview log 12"; null when there is none. */
+        val title: String? = null,
+        /** What the page says about it before it starts: who, when, why. */
+        val fields: List<LogField> = emptyList(),
+        val lines: List<LogLine>,
+    ) : Block
+
     /** Something the parser can't convert yet. The reader offers the original page instead. */
     @Serializable
     @SerialName("unsupported")
@@ -71,6 +82,28 @@ sealed interface Block {
         /** Where it is in the original: the start of its text, or its picture's file name. */
         val hint: String? = null,
     ) : Block
+}
+
+/** A "Label: value" line at the head of a log, such as who was interviewed. */
+@Serializable
+data class LogField(val label: String, val spans: List<Span>)
+
+@Serializable
+sealed interface LogLine {
+    /** Words of one speaker; [continued] when the same speaker goes on in a new paragraph. */
+    @Serializable
+    @SerialName("said")
+    data class Said(val speaker: String, val spans: List<Span>, val continued: Boolean = false) : LogLine
+
+    /** What happens, in brackets: "[Subject sits down.]" */
+    @Serializable
+    @SerialName("action")
+    data class Action(val spans: List<Span>) : LogLine
+
+    /** Where the recording begins or ends, in the page's own words. */
+    @Serializable
+    @SerialName("marker")
+    data class Marker(val text: String) : LogLine
 }
 
 @Serializable

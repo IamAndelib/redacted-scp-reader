@@ -27,6 +27,7 @@ private fun words(blocks: List<Block>): Int = blocks.sumOf { block ->
         is Block.Tabs -> block.tabs.sumOf { words(it.blocks) }
         is Block.Code -> words(block.text)
         is Block.Footnotes -> block.notes.sumOf { words(it.spans.plainText()) }
+        is Block.Log -> words(block.plainText())
         Block.Divider, is Block.Unsupported, is Block.ClassBar -> 0
     }
 }

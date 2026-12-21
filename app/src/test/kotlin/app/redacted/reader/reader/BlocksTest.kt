@@ -1,5 +1,7 @@
 package app.redacted.reader.reader
 
+import app.redacted.reader.model.LogLine
+import app.redacted.reader.model.LogField
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.foundation.layout.Column
@@ -89,6 +91,33 @@ class BlocksTest : ScreenTest() {
         screen.onNodeWithText("This portion resists transcription.").assertIsDisplayed()
         screen.onNodeWithText("Access original").performClick()
         assertEquals(1, opened)
+    }
+
+    @Test
+    fun `a log shows its fields, its markers, and who says what, line by line`() {
+        show(
+            Block.Log(
+                "Interview Log 0000-2",
+                listOf(LogField("Interviewer", words("Dr. Vale"))),
+                listOf(
+                    LogLine.Marker("<Begin Log>"),
+                    LogLine.Said("Dr. Vale", words("What did you hear?")),
+                    LogLine.Said("SCP-0000", words("Nothing.")),
+                    LogLine.Said("SCP-0000", words("Not a thing."), continued = true),
+                    LogLine.Action(words("[SCP-0000 is silent.]")),
+                    LogLine.Marker("<End Log>"),
+                ),
+            ),
+        )
+        screen.onNodeWithText("INTERVIEW LOG 0000-2").assertIsDisplayed()
+        screen.onNodeWithText("Interviewer").assertIsDisplayed()
+        screen.onNodeWithText("<Begin Log>").assertIsDisplayed()
+        // A screen reader hears the speaker with the words; the name shows once for a speaker going on.
+        screen.onNodeWithText("Dr. Vale: What did you hear?").assertIsDisplayed()
+        screen.onAllNodesWithText("SCP-0000", substring = true).assertCountEquals(2)
+        screen.onNodeWithText("Not a thing.", substring = true).assertIsDisplayed()
+        screen.onNodeWithText("[SCP-0000 is silent.]", substring = true).assertIsDisplayed()
+        listOf("01", "02", "03", "04").forEach { screen.onNodeWithText(it, useUnmergedTree = true).assertIsDisplayed() }
     }
 
     @Test

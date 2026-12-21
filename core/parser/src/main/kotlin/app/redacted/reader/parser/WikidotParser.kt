@@ -35,7 +35,7 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
     internal fun parse(content: Element): List<Block> {
         about.clear()
         warning = null
-        val story = blocks(content)
+        val story = findLogs(blocks(content))
         // Notes by the authors (credits, thanks, licenses of pictures) are kept, folded, at the end.
         val label = warning
         return when {
