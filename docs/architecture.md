@@ -40,8 +40,9 @@ the blocks. This is what lets the reader change fonts and colors, split text int
 Colors, fonts and class symbols live in `core:designsystem` only. `RedactedTheme` is the look of the app, `PageTheme` the
 page being read, which can have a color of its own.
 
-- **Literata** is for the story, **JetBrains Mono** for facts from the archive, **Inter** for buttons and the rest. All
-  three are under the SIL Open Font License (`docs/fonts`). `tools/fonts.sh` makes the files in the app.
+- **Literata** is for the story. The interface (titles, buttons, labels, messages) is **JetBrains Mono Nerd Font** in its
+  Propo form, whose icons are the app's icons (`Glyphs`); **JetBrains Mono** sets facts from the archive, tables and code.
+  All are under the SIL Open Font License (`docs/fonts`). `tools/fonts.sh` makes the files in the app.
 - **Pictures of screens** are compared in tests, without a phone: see `gradle/screenshots.gradle.kts`.
 
 ## The connection to the wiki

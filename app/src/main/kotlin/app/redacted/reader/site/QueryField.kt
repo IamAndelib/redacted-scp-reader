@@ -1,9 +1,10 @@
 package app.redacted.reader.site
 
 import androidx.compose.foundation.shape.RoundedCornerShape
+import app.redacted.reader.designsystem.Glyph
+import app.redacted.reader.designsystem.Glyphs
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -13,7 +14,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -37,7 +37,7 @@ fun QueryField(onOpen: (slug: String) -> Unit, modifier: Modifier = Modifier) {
         },
         modifier = modifier,
         label = { Text(stringResource(R.string.query)) },
-        leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
+        leadingIcon = { Glyph(Glyphs.SEARCH, null) },
         supportingText = if (!wrong) null else {
             { Text(stringResource(R.string.query_not_a_number), Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
         },

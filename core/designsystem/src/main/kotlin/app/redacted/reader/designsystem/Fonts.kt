@@ -37,8 +37,13 @@ val TitleFont = FontFamily(font(R.font.literata, FontWeight.SemiBold, letterSize
 /** For facts from the archive: numbers, classes, sections. */
 val FactFont = FontFamily(Weights.map { font(R.font.jetbrains_mono, it) })
 
-/** For buttons and everything else. */
-val PlainFont = FontFamily(Weights.map { font(R.font.inter, it) })
+/** The interface: titles, buttons, labels, messages and the icons of [Glyphs]. One file for each weight. */
+val PlainFont = FontFamily(
+    Font(R.font.interface_regular, FontWeight.Normal),
+    Font(R.font.interface_medium, FontWeight.Medium),
+    Font(R.font.interface_semibold, FontWeight.SemiBold),
+    Font(R.font.interface_bold, FontWeight.Bold),
+)
 
 internal val AppTypography = Typography().run {
     fun TextStyle.plain() = copy(fontFamily = PlainFont, letterSpacing = 0.sp)

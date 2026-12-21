@@ -1,6 +1,8 @@
 package app.redacted.reader.reader
 
 import androidx.compose.foundation.layout.padding
+import app.redacted.reader.designsystem.Glyph
+import app.redacted.reader.designsystem.Glyphs
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,7 +42,7 @@ internal fun TopBar(name: String, label: ClassLabel?, onBack: () -> Unit, onSett
         }
     },
 ) {
-    IconButton(onBack) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) }
+    IconButton(onBack) { Glyph(Glyphs.BACK, stringResource(R.string.back)) }
     if (label != null) Icon(painterResource(label.main.symbol), className(label), Modifier.size(18.dp))
     Text(
         name,

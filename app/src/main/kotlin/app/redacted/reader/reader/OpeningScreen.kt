@@ -1,6 +1,8 @@
 package app.redacted.reader.reader
 
 import androidx.compose.animation.EnterExitState
+import app.redacted.reader.designsystem.Glyph
+import app.redacted.reader.designsystem.Glyphs
 import androidx.compose.animation.core.Transition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -11,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,7 +30,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
@@ -88,7 +88,7 @@ fun OpeningScreen(
                 },
             )
             IconButton(onBack, Modifier.padding(4.dp).graphicsLayer { alpha = motion.seen.value * motion.place.value }) {
-                Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back))
+                Glyph(Glyphs.BACK, stringResource(R.string.back))
             }
         }
     }

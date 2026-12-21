@@ -1,15 +1,14 @@
 package app.redacted.reader
 
-import androidx.annotation.DrawableRes
+import app.redacted.reader.designsystem.Glyph
+import app.redacted.reader.designsystem.Glyphs
 import androidx.annotation.StringRes
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -50,11 +49,11 @@ internal fun NavBackStackEntry.showsFolder(): Boolean =
 
 private fun NavBackStackEntry.startStage() = if (toRoute<ReadFile>().summary) Stage.SUMMARY else Stage.READING
 
-private enum class TopTab(val route: Any, @param:StringRes val label: Int, @param:DrawableRes val icon: Int) {
-    SITE(Site, R.string.tab_site, R.drawable.ic_site),
-    ARCHIVE(Archive, R.string.tab_archive, R.drawable.ic_archive),
-    ORIENTATION(Orientation, R.string.tab_orientation, R.drawable.ic_orientation),
-    EVIDENCE(Evidence, R.string.tab_evidence, R.drawable.ic_evidence),
+private enum class TopTab(val route: Any, @param:StringRes val label: Int, val icon: String) {
+    SITE(Site, R.string.tab_site, Glyphs.SITE),
+    ARCHIVE(Archive, R.string.tab_archive, Glyphs.ARCHIVE),
+    ORIENTATION(Orientation, R.string.tab_orientation, Glyphs.ORIENTATION),
+    EVIDENCE(Evidence, R.string.tab_evidence, Glyphs.EVIDENCE),
 }
 
 @Composable
@@ -110,7 +109,7 @@ private fun TabScreens(onOpen: (slug: String) -> Unit) {
                             restoreState = true
                         }
                     },
-                    icon = { Icon(painterResource(tab.icon), contentDescription = null) },
+                    icon = { Glyph(tab.icon, null) },
                     label = { TabLabel(stringResource(tab.label)) },
                 )
             }

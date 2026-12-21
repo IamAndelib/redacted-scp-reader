@@ -1,6 +1,7 @@
 package app.redacted.reader.reader
 
-import androidx.annotation.DrawableRes
+import app.redacted.reader.designsystem.Glyph
+import app.redacted.reader.designsystem.Glyphs
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -21,7 +22,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
@@ -33,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -53,9 +52,9 @@ import app.redacted.reader.designsystem.text
 import app.redacted.reader.model.ReaderTheme
 import app.redacted.reader.model.Section
 
-enum class SheetTab(@param:StringRes internal val label: Int, @param:DrawableRes internal val icon: Int) {
-    OUTLINE(R.string.outline, R.drawable.ic_list),
-    LIGHT(R.string.light, R.drawable.ic_half),
+enum class SheetTab(@param:StringRes internal val label: Int, internal val icon: String) {
+    OUTLINE(R.string.outline, Glyphs.LIST),
+    LIGHT(R.string.light, Glyphs.LIGHT),
 }
 
 /** Comes up from below while reading: the sections of the file, and the color of the page. */
@@ -123,7 +122,7 @@ private fun TabButton(tab: SheetTab, on: Boolean, modifier: Modifier, onClick: (
         Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
         Alignment.CenterHorizontally,
     ) {
-        Icon(painterResource(tab.icon), null, Modifier.size(22.dp), ink)
+        Glyph(tab.icon, null, size = 22.dp, color = ink)
         Text(stringResource(tab.label), color = ink, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold)
     }
 }
@@ -142,7 +141,7 @@ private fun ColumnScope.Outline(sections: List<Section>, current: Section?, onJu
         ) {
             Box(Modifier.size(18.dp), Alignment.Center) {
                 when {
-                    index < here -> Icon(painterResource(R.drawable.ic_check), null, tint = colors.onSurfaceVariant)
+                    index < here -> Glyph(Glyphs.CHECK, null, size = 18.dp, color = colors.onSurfaceVariant)
                     index == here -> Box(Modifier.size(10.dp).background(colors.primary, CircleShape))
                     else -> Box(Modifier.size(10.dp).border(2.dp, colors.outline, CircleShape))
                 }

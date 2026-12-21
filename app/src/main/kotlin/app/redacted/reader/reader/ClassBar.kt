@@ -1,6 +1,8 @@
 package app.redacted.reader.reader
 
 import androidx.annotation.StringRes
+import app.redacted.reader.designsystem.Glyph
+import app.redacted.reader.designsystem.Glyphs
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -217,7 +219,7 @@ internal fun DangerContent(acs: Acs, onClose: () -> Unit) = Box {
         scaleLines(acs).forEach { Explained({ Step(it.step?.toString() ?: "?") }, it.said, it.about) }
     }
     IconButton(onClose, Modifier.align(Alignment.TopEnd).padding(8.dp).size(48.dp)) {
-        Icon(painterResource(R.drawable.ic_close), stringResource(R.string.close))
+        Glyph(Glyphs.CLOSE, stringResource(R.string.close))
     }
 }
 

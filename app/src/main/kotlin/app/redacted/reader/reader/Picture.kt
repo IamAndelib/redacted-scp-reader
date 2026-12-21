@@ -1,6 +1,8 @@
 package app.redacted.reader.reader
 
 import androidx.compose.foundation.background
+import app.redacted.reader.designsystem.Glyph
+import app.redacted.reader.designsystem.Glyphs
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -39,7 +40,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -178,7 +178,7 @@ private fun CannotShow(onRetry: (() -> Unit)?, modifier: Modifier = Modifier) = 
 
 @Composable
 private fun Elsewhere(host: String, onShow: () -> Unit, onAlways: () -> Unit) = Message {
-    Icon(painterResource(R.drawable.ic_picture), null, Modifier.size(28.dp))
+    Glyph(Glyphs.PICTURE, null, size = 28.dp)
     Text(stringResource(R.string.picture_from, host), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     Text(
         stringResource(R.string.picture_elsewhere, host),

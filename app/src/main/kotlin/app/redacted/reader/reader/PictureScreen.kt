@@ -1,6 +1,8 @@
 package app.redacted.reader.reader
 
 import androidx.compose.foundation.background
+import app.redacted.reader.designsystem.Glyph
+import app.redacted.reader.designsystem.Glyphs
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
@@ -11,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,7 +30,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -88,7 +88,7 @@ internal fun PictureScreen(
         )
         val ground = Color.Black.copy(alpha = 0.6f)
         IconButton(onClose, Modifier.safeDrawingPadding().align(Alignment.TopEnd).padding(8.dp).size(48.dp).background(ground)) {
-            Icon(painterResource(R.drawable.ic_close), stringResource(R.string.close), tint = Color.White)
+            Glyph(Glyphs.CLOSE, stringResource(R.string.close), color = Color.White)
         }
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(ground).safeDrawingPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
             Text(creditLine(credit), color = Color.White, fontSize = 14.sp, lineHeight = 21.sp)
