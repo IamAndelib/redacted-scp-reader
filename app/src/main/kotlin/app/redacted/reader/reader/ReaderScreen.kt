@@ -40,6 +40,8 @@ fun ReaderScreen(
     onSite: () -> Unit,
     /** Opens a page of the web inside the app, under [title]; at [hint] when it is the original of a withheld part, one of [hints]. */
     onWeb: (url: String, title: String, hint: String?, hints: List<String>) -> Unit,
+    /** Opens a video in the viewing room; the last two are the original's address and title, for a feed that can't play in apps. */
+    onFootage: (site: String, id: String, name: String, original: String, title: String) -> Unit = { _, _, _, _, _ -> },
 ) {
     val viewModel = hiltViewModel<ReaderViewModel, ReaderViewModel.Factory> { it.create(slug) }
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -69,6 +71,7 @@ fun ReaderScreen(
                     val parts = (state as? ReaderState.Shown)?.article?.blocks?.let(::withheldParts).orEmpty()
                     onWeb(sourceUrl(slug), original.format(fileName(slug)), hint, parts)
                 },
+                onVideo = { video, name -> onFootage(video.site, video.id, name, sourceUrl(slug), original.format(fileName(slug))) },
             )
         }
     }

@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import app.redacted.reader.designsystem.PageTheme
+import app.redacted.reader.model.Block
 import app.redacted.reader.model.ReaderSettings
 
 /** The text of a file, in the colors the reader picked, with the edge of its folder at the top. */
@@ -29,6 +30,7 @@ fun ReadingPage(
     onWeb: (url: String) -> Unit,
     onSite: () -> Unit,
     onOriginal: (hint: String?) -> Unit = {},
+    onVideo: (Block.Video, name: String) -> Unit = { _, _ -> },
 ) {
     val article = (state as? ReaderState.Shown)?.article
     var sheet by rememberSaveable { mutableStateOf<SheetTab?>(null) }
@@ -44,7 +46,7 @@ fun ReadingPage(
                 when (state) {
                     ReaderState.Loading -> Loading()
                     is ReaderState.Problem -> ReadingProblem(state.kind, onRetry)
-                    is ReaderState.Shown -> ArticleView(state.article, settings, onChange, onRefer, onWeb, onSite, sheet, onOriginal = onOriginal, bars = bars, onBars = { bars = it }) { sheet = it }
+                    is ReaderState.Shown -> ArticleView(state.article, settings, onChange, onRefer, onWeb, onSite, sheet, onOriginal = onOriginal, onVideo = onVideo, bars = bars, onBars = { bars = it }) { sheet = it }
                 }
             }
         }

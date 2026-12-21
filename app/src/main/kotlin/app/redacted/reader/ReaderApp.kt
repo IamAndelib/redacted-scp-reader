@@ -18,6 +18,7 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
+import app.redacted.reader.room.FootageScreen
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -43,6 +44,9 @@ import kotlinx.serialization.Serializable
 @Serializable data class ReadFile(val slug: String, val summary: Boolean = false)
 
 /** A page of the web, inside the app: a file's original, opened at [hint] among its withheld parts [hints], or wherever a link leads. */
+/** A video in the viewing room; [original] and [title] open the wiki's page when it can't play in apps. */
+@Serializable data class Footage(val site: String, val id: String, val name: String, val original: String, val title: String)
+
 @Serializable data class WebPage(val url: String, val title: String, val hint: String? = null, val hints: List<String> = emptyList())
 
 private const val STAGE = "stage"
@@ -88,6 +92,17 @@ fun ReaderApp() {
                 onOpen = { if (entry.isOnScreen()) navController.navigate(ReadFile(it)) },
                 onSite = { if (entry.isOnScreen()) navController.popBackStack(Tabs, inclusive = false) },
                 onWeb = { url, title, hint, hints -> if (entry.isOnScreen()) navController.navigate(WebPage(url, title, hint, hints)) },
+                onFootage = { site, id, name, original, title -> if (entry.isOnScreen()) navController.navigate(Footage(site, id, name, original, title)) },
+            )
+        }
+        composable<Footage> { entry ->
+            val footage = entry.toRoute<Footage>()
+            FootageScreen(
+                footage.site,
+                footage.id,
+                footage.name,
+                onOriginal = { if (entry.isOnScreen()) navController.navigate(WebPage(footage.original, footage.title)) },
+                onClose = { if (entry.isOnScreen()) navController.popBackStack() },
             )
         }
         composable<WebPage> { entry ->

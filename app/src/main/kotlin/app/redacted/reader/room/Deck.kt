@@ -6,7 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 /** What a recording's player is asked to do. It answers through the [Deck]'s ready, progress, ended and lost. */
-interface Player {
+internal interface Player {
     fun play()
     fun pause()
     fun seekTo(ms: Long)
@@ -16,7 +16,7 @@ interface Player {
 }
 
 /** Where a recording is. */
-enum class Feed { LOADING, PLAYING, PAUSED, ENDED, LOST }
+internal enum class Feed { LOADING, PLAYING, PAUSED, ENDED, LOST }
 
 /** How far a skip goes. */
 private const val SKIP_MS = 10_000L
@@ -28,7 +28,7 @@ private const val FADE_MS = 3_000L
  * The deck under a recording, whatever plays it: it keeps where the recording is and what the controls show, and asks
  * the [player] to play, pause and seek. The player tells it how far it is.
  */
-class Deck(private val player: Player) {
+internal class Deck(private val player: Player) {
     var feed by mutableStateOf(Feed.LOADING)
         private set
     var position by mutableLongStateOf(0L)

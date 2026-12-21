@@ -101,6 +101,8 @@ data class BlockActions(
     val onResize: (LayoutCoordinates, more: Float) -> Unit = { _, _ -> },
     /** A footnote's number was tapped: the number and the words it belongs to. */
     val onFootnote: (number: Int, words: String) -> Unit = { _, _ -> },
+    /** A video's card was tapped: the video, and whose it is ("SCP-506 · YOUTUBE"). */
+    val onVideo: (Block.Video, name: String) -> Unit = { _, _ -> },
 )
 
 @Composable
@@ -121,7 +123,7 @@ fun BlockView(block: Block, actions: BlockActions, modifier: Modifier = Modifier
         is Block.Unsupported -> NotYet(block, actions, modifier)
         is Block.Log -> LogView(block, actions, modifier)
         is Block.Clipping -> ClippingView(block, actions, modifier)
-        is Block.Video -> VideoCard(block, modifier)
+        is Block.Video -> VideoCard(block, actions, modifier)
     }
 }
 

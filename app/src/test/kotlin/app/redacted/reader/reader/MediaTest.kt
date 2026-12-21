@@ -1,8 +1,6 @@
 package app.redacted.reader.reader
 
 import org.junit.Assert.assertFalse
-import android.webkit.WebResourceRequest
-import android.net.Uri
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
@@ -25,6 +23,17 @@ import app.redacted.reader.model.Span
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.compose.ui.test.onNodeWithContentDescription
+import app.redacted.reader.room.FootageScreen
+import org.junit.Assert.assertEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onFirst
 
 class MediaTest : ScreenTest() {
     private val pictures by lazy { MadeUpPictures(screen.activity) }
@@ -32,12 +41,12 @@ class MediaTest : ScreenTest() {
     private fun web(view: View = screen.activity.window.decorView): WebView? =
         view as? WebView ?: (view as? ViewGroup)?.let { group -> (0 until group.childCount).firstNotNullOfOrNull { web(group.getChildAt(it)) } }
 
-    private fun page(vararg blocks: Block) {
+    private fun page(vararg blocks: Block, onVideo: (Block.Video, String) -> Unit = { _, _ -> }) {
         var settings by mutableStateOf(ReaderSettings())
         screen.setContent {
             RedactedTheme {
                 WithPictures(pictures) {
-                    ReadingPage("SCP-0000", ReaderState.Shown(Article("scp-0000", "SCP-0000", "https://scpwiki.com/scp-0000", blocks = blocks.toList())), settings, { settings = it(settings) }, {}, {}, {}, {}, {})
+                    ReadingPage("SCP-0000", ReaderState.Shown(Article("scp-0000", "SCP-0000", "https://scpwiki.com/scp-0000", blocks = blocks.toList())), settings, { settings = it(settings) }, {}, {}, {}, {}, {}, onVideo = onVideo)
                 }
             }
         }
@@ -73,37 +82,36 @@ class MediaTest : ScreenTest() {
     }
 
     @Test
-    fun `a video asks, then plays inside the page without cookies`() {
-        page(Block.Video(Block.Video.YOUTUBE, "abcDEF12_-x"))
-        screen.onNodeWithText("EXTERNAL FEED · YOUTUBE").assertIsDisplayed()
+    fun `a video's card says where it plays from, and a tap opens the viewing room`() {
+        var opened: Pair<Block.Video, String>? = null
+        val video = Block.Video(Block.Video.YOUTUBE, "abcDEF12_-x")
+        page(video, onVideo = { v, name -> opened = v to name })
         screen.onNodeWithText("Relayed from outside the archive. The relay notes each viewing.").assertIsDisplayed()
         assertTrue(web() == null)
-        screen.onNodeWithText("Play").performClick()
-        screen.waitForIdle()
-        screen.onNodeWithText("The relay notes", substring = true).assertDoesNotExist()
-        val loaded = shadowOf(web()).lastLoadDataWithBaseURL
-        assertTrue(loaded.data, loaded.data.contains("https://www.youtube-nocookie.com/embed/abcDEF12_-x"))
+        screen.onNodeWithText("EXTERNAL FEED · YOUTUBE").performClick()
+        assertEquals(video to "SCP-0000 · YOUTUBE", opened)
     }
 
     @Test
-    fun `the video's page never goes elsewhere, the player in it does as it does`() {
-        page(Block.Video(Block.Video.YOUTUBE, "abcDEF12_-x"))
-        screen.onNodeWithText("Play").performClick()
-        screen.waitForIdle()
-        screen.onNodeWithText("The relay notes", substring = true).assertDoesNotExist()
-        val view = web()!!
-        val client = shadowOf(view).webViewClient
-        fun request(url: String, page: Boolean) = object : WebResourceRequest {
-            override fun getUrl(): Uri = Uri.parse(url)
-            override fun isForMainFrame() = page
-            override fun isRedirect() = false
-            override fun hasGesture() = true
-            override fun getMethod() = "GET"
-            override fun getRequestHeaders() = emptyMap<String, String>()
+    fun `closing the room returns to the same place in the file`() {
+        val blocks = listOf(*Array(30) { text("Line $it of the report.") }, Block.Video(Block.Video.YOUTUBE, "abcDEF12_-x"), text("After the tape."))
+        screen.setContent {
+            val nav = rememberNavController()
+            RedactedTheme {
+                NavHost(nav, startDestination = "file") {
+                    composable("file") {
+                        ReadingPage("SCP-0000", ReaderState.Shown(Article("scp-0000", "SCP-0000", "https://scpwiki.com/scp-0000", blocks = blocks)), ReaderSettings(), {}, {}, {}, {}, {}, {}, onVideo = { _, _ -> nav.navigate("room") })
+                    }
+                    composable("room") { FootageScreen(Block.Video.YOUTUBE, "abcDEF12_-x", "SCP-0000 · YOUTUBE", {}) { nav.popBackStack() } }
+                }
+            }
         }
-        // "Watch on YouTube" would take the whole page there, where cookies are set.
-        assertTrue(client.shouldOverrideUrlLoading(view, request("https://www.youtube.com/watch?v=abcDEF12_-x", page = true)))
-        assertTrue(client.shouldOverrideUrlLoading(view, request("intent://x#Intent;end", page = true)))
-        assertFalse(client.shouldOverrideUrlLoading(view, request("https://www.youtube-nocookie.com/embed/abcDEF12_-x?autoplay=1", page = false)))
+        screen.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("EXTERNAL FEED · YOUTUBE"))
+        val before = screen.onNodeWithText("EXTERNAL FEED · YOUTUBE").getUnclippedBoundsInRoot().top
+        screen.onNodeWithText("EXTERNAL FEED · YOUTUBE").performClick()
+        screen.onNodeWithText("SCP-0000 · YOUTUBE").assertIsDisplayed()
+        screen.onNodeWithContentDescription("Close").performClick()
+        screen.waitForIdle()
+        assertEquals(before, screen.onNodeWithText("EXTERNAL FEED · YOUTUBE").getUnclippedBoundsInRoot().top)
     }
 }

@@ -1,0 +1,274 @@
+package app.redacted.reader.room
+
+import android.os.SystemClock
+import android.provider.Settings
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.redacted.reader.R
+import app.redacted.reader.designsystem.FactFont
+import app.redacted.reader.designsystem.Glyph
+import app.redacted.reader.designsystem.Glyphs
+import app.redacted.reader.designsystem.RecordingRed
+import app.redacted.reader.designsystem.ViewerQuiet
+import app.redacted.reader.designsystem.ViewerWords
+import app.redacted.reader.reader.Declassifying
+import app.redacted.reader.reader.LocalBarIcons
+import app.redacted.reader.reader.Sideways
+import app.redacted.reader.reader.TextAction
+import kotlinx.coroutines.delay
+
+/** How often the deck looks whether its controls should fade. */
+private const val TICK_MS = 250L
+
+/**
+ * The viewing room: a recording alone on black. A bar says what it is ([kind]: recovered footage or an outside feed)
+ * and whose ([name]); the redaction-lifting loader shows until it plays; then it plays centered on the [stage] with the
+ * deck under it. The controls fade three seconds after the last touch while it plays, and a tap brings them back; a
+ * double tap on either side skips ten seconds; a swipe down or Back closes the room. At the end: END OF RECORDING; a
+ * lost feed: FEED LOST, and the wiki's page in the app ([onOriginal]) when the feed may not play in apps. An outside feed
+ * first says what it is ([ask]) and loads only once the reader agrees. With [canTurn] (rotation locked), the turn mark
+ * draws the room sideways.
+ */
+@Composable
+internal fun ViewingRoom(
+    kind: String,
+    name: String,
+    deck: Deck,
+    stage: @Composable (Modifier) -> Unit,
+    onOriginal: () -> Unit,
+    onClose: () -> Unit,
+    ask: String? = null,
+    canTurn: Boolean = rotationLocked(),
+    clock: () -> Long = { SystemClock.uptimeMillis() },
+) {
+    LocalBarIcons.current.Follow(light = false)
+    var now by remember { mutableLongStateOf(clock()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = clock()
+            delay(TICK_MS)
+        }
+    }
+    var turned by rememberSaveable { mutableStateOf(false) }
+    var allowed by rememberSaveable { mutableStateOf(ask == null) }
+    val shown = deck.controlsShown(now)
+    val touch = {
+        deck.touched(clock())
+        now = clock()
+    }
+    val gestures = Modifier.roomGestures(deck, touch, onClose)
+    Box(Modifier.fillMaxSize().background(Color.Black).testTag("room").then(gestures)) {
+        Sideways(turned && canTurn) {
+            Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+                val playing = deck.feed == Feed.PLAYING || deck.feed == Feed.PAUSED
+                // Everything but the picture fades while it plays; the bar keeps its room, so the picture never moves.
+                Box(Modifier.alpha(if (shown || !playing) 1f else 0f)) {
+                    RoomBar(kind, name, onClose, turned.takeIf { canTurn }) {
+                        turned = !turned
+                        touch()
+                    }
+                    // Hidden, the bar's buttons don't act: a tap there only brings the controls back.
+                    if (!shown && playing) Box(Modifier.matchParentSize().then(gestures))
+                }
+                Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
+                    Box(Modifier.aspectRatio(16f / 9f).scanLines()) {
+                        if (allowed) stage(Modifier.fillMaxSize())
+                        // Over the stage, so a player's own page never takes the room's taps.
+                        Box(Modifier.matchParentSize().then(gestures))
+                        if (!allowed) Asking(ask.orEmpty()) { allowed = true } else if (deck.feed == Feed.LOADING) Declassifying(Modifier.matchParentSize().background(Color.Black))
+                        if (playing) TimeCode(deck.position, Modifier.align(Alignment.TopStart).padding(10.dp))
+                    }
+                    when (deck.feed) {
+                        Feed.ENDED -> Ended(deck, name, onClose)
+                        Feed.LOST -> Lost(deck, onOriginal)
+                        else -> Unit
+                    }
+                }
+                AnimatedVisibility(shown && playing, enter = fadeIn(), exit = fadeOut()) { Controls(deck, touch) }
+            }
+        }
+    }
+}
+
+/** A tap shows the controls, a double tap on either half skips ten seconds that way, a swipe down closes the room. */
+private fun Modifier.roomGestures(deck: Deck, onTouch: () -> Unit, onClose: () -> Unit) = pointerInput(deck) {
+    var down = 0f
+    detectVerticalDragGestures(
+        onDragStart = { down = 0f },
+        onDragEnd = { if (down > 120.dp.toPx()) onClose() },
+        onVerticalDrag = { _, drag -> down += drag },
+    )
+}.pointerInput(deck) {
+    detectTapGestures(
+        onTap = { onTouch() },
+        onDoubleTap = { at ->
+            onTouch()
+            deck.skip(forward = at.x > size.width / 2)
+        },
+    )
+}
+
+/** Whether the phone's own rotation is locked: only then does the room offer to draw a recording sideways. */
+@Composable
+private fun rotationLocked(): Boolean {
+    val resolver = LocalContext.current.contentResolver
+    return remember { Settings.System.getInt(resolver, Settings.System.ACCELEROMETER_ROTATION, 0) == 0 }
+}
+
+/** ✕, what is playing and whose, and the turn mark when there is one ([turned] not null). */
+@Composable
+private fun RoomBar(kind: String, name: String, onClose: () -> Unit, turned: Boolean?, onTurn: () -> Unit) =
+    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClose) { Glyph(Glyphs.CLOSE, stringResource(R.string.close), color = Color.White) }
+        Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
+            Text(kind, color = ViewerQuiet, fontFamily = FactFont, fontSize = 11.sp, letterSpacing = 1.sp)
+            Text(name, color = ViewerWords, fontFamily = FactFont, fontSize = 13.sp)
+        }
+        if (turned != null) TurnMark(turned, onTurn)
+    }
+
+/** A red dot and the time in typewriter figures, on the picture, as a recorder writes it. */
+@Composable
+private fun TimeCode(position: Long, modifier: Modifier) =
+    Row(modifier, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+        Box(Modifier.size(8.dp).background(RecordingRed, CircleShape))
+        Text(deckTime(position), color = Color.White, fontFamily = FactFont, fontSize = 12.sp, letterSpacing = 1.sp)
+    }
+
+/** Faint lines across the picture, as on a monitor. */
+private fun Modifier.scanLines() = drawWithContent {
+    drawContent()
+    val gap = 3.dp.toPx()
+    var y = 0f
+    while (y < size.height) {
+        drawLine(Color.Black.copy(alpha = 0.12f), Offset(0f, y), Offset(size.width, y), 1f)
+        y += gap
+    }
+}
+
+@Composable
+private fun Controls(deck: Deck, onTouch: () -> Unit) =
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        val timeLine = stringResource(R.string.time_line)
+        Slider(
+            value = if (deck.length > 0) deck.position.toFloat() / deck.length else 0f,
+            onValueChange = { onTouch(); deck.seekTo((it * deck.length).toLong()) },
+            modifier = Modifier.semantics { contentDescription = timeLine }.testTag("timeline"),
+            colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color.White, inactiveTrackColor = ViewerQuiet.copy(alpha = 0.4f)),
+        )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(deckTime(deck.position), color = ViewerQuiet, fontFamily = FactFont, fontSize = 12.sp)
+            Spacer(Modifier.weight(1f))
+            val back = stringResource(R.string.skip_back)
+            IconButton({ onTouch(); deck.skip(forward = false) }, Modifier.semantics { contentDescription = back }) { Text("↺10", color = Color.White, fontFamily = FactFont, fontSize = 14.sp) }
+            IconButton({ onTouch(); deck.toggle() }, Modifier.size(56.dp)) {
+                val playing = deck.feed == Feed.PLAYING
+                Glyph(if (playing) Glyphs.PAUSE else Glyphs.PLAY, stringResource(if (playing) R.string.pause else R.string.play), size = 26.dp, color = Color.White)
+            }
+            val on = stringResource(R.string.skip_forward)
+            IconButton({ onTouch(); deck.skip(forward = true) }, Modifier.semantics { contentDescription = on }) { Text("10↻", color = Color.White, fontFamily = FactFont, fontSize = 14.sp) }
+            Spacer(Modifier.weight(1f))
+            Text(deckTime(deck.length), color = ViewerQuiet, fontFamily = FactFont, fontSize = 12.sp)
+        }
+    }
+
+/** A quarter turn: the room is drawn sideways, the app stays as it is. */
+@Composable
+private fun TurnMark(turned: Boolean, onTurn: () -> Unit) {
+    val turn = stringResource(if (turned) R.string.turn_back else R.string.turn_sideways)
+    IconButton(onTurn, Modifier.semantics { contentDescription = turn }) {
+        Text("↷", color = if (turned) Color.White else ViewerQuiet, fontFamily = FactFont, fontSize = 22.sp)
+    }
+}
+
+/** What an outside feed is, before anything is asked of its server. */
+@Composable
+private fun Asking(why: String, onPlay: () -> Unit) = Panel {
+    Text(why, color = ViewerWords, fontSize = 14.sp)
+    Button(onPlay, Modifier.heightIn(min = 48.dp), colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black)) {
+        Glyph(Glyphs.PLAY, null, size = 16.dp, color = Color.Black)
+        Text(stringResource(R.string.play), Modifier.padding(start = 8.dp))
+    }
+}
+
+@Composable
+private fun Ended(deck: Deck, name: String, onReturn: () -> Unit) = Panel {
+    Text(stringResource(R.string.end_of_recording), Modifier.semantics { heading() }, color = Color.White, fontFamily = FactFont, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+    Text("${deckTime(deck.length)} · ${name.substringAfterLast(" · ")}", color = ViewerQuiet, fontFamily = FactFont, fontSize = 12.sp)
+    Button(deck::replay, Modifier.heightIn(min = 48.dp), colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black)) {
+        Glyph(Glyphs.AGAIN, null, size = 16.dp, color = Color.Black)
+        Text(stringResource(R.string.replay), Modifier.padding(start = 8.dp))
+    }
+    TextAction(stringResource(R.string.return_to_file), onReturn, glyph = Glyphs.RETURN, color = Color.White)
+}
+
+@Composable
+private fun Lost(deck: Deck, onOriginal: () -> Unit) = Panel {
+    Text(stringResource(R.string.feed_lost), Modifier.semantics { heading() }, color = Color.White, fontFamily = FactFont, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+    Text(stringResource(R.string.feed_lost_why), color = ViewerQuiet, fontSize = 14.sp)
+    Button(deck::retry, Modifier.heightIn(min = 48.dp), colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black)) {
+        Glyph(Glyphs.AGAIN, null, size = 16.dp, color = Color.Black)
+        Text(stringResource(R.string.try_again), Modifier.padding(start = 8.dp))
+    }
+    if (!deck.canPlayHere) TextAction(stringResource(R.string.open_wiki_page), onOriginal, glyph = Glyphs.GLOBE, color = Color.White)
+}
+
+@Composable
+private fun Panel(content: @Composable () -> Unit) = Column(
+    Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.85f)).padding(24.dp),
+    Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+    Alignment.CenterHorizontally,
+) { content() }
+
+/** 01:05 as a recorder writes it, or 1:02:05 past an hour. */
+internal fun deckTime(ms: Long): String {
+    val s = ms / 1000
+    return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%02d:%02d".format(s / 60, s % 60)
+}

@@ -21,10 +21,9 @@ class BarIcons {
     /** Whether the page on top is light. Null without a page. */
     val onLight: Boolean? get() = pages.lastOrNull()?.light
 
-    /** Call it inside the colors of a page. */
+    /** Call it inside the colors of a page; a page drawn in its own colors says whether it is [light]. */
     @Composable
-    fun Follow() {
-        val light = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    fun Follow(light: Boolean = MaterialTheme.colorScheme.background.luminance() > 0.5f) {
         DisposableEffect(this, light) {
             val page = Page(light)
             pages += page

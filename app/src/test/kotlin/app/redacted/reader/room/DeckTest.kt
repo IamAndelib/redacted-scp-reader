@@ -86,6 +86,13 @@ class DeckTest {
     }
 
     @Test
+    fun `times read as on a deck`() {
+        assertEquals("00:00", deckTime(0))
+        assertEquals("01:05", deckTime(65_400))
+        assertEquals("1:02:05", deckTime(3_725_000))
+    }
+
+    @Test
     fun `the controls fade three seconds after the last touch while it plays, never while it waits`() {
         playing()
         deck.touched(now = 1_000)

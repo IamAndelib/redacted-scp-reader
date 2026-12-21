@@ -1,5 +1,6 @@
 package app.redacted.reader.reader
 
+import app.redacted.reader.model.Block
 import app.redacted.reader.model.fileNumber
 import app.redacted.reader.designsystem.fill
 import androidx.compose.ui.draw.drawBehind
@@ -77,6 +78,7 @@ internal fun ArticleView(
     onSite: () -> Unit,
     sheet: SheetTab?,
     onOriginal: (hint: String?) -> Unit = {},
+    onVideo: (Block.Video, name: String) -> Unit = { _, _ -> },
     /** Whether the bars above and below the page show. */
     bars: Boolean = true,
     onBars: (Boolean) -> Unit = {},
@@ -141,6 +143,7 @@ internal fun ArticleView(
                 }
             },
             onOpenOriginal = onOriginal,
+            onVideo = onVideo,
             showOthers = settings.otherPictures,
             onShowOthers = { onChange { it.copy(otherPictures = true) } },
             onFootnote = { number, words -> note = number to words },
