@@ -90,7 +90,7 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
                 listOf(withheld(element))
             }
         "hr" -> listOf(Block.Divider)
-        "img" -> listOf(picture(element))
+        "img" -> if (element.showsNothing()) emptyList() else listOf(picture(element))
         "blockquote" -> listOf(Block.Quote(blocks(element)))
         "ul" if element.hasClass("creditRate") -> {
             element.select("#u-credit-view").forEach { about += creditView(it) }
@@ -98,11 +98,12 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         }
         "ul", "ol" -> listOf(Block.ListBlock(element.normalName() == "ol", items(element)))
         "div" -> div(element)
-        "table" -> table(element)
+        // The wiki's rating module (the rating, a vote bar, a button to the credits): page information, like the rating.
+        "table" -> if (element.classNames().any { it.startsWith("rate_t") }) emptyList() else table(element)
         // Never visible on the wiki either.
         "script", "style" -> emptyList()
         "iframe" -> listOf(video(element.attr("src")) ?: withheld(element))
-        else -> listOf(withheld(element))
+        else -> offered(element)
     }
 
     /** Rows in the order the page shows them, from the table's head, body and foot alike. A table without cells shows nothing. */
@@ -220,7 +221,7 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         element.hasClass("anom-bar-esoteric") && element.children().size == 1 && element.child(0).hasClass("anom-bar-container") -> div(element.child(0))
         element.classNames().isEmpty() && clipping(element) != null -> listOf(clipping(element)!!)
         element.classNames().isEmpty() || element.hasClass("footer-wikiwalk-nav") -> blocks(element)
-        else -> listOf(withheld(element))
+        else -> offered(element)
     }
 
     /**
@@ -471,6 +472,18 @@ internal fun withheld(element: Element): Block.Unsupported {
     }
     return Block.Unsupported(element.outerHtml(), hint)
 }
+
+/** A part to offer from the original, unless it shows nothing there either. */
+private fun offered(element: Element): List<Block> = if (element.showsNothing()) emptyList() else listOf(withheld(element))
+
+/** No words and only see-through pictures, such as an invisible button stretched over a link. */
+internal fun Element.showsNothing(): Boolean {
+    val pictures = select("img")
+    return text().isBlank() && pictures.isNotEmpty() && select("iframe, video, audio, svg, canvas, object, embed").isEmpty() &&
+        pictures.all { SeeThrough.matches(it.attr("src").substringAfterLast('/').substringBefore('?')) }
+}
+
+private val SeeThrough = Regex("""(?:[\w.-]*[-_])?(?:blank|transparent|spacer|clear|pixel)\.(?:png|gif)""", RegexOption.IGNORE_CASE)
 
 /** Shorter than this, a part's words may well stand elsewhere on the page too. */
 private const val FEW_WORDS = 12
