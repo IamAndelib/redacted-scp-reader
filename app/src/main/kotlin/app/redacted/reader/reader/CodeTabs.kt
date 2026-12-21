@@ -90,7 +90,8 @@ internal fun TabsView(tabs: Block.Tabs, actions: BlockActions, modifier: Modifie
         tabs.tabs.getOrNull(chosen)?.let { tab ->
             val swipe = if (tabs.columns) Modifier.swipeBetween(chosen, tabs.tabs.size) { folds.choose(path, it) } else Modifier
             Column(Modifier.fillMaxWidth().then(swipe).background(panel, PanelShape).padding(14.dp), Arrangement.spacedBy(12.dp)) {
-                CompositionLocalProvider(LocalPath provides path + chosen) {
+                // What the tab holds sits on its panel: tabs inside it step up from there.
+                CompositionLocalProvider(LocalPath provides path + chosen, LocalGround provides panel) {
                     if (tabs.columns) ColumnTab(tab.blocks, actions) else TabContent(tab.blocks, actions)
                 }
             }

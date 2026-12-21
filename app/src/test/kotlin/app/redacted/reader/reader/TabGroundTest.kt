@@ -52,6 +52,23 @@ class TabGroundTest : ScreenTest() {
 
     private fun hex(color: Int) = Integer.toHexString(color)
 
+    /** Tabs inside a tab sit on its panel: theirs is one step up again, not the same color. */
+    private fun nested(dark: Boolean) {
+        val outer = Block.Tabs(listOf(Tab("Outer", listOf(tabs)), Tab("Other", listOf(text("Elsewhere.")))))
+        screen.setContent { RedactedTheme(dark = dark) { Column(Modifier.width(360.dp).background(MaterialTheme.colorScheme.background)) { BlockView(outer, actions()) } } }
+        val picture: Bitmap = screen.onRoot().captureToImage().asAndroidBitmap()
+        val words = screen.onNodeWithText("First list.").fetchSemanticsNode().boundsInRoot
+        val outerPanel = picture.getPixel(4, words.center.y.toInt())
+        val innerPanel = picture.getPixel(words.left.toInt() - 4, words.center.y.toInt())
+        assertTrue("dark=$dark: outer ${hex(outerPanel)}, inner ${hex(innerPanel)}", apart(innerPanel, outerPanel) >= 9)
+    }
+
+    @Test
+    fun `tabs inside a tab on a dark page`() = nested(dark = true)
+
+    @Test
+    fun `tabs inside a tab on a light page`() = nested(dark = false)
+
     @Test
     fun `in a fold on a dark page`() = look(dark = true, inFold = true)
 
