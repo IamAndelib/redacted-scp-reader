@@ -12,6 +12,9 @@ fun minutes(blocks: List<Block>): Int = minutes(words(blocks))
 fun minutesLeft(blocks: List<Block>): List<Int> =
     blocks.asReversed().runningFold(0) { sum, block -> sum + words(listOf(block)) }.asReversed().map { minutes(it) }
 
+/** The words before each block, and all of them at the end: how far into the article a block is. */
+fun wordsBefore(blocks: List<Block>): List<Int> = blocks.runningFold(0) { sum, block -> sum + words(listOf(block)) }
+
 @JvmName("minutesForWords")
 private fun minutes(words: Int) = (words / WORDS_PER_MINUTE).roundToInt().coerceAtLeast(1)
 

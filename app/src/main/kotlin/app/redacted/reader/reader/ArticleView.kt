@@ -57,6 +57,7 @@ import app.redacted.reader.model.LinkTarget
 import app.redacted.reader.model.ReaderSettings
 import app.redacted.reader.model.Section
 import app.redacted.reader.model.minutesLeft
+import app.redacted.reader.model.wordsBefore
 import app.redacted.reader.model.outline
 import kotlinx.coroutines.launch
 
@@ -186,7 +187,8 @@ internal fun ArticleView(
         }
         if (!bars) {
             // While the bars are away, a thin line in the class's color says how far the reader is.
-            val read by remember { derivedStateOf { place.list.readShare() } }
+            val before = remember(article) { wordsBefore(article.blocks) }
+            val read by remember(before, titles) { derivedStateOf { place.list.readShare(before, titles) } }
             val color = article.classes.firstOrNull()?.main?.fill ?: MaterialTheme.colorScheme.primary
             Box(Modifier.align(Alignment.TopStart).testTag("progress").fillMaxWidth().height(2.dp).drawBehind { drawRect(color, size = size.copy(width = size.width * read)) })
         }
@@ -224,12 +226,19 @@ private val NoteSaver = Saver<Pair<Int, String>?, String>(
 /** The room between the blocks of the page. */
 private val ItemGap = 18.dp
 
-/** How much of the page lies above the screen's bottom edge, from 0 to 1. */
-private fun LazyListState.readShare(): Float {
-    val info = layoutInfo
-    val total = info.totalItemsCount
-    if (total == 0) return 0f
-    val last = info.visibleItemsInfo.lastOrNull() ?: return 0f
-    val seen = ((info.viewportEndOffset - last.offset).toFloat() / last.size.coerceAtLeast(1)).coerceIn(0f, 1f)
-    return ((last.index + seen) / total).coerceIn(0f, 1f)
+/**
+ * How far the reader is, from 0 to 1: the words above the top of the screen, out of all of them, as "min left"
+ * counts; long blocks and short ones weigh what they hold. [before] is [wordsBefore] of the blocks, which come after
+ * [titles] items.
+ */
+private fun LazyListState.readShare(before: List<Int>, titles: Int): Float {
+    val total = before.last()
+    if (!canScrollForward || total == 0) return if (canScrollForward) 0f else 1f
+    val first = layoutInfo.visibleItemsInfo.firstOrNull() ?: return 0f
+    val block = first.index - titles
+    if (block < 0) return 0f
+    if (block >= before.lastIndex) return 1f
+    // The part of the first block already above the top of the screen.
+    val above = (-first.offset).toFloat() / first.size.coerceAtLeast(1)
+    return ((before[block] + (before[block + 1] - before[block]) * above.coerceIn(0f, 1f)) / total).coerceIn(0f, 1f)
 }

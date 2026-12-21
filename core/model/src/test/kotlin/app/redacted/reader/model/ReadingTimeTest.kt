@@ -29,4 +29,9 @@ class ReadingTimeTest {
             ),
         ),
     )
+
+    @Test
+    fun `how far the reader is counts words, not blocks`() {
+        assertEquals(listOf(0, 10, 10, 1010, 1015), wordsBefore(listOf(words(10), Block.Divider, words(1000), words(5))))
+    }
 }
