@@ -20,7 +20,9 @@ fail_if_found "Connections stay encrypted, and only Android decides which certif
   'TrustManager|HostnameVerifier|hostnameVerifier|sslSocketFactory|CertificatePinner|cleartextTrafficPermitted="true"|certificates src="user"|usesCleartextTraffic="true"' \
   app/src/main app/src/release core/data/src/main
 fail_if_found "Pictures load through core:data only, where the limits are" 'ImageLoader\.Builder|ImageLoader\(|OkHttpClient' app/src/main core/designsystem/src/main
-fail_if_found "Web pages never run inside the app" 'android\.webkit|addJavascriptInterface' app/src core/data/src core/designsystem/src
+fail_if_found "Web pages run only in the locked-down original screen" 'android\.webkit' --include='*.kt' --exclude-dir=original app/src core/data/src core/designsystem/src
+fail_if_found "Pages get no way into the app" 'addJavascriptInterface|setAllowFileAccess\(true|allowFileAccess = true|setJavaScriptInterface' app/src core/data/src core/designsystem/src
+fail_if_found "Nothing opens the browser outside the app" 'ACTION_VIEW|openInBrowser|CustomTabsIntent' app/src/main core/data/src/main core/designsystem/src/main
 fail_if_found "Versions belong in gradle/libs.versions.toml" '([iI]mplementation|api|ksp)\("' --include='*.gradle.kts' app core
 fail_if_found "Actions must be pinned to a full commit" 'uses: [^@]*(@.{0,39}$|@[0-9a-f]{0,39}[^0-9a-f])' .github/workflows
 

@@ -26,6 +26,7 @@ import app.redacted.reader.archive.ArchiveScreen
 import app.redacted.reader.evidence.EvidenceScreen
 import app.redacted.reader.orientation.OrientationScreen
 import app.redacted.reader.reader.LocalBarIcons
+import app.redacted.reader.original.OriginalScreen
 import app.redacted.reader.reader.ReaderScreen
 import app.redacted.reader.reader.Stage
 import app.redacted.reader.site.SiteScreen
@@ -40,6 +41,9 @@ import kotlinx.serialization.Serializable
 
 /** One file, over the whole screen. With [summary], it opens at its folder. */
 @Serializable data class ReadFile(val slug: String, val summary: Boolean = false)
+
+/** A page of the web, inside the app: a file's original, opened at [hint], or wherever a link leads. */
+@Serializable data class WebPage(val url: String, val title: String, val hint: String? = null)
 
 private const val STAGE = "stage"
 
@@ -83,7 +87,12 @@ fun ReaderApp() {
                 onBack = { if (entry.isOnScreen()) navController.popBackStack() },
                 onOpen = { if (entry.isOnScreen()) navController.navigate(ReadFile(it)) },
                 onSite = { if (entry.isOnScreen()) navController.popBackStack(Tabs, inclusive = false) },
+                onWeb = { url, title, hint -> if (entry.isOnScreen()) navController.navigate(WebPage(url, title, hint)) },
             )
+        }
+        composable<WebPage> { entry ->
+            val page = entry.toRoute<WebPage>()
+            OriginalScreen(page.url, page.title, page.hint, onClose = { if (entry.isOnScreen()) navController.popBackStack() })
         }
     }
 }

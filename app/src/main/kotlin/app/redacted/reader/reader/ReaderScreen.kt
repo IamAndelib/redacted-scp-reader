@@ -1,9 +1,6 @@
 package app.redacted.reader.reader
 
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
-import android.widget.Toast
+import android.net.Uri
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.animateFloatAsState
@@ -23,12 +20,12 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.platform.LocalContext
-import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.redacted.reader.R
 import app.redacted.reader.model.fileName
+import app.redacted.reader.model.sourceUrl
+import androidx.compose.ui.res.stringResource
 
 /** A file: its summary in a folder, then its text. [shown] is the screen's own coming and going. */
 @Composable
@@ -40,12 +37,14 @@ fun ReaderScreen(
     onBack: () -> Unit,
     onOpen: (slug: String) -> Unit,
     onSite: () -> Unit,
+    /** Opens a page of the web inside the app, under [title]; at [hint] when it is the original of a withheld part. */
+    onWeb: (url: String, title: String, hint: String?) -> Unit,
 ) {
     val viewModel = hiltViewModel<ReaderViewModel, ReaderViewModel.Factory> { it.create(slug) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val reference by viewModel.reference.collectAsStateWithLifecycle()
-    val context = LocalContext.current
+    val original = stringResource(R.string.original_of)
     var paper by remember { mutableStateOf(Rect.Zero) }
     val grown = animateFloatAsState(if (stage == Stage.READING) 1f else 0f, tween(GROW, easing = Arrive), label = "page")
     val opening by remember { derivedStateOf { grown.value < 1f } }
@@ -63,8 +62,9 @@ fun ReaderScreen(
                 onBack,
                 viewModel::load,
                 viewModel::refer,
-                context::openInBrowser,
+                { url -> onWeb(url, Uri.parse(url).host.orEmpty().removePrefix("www."), null) },
                 onSite,
+                onOriginal = { hint -> onWeb(sourceUrl(slug), original.format(fileName(slug)), hint) },
             )
         }
     }
@@ -88,13 +88,4 @@ private fun Modifier.growFrom(start: () -> Rect, grown: () -> Float) = drawWithC
     if (part >= 1f) return@drawWithContent drawContent()
     val now = lerp(start(), size.toRect(), part)
     clipRect(now.left, now.top, now.right, now.bottom) { this@drawWithContent.drawContent() }
-}
-
-
-private fun Context.openInBrowser(url: String) {
-    try {
-        startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addCategory(Intent.CATEGORY_BROWSABLE))
-    } catch (_: ActivityNotFoundException) {
-        Toast.makeText(this, R.string.no_browser, Toast.LENGTH_LONG).show()
-    }
 }

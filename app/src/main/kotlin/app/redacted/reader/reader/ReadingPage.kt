@@ -32,6 +32,7 @@ fun ReadingPage(
     onRefer: (slug: String) -> Unit,
     onWeb: (url: String) -> Unit,
     onSite: () -> Unit,
+    onOriginal: (hint: String?) -> Unit = {},
 ) {
     val article = (state as? ReaderState.Shown)?.article
     var sheet by rememberSaveable { mutableStateOf<SheetTab?>(null) }
@@ -43,7 +44,7 @@ fun ReadingPage(
                 when (state) {
                     ReaderState.Loading -> Loading()
                     is ReaderState.Problem -> ReadingProblem(state.kind, onBack, onRetry)
-                    is ReaderState.Shown -> ArticleView(state.article, settings, onChange, onRefer, onWeb, onSite, sheet) { sheet = it }
+                    is ReaderState.Shown -> ArticleView(state.article, settings, onChange, onRefer, onWeb, onSite, sheet, onOriginal = onOriginal) { sheet = it }
                 }
             }
         }

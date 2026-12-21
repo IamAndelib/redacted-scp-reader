@@ -65,6 +65,7 @@ internal fun ArticleView(
     onWeb: (url: String) -> Unit,
     onSite: () -> Unit,
     sheet: SheetTab?,
+    onOriginal: (hint: String?) -> Unit = {},
     onSheet: (SheetTab?) -> Unit,
 ) {
     val place = rememberReadingPlace()
@@ -109,7 +110,7 @@ internal fun ArticleView(
                     LinkTarget.None -> Unit
                 }
             },
-            onOpenOriginal = { _ -> onWeb(article.sourceUrl) },
+            onOpenOriginal = onOriginal,
             showOthers = settings.otherPictures,
             onShowOthers = { onChange { it.copy(otherPictures = true) } },
             onFootnote = { number, words -> note = number to words },

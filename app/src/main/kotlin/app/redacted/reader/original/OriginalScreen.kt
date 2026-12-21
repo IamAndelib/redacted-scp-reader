@@ -1,0 +1,182 @@
+package app.redacted.reader.original
+
+import android.annotation.SuppressLint
+import android.graphics.Bitmap
+import android.net.Uri
+import android.webkit.PermissionRequest
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.Button
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import app.redacted.reader.R
+import app.redacted.reader.designsystem.FactFont
+import app.redacted.reader.designsystem.Glyph
+import app.redacted.reader.designsystem.Glyphs
+import app.redacted.reader.designsystem.HazardYellow
+import java.io.ByteArrayInputStream
+
+/**
+ * A page of the web inside the app, so reading is never broken by a jump to the browser: the original of a file, opened
+ * at the part [hint] points to, or any page a link leads to. ✕ and back return to where the reader was.
+ */
+@Composable
+fun OriginalScreen(url: String, title: String, hint: String?, onClose: () -> Unit) {
+    var failed by remember { mutableStateOf(false) }
+    var progress by remember { mutableFloatStateOf(0f) }
+    var web by remember { mutableStateOf<WebView?>(null) }
+    val label = stringResource(R.string.withheld_part)
+    val color = remember { "#%06X".format(HazardYellow.toArgb() and 0xFFFFFF) }
+    val host = remember(url) { Uri.parse(url).host.orEmpty().removePrefix("www.") }
+    BackHandler(onBack = onClose)
+    Surface(Modifier.fillMaxSize()) {
+        Column(Modifier.safeDrawingPadding()) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(end = 16.dp),
+                Arrangement.spacedBy(4.dp),
+                Alignment.CenterVertically,
+            ) {
+                IconButton(onClose) { Glyph(Glyphs.CLOSE, stringResource(R.string.close)) }
+                Text(title, Modifier.weight(1f), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Glyph(Glyphs.GLOBE, null, size = 14.dp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(host, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 1)
+            }
+            Box(Modifier.fillMaxWidth().height(2.dp)) {
+                if (!failed && progress < 1f) LinearProgressIndicator({ progress }, Modifier.fillMaxSize())
+            }
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                AndroidView(
+                    factory = { context ->
+                        WebView(context).apply {
+                            lockDown()
+                            webViewClient = Guard(hint?.let { findPartScript(it, label, color) }) { failed = true }
+                            webChromeClient = object : WebChromeClient() {
+                                override fun onProgressChanged(view: WebView, newProgress: Int) {
+                                    progress = newProgress / 100f
+                                }
+
+                                // No camera, microphone or anything else for pages.
+                                override fun onPermissionRequest(request: PermissionRequest) = request.deny()
+                            }
+                            web = this
+                            loadUrl(url)
+                        }
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                    onRelease = { it.destroy() },
+                )
+                if (failed) {
+                    Unreachable {
+                        failed = false
+                        web?.reload()
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Without a connection: the original waits, the file itself is on the phone. */
+@Composable
+private fun Unreachable(onRetry: () -> Unit) = Surface(Modifier.fillMaxSize()) {
+    Column(Modifier.padding(32.dp), Arrangement.spacedBy(12.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+        Glyph(Glyphs.WARNING, null, size = 36.dp)
+        Text(
+            stringResource(R.string.unreachable),
+            Modifier.semantics { heading() },
+            fontFamily = FactFont,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.sp,
+        )
+        Text(stringResource(R.string.unreachable_why), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Button(onRetry, Modifier.heightIn(min = 48.dp)) {
+            Glyph(Glyphs.AGAIN, null, size = 16.dp)
+            Text(stringResource(R.string.try_again), Modifier.padding(start = 8.dp))
+        }
+    }
+}
+
+/** What a page may do here: run its own scripts and nothing more. */
+@SuppressLint("SetJavaScriptEnabled")
+private fun WebView.lockDown() = settings.run {
+    // The wiki's folds and tabs need their scripts; the page gets no way into the app (no JavaScript interface).
+    javaScriptEnabled = true
+    domStorageEnabled = false
+    allowFileAccess = false
+    allowContentAccess = false
+    setGeolocationEnabled(false)
+    mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+    setSupportMultipleWindows(false)
+    javaScriptCanOpenWindowsAutomatically = false
+}
+
+/**
+ * Keeps a page to web addresses, keeps everyone but the wiki off the wiki's pages, finds the withheld part once the
+ * page is there, and says when the page can't be reached.
+ */
+private class Guard(private val script: String?, private val onFailed: () -> Unit) : WebViewClient() {
+    @Volatile private var onWiki = false
+    private var marked: String? = null
+
+    override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+        onWiki = isWikiServer(Uri.parse(url).host)
+    }
+
+    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
+        request.url.scheme?.lowercase() !in setOf("http", "https")
+
+    override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
+        if (onWiki && !request.isForMainFrame && !isWikiServer(request.url.host)) {
+            WebResourceResponse("text/plain", "utf-8", 403, "Not from the wiki", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+        } else {
+            null
+        }
+
+    override fun onPageFinished(view: WebView, url: String) {
+        if (script != null && onWiki && marked != url) {
+            marked = url
+            view.evaluateJavascript(script, null)
+        }
+    }
+
+    override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+        if (request.isForMainFrame) onFailed()
+    }
+}

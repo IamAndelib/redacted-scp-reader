@@ -13,6 +13,9 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Redacted"
         android:usesCleartextTraffic="false">
+        <!-- Pages shown inside the app (the originals) are not reported to Google, neither for Safe Browsing nor as usage. -->
+        <meta-data android:name="android.webkit.WebView.EnableSafeBrowsing" android:value="false" />
+        <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

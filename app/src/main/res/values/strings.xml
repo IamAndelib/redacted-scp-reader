@@ -142,7 +142,10 @@
     <string name="withheld_why">This portion resists transcription.</string>
     <string name="access_original">Access original</string>
     <string name="access_originals">Access originals</string>
-    <string name="no_browser">There is no browser on this phone.</string>
+    <string name="original_of">Original · %1$s</string>
+    <string name="withheld_part">WITHHELD PART</string>
+    <string name="unreachable">ARCHIVE UNREACHABLE</string>
+    <string name="unreachable_why">The original can’t be opened without a connection. The rest of the file is on your phone.</string>
     <string name="end_of_file">END OF FILE</string>
     <string name="provenance">Document provenance</string>
     <plurals name="by_author">
