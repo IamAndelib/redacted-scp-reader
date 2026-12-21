@@ -1,5 +1,11 @@
 package app.redacted.reader.room
 
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
 import app.redacted.reader.designsystem.ViewerGround
 import app.redacted.reader.designsystem.ViewerInk
 import android.os.SystemClock
@@ -110,21 +116,19 @@ internal fun ViewingRoom(
         deck.touched(clock())
         now = clock()
     }
-    val gestures = Modifier.roomGestures(deck, touch)
+    // How far the last double taps jumped, shown beside the time code for a moment; quick ones add up.
+    var jump by remember { mutableStateOf(Jump(0, 0L)) }
+    val gestures = Modifier.roomGestures(deck, touch) { forward ->
+        val at = clock()
+        val step = (if (forward) SKIP_MS else -SKIP_MS).toInt() / 1000
+        jump = Jump(if (at - jump.at < JUMP_SHOWN_MS && jump.seconds * step > 0) jump.seconds + step else step, at)
+    }
     Box(Modifier.fillMaxSize().background(ViewerGround).testTag("room").then(gestures)) {
         Sideways(turned && canTurn) {
-            Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+            Box(Modifier.fillMaxSize()) {
                 val playing = deck.feed == Feed.PLAYING || deck.feed == Feed.PAUSED
-                // Everything but the picture fades while it plays; the bar keeps its room, so the picture never moves.
-                Box(Modifier.alpha(if (shown || !playing) 1f else 0f)) {
-                    RoomBar(kind, name, onClose, turned.takeIf { canTurn }) {
-                        turned = !turned
-                        touch()
-                    }
-                    // Hidden, the bar's buttons don't act: a tap there only brings the controls back.
-                    if (!shown && playing) Box(Modifier.matchParentSize().then(gestures))
-                }
-                Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
+                // The picture in the middle of the whole screen; the bar and the deck lie over it, so it never moves.
+                Box(Modifier.fillMaxSize(), Alignment.Center) {
                     Box(Modifier.aspectRatio(16f / 9f).then(grow).testTag("monitor").scanLines()) {
                         stage(Modifier.fillMaxSize())
                         // Over the stage, so a player's own page never takes the room's taps.
@@ -132,7 +136,7 @@ internal fun ViewingRoom(
                         if (deck.feed == Feed.LOADING) {
                             if (still == null) Declassifying(Modifier.matchParentSize().background(ViewerGround), ink = ViewerWords, words = ViewerQuiet) else Linking(still)
                         }
-                        if (playing) TimeCode(deck.position, Modifier.align(Alignment.TopStart).padding(10.dp))
+                        if (playing) TimeCode(deck.position, jump.seconds.takeIf { now - jump.at < JUMP_SHOWN_MS }, Modifier.align(Alignment.TopStart).padding(10.dp))
                     }
                     when (deck.feed) {
                         Feed.ENDED -> Ended(deck, name, onClose)
@@ -140,19 +144,50 @@ internal fun ViewingRoom(
                         else -> Unit
                     }
                 }
-                AnimatedVisibility(shown && playing, enter = fadeIn(), exit = fadeOut()) { Controls(deck, touch) }
+                // Everything but the picture fades while it plays.
+                Box(
+                    Modifier.align(Alignment.TopCenter).fillMaxWidth().alpha(if (shown || !playing) 1f else 0f)
+                        .background(Brush.verticalGradient(listOf(ViewerGround.copy(alpha = 0.7f), Color.Transparent)))
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+                ) {
+                    RoomBar(kind, name, onClose, turned.takeIf { canTurn }) {
+                        turned = !turned
+                        touch()
+                    }
+                    // Hidden, the bar's buttons don't act: a tap there only brings the controls back.
+                    if (!shown && playing) Box(Modifier.matchParentSize().then(gestures))
+                }
+                AnimatedVisibility(
+                    shown && playing,
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+                    enter = fadeIn(),
+                    exit = fadeOut(),
+                ) {
+                    Box(
+                        Modifier.background(Brush.verticalGradient(listOf(Color.Transparent, ViewerGround.copy(alpha = 0.7f))))
+                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
+                    ) { Controls(deck, touch) }
+                }
             }
         }
     }
 }
 
+/** A run of double taps: how many seconds they jumped in all, and when the last came. */
+private class Jump(val seconds: Int, val at: Long)
+
+/** How long a jump stays beside the time code. */
+private const val JUMP_SHOWN_MS = 1_200L
+
 /** A tap shows the controls, a double tap on either half skips ten seconds that way. */
-private fun Modifier.roomGestures(deck: Deck, onTouch: () -> Unit) = pointerInput(deck) {
+private fun Modifier.roomGestures(deck: Deck, onTouch: () -> Unit, onJump: (forward: Boolean) -> Unit) = pointerInput(deck) {
     detectTapGestures(
         onTap = { onTouch() },
         onDoubleTap = { at ->
             onTouch()
-            deck.skip(forward = at.x > size.width / 2)
+            val forward = at.x > size.width / 2
+            deck.skip(forward)
+            onJump(forward)
         },
     )
 }
@@ -176,12 +211,18 @@ private fun RoomBar(kind: String, name: String, onClose: () -> Unit, turned: Boo
         if (turned != null) TurnMark(turned, onTurn)
     }
 
-/** A red dot and the time in typewriter figures, on the picture, as a recorder writes it. */
+/**
+ * A red dot and the time in typewriter figures, on the picture, as a recorder writes it; after a double tap, how far it
+ * [jumped] beside it ("+10", "−20").
+ */
 @Composable
-private fun TimeCode(position: Long, modifier: Modifier) =
+private fun TimeCode(position: Long, jumped: Int?, modifier: Modifier) =
     Row(modifier, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
         Box(Modifier.size(8.dp).background(RecordingRed, CircleShape))
         Text(deckTime(position), color = ViewerInk, fontFamily = FactFont, fontSize = 12.sp, letterSpacing = 1.sp)
+        if (jumped != null && jumped != 0) {
+            Text(if (jumped > 0) "+$jumped" else "\u2212${-jumped}", color = ViewerInk, fontFamily = FactFont, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        }
     }
 
 @Composable

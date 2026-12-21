@@ -19,7 +19,7 @@ internal interface Player {
 internal enum class Feed { LOADING, PLAYING, PAUSED, ENDED, LOST }
 
 /** How far a skip goes. */
-private const val SKIP_MS = 10_000L
+internal const val SKIP_MS = 10_000L
 
 /** How long the controls stay after the last touch while the recording plays. */
 private const val FADE_MS = 3_000L

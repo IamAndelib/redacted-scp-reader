@@ -108,6 +108,34 @@ class ViewingRoomTest : ScreenTest() {
     }
 
     @Test
+    fun `the picture sits in the middle of the screen, and stays there as the controls come and go`() {
+        room()
+        val screenBox = screen.onNodeWithTag("room").getBoundsInRoot()
+        val middle = (screenBox.top + screenBox.bottom) / 2
+        val shown = screen.onNodeWithTag("monitor").getBoundsInRoot()
+        assertEquals(middle.value, ((shown.top + shown.bottom) / 2).value, 1f)
+        screen.mainClock.advanceTimeBy(4_000)
+        screen.onNodeWithContentDescription("Pause").assertDoesNotExist()
+        assertEquals(shown, screen.onNodeWithTag("monitor").getBoundsInRoot())
+    }
+
+    @Test
+    fun `a double tap shows its jump beside the time code for a moment, adding up when repeated`() {
+        room()
+        screen.onNodeWithTag("room").performTouchInput { doubleClick(Offset(width * 0.85f, centerY)) }
+        screen.mainClock.advanceTimeBy(400)
+        screen.onNodeWithText("+10").assertIsDisplayed()
+        screen.onNodeWithTag("room").performTouchInput { doubleClick(Offset(width * 0.85f, centerY)) }
+        screen.mainClock.advanceTimeBy(400)
+        screen.onNodeWithText("+20").assertIsDisplayed()
+        screen.mainClock.advanceTimeBy(1_500)
+        screen.onNodeWithText("+20").assertDoesNotExist()
+        screen.onNodeWithTag("room").performTouchInput { doubleClick(Offset(width * 0.15f, centerY)) }
+        screen.mainClock.advanceTimeBy(400)
+        screen.onNodeWithText("\u221210").assertIsDisplayed()
+    }
+
+    @Test
     fun `the end of a recording offers a replay and the way back to the file`() {
         room()
         act { deck.ended() }
@@ -172,6 +200,9 @@ class ViewingRoomTest : ScreenTest() {
     fun pictures() {
         room(canTurn = true)
         record("room-playing")
+        screen.onNodeWithTag("room").performTouchInput { doubleClick(Offset(width * 0.15f, centerY)) }
+        screen.mainClock.advanceTimeBy(400)
+        record("room-jump")
         act { deck.ended() }
         record("room-ended")
         act { deck.lost(canPlayHere = false) }
