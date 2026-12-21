@@ -9,7 +9,10 @@ import android.webkit.WebResourceRequest
 import android.net.Uri
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.WebSettings
 import android.webkit.WebView
+import org.junit.Assert.assertTrue
+import android.webkit.RenderProcessGoneDetail
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -110,5 +113,49 @@ class OriginalScreenTest : ScreenTest() {
         val view = web()!!
         assertEquals(true, shadowOf(view).webViewClient.shouldOverrideUrlLoading(view, request("https://scpwiki.com/scp-173", page = true)))
         assertEquals(listOf("scp-173"), opened)
+    }
+
+    @Test
+    fun `pictures linked by http on an https page are fetched over https, never left out`() {
+        show()
+        // Compatibility mode lets the web view upgrade them; the app's network rules still refuse anything unencrypted.
+        assertEquals(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE, web()!!.settings.mixedContentMode)
+    }
+
+    @Test
+    fun `a page opened by http opens over https`() {
+        show("http://example.org/notes")
+        assertEquals("https://example.org/notes", shadowOf(web()).lastLoadedUrl)
+    }
+
+    @Test
+    fun `an http link to a file still opens it in the reader`() {
+        show()
+        val view = web()!!
+        assertEquals(true, shadowOf(view).webViewClient.shouldOverrideUrlLoading(view, request("http://scpwiki.com/scp-173", page = true)))
+        assertEquals(listOf("scp-173"), opened)
+    }
+
+    @Test
+    fun `an http link inside a page goes to its https address`() {
+        show()
+        val view = web()!!
+        assertEquals(true, shadowOf(view).webViewClient.shouldOverrideUrlLoading(view, request("http://example.org/notes", page = true)))
+        assertEquals("https://example.org/notes", shadowOf(view).lastLoadedUrl)
+    }
+
+    @Test
+    fun `a crashed page says so, the app goes on, and trying again opens a new page`() {
+        show()
+        val view = web()!!
+        val gone = object : RenderProcessGoneDetail() {
+            override fun didCrash() = true
+            override fun rendererPriorityAtExit() = 0
+        }
+        screen.runOnUiThread { assertTrue(shadowOf(view).webViewClient.onRenderProcessGone(view, gone)) }
+        screen.onNodeWithText("Retry").assertExists().performClick()
+        screen.waitForIdle()
+        assertTrue("a new web view", web() !== view)
+        assertEquals("https://scpwiki.com/scp-0000", shadowOf(web()).lastLoadedUrl)
     }
 }

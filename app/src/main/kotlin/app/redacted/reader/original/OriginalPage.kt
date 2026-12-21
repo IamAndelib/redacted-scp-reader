@@ -112,3 +112,6 @@ private fun quoted(text: String): String = buildString {
     }
     append('"')
 }
+
+/** [url] over https when it asks for plain http: the app loads nothing unencrypted, and the wiki answers both. */
+internal fun encrypted(url: String): String = if (url.startsWith("http://", ignoreCase = true)) "https://" + url.substring(7) else url

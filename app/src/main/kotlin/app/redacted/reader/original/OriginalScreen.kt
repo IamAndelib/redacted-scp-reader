@@ -26,6 +26,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -43,6 +44,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -93,6 +95,9 @@ fun OriginalScreen(url: String, title: String, hint: String?, hints: List<String
     var failed by remember { mutableStateOf(false) }
     var progress by remember { mutableFloatStateOf(0f) }
     var web by remember { mutableStateOf<WebView?>(null) }
+    // A web view whose page crashed can't be used again: a new one is made in its place.
+    var crashed by remember { mutableStateOf(false) }
+    var generation by remember { mutableIntStateOf(0) }
     var waitedLong by remember { mutableStateOf(false) }
     LaunchedEffect(url) {
         delay(LONGEST_COVER_MS)
@@ -144,6 +149,7 @@ fun OriginalScreen(url: String, title: String, hint: String?, hints: List<String
                 PartBar(alone, { alone = it }, part, parts.size) { part = it }
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
+                key(generation) {
                 AndroidView(
                     factory = { context ->
                         WebView(context).apply {
@@ -156,6 +162,10 @@ fun OriginalScreen(url: String, title: String, hint: String?, hints: List<String
                                 },
                                 onFile = onFile,
                                 onFailed = { failed = true },
+                                onGone = {
+                                    crashed = true
+                                    failed = true
+                                },
                             )
                             webChromeClient = object : WebChromeClient() {
                                 override fun onProgressChanged(view: WebView, newProgress: Int) {
@@ -166,19 +176,25 @@ fun OriginalScreen(url: String, title: String, hint: String?, hints: List<String
                                 override fun onPermissionRequest(request: PermissionRequest) = request.deny()
                             }
                             web = this
-                            loadUrl(url)
+                            loadUrl(encrypted(url))
                         }
                     },
                     // Unclipped, a web view still loading paints over the whole window: the bar went black, then white.
                     modifier = Modifier.fillMaxSize().clipToBounds(),
                     onRelease = { it.destroy() },
                 )
+                }
                 // The page stays covered while it comes in and finds its place; a page that never quite finishes shows anyway.
                 if (!failed && progress < 1f && !waitedLong && !marked) Surface(Modifier.fillMaxSize()) { Declassifying(Modifier.fillMaxSize()) }
                 if (failed) {
                     Unreachable {
                         failed = false
-                        web?.reload()
+                        if (crashed) {
+                            crashed = false
+                            generation++
+                        } else {
+                            web?.reload()
+                        }
                     }
                 }
             }
@@ -243,7 +259,9 @@ private fun WebView.lockDown() = settings.run {
     allowFileAccess = false
     allowContentAccess = false
     setGeolocationEnabled(false)
-    mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+    // Lets the web view fetch a picture linked by http over https: blocked outright, it was left out (6019's TT.png).
+    // The app's network rules still refuse anything unencrypted.
+    mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
     setSupportMultipleWindows(false)
     javaScriptCanOpenWindowsAutomatically = false
 }
@@ -257,6 +275,7 @@ private class Guard(
     private val onPage: (here: Boolean, done: Boolean) -> Unit,
     private val onFile: (String) -> Unit,
     private val onFailed: () -> Unit,
+    private val onGone: () -> Unit,
 ) : WebViewClient() {
     // From the page's own request on, which comes before anything the page asks for; not from when it says it
     // started, which can come after.
@@ -264,8 +283,12 @@ private class Guard(
 
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
         if (request.url.scheme?.lowercase() !in setOf("http", "https")) return true
-        val file = fileToOpen(request.url.toString(), start) ?: return false
-        onFile(file)
+        val file = fileToOpen(request.url.toString(), start)
+        when {
+            file != null -> onFile(file)
+            request.url.scheme.equals("http", ignoreCase = true) -> view.loadUrl(encrypted(request.url.toString()))
+            else -> return false
+        }
         return true
     }
 
@@ -285,6 +308,12 @@ private class Guard(
     }
 
     override fun onPageFinished(view: WebView, url: String) = onPage(isStart(url) && onWiki, true)
+
+    // Unanswered, a crashed page takes the whole app with it.
+    override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+        onGone()
+        return true
+    }
 
     override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
         if (request.isForMainFrame) onFailed()
