@@ -39,4 +39,12 @@ class FoldLookTest {
         assertEquals(FoldContents(words = 4, pictures = 1, tables = 1), foldContents(listOf(words, picture, Block.Quote(listOf(table)))))
         assertEquals(FoldContents(words = 3), foldContents(listOf(words)))
     }
+
+    @Test
+    fun `tables shown as lists side by side are not counted as tables`() {
+        val small = Block.Table(listOf(listOf(TableCell(listOf(Block.Paragraph(listOf(Span.Text("Lamp"))))))))
+        val tabs = Block.Tabs(listOf(Tab("Files", listOf(small)), Tab("Tales", listOf(small))), columns = true)
+        assertEquals(0, foldContents(listOf(tabs)).tables)
+        assertEquals(2, foldContents(listOf(tabs.copy(columns = false))).tables)
+    }
 }

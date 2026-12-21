@@ -31,7 +31,8 @@ private fun contents(block: Block): FoldContents = when (block) {
     is Block.ListBlock -> foldContents(block.items.flatten())
     is Block.Table -> foldContents(block.rows.flatten().flatMap { it.blocks }).let { it.copy(tables = it.tables + 1) }
     is Block.Collapsible -> foldContents(block.blocks)
-    is Block.Tabs -> foldContents(block.tabs.flatMap { it.blocks })
+    // Tables in lists side by side read as lists.
+    is Block.Tabs -> foldContents(block.tabs.flatMap { it.blocks }).let { if (block.columns) it.copy(tables = 0) else it }
     is Block.Code -> FoldContents(block.text.split(Regex("\\s+")).count { it.isNotBlank() })
     is Block.Footnotes -> FoldContents(block.notes.sumOf { it.spans.words() })
     is Block.Clipping -> FoldContents(block.headText().split(Regex("\\s+")).count { it.isNotBlank() }) + foldContents(block.body)

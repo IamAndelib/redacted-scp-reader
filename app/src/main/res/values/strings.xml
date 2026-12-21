@@ -166,7 +166,8 @@
         <item quantity="one">%d row</item>
         <item quantity="other">%d rows</item>
     </plurals>
-    <string name="expand_table">Expand table</string>
+    <string name="show_all">Show all %1$d</string>
+    <string name="expand_table">Expand table · %1$s</string>
     <string name="newsprint">Newsprint</string>
     <string name="plain">Plain</string>
     <string name="play">Play</string>

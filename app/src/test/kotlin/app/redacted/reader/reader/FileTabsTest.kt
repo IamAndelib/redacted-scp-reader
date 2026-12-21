@@ -26,6 +26,7 @@ import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.Section
 import app.redacted.reader.model.Tab
+import app.redacted.reader.model.TableCell
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -89,5 +90,26 @@ class FileTabsTest : ScreenTest() {
         screen.setContent { RedactedTheme { Column(Modifier.width(360.dp)) { BlockView(columns().copy(columns = false), actions()) } } }
         screen.onNodeWithText("The Lamp").performTouchInput { swipeLeft() }
         screen.onNodeWithText("The Lamp").assertExists()
+    }
+
+    private fun row(name: String) = listOf(TableCell(listOf(text(name))), TableCell(listOf(text("Score"))))
+
+    @Test
+    fun `a long list side by side shows its first five, and Show all the rest`() {
+        val long = Block.Tabs(
+            listOf(Tab("Files", listOf(Block.Table((1..9).map { row("Lamp $it") }))), Tab("Tales", listOf(Block.ListBlock(false, (1..7).map { listOf(text("Tale $it")) })))),
+            columns = true,
+        )
+        screen.setContent { RedactedTheme { Column(Modifier.width(360.dp)) { BlockView(long, actions()) } } }
+        screen.onNodeWithText("Lamp 5").assertExists()
+        screen.onNodeWithText("Lamp 6").assertDoesNotExist()
+        // A plain list, never a card of its own.
+        screen.onNodeWithText("Expand table", substring = true).assertDoesNotExist()
+        screen.onNodeWithText("Show all 9").performClick()
+        screen.onNodeWithText("Lamp 9").assertExists()
+        screen.onNodeWithText("Show all", substring = true).assertDoesNotExist()
+        screen.onNodeWithText("Tales").performClick()
+        screen.onNodeWithText("Tale 6").assertDoesNotExist()
+        screen.onNodeWithText("Show all 7").assertExists()
     }
 }

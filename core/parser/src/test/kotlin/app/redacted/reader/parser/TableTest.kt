@@ -60,12 +60,9 @@ class TableTest {
     }
 
     @Test
-    fun `a cell holds blocks, also another table`() {
-        val table = parse(
-            """<table><tr><td><p>One.</p><p>Two.</p></td><td><table class="wiki-content-table"><tr><td>Inner</td></tr></table></td></tr></table>""",
-        ).single() as Block.Table
+    fun `a cell holds several blocks`() {
+        val table = parse("""<table><tr><td><p>One.</p><p>Two.</p></td><td>Three.</td></tr></table>""").single() as Block.Table
         assertEquals(2, table.rows[0][0].blocks.size)
-        assertTrue(table.rows[0][1].blocks.single() is Block.Table)
     }
 
     @Test
@@ -109,5 +106,36 @@ class TableTest {
         assertTrue(parse("<table><tr>" + (1..5).joinToString("") { "<td>${ul("A$it")}</td>" } + "</tr></table>").single() is Block.Table)
         // Two rows of lists are a table of lists.
         assertTrue(parse("""<table><tr><td>${ul("A")}</td><td>${ul("B")}</td></tr><tr><td>${ul("C")}</td><td>${ul("D")}</td></tr></table>""").single() is Block.Table)
+    }
+
+    private fun links(vararg rows: Pair<String, String>) =
+        rows.joinToString("", "<div class=\"list-pages-box\"><table class=\"wiki-content-table\">", "</table></div>") { (name, score) ->
+            "<tr><td><a href=\"/$name\">$name</a></td><td>Score: $score</td></tr>"
+        }
+
+    @Test
+    fun `named tables side by side are columns of lists too, each table kept whole`() {
+        val tabs = parse(
+            """<table style="border-spacing: 5px;"><tr>""" +
+                """<td><p><strong>Files</strong></p>${links("lamp-file" to "12", "door-file" to "9")}</td>""" +
+                """<td><p><strong>Tales</strong></p>${links("quiet-tale" to "4")}</td></tr></table>""",
+        ).single() as Block.Tabs
+        assertTrue(tabs.columns)
+        assertEquals(listOf("Files", "Tales"), tabs.tabs.map { it.title })
+        assertEquals(2, (tabs.tabs[0].blocks.single() as Block.Table).rows.size)
+    }
+
+    @Test
+    fun `tables side by side without names are tables one after the other`() {
+        val html = """<table><tr><td>${links("a" to "1")}</td><td>${links("b" to "2")}</td></tr></table>"""
+        assertEquals(listOf("Table", "Table"), parse(html).map { it::class.simpleName })
+    }
+
+    @Test
+    fun `a table that only lays out other tables steps aside, each table standing on its own`() {
+        val inner = """<table><tr><td>Lamp</td><td>Twice</td></tr><tr><td>Door</td><td>Once</td></tr></table>"""
+        val blocks = parse("""<table><tr><td><p>Seen lately</p></td><td>$inner</td></tr><tr><td>$inner</td></tr></table>""")
+        assertEquals(listOf("Paragraph", "Table", "Table"), blocks.map { it::class.simpleName })
+        assertTrue(blocks.filterIsInstance<Block.Table>().all { it.rows.size == 2 })
     }
 }

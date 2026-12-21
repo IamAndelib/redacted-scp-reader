@@ -106,6 +106,8 @@ private val PictureColumn = 200.dp
 /** A picture in a table that wraps is never narrower than this. */
 private val SmallestPicture = 96.dp
 private val CellPadding = 8.dp
+/** About how high a row of short cells is, before the rows are measured. */
+private val GUESSED_ROW = 40.dp
 
 /** Wider than any real cell; a layout can't measure much wider. */
 private const val WIDEST_CELL = 100_000
@@ -190,12 +192,16 @@ internal fun fitColumns(least: IntArray, most: IntArray, room: Int): IntArray {
 
 /** More than this many columns are shown whole only when their cells are short. */
 private const val MOST_COLUMNS = 5
-private const val PREVIEW_ROWS = 4
+/** A longer table is a card: a window this many rows high that the table moves in. */
+private const val WINDOW_ROWS = 5
 
-/** Inside a table's cell, where a table is never a card. */
-private val LocalInTable = compositionLocalOf { false }
+/** Where a table is never a card: inside a table's cell, or as a list side by side ([ColumnTab]). */
+internal val LocalInTable = compositionLocalOf { false }
 
-/** A table on the page: whole when it fits like a browser would show it, otherwise a card that slides and expands. */
+/**
+ * A table on the page: whole when it fits like a browser would show it and is at most [WINDOW_ROWS] rows long,
+ * otherwise a card the table moves in, which expands to the whole table.
+ */
 @Composable
 internal fun TableBlock(table: Block.Table, actions: BlockActions, modifier: Modifier = Modifier) {
     if (LocalInTable.current) return TableView(table, actions, modifier)
@@ -207,10 +213,10 @@ internal fun TableBlock(table: Block.Table, actions: BlockActions, modifier: Mod
     // How high the card was: while the table is measured again it keeps that room, so the page doesn't move under
     // the reader, who would otherwise find the next block on top.
     var cardHigh by rememberSaveable(table) { mutableIntStateOf(0) }
-    if (cardAt >= 0) {
+    if (cardAt >= 0 || grid.rows > WINDOW_ROWS) {
         Box(
             modifier.layout { measurable, constraints ->
-                if (constraints.maxWidth != cardAt) cardAt = -1
+                if (cardAt >= 0 && constraints.maxWidth != cardAt) cardAt = -1
                 val placeable = measurable.measure(constraints)
                 cardHigh = placeable.height
                 layout(placeable.width, placeable.height) { placeable.place(0, 0) }
@@ -234,29 +240,34 @@ internal fun TableBlock(table: Block.Table, actions: BlockActions, modifier: Mod
 }
 
 /**
- * A table too wide for the page, as a still preview: what it holds, its first rows and columns fading out at the edges,
- * and Expand table. Nothing slides inside the page; a tap anywhere on the card opens the whole table.
+ * A table too wide or too long for the page, as a card: what it holds, then a window [WINDOW_ROWS] rows high that the
+ * table moves in both ways, its heading and row names staying; the edges fade where there is more. At the window's end
+ * the page carries on. Expand table shows it whole.
  */
 @Composable
 private fun TableCard(table: Block.Table, grid: Grid, actions: BlockActions, onExpand: () -> Unit) {
     val ground = MaterialTheme.colorScheme.surfaceContainerLow
-    val link = MaterialTheme.colorScheme.primary
-    val preview = remember(table) { Block.Table(table.rows.take(PREVIEW_ROWS)) }
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(ground).clickable(role = Role.Button, onClick = onExpand).padding(top = 12.dp)) {
+    val across = rememberScrollState()
+    val down = rememberScrollState()
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(ground).padding(top = 12.dp)) {
         Row(Modifier.padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Glyph(Glyphs.TABLE, null, size = 16.dp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(tableSize(grid), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
         }
         Box(Modifier.padding(top = 4.dp)) {
-            TableView(preview, actions, Modifier, fit = false, slides = false)
+            TableView(table, actions, Modifier, scroll = across, fit = false, down = down, window = WINDOW_ROWS)
             val fade = 56.dp
-            Box(Modifier.testTag("fade-end").matchParentSize().wrapContentWidth(Alignment.End).width(fade).background(Brush.horizontalGradient(listOf(Color.Transparent, ground))))
-            if (grid.rows > PREVIEW_ROWS) Box(Modifier.testTag("fade-bottom").matchParentSize().wrapContentHeight(Alignment.Bottom).height(fade).background(Brush.verticalGradient(listOf(Color.Transparent, ground))))
-            // The words of the preview take no taps of their own: the card opens the table.
-            Box(Modifier.matchParentSize().pointerInput(onExpand) { detectTapGestures { onExpand() } })
+            if (across.canScrollForward) Box(Modifier.testTag("fade-end").matchParentSize().wrapContentWidth(Alignment.End).width(fade).background(Brush.horizontalGradient(listOf(Color.Transparent, ground))))
+            if (down.canScrollForward) Box(Modifier.testTag("fade-bottom").matchParentSize().wrapContentHeight(Alignment.Bottom).height(fade / 2).background(Brush.verticalGradient(listOf(Color.Transparent, ground))))
         }
         HorizontalDivider(Modifier.padding(horizontal = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
-        TextAction(stringResource(R.string.expand_table), onExpand, Modifier.padding(horizontal = 6.dp), glyph = Glyphs.EXPAND, color = link)
+        TextAction(
+            stringResource(R.string.expand_table, pluralStringResource(R.plurals.table_rows, grid.rows, grid.rows)),
+            onExpand,
+            Modifier.padding(horizontal = 6.dp),
+            glyph = Glyphs.EXPAND,
+            color = MaterialTheme.colorScheme.primary,
+        )
     }
 }
 
@@ -306,6 +317,7 @@ internal fun TableView(
     pan: Boolean = false,
     down: ScrollState? = if (pan) rememberScrollState() else null,
     slides: Boolean = true,
+    window: Int = 0,
 ) {
     val grid = remember(table) { Grid(table) }
     val background = MaterialTheme.colorScheme.surfaceContainerLow
@@ -317,6 +329,9 @@ internal fun TableView(
     // Every other row below the heading, in the full table.
     val shade = { r: Int -> pan && r >= grid.headingRows && (r - grid.headingRows) % 2 == 1 }
     val policy = remember(grid, lines, fit) { TablePolicy(grid, lines, fit, scroll, down) }
+    // With a window, as high as its first rows once they are measured; until then about as high.
+    val density = LocalDensity.current
+    var windowHigh by remember(table, window) { mutableIntStateOf(with(density) { (GUESSED_ROW * window).roundToPx() }) }
     // No layout that composes while it measures: a table in a cell asks this one how wide it would like to be.
     Layout(
         content = {
@@ -345,8 +360,20 @@ internal fun TableView(
             .testTag("table")
             // Panning, one gesture moves both ways: the two scrolls take no gestures of their own.
             .then(if (pan && down != null) Modifier.pan(scroll, down, rtl) else Modifier)
+            .then(if (window > 0) Modifier.heightIn(max = with(density) { windowHigh.toDp() }) else Modifier)
             .horizontalScroll(scroll, enabled = slides && !pan)
             .then(if (down != null) Modifier.verticalScroll(down, enabled = !pan) else Modifier)
+            .then(
+                if (window > 0) {
+                    Modifier.layout { measurable, constraints ->
+                        val placeable = measurable.measure(constraints)
+                        lines.rowBottoms.getOrNull(window - 1)?.let { windowHigh = it }
+                        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                    }
+                } else {
+                    Modifier
+                },
+            )
             .semantics { collectionInfo = CollectionInfo(grid.rows, grid.columns) }
             // Over the cells, so the first column's cover doesn't hide them.
             .drawWithContent {
