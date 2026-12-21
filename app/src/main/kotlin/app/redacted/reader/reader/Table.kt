@@ -290,23 +290,6 @@ private fun TableScreen(table: Block.Table, grid: Grid, actions: BlockActions, o
 }
 
 /**
- * Where the room is taller than wide, [content] is drawn a quarter turn round, to be read with the phone held sideways.
- * The app itself is never turned: a phone whose rotation is locked would stay sideways after it, and every turn
- * builds the screen anew.
- */
-@Composable
-private fun Sideways(content: @Composable () -> Unit) = Layout(content) { measurables, constraints ->
-    val wide = constraints.maxWidth
-    val high = constraints.maxHeight
-    val turn = high > wide
-    val placeable = measurables.single().measure(if (turn) Constraints.fixed(high, wide) else Constraints.fixed(wide, high))
-    layout(wide, high) {
-        // Turned round its middle, with its top towards the phone's right edge, the way a phone turns to landscape.
-        if (turn) placeable.placeWithLayer((wide - high) / 2, (high - wide) / 2) { rotationZ = 90f } else placeable.place(0, 0)
-    }
-}
-
-/**
  * A table as in the agreed drawing: hairlines between rows, numbers to the right. With [fit], it wraps its columns as a
  * browser would when their longest words fit; otherwise it slides sideways, and its first column stays when it names
  * the rows. With [down], it scrolls down too and its header row stays. With [pan] (the full table), one finger moves it
