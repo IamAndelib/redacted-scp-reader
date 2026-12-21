@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -125,8 +126,8 @@ private fun Provenance(article: Article, onWeb: (url: String) -> Unit) = Column(
         }
         Fact(label) { Text(credits.joinToString { it.name }, style = MaterialTheme.typography.bodyMedium) }
     }
-    Fact(stringResource(R.string.license_label), { onWeb(licenseUrl(article.license)) }) { LinkText(article.license) }
-    Fact(stringResource(R.string.source_label), { onWeb(article.sourceUrl) }) { LinkText(article.sourceUrl.substringAfter("://")) }
+    Fact(stringResource(R.string.license_label), together = false) { TextAction(article.license, { onWeb(licenseUrl(article.license)) }, Modifier.offset(x = (-6).dp)) }
+    Fact(stringResource(R.string.source_label), together = false) { TextAction(article.sourceUrl.substringAfter("://"), { onWeb(article.sourceUrl) }, Modifier.offset(x = (-6).dp)) }
     if (article.pictureCredits.isNotEmpty()) Fact(stringResource(R.string.images_label), together = false) { PictureCredits(article.pictureCredits, onWeb) }
 }
 
@@ -165,14 +166,7 @@ private const val LARGE_TEXT = 1.3f
 private val LabelWidth = 84.dp
 
 @Composable
-private fun LinkText(text: String) =
-    Text(text, color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline, style = MaterialTheme.typography.bodyMedium)
-
-@Composable
-private fun Link(text: String, onClick: () -> Unit) = Box(
-    Modifier.clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp),
-    Alignment.CenterStart,
-) { LinkText(text) }
+private fun Link(text: String, onClick: () -> Unit) = TextAction(text, onClick, Modifier.offset(x = (-6).dp))
 
 @Composable
 private fun PictureCredits(credits: List<PictureCredit>, onWeb: (url: String) -> Unit) = Column {

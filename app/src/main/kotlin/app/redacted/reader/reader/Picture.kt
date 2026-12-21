@@ -197,7 +197,7 @@ private fun Size.proportions(): Float? = if (isSpecified && width > 0 && height 
 @Composable
 private fun CannotShow(onRetry: (() -> Unit)?, modifier: Modifier = Modifier) = Message(modifier) {
     Text(stringResource(R.string.no_picture), textAlign = TextAlign.Center)
-    if (onRetry != null) TextButton(onRetry) { Text(stringResource(R.string.try_again)) }
+    if (onRetry != null) TextAction(stringResource(R.string.try_again), onRetry)
 }
 
 @Composable
@@ -211,7 +211,7 @@ private fun Elsewhere(host: String, onShow: () -> Unit, onAlways: () -> Unit) = 
         textAlign = TextAlign.Center,
     )
     Button(onShow, Modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(6.dp)) { Text(stringResource(R.string.show_picture)) }
-    TextButton(onAlways, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.always_show)) }
+    TextAction(stringResource(R.string.always_show), onAlways)
 }
 
 @Composable

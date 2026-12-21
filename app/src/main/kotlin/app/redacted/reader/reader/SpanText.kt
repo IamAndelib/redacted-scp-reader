@@ -91,7 +91,8 @@ private fun AnnotatedString.Builder.add(spans: List<Span>, looks: Looks, onLink:
             }
             is Span.Link -> when (val target = linkTarget(span.href)) {
                 LinkTarget.None -> add(span.spans, looks, onLink)
-                else -> withLink(LinkAnnotation.Clickable(span.href, TextLinkStyles(looks.link)) { onLink(target) }) {
+                // Pressed, a soft tint of the link's color lies behind its words, as in a browser.
+                else -> withLink(LinkAnnotation.Clickable(span.href, TextLinkStyles(looks.link, pressedStyle = looks.link.merge(SpanStyle(background = looks.link.color.copy(alpha = 0.2f))))) { onLink(target) }) {
                     add(span.spans, looks, onLink)
                 }
             }

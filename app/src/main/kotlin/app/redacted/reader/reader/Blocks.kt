@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import app.redacted.reader.designsystem.HazardBlack
@@ -381,19 +382,12 @@ internal fun Withheld(count: Int, onOpen: () -> Unit, modifier: Modifier = Modif
             )
         }
         Text(stringResource(R.string.withheld_why), style = MaterialTheme.typography.bodyMedium)
-        Row(
-            Modifier.clickable(role = Role.Button, onClick = onOpen).heightIn(min = 48.dp),
-            Arrangement.spacedBy(8.dp),
-            Alignment.CenterVertically,
-        ) {
-            Glyph(Glyphs.FILE, null, size = 14.dp, color = colors.primary)
-            Text(
-                stringResource(if (count == 1) R.string.access_original else R.string.access_originals),
-                color = colors.primary,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
+        TextAction(
+            stringResource(if (count == 1) R.string.access_original else R.string.access_originals),
+            onOpen,
+            Modifier.offset(x = (-6).dp),
+            glyph = Glyphs.FILE,
+        )
     }
 }
 

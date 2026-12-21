@@ -38,7 +38,7 @@ internal fun PlaceBar(section: String, minutesLeft: Int, onOutline: () -> Unit) 
                 lineHeight = 18.sp,
             )
         }
-        TextButton(onOutline, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.outline), color = MaterialTheme.colorScheme.onSurface) }
+        TextAction(stringResource(R.string.outline), onOutline)
     }
 }
 

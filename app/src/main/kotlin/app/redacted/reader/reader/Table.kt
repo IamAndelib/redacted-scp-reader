@@ -233,14 +233,7 @@ private fun TableCard(table: Block.Table, grid: Grid, actions: BlockActions, onE
             }
         }
         HorizontalDivider(Modifier.padding(horizontal = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onExpand).padding(horizontal = 12.dp),
-            Arrangement.SpaceBetween,
-            Alignment.CenterVertically,
-        ) {
-            Text(stringResource(R.string.expand_table), color = link, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-            Glyph(Glyphs.EXPAND, null, size = 16.dp, color = link)
-        }
+        TextAction(stringResource(R.string.expand_table), onExpand, Modifier.padding(horizontal = 6.dp), glyph = Glyphs.EXPAND, color = link)
     }
 }
 
