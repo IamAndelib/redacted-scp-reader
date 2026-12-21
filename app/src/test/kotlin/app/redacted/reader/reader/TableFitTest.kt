@@ -33,16 +33,16 @@ class TableFitTest {
         assertTrue(widths.all { it >= 30 })
     }
 
+    private fun cell(text: String, header: Boolean = false) = app.redacted.reader.model.TableCell(listOf(text(text)), header)
+    private fun table(vararg first: String) = Grid(app.redacted.reader.model.Block.Table(listOf(listOf(cell("Name", true), cell("Seen", true))) + first.map { listOf(cell(it), cell("x")) }))
+
     @Test
-    fun `the arrows move to the next column's edge, and back`() {
-        // Columns start at 0, 80 (after the first, which stays), 200, 330 and 500; 80 show beside the first.
-        val lefts = listOf(0, 80, 200, 330, 500)
-        assertEquals(120, nextEdge(lefts, scroll = 0, pinned = 80, forward = true, most = 400))
-        assertEquals(250, nextEdge(lefts, scroll = 120, pinned = 80, forward = true, most = 400))
-        assertEquals(120, nextEdge(lefts, scroll = 250, pinned = 80, forward = false, most = 400))
-        assertEquals(0, nextEdge(lefts, scroll = 120, pinned = 80, forward = false, most = 400))
-        assertEquals(0, nextEdge(lefts, scroll = 60, pinned = 80, forward = false, most = 400))
-        // Never past the end.
-        assertEquals(400, nextEdge(lefts, scroll = 250, pinned = 80, forward = true, most = 400))
+    fun `a first column of short labels, all different, names the rows`() = assertTrue(table("B-1", "B-2", "The north room").namesRows)
+
+    @Test
+    fun `a label longer than 24 letters, or two the same, or an empty one, don't name rows`() {
+        assertFalse(table("B-1", "A label of more than twenty-four letters").namesRows)
+        assertFalse(table("B-1", "B-1").namesRows)
+        assertFalse(table("B-1", " ").namesRows)
     }
 }

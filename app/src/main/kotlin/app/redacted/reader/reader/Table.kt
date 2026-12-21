@@ -1,5 +1,25 @@
 package app.redacted.reader.reader
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.gestures.detectTapGestures
+import app.redacted.reader.designsystem.rowShade
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import kotlin.math.abs
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.Job
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.animation.splineBasedDecay
+import androidx.compose.animation.core.animateDecay
+import androidx.compose.animation.core.DecayAnimationSpec
+import androidx.compose.animation.core.AnimationState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -117,6 +137,24 @@ internal class Grid(table: Block.Table) {
         }
         columns = places.maxOfOrNull { it.column + it.columns } ?: 0
     }
+
+    /** How many rows at the top are all heading cells. */
+    val headingRows: Int = run {
+        val byRow = places.groupBy { it.row }
+        (0 until rows).takeWhile { r -> byRow[r].orEmpty().let { it.isNotEmpty() && it.all { place -> place.cell.header } } }.count()
+    }
+
+    /**
+     * Whether the first column names the rows below the heading: each of those cells a short label (24 letters at most)
+     * in plain words, none empty, no two the same. Only then does it stay at the left of the full table.
+     */
+    val namesRows: Boolean = run {
+        // A cell across the whole row is a line of its own, not a row's name.
+        val names = places.filter { it.column == 0 && it.columns == 1 && it.row >= headingRows }
+        names.isNotEmpty() && names.map { place ->
+            (place.cell.blocks.singleOrNull() as? Block.Paragraph)?.spans?.takeIf { spans -> spans.all { it is Span.Text } }?.plainText()?.trim()
+        }.let { labels -> labels.all { it != null && it.isNotEmpty() && it.length <= 24 } && labels.toSet().size == labels.size }
+    }
 }
 
 /** Whether a table is shown whole: its longest words fit in [room], and it isn't many columns of long cells. */
@@ -149,12 +187,6 @@ internal fun fitColumns(least: IntArray, most: IntArray, room: Int): IntArray {
     }
 }
 
-/** Where an arrow slides a table to: the next column's edge beside the first column, which stays [pinned] wide. */
-internal fun nextEdge(lefts: List<Int>, scroll: Int, pinned: Int, forward: Boolean, most: Int): Int {
-    val edges = lefts.map { it - pinned }.filter { it >= 0 }
-    val to = if (forward) edges.firstOrNull { it > scroll + 1 } ?: most else edges.lastOrNull { it < scroll - 1 } ?: 0
-    return to.coerceIn(0, most)
-}
 
 /** More than this many columns are shown whole only when their cells are short. */
 private const val MOST_COLUMNS = 5
@@ -201,47 +233,30 @@ internal fun TableBlock(table: Block.Table, actions: BlockActions, modifier: Mod
     if (open) TableScreen(table, grid, actions) { open = false }
 }
 
-/** A table too wide for the page: what it holds, the first rows sliding sideways, and a way to see it all. */
+/**
+ * A table too wide for the page, as a still preview: what it holds, its first rows and columns fading out at the edges,
+ * and Expand table. Nothing slides inside the page; a tap anywhere on the card opens the whole table.
+ */
 @Composable
 private fun TableCard(table: Block.Table, grid: Grid, actions: BlockActions, onExpand: () -> Unit) {
-    val scroll = rememberScrollState()
-    val lines = remember { Lines() }
-    val scope = rememberCoroutineScope()
     val ground = MaterialTheme.colorScheme.surfaceContainerLow
     val link = MaterialTheme.colorScheme.primary
     val preview = remember(table) { Block.Table(table.rows.take(PREVIEW_ROWS)) }
-    fun slide(forward: Boolean) = scope.launch {
-        scroll.animateScrollTo(nextEdge(lines.lefts, scroll.value, lines.pinnedWidth, forward, scroll.maxValue))
-    }
-    Column(Modifier.fillMaxWidth().background(ground, RoundedCornerShape(12.dp)).padding(top = 12.dp)) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(ground).clickable(role = Role.Button, onClick = onExpand).padding(top = 12.dp)) {
         Row(Modifier.padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Glyph(Glyphs.TABLE, null, size = 16.dp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(tableSize(grid), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
         }
         Box(Modifier.padding(top = 4.dp)) {
-            TableView(preview, actions, Modifier, scroll, lines, fit = false)
-            val more = 44.dp
-            // Read at the ends only: the scroll position itself changes every frame of a slide.
-            if (scroll.canScrollBackward) {
-                val pinned = with(LocalDensity.current) { lines.pinnedWidth.toDp() } + 8.dp
-                Box(Modifier.testTag("fade-start").matchParentSize().padding(start = pinned).wrapContentWidth(Alignment.Start).width(more).background(Brush.horizontalGradient(listOf(ground, Color.Transparent))))
-                Arrow(Glyphs.BACK, R.string.previous_column, link, Modifier.align(Alignment.CenterStart).padding(start = pinned)) { slide(false) }
-            }
-            if (scroll.canScrollForward) {
-                Box(Modifier.testTag("fade-end").matchParentSize().wrapContentWidth(Alignment.End).width(more).background(Brush.horizontalGradient(listOf(Color.Transparent, ground))))
-                Arrow(Glyphs.NEXT, R.string.next_column, link, Modifier.align(Alignment.CenterEnd)) { slide(true) }
-            }
+            TableView(preview, actions, Modifier, fit = false, slides = false)
+            val fade = 56.dp
+            Box(Modifier.testTag("fade-end").matchParentSize().wrapContentWidth(Alignment.End).width(fade).background(Brush.horizontalGradient(listOf(Color.Transparent, ground))))
+            if (grid.rows > PREVIEW_ROWS) Box(Modifier.testTag("fade-bottom").matchParentSize().wrapContentHeight(Alignment.Bottom).height(fade).background(Brush.verticalGradient(listOf(Color.Transparent, ground))))
+            // The words of the preview take no taps of their own: the card opens the table.
+            Box(Modifier.matchParentSize().pointerInput(onExpand) { detectTapGestures { onExpand() } })
         }
         HorizontalDivider(Modifier.padding(horizontal = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
         TextAction(stringResource(R.string.expand_table), onExpand, Modifier.padding(horizontal = 6.dp), glyph = Glyphs.EXPAND, color = link)
-    }
-}
-
-/** A plain arrow over the edge of the preview: the glyph alone, with room enough for a finger. */
-@Composable
-private fun Arrow(glyph: String, label: Int, color: Color, modifier: Modifier, onClick: () -> Unit) {
-    Box(modifier.size(36.dp, 48.dp).clickable(onClick = onClick), Alignment.Center) {
-        Glyph(glyph, stringResource(label), size = 16.dp, color = color)
     }
 }
 
@@ -265,7 +280,7 @@ private fun TableScreen(table: Block.Table, grid: Grid, actions: BlockActions, o
                             Text(tableSize(grid), Modifier.testTag("table-title"), fontWeight = FontWeight.SemiBold)
                         }
                         CompositionLocalProvider(LocalInTable provides true) {
-                            TableView(table, actions, Modifier.padding(horizontal = 12.dp).weight(1f, fill = false), down = rememberScrollState())
+                            TableView(table, actions, Modifier.padding(horizontal = 12.dp).weight(1f, fill = false), pan = true)
                         }
                     }
                 }
@@ -292,9 +307,10 @@ private fun Sideways(content: @Composable () -> Unit) = Layout(content) { measur
 }
 
 /**
- * A table as in the agreed drawing: hairlines between rows, a stronger line under the header, numbers to the right.
- * With [fit], it wraps its columns as a browser would when their longest words fit; otherwise it slides sideways and
- * its first column stays. With [down], it scrolls down too and its header row stays.
+ * A table as in the agreed drawing: hairlines between rows, numbers to the right. With [fit], it wraps its columns as a
+ * browser would when their longest words fit; otherwise it slides sideways, and its first column stays when it names
+ * the rows. With [down], it scrolls down too and its header row stays. With [pan] (the full table), one finger moves it
+ * both ways at once and a flick carries on, and every other row is shaded. [slides] false keeps it still (the preview).
  */
 @Composable
 internal fun TableView(
@@ -304,13 +320,19 @@ internal fun TableView(
     scroll: ScrollState = rememberScrollState(),
     lines: Lines = remember { Lines() },
     fit: Boolean = true,
-    down: ScrollState? = null,
+    pan: Boolean = false,
+    down: ScrollState? = if (pan) rememberScrollState() else null,
+    slides: Boolean = true,
 ) {
     val grid = remember(table) { Grid(table) }
     val background = MaterialTheme.colorScheme.surfaceContainerLow
+    val shaded = rowShade(background)
     val line = MaterialTheme.colorScheme.outlineVariant
-    val strong = MaterialTheme.colorScheme.onSurface
+    val shadow = MaterialTheme.colorScheme.scrim
     val path = LocalPath.current
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    // Every other row below the heading, in the full table.
+    val shade = { r: Int -> pan && r >= grid.headingRows && (r - grid.headingRows) % 2 == 1 }
     val policy = remember(grid, lines, fit) { TablePolicy(grid, lines, fit, scroll, down) }
     // No layout that composes while it measures: a table in a cell asks this one how wide it would like to be.
     Layout(
@@ -326,7 +348,7 @@ internal fun TableView(
             }
             // Behind the first column while it stays, one for each row: covers what slides under it, down the whole row.
             // A row whose first cell spans further has no cover; that cell slides with the rest.
-            repeat(grid.rows) { Box(Modifier.testTag("pinned").background(background)) }
+            repeat(grid.rows) { r -> Box(Modifier.testTag("pinned").background(if (shade(r)) shaded else background)) }
             // Behind the header row while it stays.
             Box(Modifier.background(background))
         },
@@ -337,31 +359,37 @@ internal fun TableView(
                 val placeable = measurable.measure(constraints)
                 layout(placeable.width, placeable.height) { placeable.place(0, 0) }
             }
-            .testTag("table").horizontalScroll(scroll)
-            .then(if (down != null) Modifier.verticalScroll(down) else Modifier)
+            .testTag("table")
+            // Panning, one gesture moves both ways: the two scrolls take no gestures of their own.
+            .then(if (pan && down != null) Modifier.pan(scroll, down, rtl) else Modifier)
+            .horizontalScroll(scroll, enabled = slides && !pan)
+            .then(if (down != null) Modifier.verticalScroll(down, enabled = !pan) else Modifier)
             .semantics { collectionInfo = CollectionInfo(grid.rows, grid.columns) }
             // Over the cells, so the first column's cover doesn't hide them.
             .drawWithContent {
-                drawContent()
-                val thin = 1.dp.toPx()
-                val thick = 1.5.dp.toPx()
                 val width = max(size.width, lines.width.toFloat())
-                drawLine(strong, Offset(0f, thick / 2), Offset(width, thick / 2), thick)
+                val tops = listOf(0) + lines.rowBottoms
+                // Every other row shaded, behind the cells.
+                lines.rowBottoms.fastForEachIndexed { r, bottom ->
+                    if (shade(r)) drawRect(shaded, Offset(0f, tops[r].toFloat()), Size(width, (bottom - tops[r]).toFloat()))
+                }
+                drawContent()
+                // Hairlines only, under the heading too (one table look).
+                val thin = 1.dp.toPx()
                 lines.rowBottoms.fastForEachIndexed { r, y ->
-                    val last = r == lines.rowBottoms.lastIndex
-                    val header = r < lines.headerRows
-                    drawLine(if (last || header && r == lines.headerRows - 1) strong else line, Offset(0f, y.toFloat()), Offset(width, y.toFloat()), if (last || header) thick else thin)
+                    if (r < lines.rowBottoms.lastIndex) drawLine(line, Offset(0f, y.toFloat()), Offset(width, y.toFloat()), thin)
                 }
                 // Under the header row where it stays.
                 val stays = down?.value ?: 0
                 if (stays > 0 && lines.headerRows > 0) {
                     val y = lines.rowBottoms[lines.headerRows - 1] + stays.toFloat()
-                    drawLine(strong, Offset(0f, y), Offset(width, y), thick)
+                    drawLine(line, Offset(0f, y), Offset(width, y), thin)
                 }
-                // Where the first column stays and the rest slides under it.
+                // A soft shadow where the rest slides under the row names.
                 if (scroll.value > 0 && lines.pinnedWidth > 0) {
                     val x = scroll.value + lines.pinnedWidth.toFloat()
-                    drawLine(line, Offset(x, 0f), Offset(x, size.height), thin)
+                    val soft = 8.dp.toPx()
+                    drawRect(Brush.horizontalGradient(listOf(shadow.copy(alpha = 0.25f), Color.Transparent), x, x + soft), Offset(x, 0f), Size(soft, size.height))
                 }
             },
         measurePolicy = policy,
@@ -442,7 +470,7 @@ private class TablePolicy(
         lines.lefts = lefts
         // The first column stays only while it leaves room to read the others beside it.
         val first = widths.firstOrNull() ?: 0
-        lines.pinnedWidth = if (width > viewport && first <= viewport * 2 / 5) first else 0
+        lines.pinnedWidth = if (width > viewport && grid.namesRows && first <= viewport * 2 / 5) first else 0
         val pinnedRows = BooleanArray(grid.rows)
         if (lines.pinnedWidth > 0) {
             grid.places.filter { it.column == 0 && it.columns == 1 }.forEach { place -> (place.row until place.row + place.rows).forEach { pinnedRows[it] = true } }
@@ -511,5 +539,44 @@ private fun Cell(cell: TableCell, actions: BlockActions) {
         }
     } else {
         CompositionLocalProvider(LocalBodyText provides style, LocalQuoted provides true) { BlockColumnTight(cell.blocks, actions) }
+    }
+}
+
+/**
+ * One finger moves the table both ways at once, and a flick carries on and slows down, as a map does: [across] and
+ * [down] follow it together. A new touch stops a flick.
+ */
+private fun Modifier.pan(across: ScrollState, down: ScrollState, rtl: Boolean): Modifier = pointerInput(across, down, rtl) {
+    val decay = splineBasedDecay<Float>(this)
+    val tracker = VelocityTracker()
+    val sideways = if (rtl) 1f else -1f
+    coroutineScope {
+        var flicks = emptyList<Job>()
+        detectDragGestures(
+            onDragStart = {
+                flicks.forEach { it.cancel() }
+                tracker.resetTracking()
+            },
+            onDrag = { change, drag ->
+                tracker.addPointerInputChange(change)
+                change.consume()
+                across.dispatchRawDelta(sideways * drag.x)
+                down.dispatchRawDelta(-drag.y)
+            },
+            onDragEnd = {
+                val velocity = tracker.calculateVelocity()
+                flicks = listOf(launch { across.flick(sideways * velocity.x, decay) }, launch { down.flick(-velocity.y, decay) })
+            },
+        )
+    }
+}
+
+/** Carries on at [velocity] pixels a second, slowing down, until it stops or meets an end. */
+private suspend fun ScrollState.flick(velocity: Float, decay: DecayAnimationSpec<Float>) = scroll {
+    var last = 0f
+    AnimationState(0f, velocity).animateDecay(decay) {
+        val delta = value - last
+        last = value
+        if (abs(scrollBy(delta) - delta) > 0.5f) cancelAnimation()
     }
 }

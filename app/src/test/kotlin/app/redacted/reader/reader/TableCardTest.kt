@@ -61,28 +61,12 @@ class TableCardTest : ScreenTest() {
     }
 
     @Test
-    fun `the arrows move one column at a time, and the fades follow`() {
+    fun `the preview stands still and fades out, and a tap anywhere on it opens the whole table`() {
         show(wide)
-        screen.onNodeWithTag("fade-start").assertDoesNotExist()
-        screen.onNodeWithTag("fade-end").assertExists()
-        screen.onNodeWithContentDescription("Previous column").assertDoesNotExist()
-        val first = screen.onNodeWithText("Name").getBoundsInRoot()
-        screen.onNodeWithContentDescription("Next column").performClick()
-        screen.waitForIdle()
-        // The second column now starts where the first, which stays, ends.
-        assertEquals(first.right.value, screen.onNodeWithText("Column number 2").getBoundsInRoot().left.value, 2f)
-        screen.onNodeWithTag("fade-start").assertExists()
-        screen.onNodeWithContentDescription("Previous column").performClick()
-        screen.waitForIdle()
-        assertEquals(first.right.value, screen.onNodeWithText("Column number 1").getBoundsInRoot().left.value, 2f)
-        screen.onNodeWithTag("fade-start").assertDoesNotExist()
-        repeat(10) {
-            val next = screen.onAllNodesWithContentDescription("Next column")
-            if (next.fetchSemanticsNodes().isNotEmpty()) next.onFirst().performClick()
-            screen.waitForIdle()
-        }
-        screen.onAllNodesWithText("A long cell, number 8").onFirst().assertIsDisplayed()
-        screen.onNodeWithTag("fade-end").assertDoesNotExist()
+        screen.onNodeWithContentDescription("Next column").assertDoesNotExist()
+        screen.onNodeWithTag("fade-end", useUnmergedTree = true).assertExists()
+        screen.onNodeWithText("Lamp 2").performClick()
+        screen.onNodeWithText("Lamp 6").assertExists()
     }
 
     @Test

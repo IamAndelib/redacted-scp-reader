@@ -161,8 +161,6 @@
         <item quantity="one">%d row</item>
         <item quantity="other">%d rows</item>
     </plurals>
-    <string name="next_column">Next column</string>
-    <string name="previous_column">Previous column</string>
     <string name="expand_table">Expand table</string>
     <string name="newsprint">Newsprint</string>
     <string name="plain">Plain</string>

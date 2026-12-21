@@ -1,5 +1,11 @@
 package app.redacted.reader.reader
 
+import org.junit.Assert.assertNotEquals
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.performClick
@@ -16,6 +22,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.unit.dp
 import app.redacted.reader.ScreenTest
@@ -31,6 +38,11 @@ import org.junit.Test
 class TableTest : ScreenTest() {
     private fun show(table: Block.Table, onLink: (LinkTarget) -> Unit = {}) = screen.setContent {
         RedactedTheme { Column(Modifier.width(360.dp)) { BlockView(table, actions(onLink)) } }
+    }
+
+    /** The table alone, as the full table shows it: it slides when it doesn't fit (on the page it is a still card). */
+    private fun alone(table: Block.Table) = screen.setContent {
+        RedactedTheme { Column(Modifier.width(360.dp)) { TableView(table, actions()) } }
     }
 
     private fun cell(text: String, header: Boolean = false, columns: Int = 1, rows: Int = 1) =
@@ -75,7 +87,7 @@ class TableTest : ScreenTest() {
                 listOf(cell("Lamp")) + (1..8).map { cell("A long cell, number $it") },
             ),
         )
-        show(wide)
+        alone(wide)
         screen.onNodeWithText("A long cell, number 8").assertIsNotDisplayed()
         val before = screen.onNodeWithText("Lamp").getBoundsInRoot()
         // From the middle: the arrow at the right edge takes taps.
@@ -128,7 +140,7 @@ class TableTest : ScreenTest() {
     @Test
     fun `a very wide table still opens`() {
         // Wider than a layout can measure: 1,200 columns of the widest kind.
-        show(Block.Table(listOf((1..1200).map { cell(List(30) { "long" }.joinToString(" ")) })))
+        alone(Block.Table(listOf((1..1200).map { cell(List(30) { "long" }.joinToString(" ")) })))
         screen.onNodeWithTag("table").assertIsDisplayed()
     }
 
@@ -157,7 +169,7 @@ class TableTest : ScreenTest() {
         val wide = Block.Table(
             listOf(listOf(cell("Lamp")) + (1..8).map { cell(List(12) { "tall" }.joinToString(" ") + " $it") }),
         )
-        show(wide)
+        alone(wide)
         val row = screen.onNodeWithTag("table").getBoundsInRoot()
         screen.onNodeWithTag("pinned", useUnmergedTree = true).getBoundsInRoot().let { assertEquals(row.bottom.value - row.top.value, it.bottom.value - it.top.value, 1f) }
     }
@@ -182,7 +194,7 @@ class TableTest : ScreenTest() {
         val wide = Block.Table(
             listOf(listOf(cell("A first column with many words in it")) + (1..8).map { cell("A long cell, number $it") }),
         )
-        show(wide)
+        alone(wide)
         val before = screen.onNodeWithText("A first column", substring = true).getBoundsInRoot()
         // From the middle: the arrow at the right edge takes taps.
         repeat(8) { screen.onNodeWithTag("table").performTouchInput { swipeLeft(startX = centerX, endX = left) } }
@@ -198,9 +210,50 @@ class TableTest : ScreenTest() {
                 listOf(cell("Seen by nobody at all", columns = 9)),
             ),
         )
-        show(wide)
+        alone(wide)
         val covers = screen.onAllNodesWithTag("pinned", useUnmergedTree = true).fetchSemanticsNodes().map { it.size.height }
         assertEquals(2, covers.size)
         assertTrue("covers $covers", covers[0] > 0 && covers[1] == 0)
+    }
+
+    private val big = Block.Table(
+        listOf(listOf(cell("Room", true)) + (1..8).map { cell("Column number $it", true) }) +
+            (1..20).map { r -> listOf(cell("Room $r")) + (1..8).map { cell("Cell $it of row $r") } },
+    )
+
+    private fun full() = screen.setContent {
+        RedactedTheme { Box(Modifier.size(360.dp, 420.dp)) { TableView(big, actions(), pan = true) } }
+    }
+
+    private fun at(text: String) = screen.onNodeWithText(text).getBoundsInRoot()
+
+    @Test
+    fun `the full table pans both ways at once, its heading row and row names staying`() {
+        full()
+        val heading = at("Column number 2")
+        val name = at("Room 3")
+        val body = at("Cell 2 of row 3")
+        screen.onNodeWithTag("table").performTouchInput { swipe(Offset(centerX, centerY), Offset(centerX - 150f, centerY - 150f), 300) }
+        screen.waitForIdle()
+        val moved = at("Cell 2 of row 3")
+        assertTrue("moved sideways: $body to $moved", moved.left < body.left - 20.dp)
+        assertTrue("moved up: $body to $moved", moved.top < body.top - 20.dp)
+        // The heading row slides sideways only, the row names up and down only.
+        assertEquals(heading.top.value, at("Column number 2").top.value, 1f)
+        assertEquals(name.left.value, at("Room 3").left.value, 1f)
+    }
+
+    @Test
+    fun `every other row of the full table is shaded`() {
+        full()
+        val picture = screen.onNodeWithTag("table").captureToImage().asAndroidBitmap()
+        val table = screen.onNodeWithTag("table").getBoundsInRoot()
+        // A point in the room round the cell's words, just inside its top corner (the node is the whole cell).
+        val ground = { text: String ->
+            val cell = at(text)
+            with(screen.density) { picture.getPixel((cell.left - table.left + 3.dp).roundToPx(), (cell.top - table.top + 3.dp).roundToPx()) }
+        }
+        assertNotEquals(ground("Room 1"), ground("Room 2"))
+        assertEquals(ground("Room 1"), ground("Room 3"))
     }
 }

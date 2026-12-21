@@ -1,5 +1,6 @@
 package app.redacted.reader.reader
 
+import androidx.compose.foundation.layout.size
 import app.redacted.reader.model.LogLine
 import app.redacted.reader.model.LogField
 import app.redacted.reader.model.Tab
@@ -206,6 +207,23 @@ class ReadingPictures : Screenshots() {
                 ),
             ),
         )
+    }
+
+    /** The whole table, as it opens over the page: hairlines, every other row shaded, row names that stay. */
+    @Test
+    fun fullTable() = listOf(true, false).forEach { dark ->
+        screenshot("table-full-${if (dark) "dark" else "light"}", dark = dark) {
+            Box(Modifier.size(411.dp, 360.dp).padding(12.dp)) {
+                TableView(
+                    Block.Table(
+                        listOf(listOf(cell("Test", true)) + (1..6).map { cell("Reading $it", true) }) +
+                            (1..9).map { r -> listOf(cell("B-$r")) + (1..6).map { cell("${r * 37 % 400}") } },
+                    ),
+                    actions(),
+                    pan = true,
+                )
+            }
+        }
     }
 
     @Test
