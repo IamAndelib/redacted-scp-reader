@@ -4,6 +4,7 @@ import app.redacted.reader.model.Block
 import app.redacted.reader.model.PictureCredit
 import app.redacted.reader.model.Span
 import app.redacted.reader.model.plainText
+import app.redacted.reader.model.tidied
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
@@ -245,7 +246,7 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
             subtitle = (before - masthead).map(::lineSpans).reduceOrNull { all, next -> all + Span.Text(" ") + next }.orEmpty(),
             dateline = dateline.select("td").map { spans(it.childNodes()) }.filter { it.plainText().isNotBlank() },
             headlines = after.map(::lineSpans),
-            body = blocks(rest).filterNot { it is Block.Paragraph && it.spans.plainText().isBlank() },
+            body = blocks(rest).tidied(),
         )
     }
 

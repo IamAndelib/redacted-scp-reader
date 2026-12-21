@@ -1,6 +1,7 @@
 package app.redacted.reader.parser
 
 import app.redacted.reader.model.Block
+import app.redacted.reader.model.Span
 import app.redacted.reader.model.plainText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -25,6 +26,14 @@ class ClippingTest {
         assertEquals(listOf("Price two cents", "Third of May, 1962."), clipping.dateline.map { it.plainText() })
         assertEquals(listOf("Lamp hums all night", "Neighbours cannot sleep"), clipping.headlines.map { it.plainText() })
         assertEquals("The lamp was seen again on Tuesday.", (clipping.body.single() as Block.Paragraph).spans.plainText())
+    }
+
+    @Test
+    fun `a story line holding only a footnote's number keeps it`() {
+        val mark = """<p><sup class="footnoteref"><a id="footnoteref-1" href="javascript:;" class="footnoteref">1</a></sup></p>"""
+        val html = """<div style="border: solid 3px #444444;"><div style="text-align: center">${line("450%", "The Evening Lamp")}$dateline${line("380%", "Lamp hums")}</div>$mark</div>"""
+        val clipping = parse(html).single() as Block.Clipping
+        assertEquals(listOf<Span>(Span.FootnoteRef(1)), (clipping.body.single() as Block.Paragraph).spans)
     }
 
     @Test

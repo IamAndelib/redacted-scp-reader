@@ -146,6 +146,19 @@ class ReadingPageTest : ScreenTest() {
         isAtTop("Special Containment Procedures")
     }
 
+    @Test
+    fun `a jump deep into the last fold lands on the section, past where the page ended before it opened`() {
+        open(
+            article.copy(
+                blocks = listOf(bold("Description:")) + filler("Word") +
+                    Block.Collapsible("+ Interview Log", "- Close", filler("Line") + bold("Addendum:") + filler("More")),
+            ),
+        )
+        outline()
+        screen.onNodeWithText("Addendum").performClick()
+        isAtTop("Addendum")
+    }
+
     private val notesTab = hasText("Notes") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
 
     @Test
