@@ -146,7 +146,8 @@ private fun Loaded(picture: Block.Image, address: PictureAddress, actions: Block
                             loading = false
                             // A picture decoded narrower than asked is shown whole: it is at its own size.
                             val pixels = state.result.image.width
-                            val own = if (pixels in 1 until width.pixels.value) pixels else 0
+                            // Once known, its room is that wide: where a dp is one pixel it then fills it exactly.
+                            val own = if (pixels in 1 until width.pixels.value || natural in 1..pixels) pixels else 0
                             val actual = state.painter.intrinsicSize.proportions()
                             place[0]?.let { now ->
                                 val shown = if (own > 0) minOf(now.size.width.toFloat(), own * density) else now.size.width.toFloat()

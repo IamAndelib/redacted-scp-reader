@@ -187,6 +187,17 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         // The head is the lines beside the dateline; what follows in the box is the story.
         val head = dateline.parent()?.children()?.filter { it.hasClass("unmargined") && it != dateline }.orEmpty()
         if (head.any { it.selectFirst("table") != null || it.select("div.unmargined").size > 1 }) return null
+        // Only a shape that is read whole: anything else is shown as it is written, where nothing gets lost.
+        if (!dateline.holdsOnly("table") || dateline.selectFirst("th") != null) return null
+        if (head.any { line -> line.children().isNotEmpty() && !line.holdsOnly("p") }) return null
+        // A list of its own: an element is also the list of everything inside it.
+        val whole = head + listOf(dateline)
+        val parts = whole.map { it.elementSiblingIndex() }
+        val between = dateline.parent()!!.childNodes().filter { node ->
+            node.siblingIndex() in whole.minOf { it.siblingIndex() }..whole.maxOf { it.siblingIndex() } &&
+                !(node is Element && node.elementSiblingIndex() in parts) && !(node is TextNode && node.isBlank)
+        }
+        if (between.isNotEmpty()) return null
         val before = head.filter { it.elementSiblingIndex() < dateline.elementSiblingIndex() }
         val after = head.filter { it.elementSiblingIndex() > dateline.elementSiblingIndex() }
         if (before.isEmpty()) return null
@@ -195,9 +206,9 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         fun lineSpans(line: Element) = line.select("p").ifEmpty { listOf(line) }.map { spans(it.childNodes()) }
             .reduce { all, next -> all + Span.Text(" ") + next }
         // Marked so the copy without them can be found; the marks go before anything else reads the page.
-        (head + dateline).forEach { it.attr(HEAD, "") }
+        whole.forEach { it.attr(HEAD, "") }
         val rest = box.clone().also { it.select("[$HEAD]").remove() }
-        (head + dateline).forEach { it.removeAttr(HEAD) }
+        whole.forEach { it.removeAttr(HEAD) }
         return Block.Clipping(
             masthead = lineSpans(masthead),
             subtitle = (before - masthead).map(::lineSpans).reduceOrNull { all, next -> all + Span.Text(" ") + next }.orEmpty(),
@@ -206,6 +217,10 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
             body = blocks(rest).filterNot { it is Block.Paragraph && it.spans.plainText().isBlank() },
         )
     }
+
+    /** Whether every child is one of [tags], with no words of its own beside them. */
+    private fun Element.holdsOnly(vararg tags: String): Boolean =
+        children().all { it.tagName() in tags } && textNodes().all { it.isBlank }
 
     /** Code as it was typed: every line and space, without the wiki's colours. */
     private fun code(box: Element): Block {

@@ -175,11 +175,15 @@ internal fun TableBlock(table: Block.Table, actions: BlockActions, modifier: Mod
     var open by rememberSaveable { mutableStateOf(false) }
     // The width at which the table was found too wide; at another width it is measured again.
     var cardAt by rememberSaveable(table) { mutableIntStateOf(-1) }
+    // How high the card was: while the table is measured again it keeps that room, so the page doesn't move under
+    // the reader, who would otherwise find the next block on top.
+    var cardHigh by rememberSaveable(table) { mutableIntStateOf(0) }
     if (cardAt >= 0) {
         Box(
             modifier.layout { measurable, constraints ->
                 if (constraints.maxWidth != cardAt) cardAt = -1
                 val placeable = measurable.measure(constraints)
+                cardHigh = placeable.height
                 layout(placeable.width, placeable.height) { placeable.place(0, 0) }
             },
         ) { TableCard(table, grid, actions) { open = true } }
@@ -190,7 +194,7 @@ internal fun TableBlock(table: Block.Table, actions: BlockActions, modifier: Mod
             // The table is asked how narrow and how wide it can be before it is shown.
             if (room != Constraints.Infinity && !fits(whole.minIntrinsicWidth(Constraints.Infinity), whole.maxIntrinsicWidth(Constraints.Infinity), grid.columns, room)) {
                 cardAt = room
-                layout(room, 0) {}
+                layout(room, cardHigh) {}
             } else {
                 val placeable = whole.measure(constraints)
                 layout(placeable.width, placeable.height) { placeable.place(0, 0) }
@@ -220,12 +224,13 @@ private fun TableCard(table: Block.Table, grid: Grid, actions: BlockActions, onE
         Box(Modifier.padding(top = 4.dp)) {
             TableView(preview, actions, Modifier, scroll, lines, fit = false)
             val more = 44.dp
-            if (scroll.value > 0) {
+            // Read at the ends only: the scroll position itself changes every frame of a slide.
+            if (scroll.canScrollBackward) {
                 val pinned = with(LocalDensity.current) { lines.pinnedWidth.toDp() } + 8.dp
                 Box(Modifier.testTag("fade-start").matchParentSize().padding(start = pinned).wrapContentWidth(Alignment.Start).width(more).background(Brush.horizontalGradient(listOf(ground, Color.Transparent))))
                 Arrow(Glyphs.BACK, R.string.previous_column, link, Modifier.align(Alignment.CenterStart).padding(start = pinned)) { slide(false) }
             }
-            if (scroll.value < scroll.maxValue) {
+            if (scroll.canScrollForward) {
                 Box(Modifier.testTag("fade-end").matchParentSize().wrapContentWidth(Alignment.End).width(more).background(Brush.horizontalGradient(listOf(Color.Transparent, ground))))
                 Arrow(Glyphs.NEXT, R.string.next_column, link, Modifier.align(Alignment.CenterEnd)) { slide(true) }
             }
@@ -261,10 +266,18 @@ private fun tableSize(grid: Grid) = stringResource(
 @Composable
 private fun TableScreen(table: Block.Table, grid: Grid, actions: BlockActions, onClose: () -> Unit) {
     val activity = LocalActivity.current
+    // What the app asked for before: kept while Android builds the screen anew for the turn.
+    val before = rememberSaveable { activity?.requestedOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
     DisposableEffect(activity) {
         activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        // The app never asks for a way round otherwise.
-        onDispose { activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
+        onDispose {
+            // Gone only for the turn itself: the table comes back sideways at once.
+            if (activity != null && !activity.isChangingConfigurations) {
+                // "Unspecified" leaves a phone whose rotation is locked lying sideways; the reader's own way round
+                // follows the lock, or the phone's sensor when it is free.
+                activity.requestedOrientation = before.takeIf { it != ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED } ?: ActivityInfo.SCREEN_ORIENTATION_USER
+            }
+        }
     }
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize()) {

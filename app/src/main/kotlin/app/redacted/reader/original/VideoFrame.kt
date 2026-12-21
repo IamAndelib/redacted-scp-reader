@@ -2,6 +2,7 @@ package app.redacted.reader.original
 
 import android.annotation.SuppressLint
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.runtime.Composable
@@ -29,8 +30,11 @@ fun VideoFrame(player: String, title: String, modifier: Modifier = Modifier) = A
             settings.allowContentAccess = false
             settings.mediaPlaybackRequiresUserGesture = false
             settings.setSupportMultipleWindows(false)
-            // Links in the player (to the site itself) stay inside it; nothing leaves for the browser.
-            webViewClient = object : WebViewClient() {}
+            // The small page stays: "Watch on YouTube" would take it to the site, where cookies are set, and nothing
+            // leaves for the browser. The player's own frame inside it does as it does.
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = request.isForMainFrame
+            }
             webChromeClient = WebChromeClient()
             setBackgroundColor(android.graphics.Color.BLACK)
             val page = """<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>html,body{margin:0;height:100%;background:#000}iframe{border:0;width:100%;height:100%}</style></head>""" +
@@ -42,7 +46,7 @@ fun VideoFrame(player: String, title: String, modifier: Modifier = Modifier) = A
     onRelease = { it.destroy() },
 )
 
-/** Where the small page says it is. */
-private const val HOME = "https://reader.redacted.app/"
+/** Where the small page says it is: the app's own name as an address, as YouTube asks of apps. */
+private const val HOME = "https://app.redacted.reader/"
 
 private fun String.escaped() = replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;").replace(">", "&gt;")

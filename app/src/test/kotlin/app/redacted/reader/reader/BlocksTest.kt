@@ -1,5 +1,7 @@
 package app.redacted.reader.reader
 
+import org.robolectric.annotation.Config
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import app.redacted.reader.model.LogLine
@@ -167,6 +169,17 @@ class BlocksTest : ScreenTest() {
         assertEquals(256f, widths[0].value, 1f)
         assertEquals(120f, widths[1].value, 1f)
         screen.onAllNodesWithTag("expand", useUnmergedTree = true).assertCountEquals(2)
+    }
+
+    @Test
+    @Config(qualifiers = "mdpi")
+    fun `a small picture keeps its own size when the page is built anew, also where a dp is one pixel`() {
+        val restore = StateRestorationTester(screen)
+        restore.setContent { RedactedTheme { WithPictures(pictures) { Column { BlockView(picture("small.jpg"), actions()) } } } }
+        fun width() = loaded().run { waitForIdle(); onAllNodesWithContentDescription("Picture").fetchSemanticsNodes().single().size.width }
+        assertEquals(120, width())
+        restore.emulateSavedInstanceStateRestore()
+        assertEquals(120, width())
     }
 
     @Test

@@ -1,7 +1,6 @@
 package app.redacted.reader.original
 
 import android.annotation.SuppressLint
-import android.graphics.Bitmap
 import android.net.Uri
 import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
@@ -86,7 +85,7 @@ fun OriginalScreen(url: String, title: String, hint: String?, onClose: () -> Uni
                     factory = { context ->
                         WebView(context).apply {
                             lockDown()
-                            webViewClient = Guard(hint?.let { findPartScript(it, label, color) }) { failed = true }
+                            webViewClient = Guard(url, hint?.let { findPartScript(it, label, color) }) { failed = true }
                             webChromeClient = object : WebChromeClient() {
                                 override fun onProgressChanged(view: WebView, newProgress: Int) {
                                     progress = newProgress / 100f
@@ -151,23 +150,23 @@ private fun WebView.lockDown() = settings.run {
  * Keeps a page to web addresses, keeps everyone but the wiki off the wiki's pages, finds the withheld part once the
  * page is there, and says when the page can't be reached.
  */
-private class Guard(private val script: String?, private val onFailed: () -> Unit) : WebViewClient() {
-    @Volatile private var onWiki = false
+private class Guard(start: String, private val script: String?, private val onFailed: () -> Unit) : WebViewClient() {
+    // From the page's own request on, which comes before anything the page asks for; not from when it says it
+    // started, which can come after.
+    @Volatile private var onWiki = isWikiServer(Uri.parse(start).host)
     private var marked: String? = null
-
-    override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
-        onWiki = isWikiServer(Uri.parse(url).host)
-    }
 
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
         request.url.scheme?.lowercase() !in setOf("http", "https")
 
-    override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-        if (onWiki && !request.isForMainFrame && !isWikiServer(request.url.host)) {
+    override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+        if (request.isForMainFrame) onWiki = isWikiServer(request.url.host)
+        return if (onWiki && !request.isForMainFrame && !isWikiServer(request.url.host)) {
             WebResourceResponse("text/plain", "utf-8", 403, "Not from the wiki", emptyMap(), ByteArrayInputStream(ByteArray(0)))
         } else {
             null
         }
+    }
 
     override fun onPageFinished(view: WebView, url: String) {
         if (script != null && onWiki && marked != url) {

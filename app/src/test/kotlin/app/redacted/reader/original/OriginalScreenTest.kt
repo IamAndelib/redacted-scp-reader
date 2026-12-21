@@ -1,5 +1,9 @@
 package app.redacted.reader.original
 
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotNull
+import android.webkit.WebResourceRequest
+import android.net.Uri
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
@@ -44,5 +48,29 @@ class OriginalScreenTest : ScreenTest() {
         val settings = web()!!.settings
         assertEquals(false, settings.allowFileAccess)
         assertEquals(false, settings.allowContentAccess)
+    }
+
+    private fun request(url: String, page: Boolean = false) = object : WebResourceRequest {
+        override fun getUrl(): Uri = Uri.parse(url)
+        override fun isForMainFrame() = page
+        override fun isRedirect() = false
+        override fun hasGesture() = false
+        override fun getMethod() = "GET"
+        override fun getRequestHeaders() = emptyMap<String, String>()
+    }
+
+    @Test
+    fun `on the wiki's page nobody else is asked for anything, from the first moment`() {
+        show()
+        val guard = shadowOf(web()).webViewClient
+        val view = web()!!
+        // Before the page has said it started: the wiki's page is being opened.
+        assertNotNull(guard.shouldInterceptRequest(view, request("https://tracker.example.org/pixel.gif")))
+        assertNull(guard.shouldInterceptRequest(view, request("https://scp-wiki.wdfiles.com/local--files/a.png")))
+        // A page elsewhere is that page's business, from its own first request on.
+        assertNull(guard.shouldInterceptRequest(view, request("https://example.org/", page = true)))
+        assertNull(guard.shouldInterceptRequest(view, request("https://cdn.example.org/a.js")))
+        assertNull(guard.shouldInterceptRequest(view, request("https://scpwiki.com/scp-0001", page = true)))
+        assertNotNull(guard.shouldInterceptRequest(view, request("https://cdn.example.org/a.js")))
     }
 }

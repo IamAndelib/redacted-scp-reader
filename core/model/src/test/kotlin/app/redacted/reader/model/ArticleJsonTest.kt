@@ -35,6 +35,26 @@ class ArticleJsonTest {
     }
 
     @Test
+    fun `an article saved before withheld hints, picture widths, logs and clippings still reads`() {
+        val json = """{"slug":"a","title":"A","type":"SCP","sourceUrl":"u","blocks":[
+            {"type":"unsupported","html":"<div></div>"},{"type":"image","src":"https://scp-wiki.wdfiles.com/a.jpg"}]}"""
+        val blocks = ArticleJson.decodeFromString(Article.serializer(), json).blocks
+        assertEquals(listOf(Block.Unsupported("<div></div>"), Block.Image("https://scp-wiki.wdfiles.com/a.jpg")), blocks)
+    }
+
+    @Test
+    fun `logs, clippings and videos survive being saved`() {
+        val saved = article.copy(
+            blocks = listOf(
+                Block.Log("Interview", listOf(LogField("Interviewer", listOf(Span.Text("Dr. Vale")))), listOf(LogLine.Marker("<Begin>"), LogLine.Said("Dr. Vale", listOf(Span.Text("Hi."))), LogLine.Action(listOf(Span.Text("[Sits.]"))))),
+                Block.Clipping(listOf(Span.Text("Lamp")), dateline = listOf(listOf(Span.Text("1962")))),
+                Block.Video(Block.Video.VIMEO, "123"),
+            ),
+        )
+        assertEquals(saved, ArticleJson.decodeFromString(Article.serializer(), ArticleJson.encodeToString(Article.serializer(), saved)))
+    }
+
+    @Test
     fun `plain text drops formatting and footnote numbers`() {
         val spans = listOf(
             Span.Text("It "),

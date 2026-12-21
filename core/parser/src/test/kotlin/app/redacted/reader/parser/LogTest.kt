@@ -1,5 +1,7 @@
 package app.redacted.reader.parser
 
+import app.redacted.reader.model.outline
+import app.redacted.reader.model.LogField
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.LogLine
 import app.redacted.reader.model.plainText
@@ -77,5 +79,49 @@ class LogTest {
     fun `what stands around the log in its quote stays there`() {
         val blocks = parse("<blockquote><p>Recorded on a tape.</p>$exchange<p><strong>Closing Statement:</strong> Tape kept.</p></blockquote>")
         assertEquals(listOf("quote", "log", "quote"), blocks.map { it::class.simpleName!!.lowercase() })
+    }
+
+    @Test
+    fun `a file's own sections, in a quote, are no log`() {
+        val sections = said("Item #", "SCP-0000") + said("Object Class", "Euclid") + said("Special Containment Procedures", "Kept dry.") +
+            said("Description", "A lamp.") + said("Addendum", "None.")
+        assertTrue(parse("<blockquote>$sections$sections</blockquote>").none { it is Block.Log })
+    }
+
+    @Test
+    fun `the sections above a log stay sections, and only the conversation is the log`() {
+        val blocks = parse(
+            said("Item #", "SCP-0000") + said("Object Class", "Safe") + said("Special Containment Procedures", "Kept in a drawer.") +
+                said("Description", "A brass bell.") + "<p>It rings once a year.</p>" + said("Addendum 0000-1", "Talk about its origin.") +
+                "<p><strong>[BEGIN LOG]</strong></p>" + said("Dr. Vale", "Where was it?") + said("Agent Moss", "In a box.") +
+                said("Dr. Vale", "Were there more?") + said("Agent Moss", "No.") + "<p><strong>[END LOG]</strong></p>",
+        )
+        val log = blocks.single { it is Block.Log } as Block.Log
+        assertEquals(emptyList<LogField>(), log.fields)
+        assertTrue(outline(blocks).map { it.title }.containsAll(listOf("Special Containment Procedures", "Description", "Addendum 0000-1")))
+        // Item #, Object Class, the procedures, Description, its second paragraph and the addendum come first.
+        assertEquals(6, blocks.indexOfFirst { it is Block.Log })
+    }
+
+    @Test
+    fun `two records quoted one after the other are no log`() {
+        val record = said("Item #", "SCP-0000") + said("Object Class", "Safe") + said("Special Containment Procedures", "Kept dry.") + said("Discovery", "Found in a field.")
+        assertTrue(parse("<blockquote>$record$record</blockquote>").none { it is Block.Log })
+    }
+
+    @Test
+    fun `a log right after another keeps the one before, and a marker is no title`() {
+        fun bold(text: String) = "<p><strong>$text</strong></p>"
+        val blocks = parse(
+            bold("&lt;Begin Video Log, 0730&gt;") + said("Locale", "Hall four.") + said("Dr. Vale", "Morning.") + said("Agent Moss", "Late again.") +
+                said("Dr. Vale", "Breakfast?") + said("Agent Moss", "Gone.") + bold("&lt;End Video Log, 0758&gt;") + bold("&lt;Begin Audio Log, 0930&gt;") + said("Caller", "Agent Moss") +
+                said("Note", "Static all through.") + said("Agent Moss", "Come in.") + said("Base", "Go ahead.") + said("Agent Moss", "Smoke.") +
+                said("Base", "Noted.") + bold("&lt;End Log, 0949&gt;"),
+        )
+        val logs = blocks.filterIsInstance<Block.Log>()
+        assertTrue(logs.none { it.title?.contains("Begin") == true })
+        val words = blocks.joinToString(" ") { if (it is Block.Log) it.plainText() else (it as? Block.Paragraph)?.spans?.plainText().orEmpty() }
+        listOf("0730", "Hall four.", "Breakfast?", "0758", "0930", "Static all through.", "Smoke.", "0949").forEach { assertTrue(it, it in words) }
+        assertTrue(logs.none { (it.lines.lastOrNull() as? LogLine.Marker)?.text?.contains("Begin") == true })
     }
 }

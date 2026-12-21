@@ -1,5 +1,10 @@
 package app.redacted.reader.reader
 
+import androidx.compose.ui.layout.layout
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import android.content.pm.ActivityInfo
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
@@ -89,6 +94,44 @@ class TableCardTest : ScreenTest() {
         screen.onNodeWithContentDescription("Close").performClick()
         screen.onNodeWithText("Lamp 6").assertDoesNotExist()
         screen.onNodeWithText("Expand table").assertIsDisplayed()
-        assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, screen.activity.requestedOrientation)
+        // "Unspecified" would leave a phone with rotation locked lying sideways: the reader's own rotation comes back.
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_USER, screen.activity.requestedOrientation)
+    }
+
+    @Test
+    fun `closing the table gives back the orientation the app asked for before`() {
+        screen.runOnUiThread { screen.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+        show(wide)
+        screen.onNodeWithText("Expand table").performClick()
+        screen.onNodeWithContentDescription("Close").performClick()
+        screen.onNodeWithText("Expand table").assertIsDisplayed()
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, screen.activity.requestedOrientation)
+    }
+
+    @Test
+    fun `a card measured again at another width keeps its height meanwhile, so the page doesn't move`() {
+        var room by mutableStateOf(360.dp)
+        val heights = mutableListOf<Int>()
+        screen.setContent {
+            RedactedTheme {
+                Box(Modifier.width(room)) {
+                    TableBlock(
+                        wide,
+                        actions(),
+                        Modifier.layout { measurable, constraints ->
+                            val placeable = measurable.measure(constraints)
+                            heights += placeable.height
+                            layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                        },
+                    )
+                }
+            }
+        }
+        screen.onNodeWithText("Expand table").assertIsDisplayed()
+        heights.clear()
+        room = 340.dp
+        screen.waitForIdle()
+        screen.onNodeWithText("Expand table").assertIsDisplayed()
+        assertTrue(heights.toString(), heights.isNotEmpty() && heights.none { it == 0 })
     }
 }

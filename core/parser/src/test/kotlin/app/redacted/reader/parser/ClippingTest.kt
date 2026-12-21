@@ -45,4 +45,27 @@ class ClippingTest {
         assertTrue(blocks.none { it is Block.Clipping || it is Block.Unsupported })
         assertEquals(3, blocks.size)
     }
+
+    private fun lost(html: String) = """<div id="page-content">$html</div>""".let { page -> lostWords(page, parse(html)) }
+
+    @Test
+    fun `a dateline with a heading cell or words beside its table loses none of them`() {
+        val withHeading = dateline.replace("<td>Price two cents</td>", "<th>Late edition</th>")
+        assertEquals(emptyList<String>(), lost(box(line("450%", "The Evening Lamp") + withHeading + line("350%", "Lamp hums all night"))))
+        val withWords = dateline.replace("</table>", "</table>Printed at dawn")
+        assertEquals(emptyList<String>(), lost(box(line("450%", "The Evening Lamp") + withWords + line("350%", "Lamp hums all night"))))
+    }
+
+    @Test
+    fun `a head line with words beside its paragraph loses none of them`() {
+        val mixed = """<div class="unmargined" style="font-size: 450%;"><p>The Evening Lamp</p>Founded on a hill</div>"""
+        assertEquals(emptyList<String>(), lost(box(mixed + dateline + line("350%", "Lamp hums all night"))))
+    }
+
+    @Test
+    fun `what stands between the head lines stays where it is`() {
+        val blocks = parse(box(line("450%", "The Evening Lamp") + dateline + "<p>Read on page two.</p>" + line("350%", "Lamp hums all night")))
+        val words = blocks.joinToString(" ") { it.text() }
+        assertTrue(words, words.indexOf("Read on page two.") < words.indexOf("Lamp hums all night"))
+    }
 }

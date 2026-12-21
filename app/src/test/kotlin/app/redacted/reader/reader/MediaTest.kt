@@ -1,5 +1,8 @@
 package app.redacted.reader.reader
 
+import org.junit.Assert.assertFalse
+import android.webkit.WebResourceRequest
+import android.net.Uri
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
@@ -77,5 +80,27 @@ class MediaTest : ScreenTest() {
         screen.onNodeWithText("It plays from", substring = true).assertDoesNotExist()
         val loaded = shadowOf(web()).lastLoadDataWithBaseURL
         assertTrue(loaded.data, loaded.data.contains("https://www.youtube-nocookie.com/embed/abcDEF12_-x"))
+    }
+
+    @Test
+    fun `the video's page never goes elsewhere, the player in it does as it does`() {
+        page(Block.Video(Block.Video.YOUTUBE, "abcDEF12_-x"))
+        screen.onNodeWithText("Play").performClick()
+        screen.waitForIdle()
+        screen.onNodeWithText("It plays from", substring = true).assertDoesNotExist()
+        val view = web()!!
+        val client = shadowOf(view).webViewClient
+        fun request(url: String, page: Boolean) = object : WebResourceRequest {
+            override fun getUrl(): Uri = Uri.parse(url)
+            override fun isForMainFrame() = page
+            override fun isRedirect() = false
+            override fun hasGesture() = true
+            override fun getMethod() = "GET"
+            override fun getRequestHeaders() = emptyMap<String, String>()
+        }
+        // "Watch on YouTube" would take the whole page there, where cookies are set.
+        assertTrue(client.shouldOverrideUrlLoading(view, request("https://www.youtube.com/watch?v=abcDEF12_-x", page = true)))
+        assertTrue(client.shouldOverrideUrlLoading(view, request("intent://x#Intent;end", page = true)))
+        assertFalse(client.shouldOverrideUrlLoading(view, request("https://www.youtube-nocookie.com/embed/abcDEF12_-x?autoplay=1", page = false)))
     }
 }

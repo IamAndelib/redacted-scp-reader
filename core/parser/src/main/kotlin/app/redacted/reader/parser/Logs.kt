@@ -1,5 +1,7 @@
 package app.redacted.reader.parser
 
+import app.redacted.reader.model.isFact
+import app.redacted.reader.model.named
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.LogField
 import app.redacted.reader.model.LogLine
@@ -24,7 +26,8 @@ internal fun findLogs(blocks: List<Block>, framed: Boolean = false): List<Block>
     val out = mutableListOf<Block>()
     var i = 0
     while (i < inner.size) {
-        val found = logAt(inner, i, framed)
+        // The paragraph above can name the log only when it stands on its own, not as the end of a log before.
+        val found = logAt(inner, i, framed, titled = i > 0 && out.lastOrNull() === inner[i - 1])
         if (found == null) {
             out += inner[i++]
         } else {
@@ -59,30 +62,35 @@ private sealed interface Candidate {
     class Action(val spans: List<Span>) : Candidate
     class Marker(val text: String, val begins: Boolean) : Candidate
     class Plain(val spans: List<Span>) : Candidate
+    /** A paragraph that names a part of the file; in a log's head it is a field, "Foreword:". */
+    class Section(val said: Said) : Candidate
     /** An action without brackets; it can't begin a log, as it reads like any line in italics. */
     class Aside(val spans: List<Span>) : Candidate
 }
 
-private fun logAt(blocks: List<Block>, start: Int, framed: Boolean): Found? {
+private fun logAt(blocks: List<Block>, start: Int, framed: Boolean, titled: Boolean): Found? {
     val first = candidate(blocks[start]) ?: return null
-    if (first is Candidate.Plain || first is Candidate.Aside) return null
+    if (first is Candidate.Plain || first is Candidate.Aside || first is Candidate.Section) return null
     var end = start
     val run = mutableListOf<Candidate>()
     while (end < blocks.size) {
         val next = candidate(blocks[end]) ?: break
         // A paragraph without a name goes on from the speaker or field before it.
-        if (next is Candidate.Plain && run.lastOrNull().let { it !is Candidate.Said && it !is Candidate.Plain }) break
+        if (next is Candidate.Plain && run.lastOrNull().let { it !is Candidate.Said && it !is Candidate.Plain && it !is Candidate.Section }) break
+        // A part of the file only in the head, among the fields: after the log has begun it ends it.
+        if (next is Candidate.Section && run.any { it !is Candidate.Said && it !is Candidate.Plain && it !is Candidate.Section }) break
         run += next
         end++
     }
-    while (run.lastOrNull().let { it is Candidate.Plain || it is Candidate.Aside }) { run.removeAt(run.lastIndex); end-- }
+    // Nor does it end with what begins the next one.
+    while (run.lastOrNull().let { it is Candidate.Plain || it is Candidate.Aside || it is Candidate.Marker && it.begins }) { run.removeAt(run.lastIndex); end-- }
     val counts = run.filterIsInstance<Candidate.Said>().groupingBy { it.speaker }.eachCount()
     val people = counts.filter { (name, times) -> times >= 2 && name.lowercase() !in FieldWords }
     if (people.size < 2) return null
     // Lines of someone who speaks once, after the conversation, stay outside: "Closing statement:".
     val lastSpoken = run.indexOfLast { it is Candidate.Said && it.speaker in people }
     var keep = run.size
-    while (keep - 1 > lastSpoken && run[keep - 1].let { it is Candidate.Said && counts[it.speaker] == 1 || it is Candidate.Plain || it is Candidate.Aside }) keep--
+    while (keep - 1 > lastSpoken && run[keep - 1].let { it is Candidate.Said && counts[it.speaker] == 1 || it is Candidate.Plain || it is Candidate.Aside || it is Candidate.Marker && it.begins }) keep--
     end -= run.size - keep
     val lines = run.subList(0, keep)
     if (!framed && !(lines.any { it is Candidate.Marker && it.begins } && lines.any { it is Candidate.Marker && !it.begins })) return null
@@ -93,11 +101,14 @@ private fun logAt(blocks: List<Block>, start: Int, framed: Boolean): Found? {
         val line = lines[at]
         when {
             line is Candidate.Said && counts[line.speaker] == 1 && line.speaker !in people -> fields += LogField(line.speaker, line.spans)
+            line is Candidate.Section -> fields += LogField(line.said.speaker, line.said.spans)
             line is Candidate.Plain && fields.isNotEmpty() -> fields[fields.lastIndex] = fields.last().let { it.copy(spans = it.spans + Span.Text(" ") + line.spans) }
             else -> break
         }
         at++
     }
+    // A part of the file between the speakers: no log, the text stays as it is written.
+    if (lines.drop(at).any { it is Candidate.Section }) return null
     var speaker: String? = null
     val logLines = lines.drop(at).map { line ->
         when (line) {
@@ -105,17 +116,20 @@ private fun logAt(blocks: List<Block>, start: Int, framed: Boolean): Found? {
             is Candidate.Action -> LogLine.Action(line.spans)
             is Candidate.Aside -> LogLine.Action(line.spans)
             is Candidate.Marker -> LogLine.Marker(line.text)
+            is Candidate.Section -> error("checked above")
             // Only ever after a speaker: see above.
             is Candidate.Plain -> LogLine.Said(speaker ?: "", line.spans, continued = true)
         }
     }
     if (logLines.any { it is LogLine.Said && it.continued && it.speaker.isEmpty() }) return null
-    val title = blocks.getOrNull(start - 1)?.let(::titleOf)
+    val title = if (titled) blocks.getOrNull(start - 1)?.let(::titleOf) else null
     return Found(Block.Log(title, fields, logLines), end, title)
 }
 
 private fun candidate(block: Block): Candidate? {
     if (block !is Block.Paragraph) return null
+    // The file's own parts, "Description:" or the line with its number, never start a log and never speak.
+    if (block.named() != null || block.isFact()) return said(block.spans)?.let { Candidate.Section(it) }
     val text = block.spans.plainText().trim()
     if (text.isEmpty()) return null
     Markers.matchEntire(text)?.let { return Candidate.Marker(text, it.groupValues[1].lowercase() !in Ends) }
@@ -145,7 +159,7 @@ private fun said(spans: List<Span>): Candidate.Said? {
 /** A bold line that names the log just above it: "Interview Log 0000-2". */
 private fun titleOf(block: Block): String? {
     val bold = (block as? Block.Paragraph)?.spans?.singleOrNull() as? Span.Bold ?: return null
-    return bold.spans.plainText().trim().takeIf { it.length <= 80 && Named.containsMatchIn(it) }
+    return bold.spans.plainText().trim().takeIf { it.length <= 80 && Named.containsMatchIn(it) && !Markers.matches(it) }
 }
 
 private val Markers = Regex("""[\[<(«{\-\s]*(begin|end|start|stop|resume|pause)\b[^.]{0,40}""", RegexOption.IGNORE_CASE)
