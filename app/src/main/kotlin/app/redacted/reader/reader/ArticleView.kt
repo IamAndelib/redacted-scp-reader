@@ -42,6 +42,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -82,7 +83,8 @@ internal fun ArticleView(
     onBars: (Boolean) -> Unit = {},
     onSheet: (SheetTab?) -> Unit,
 ) {
-    val place = rememberReadingPlace()
+    val density = LocalDensity.current
+    val place = rememberReadingPlace(type = Triple(settings.textSize, density.density, density.fontScale))
     val folds = rememberSaveable(saver = Folds.Saver) { Folds() }
     val backtrack = rememberSaveable(saver = Backtrack.Saver) { Backtrack() }
     val showing by rememberUpdatedState(bars)

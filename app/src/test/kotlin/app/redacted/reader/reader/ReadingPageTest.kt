@@ -4,10 +4,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -37,6 +39,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import app.redacted.reader.ScreenTest
@@ -96,37 +99,81 @@ class ReadingPageTest : ScreenTest() {
         screen.onNodeWithText("Backtrack").assertDoesNotExist()
     }
 
-    @Test
-    fun `turning the phone keeps the paragraph at the top, also when most of it was already read`() {
-        var wide by mutableStateOf(false)
-        val restore = StateRestorationTester(screen).apply {
-            setContent {
-                Box(Modifier.requiredSize(if (wide) DpSize(840.dp, 380.dp) else DpSize(380.dp, 840.dp))) {
+    private var box by mutableStateOf(DpSize(380.dp, 840.dp))
+    private var phoneTextScale by mutableFloatStateOf(1f)
+
+    /** The page in a box of [box]'s size, with the phone's text at [phoneTextScale]. */
+    private fun openInBox() = StateRestorationTester(screen).apply {
+        setContent {
+            Box(Modifier.requiredSize(box)) {
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, phoneTextScale)) {
                     RedactedTheme {
                         ReadingPage("SCP-0000", ReaderState.Shown(article), settings, { settings = it(settings) }, {}, {}, {}, {}, {})
                     }
                 }
             }
         }
+    }
+
+    /** Scrolls until most of [name]'s paragraph is above the page's top. */
+    private fun readMostOf(name: String) {
         val list = screen.onNodeWithTag("article")
-        list.performScrollToNode(hasText("Word 3.", substring = true))
-        val word = screen.onNodeWithText("Word 3.", substring = true)
-        val above = word.getBoundsInRoot().top - list.getBoundsInRoot().top + (word.getBoundsInRoot().bottom - word.getBoundsInRoot().top) * 0.85f
+        list.performScrollToNode(hasText(name, substring = true))
+        val word = screen.onNodeWithText(name, substring = true).getBoundsInRoot()
+        val above = word.top - list.getBoundsInRoot().top + (word.bottom - word.top) * 0.85f
         list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, with(screen.density) { above.toPx() }) }
-        // The paragraph straddles the list's top edge: most of it above, the rest showing.
-        fun onTop(after: String) {
-            val node = screen.onNodeWithText("Word 3.", substring = true).fetchSemanticsNode()
-            val edge = list.fetchSemanticsNode().positionInRoot.y
-            val read = (edge - node.positionInRoot.y) / node.size.height
-            assertTrue("$after: ${(read * 100).toInt()}% of Word 3 above the top", read in 0.5f..0.99f)
+    }
+
+    /** [name]'s paragraph straddles the page's top edge as [readMostOf] left it: about 85% above, the rest showing. */
+    private fun straddlesTop(name: String, after: String) {
+        val node = screen.onNodeWithText(name, substring = true).fetchSemanticsNode()
+        val edge = screen.onNodeWithTag("article").fetchSemanticsNode().positionInRoot.y
+        val read = (edge - node.positionInRoot.y) / node.size.height
+        assertTrue("$after: ${(read * 100).toInt()}% of $name above the top", read in 0.75f..0.95f)
+    }
+
+    @Test
+    fun `turning the phone keeps the paragraph at the top, also when most of it was already read`() {
+        val restore = openInBox()
+        readMostOf("Word 3.")
+        straddlesTop("Word 3.", "before the turn")
+        box = DpSize(840.dp, 380.dp)
+        restore.emulateSavedInstanceStateRestore()
+        straddlesTop("Word 3.", "sideways")
+        box = DpSize(380.dp, 840.dp)
+        restore.emulateSavedInstanceStateRestore()
+        straddlesTop("Word 3.", "upright again")
+    }
+
+    @Test
+    fun `larger text, the reader's or the phone's, keeps the paragraph at the top`() {
+        openInBox()
+        readMostOf("Word 3.")
+        straddlesTop("Word 3.", "before")
+        settings = settings.copy(textSize = 26)
+        straddlesTop("Word 3.", "the reader's text at 26")
+        phoneTextScale = 2f
+        straddlesTop("Word 3.", "the phone's text at 200%")
+    }
+
+    @Test
+    fun `the place is still followed after the page grew taller in the middle of a drag`() {
+        val restore = openInBox()
+        val list = screen.onNodeWithTag("article")
+        list.performTouchInput {
+            down(center)
+            moveBy(Offset(0f, -300f))
         }
-        onTop("before the turn")
-        wide = true
+        // The bars go as the reader reads on: the page gets taller under the finger.
+        box = DpSize(380.dp, 900.dp)
+        screen.waitForIdle()
+        list.performTouchInput {
+            moveBy(Offset(0f, -300f))
+            up()
+        }
+        readMostOf("Word 8.")
         restore.emulateSavedInstanceStateRestore()
-        onTop("sideways")
-        wide = false
-        restore.emulateSavedInstanceStateRestore()
-        onTop("upright again")
+        straddlesTop("Word 8.", "after the page was built again")
     }
 
     @Test
