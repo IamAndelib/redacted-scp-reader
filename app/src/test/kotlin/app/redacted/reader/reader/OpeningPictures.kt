@@ -3,9 +3,15 @@ package app.redacted.reader.reader
 import android.app.Application
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import app.redacted.reader.archive.LocalStacks
+import app.redacted.reader.archive.Stacks
+import app.redacted.reader.archive.madeUpStacks
+import app.redacted.reader.data.Opened
 import app.redacted.reader.model.Acs
 import app.redacted.reader.model.ClassLabel
 import app.redacted.reader.model.DisruptionClass
+import app.redacted.reader.model.ListedFile
 import app.redacted.reader.model.ObjectClass
 import app.redacted.reader.model.RiskClass
 import app.redacted.reader.screenshots.Screenshots
@@ -15,13 +21,17 @@ import org.robolectric.annotation.Config
 @Config(application = Application::class)
 class OpeningPictures : Screenshots() {
     @Composable
-    private fun Opening(state: ReaderState, slug: String = "scp-173") = AnimatedVisibility(true) { OpeningScreen(slug, state, transition, {}, {}, {}) }
+    private fun Opening(state: ReaderState, slug: String = "scp-173", stacks: Stacks = madeUpStacks()) = AnimatedVisibility(true) {
+        CompositionLocalProvider(LocalStacks provides stacks) { OpeningScreen(slug, state, transition, {}, {}, {}) }
+    }
 
     /** Started before, changed since, and no connection now. */
     @Composable
     private fun Started() = AnimatedVisibility(true) {
         val state = ReaderState.Shown(Lamp, Resume(listOf(1), 0f, emptyList(), 4), revised = true)
-        OpeningScreen("scp-173", state, transition, {}, {}, {}, copyFrom = 1_797_940_800_000)
+        CompositionLocalProvider(LocalStacks provides madeUpStacks()) {
+            OpeningScreen("scp-173", state, transition, {}, {}, {}, copyFrom = 1_797_940_800_000)
+        }
     }
 
     @Test
@@ -69,4 +79,16 @@ class OpeningPictures : Screenshots() {
             Opening(ReaderState.Shown(Lamp.copy(acs = Acs(ObjectClass.EUCLID, 2, null, DisruptionClass.VLAM, RiskClass.CAUTION))))
         }
     }
+
+    private val wordy = Stacks(
+        mapOf(173 to ListedFile(173, "The Lamp That Hums Whenever Somebody Counts the Stairs Behind It, and What It Says to Those Who Stop", written = true)),
+        Opened(),
+    ) { null }
+
+    @Test
+    fun longTitle() = screenshot("opening-long-title-200", fontScale = 2f) { Opening(lamp, stacks = wordy) }
+
+    @Test
+    @Config(qualifiers = "w740dp-h360dp-land-xhdpi")
+    fun longTitleSideways() = screenshot("opening-long-title-sideways") { Opening(lamp, stacks = wordy) }
 }

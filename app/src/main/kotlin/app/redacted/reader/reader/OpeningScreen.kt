@@ -93,7 +93,8 @@ fun OpeningScreen(
     val article = file?.article
     val classLabel = article?.classes?.firstOrNull()
     // Until the page is there, the color the tapped folder had.
-    val objectClass = if (article != null) classLabel?.main else LocalStacks.current.file(slug).objectClass
+    val listed = LocalStacks.current.file(slug)
+    val objectClass = if (article != null) classLabel?.main else listed.objectClass
     val motion = rememberFolderMotion(shown, ready = article != null)
     val page = MaterialTheme.colorScheme.background
     Box(
@@ -121,6 +122,7 @@ fun OpeningScreen(
                             fileNumber(slug) ?: article?.title ?: fileName(slug),
                             classLabel?.let { className(it) } ?: stringResource(objectClass?.title ?: R.string.file),
                             objectClass,
+                            title = listed.calledToo,
                         ) {
                             if (article != null) {
                                 ReadButtons(article, file.resume, onRead, onStart)

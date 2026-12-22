@@ -57,6 +57,12 @@ class EndOfFileTest : ScreenTest() {
     private fun tap(text: String) = screen.onNodeWithText(text).performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
 
     @Test
+    fun `the credits name the file by its number and by what it is called`() {
+        show(article.copy(slug = "scp-096", title = "SCP-096"))
+        screen.onNodeWithText("SCP-096 · Lamp").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
     fun `names author, license and source, and leads on`() {
         show(article)
         screen.onNodeWithText("Document provenance").assertIsDisplayed()

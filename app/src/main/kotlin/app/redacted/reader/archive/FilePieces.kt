@@ -74,7 +74,7 @@ internal fun said(file: StackFile): String {
     if (!file.written) return "${file.name}, ${stringResource(R.string.unassigned)}"
     return listOfNotNull(
         file.name,
-        file.title.takeIf { it.isNotEmpty() && file.number != null },
+        file.calledToo,
         file.objectClass?.let { stringResource(it.title) },
         file.site,
         if (file.opened) stringResource(R.string.file_opened) else null,

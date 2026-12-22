@@ -20,7 +20,10 @@ data class StackFile(
     val opened: Boolean = false,
     val written: Boolean = true,
     val site: String? = null,
-)
+) {
+    /** What a numbered file is called beside its number, once that is known. A page that goes by a name has only that. */
+    val calledToo: String? get() = title.takeIf { number != null && it.isNotEmpty() }
+}
 
 /** Every file of the archive, put together from the wiki's lists, what was opened, and the classes the app knows. */
 class Stacks(private val listed: Map<Int, ListedFile>, private val opened: Opened, private val classOf: (Int) -> ObjectClass?) {

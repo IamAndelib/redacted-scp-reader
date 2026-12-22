@@ -9,5 +9,5 @@ import androidx.compose.ui.text.withStyle
 /** The file's name in bold, and its title when the name is only its number. */
 internal fun StackFile.heading(): AnnotatedString = buildAnnotatedString {
     withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(name) }
-    if (number != null && title.isNotEmpty()) append(" $title")
+    calledToo?.let { append(" $it") }
 }

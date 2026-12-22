@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
 import app.redacted.reader.ScreenTest
+import app.redacted.reader.archive.LocalStacks
+import app.redacted.reader.archive.madeUpStacks
 import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.model.Acs
 import app.redacted.reader.model.Article
@@ -308,5 +310,22 @@ class OpeningTest : ScreenTest() {
         copyFrom = 1_797_940_800_000
         screen.onNodeWithText("COPY OF").assertExists()
         screen.onNodeWithText("Dec 22, 2026").assertExists()
+    }
+
+    @Test
+    fun `the folder of a numbered file says what it is called, before its page is there`() {
+        val stacks = madeUpStacks()
+        screen.setContent {
+            RedactedTheme {
+                CompositionLocalProvider(LocalStacks provides stacks) {
+                    AnimatedVisibility(true) { OpeningScreen("scp-173", state, transition, {}, {}, {}) }
+                }
+            }
+        }
+        screen.onNodeWithText("173").assertIsDisplayed()
+        screen.onNodeWithText(stacks.file(173).title).assertIsDisplayed()
+        state = ReaderState.Shown(Lamp)
+        screen.waitForIdle()
+        screen.onNodeWithText(stacks.file(173).title).assertIsDisplayed()
     }
 }

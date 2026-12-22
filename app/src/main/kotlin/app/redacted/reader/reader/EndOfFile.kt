@@ -214,7 +214,7 @@ private fun CitedFile(file: StackFile, name: String, onRefer: (slug: String) -> 
                 lineHeight = 22.sp,
                 fontWeight = FontWeight.SemiBold,
             )
-            val title = if (file.written) file.title.takeIf { file.number != null }.orEmpty() else stringResource(R.string.unassigned)
+            val title = if (file.written) file.calledToo.orEmpty() else stringResource(R.string.unassigned)
             if (title.isNotEmpty()) Text(title, color = quiet, fontSize = 13.sp, lineHeight = 18.sp)
         }
         if (file.written) Glyph(Glyphs.NEXT, null, size = 16.dp, color = MaterialTheme.colorScheme.primary)

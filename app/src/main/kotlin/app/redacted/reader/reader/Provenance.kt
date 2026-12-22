@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
+import app.redacted.reader.archive.LocalStacks
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.model.Article
 import app.redacted.reader.model.CreditRole
@@ -58,7 +59,12 @@ internal fun Provenance(article: Article, onWeb: (url: String) -> Unit) = Column
         lineHeight = 24.sp,
         fontWeight = FontWeight.Bold,
     )
-    Text(article.title, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+    val called = LocalStacks.current.file(article.slug).calledToo
+    Text(
+        listOfNotNull(article.title, called).joinToString(" · "),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium,
+    )
     HorizontalDivider(Modifier.padding(top = 12.dp, bottom = 4.dp))
     if (article.credits.isEmpty()) UnnamedAuthor()
     article.credits.groupBy { it.role }.forEach { (role, credits) ->

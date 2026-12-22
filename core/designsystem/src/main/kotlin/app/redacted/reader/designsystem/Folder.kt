@@ -76,13 +76,17 @@ val FolderTab = 24.dp
 fun FolderBack(objectClass: ObjectClass?, modifier: Modifier = Modifier) =
     Back(objectClass, 13.dp, modifier.padding(start = 43.dp).fillMaxWidth().height(60.dp))
 
-/** The front of a large folder: its name, and below it what can be done with it. [label] is written on the tab. */
+/**
+ * The front of a large folder: its name, the [title] a numbered file has too, and below them what can be done with it.
+ * [label] is written on the tab.
+ */
 @Composable
 fun FolderFront(
     name: String,
     label: String,
     objectClass: ObjectClass?,
     modifier: Modifier = Modifier,
+    title: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val color by folderColor(objectClass)
@@ -108,7 +112,21 @@ fun FolderFront(
                 .heightIn(min = 238.dp).padding(start = 14.dp, end = 14.dp, top = 16.dp, bottom = 14.dp),
             Arrangement.SpaceBetween,
         ) {
-            Name(name, largest = 76.dp, smallest = 24.dp)
+            Column {
+                Name(name, largest = 76.dp, smallest = 24.dp)
+                if (title != null) {
+                    Text(
+                        title,
+                        color = OnClassColor,
+                        fontFamily = PlainFont,
+                        fontSize = 17.sp,
+                        lineHeight = 23.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
             Column(Modifier.fillMaxWidth().padding(top = 16.dp), Arrangement.spacedBy(12.dp), content = content)
         }
     }

@@ -122,8 +122,8 @@ private fun FileLine(reference: Reference, from: String) =
                 lineHeight = 33.sp,
                 fontWeight = FontWeight.SemiBold,
             )
-            if (known.number != null && known.title.isNotEmpty() && !unassigned) {
-                Text(known.title, fontFamily = BookFont, fontSize = 17.sp, lineHeight = 23.sp)
+            known.calledToo?.takeUnless { unassigned }?.let {
+                Text(it, fontFamily = BookFont, fontSize = 17.sp, lineHeight = 23.sp)
             }
             // A file with a title on the list was assigned, whatever became of its page.
             val isGone = known.title.isNotEmpty() && (reference.state as? ReaderState.Problem)?.kind == ProblemKind.NOT_FOUND
