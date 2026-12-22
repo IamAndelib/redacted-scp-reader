@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
@@ -81,7 +83,6 @@ class QueryPageTest : ScreenTest() {
         val row = screen.onNodeWithText("plague").getBoundsInRoot()
         val cross = screen.onNodeWithContentDescription("Clear plague").getBoundsInRoot()
         assertTrue("$row, $cross", row.right >= cross.right)
-        assertEquals(screen.onNodeWithText("Last queries").getBoundsInRoot().left.value, row.left.value, 1f)
     }
 
     @Test
@@ -211,5 +212,24 @@ class QueryPageTest : ScreenTest() {
         state = QueryState(files = listOf(lamp), asked = "lamp")
         screen.waitForIdle()
         assertEquals("corner, middle", true to true, screen.pressReaches(screen.onNodeWithContentDescription("SCP-017", substring = true)))
+    }
+
+    @Test
+    fun `a row's tint reaches the edges of the screen, so what it holds has room on both sides`() {
+        field.setTextAndPlaceCursorAtEnd("")
+        var state by mutableStateOf(QueryState(last = listOf("plague")))
+        screen.setContent { RedactedTheme { QueryPage(state, field, actions) } }
+        val all = screen.onRoot().getBoundsInRoot()
+        fun assertWhole(row: SemanticsNodeInteraction) = row.getBoundsInRoot().run {
+            assertEquals("left, right", all.left.value to all.right.value, left.value to right.value)
+        }
+        assertWhole(screen.onNodeWithText("plague"))
+        // The words stay where they were, in line with the heading's.
+        val words = screen.onNodeWithText("plague", useUnmergedTree = true).getBoundsInRoot()
+        assertEquals(24f + 24f + 14f, words.left.value, 1f)
+        field.setTextAndPlaceCursorAtEnd("lamp")
+        state = QueryState(files = listOf(lamp), asked = "lamp")
+        screen.waitForIdle()
+        assertWhole(screen.onNodeWithContentDescription("SCP-017", substring = true))
     }
 }

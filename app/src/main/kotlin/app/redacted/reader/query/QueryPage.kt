@@ -63,6 +63,7 @@ import app.redacted.reader.archive.ShelfHeading
 import app.redacted.reader.archive.Side
 import app.redacted.reader.archive.StackFile
 import app.redacted.reader.archive.isInLastRow
+import app.redacted.reader.archive.overMargins
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
@@ -145,7 +146,8 @@ private fun LazyGridScope.lastQueries(queries: List<String>, field: TextFieldSta
 private fun LastQuery(query: String, onAgain: () -> Unit, onForget: () -> Unit) = Column {
     // The whole row answers a touch, also around the cross.
     Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = afterTouch(onAgain)).heightIn(min = 54.dp),
+        Modifier.overMargins().fillMaxWidth().clickable(role = Role.Button, onClick = afterTouch(onAgain))
+            .heightIn(min = 54.dp).padding(horizontal = Side),
         Arrangement.spacedBy(14.dp),
         Alignment.CenterVertically,
     ) {

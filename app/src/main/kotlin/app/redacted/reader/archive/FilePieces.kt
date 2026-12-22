@@ -158,7 +158,7 @@ internal fun CellText(text: String, color: Color) = Text(
 @Composable
 internal fun FileRow(file: StackFile, onOpen: OpenFile, isLast: Boolean = false, time: String? = null, progress: String? = null) = Column {
     Row(
-        Modifier.opens(
+        Modifier.overMargins().opens(
             file,
             onOpen,
             listOfNotNull(
@@ -167,7 +167,7 @@ internal fun FileRow(file: StackFile, onOpen: OpenFile, isLast: Boolean = false,
                     null
                 },
             ),
-        ).fillMaxWidth().heightIn(min = 68.dp),
+        ).fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = Side),
         Arrangement.spacedBy(14.dp),
         Alignment.CenterVertically,
     ) {
