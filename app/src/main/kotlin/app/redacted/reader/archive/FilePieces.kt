@@ -157,7 +157,7 @@ internal fun CellText(text: String, color: Color) = Text(
 @Composable
 internal fun FileRow(file: StackFile, onOpen: OpenFile, isLast: Boolean = false, time: String? = null, progress: String? = null) = Column {
     Row(
-        Modifier.clip(FolderCorners).opens(
+        Modifier.opens(
             file,
             onOpen,
             listOfNotNull(

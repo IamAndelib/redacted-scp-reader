@@ -1,7 +1,9 @@
 package app.redacted.reader.query
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -11,6 +13,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
@@ -23,7 +26,10 @@ import app.redacted.reader.ScreenTest
 import app.redacted.reader.archive.StackFile
 import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.model.ObjectClass
+import app.redacted.reader.reader.SolidPress
+import app.redacted.reader.reader.pressReaches
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class QueryPageTest : ScreenTest() {
@@ -67,6 +73,15 @@ class QueryPageTest : ScreenTest() {
         screen.onNodeWithText("plague").performClick()
         screen.waitForIdle()
         assertEquals("plague", field.text.toString())
+    }
+
+    @Test
+    fun `a last query answers a touch along its whole row, up to the end of the cross`() {
+        page(QueryState(last = listOf("plague")))
+        val row = screen.onNodeWithText("plague").getBoundsInRoot()
+        val cross = screen.onNodeWithContentDescription("Clear plague").getBoundsInRoot()
+        assertTrue("$row, $cross", row.right >= cross.right)
+        assertEquals(screen.onNodeWithText("Last queries").getBoundsInRoot().left.value, row.left.value, 1f)
     }
 
     @Test
@@ -182,5 +197,19 @@ class QueryPageTest : ScreenTest() {
         state = QueryState(exact = kettle, asked = "173")
         screen.waitForIdle()
         assertEquals(listOf("open ${kettle.slug}"), done)
+    }
+
+    @Test
+    fun `rows between lines tint as one rectangle, to their corners`() {
+        field.setTextAndPlaceCursorAtEnd("")
+        var state by mutableStateOf(QueryState(last = listOf("plague")))
+        screen.setContent {
+            RedactedTheme { CompositionLocalProvider(LocalIndication provides SolidPress) { QueryPage(state, field, actions) } }
+        }
+        assertEquals("corner, middle", true to true, screen.pressReaches(screen.onNodeWithText("plague")))
+        field.setTextAndPlaceCursorAtEnd("lamp")
+        state = QueryState(files = listOf(lamp), asked = "lamp")
+        screen.waitForIdle()
+        assertEquals("corner, middle", true to true, screen.pressReaches(screen.onNodeWithContentDescription("SCP-017", substring = true)))
     }
 }

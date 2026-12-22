@@ -2,6 +2,7 @@ package app.redacted.reader.query
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,7 +68,6 @@ import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.liesLow
 import app.redacted.reader.reader.TextAction
-import app.redacted.reader.reader.rowClick
 
 /** What the query screen shows for the words in the field. */
 data class QueryState(
@@ -143,15 +143,14 @@ private fun LazyGridScope.lastQueries(queries: List<String>, field: TextFieldSta
 
 @Composable
 private fun LastQuery(query: String, onAgain: () -> Unit, onForget: () -> Unit) = Column {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Row(
-            Modifier.weight(1f).rowClick(Role.Button, afterTouch(onAgain)).heightIn(min = 54.dp),
-            Arrangement.spacedBy(14.dp),
-            Alignment.CenterVertically,
-        ) {
-            Icon(painterResource(R.drawable.asked_before), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(query, fontSize = 15.sp, lineHeight = 21.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
+    // The whole row answers a touch, also around the cross.
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = afterTouch(onAgain)).heightIn(min = 54.dp),
+        Arrangement.spacedBy(14.dp),
+        Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(R.drawable.asked_before), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(query, Modifier.weight(1f), fontSize = 15.sp, lineHeight = 21.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         IconButton(afterTouch(onForget)) {
             Glyph(Glyphs.CLOSE, stringResource(R.string.clear_query, query), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
