@@ -143,13 +143,15 @@ class TableCardTest : ScreenTest() {
     }
 
     @Test
-    fun `expand turns the window to landscape on a phone, and close turns it back`() {
+    fun `the full table opens the way the phone is held, and only its mark turns it, until it is closed`() {
         show(wide)
         screen.onNodeWithText("Expand table · 7 rows").performClick()
-        // Drawn upright in the turned window: its title reads across.
-        val title = screen.onNodeWithTag("table-title").getBoundsInRoot()
+        screen.onNodeWithTag("table-title").assertIsDisplayed()
+        // Nothing is asked for: the screen stays as it is, and follows the phone.
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, screen.activity.requestedOrientation)
+        screen.onNodeWithContentDescription("Turn sideways").performClick()
+        screen.waitForIdle()
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, screen.activity.requestedOrientation)
-        assertTrue("$title", title.right - title.left > title.bottom - title.top)
         screen.onNodeWithContentDescription("Close").performClick()
         screen.onNodeWithTag("table-title").assertDoesNotExist()
         screen.onNodeWithText("Expand table · 7 rows").assertIsDisplayed()
@@ -168,6 +170,7 @@ class TableCardTest : ScreenTest() {
             }
         }
         screen.onNodeWithText("Expand table · 7 rows").performClick()
+        screen.onNodeWithContentDescription("Turn sideways").performClick()
         screen.onNodeWithTag("table-title").assertExists()
         screen.runOnIdle { runBlocking { list.scrollToItem(30) } }
         screen.onNodeWithTag("table-title").assertExists()
@@ -175,9 +178,11 @@ class TableCardTest : ScreenTest() {
     }
 
     @Test
-    fun `the full table's turn mark sets it upright and sideways again`() {
+    @Config(qualifiers = "w800dp-h360dp-land")
+    fun `opened with the phone held sideways, the full table stays so, and its mark sets it upright and sideways again`() {
         show(wide)
         screen.onNodeWithText("Expand table · 7 rows").performClick()
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, screen.activity.requestedOrientation)
         screen.onNodeWithContentDescription("Turn upright").performClick()
         screen.waitForIdle()
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, screen.activity.requestedOrientation)
