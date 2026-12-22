@@ -23,8 +23,8 @@ internal fun withheld(element: Element): Block.Unsupported {
 /** The part's HTML without what the page hides and without the marks the page's styles left. */
 private fun handedOn(element: Element): String = element.clone().apply {
     // A hidden footnote list or credits window is still read, as everywhere else on the page.
-    select("*").filter { it != this && it.isHidden() }.forEach { hidden ->
-        hidden.select(".footnotes-footer, #u-credit-view").forEach(hidden::before)
+    select("*").filter { it != this && it.isHidden() && !it.`is`(KEPT_HIDDEN) }.forEach { hidden ->
+        hidden.select(KEPT_HIDDEN).forEach(hidden::before)
         hidden.remove()
     }
     (listOf(this) + select("*")).forEach { part -> MARKS.forEach(part::removeAttr) }
@@ -62,10 +62,11 @@ internal fun Element.isRevealed(): Boolean = hasAttr(REVEALED)
 internal fun Element.showsOnTouch(): Boolean = isRevealed() || selectFirst("[$REVEALED]") != null
 
 /** The element's words, without those of hidden parts inside it. */
-internal fun Element.shownText(): String = if (selectFirst("[$GONE]") ==
-    null
-) {
-    text()
-} else {
-    clone().apply { select("*").filter { it != this && it.isHidden() }.forEach { it.remove() } }.text()
+internal fun Element.shownText(): String = when {
+    isHidden() -> ""
+    selectFirst("[$GONE]") == null -> text()
+    else -> clone().apply { select("*").filter { it != this && it.isHidden() }.forEach { it.remove() } }.text()
 }
+
+/** Hidden parts that are read all the same: the footnote list and the credits window. */
+private const val KEPT_HIDDEN = ".footnotes-footer, #u-credit-view"

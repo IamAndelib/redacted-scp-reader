@@ -22,9 +22,15 @@ internal fun written(content: String, element: Element): Written? {
         val end = if (value.getOrNull(nameEnd) == '(') value.closingEnd(nameEnd) else nameEnd
         when {
             c == '"' || c == '\'' -> value.stringEnd(i).let { out.append(unescape(value.substring(i + 1, it).removeSuffix(c.toString()))) }
-            name == "attr" -> out.append(element.attr(value.substring(nameEnd + 1, end - 1).trim().substringBefore(' ')))
+
+            name == "attr" -> out.append(
+                element.attr(value.substring(nameEnd + 1, (end - 1).coerceAtLeast(nameEnd + 1)).trim().substringBefore(' ')),
+            )
+
             name == "counter" || name == "counters" -> counts = true
+
             name == "open-quote" -> out.append('\u201C')
+
             name == "close-quote" -> out.append('\u201D')
         }
         i = when {

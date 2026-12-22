@@ -7,8 +7,8 @@ import java.util.IdentityHashMap
 private const val MOST_CHECKS = 30_000_000L
 
 /** How strongly a declaration applies; the strongest wins. */
-internal data class Weight(val tier: Int, val specificity: Specificity, val order: Long) : Comparable<Weight> {
-    override fun compareTo(other: Weight) = compareValuesBy(this, other, { it.tier }, { it.specificity }, { it.order })
+internal data class Weight(val tier: Int, val specificity: Specificity, val order: Long, val place: Int = 0) : Comparable<Weight> {
+    override fun compareTo(other: Weight) = compareValuesBy(this, other, { it.tier }, { it.specificity }, { it.order }, { it.place })
 
     companion object {
         /** The browser's own rule for the `hidden` attribute, under every rule of the page. */
@@ -28,6 +28,9 @@ internal data class Weight(val tier: Int, val specificity: Specificity, val orde
         private const val OWN_IMPORTANT = 6
     }
 }
+
+/** One longhand a rule's declaration sets, with the declaration's [place] in the rule. */
+private data class Setting(val property: String, val value: String, val important: Boolean, val place: Int)
 
 /** One property set on one element (or its [pseudo] part) by a rule or its own style, at rest, when engaged, or both. */
 internal class Applied(
@@ -58,7 +61,8 @@ private class Matcher(private val root: Element) {
     private var checks = 0L
 
     fun rule(rule: Rule, sheetOrder: Long) {
-        val set = rule.declarations.flatMap { d -> longhands(d).map { (p, v) -> Triple(p, v, d.important) } }
+        // Each declaration's place in its rule: of two in one rule, the later wins.
+        val set = rule.declarations.withIndex().flatMap { (place, d) -> longhands(d).map { (p, v) -> Setting(p, v, d.important, place) } }
         if (set.isEmpty()) return
         val translated = rule.selectors.map { it to translate(it.element) }
         if (translated.any { it.second == Translated.Unknown }) return
@@ -67,8 +71,9 @@ private class Matcher(private val root: Element) {
             val atRest = select(query.rest)
             val engaged = if (query.engaged == query.rest) atRest else select(query.engaged).also { interactive = true }
             for (element in atRest.keys + engaged.keys) {
-                for ((property, value, important) in set) {
-                    val weight = Weight(Weight.of(important, rule.layered, own = false), selector.specificity, sheetOrder + rule.order)
+                for ((property, value, important, place) in set) {
+                    val weight =
+                        Weight(Weight.of(important, rule.layered, own = false), selector.specificity, sheetOrder + rule.order, place)
                     add(element, Applied(property, value, weight, selector.pseudo, element in atRest, element in engaged))
                 }
             }

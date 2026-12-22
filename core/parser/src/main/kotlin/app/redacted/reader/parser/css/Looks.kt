@@ -1,5 +1,6 @@
 package app.redacted.reader.parser.css
 
+import app.redacted.reader.parser.INLINE
 import org.jsoup.nodes.Element
 
 /** Past this far to the left, indented text is out of sight (the old way to put a picture in place of words). */
@@ -45,16 +46,20 @@ internal class Looks(private val cascade: Cascade, private val keyframes: Set<St
 
             flattened(v("transform")) || v("scale")?.split(' ')?.any { zeroNumber(it) } == true -> "transform"
 
+            inline(element, v("display")) -> clippedOrNull(::v)
+
             folded(v("height"), v("overflow-y"), v("min-height"), v("padding-top"), v("padding-bottom")) ||
                 folded(v("max-height"), v("overflow-y"), v("min-height"), v("padding-top"), v("padding-bottom")) -> "height"
 
-            folded(v("width"), v("overflow-x"), null, null, null) || folded(v("max-width"), v("overflow-x"), null, null, null) -> "width"
+            folded(v("width"), v("overflow-x"), v("min-width"), v("padding-left"), v("padding-right")) ||
+                folded(v("max-width"), v("overflow-x"), v("min-width"), v("padding-left"), v("padding-right")) -> "width"
 
-            clipped(v("position"), v("clip"), v("clip-path"), v("width"), v("height"), v("overflow-x")) -> "clip"
-
-            else -> null
+            else -> clippedOrNull(::v)
         }
     }
+
+    private fun clippedOrNull(v: (String) -> String?): String? =
+        "clip".takeIf { clipped(v("position"), v("clip"), v("clip-path"), v("width"), v("height"), v("overflow-x")) }
 
     /** The look of the element's own text, from its [parent]'s and what the element sets. */
     fun text(element: Element, parent: TextLook, engaged: Boolean, pseudo: String? = null): TextLook {
@@ -129,8 +134,24 @@ private fun clipped(position: String?, clip: String?, clipPath: String?, width: 
     // A rectangle with its top on its bottom, or its left on its right, shows nothing.
     val empty = rect?.size == 4 && (rect[0] == rect[2] || rect[1] == rect[3])
     return empty ||
-        clipPath?.let { Regex("""inset\(\s*(5\d|[6-9]\d|100)%""").containsMatchIn(it) || "circle(0" in it } == true || tiny
+        clipPath?.let { insetCloses(it) || "circle(0" in it } == true || tiny
 }
+
+/** An `inset()` whose top and bottom, or left and right, meet: `inset(50%)`, `inset(0 50%)`, `inset(60% 0 40%)`. */
+private fun insetCloses(clipPath: String): Boolean {
+    val inside = Regex("""inset\(([^)]*)\)""").find(clipPath)?.groupValues?.get(1)?.substringBefore(" round") ?: return false
+    val sides = inside.trim().split(Regex("\\s+")).map { if (it.endsWith('%')) it.dropLast(1).toDoubleOrNull() ?: 0.0 else 0.0 }
+    val top = sides.getOrElse(0) { 0.0 }
+    val right = sides.getOrElse(1) { top }
+    val bottom = sides.getOrElse(2) { top }
+    val left = sides.getOrElse(3) { right }
+    return top + bottom >= FULL || left + right >= FULL
+}
+
+private const val FULL = 100.0
+
+/** A part in the line of text: its height and width are its words', whatever the page sets. */
+private fun inline(element: Element, display: String?): Boolean = display == "inline" || (display == null && element.normalName() in INLINE)
 
 /** A color with no alpha: `transparent`, `#0000`, `#rrggbb00`, `rgb(… / 0)`, `rgba(…, 0)` and the like. */
 internal fun clear(color: String): Boolean {

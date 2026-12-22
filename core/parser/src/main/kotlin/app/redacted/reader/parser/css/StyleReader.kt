@@ -83,10 +83,26 @@ internal class StyleReader(text: String) {
     /** Reads a rule's block, past its `}`: declarations, nested rules and nested at-rules. */
     private fun readDeclarations(selectors: List<Selector>, layered: Boolean, depth: Int) {
         if (depth > DEEPEST_BLOCKS) return scan.skipBlock()
-        val slot = slots.size
-        slots += null
+        var slot = reserve()
         val declarations = mutableListOf<Declaration>()
-        do scan.skipSpace() while (blockStep(selectors, declarations, layered, depth))
+        do {
+            scan.skipSpace()
+            val before = slots.size
+            val more = blockStep(selectors, declarations, layered, depth)
+            // Declarations after a nested rule come after it in the cascade, as a rule of their own.
+            if (slots.size != before) {
+                keep(selectors, declarations.toList(), slot, layered)
+                declarations.clear()
+                slot = reserve()
+            }
+        } while (more)
+        keep(selectors, declarations, slot, layered)
+    }
+
+    /** A place in the cascade's order for a rule whose block is still being read. */
+    private fun reserve(): Int = slots.size.also { slots += null }
+
+    private fun keep(selectors: List<Selector>, declarations: List<Declaration>, slot: Int, layered: Boolean) {
         if (selectors.isEmpty() || declarations.isEmpty()) return
         if (kept >= MOST_RULES) skipped++ else slots[slot] = Rule(selectors, declarations, slot, layered).also { kept++ }
     }

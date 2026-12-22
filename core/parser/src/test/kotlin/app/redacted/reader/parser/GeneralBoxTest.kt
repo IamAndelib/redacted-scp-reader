@@ -65,4 +65,9 @@ class GeneralBoxTest {
         val css = ".odd::before { content: \"Note:\" } .odd::after { content: \"End.\" }"
         assertEquals(listOf(said("Note:"), said("Lamp."), said("End.")), parse("""<div class="odd"><p>Lamp.</p></div>""", css))
     }
+
+    @Test
+    fun `a placed box with no class stays offered`() {
+        assertTrue(parse("<div style=\"position: absolute\"><p>Lamp.</p></div>").single() is Block.Unsupported)
+    }
 }

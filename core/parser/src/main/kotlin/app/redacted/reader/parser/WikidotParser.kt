@@ -218,7 +218,7 @@ class WikidotParser(credits: List<PictureCredit> = emptyList(), private val styl
 
         element.classNames().isEmpty() && clipping(element) != null -> listOf(clipping(element)!!)
 
-        element.classNames().isEmpty() || element.hasClass("footer-wikiwalk-nav") -> blocks(element)
+        element.classNames().isEmpty() || element.hasClass("footer-wikiwalk-nav") -> generalBox(element)
 
         else -> generalBox(element)
     }
@@ -282,7 +282,8 @@ class WikidotParser(credits: List<PictureCredit> = emptyList(), private val styl
     }
 
     private fun image(element: Element): Block {
-        val caption = element.selectFirst(".scp-image-caption")
+        val found = element.selectFirst(".scp-image-caption")
+        val caption = if (found == null || found.isHidden()) null else found
         val picture = element.select("img").singleOrNull()
         val src = picture?.attr("src").orEmpty()
         val complete = element.shownText() == caption?.shownText().orEmpty() && caption?.holdsOnlyText(besides = "p") != false

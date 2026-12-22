@@ -165,7 +165,7 @@ class CorpusTest {
         val WHOLE = mapOf("content_series-1.json" to 969, "content_series-7.0.json" to 450)
 
         /** The same for each kind of page in the whole dump (SCP items, tales, Group of Interest formats). */
-        val WHOLE_KINDS = mapOf("items" to 9385, "tales" to 6624, "goi" to 789)
+        val WHOLE_KINDS = mapOf("items" to 9373, "tales" to 6621, "goi" to 788)
 
         /** Milestone 1.3d is done when this many of the dump's 17,693 pages convert whole. */
         const val ENOUGH_WHOLE = 16_000

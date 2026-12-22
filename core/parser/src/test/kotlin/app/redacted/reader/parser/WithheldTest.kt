@@ -67,4 +67,11 @@ class WithheldTest {
         val part = parse(html).single() as Block.Unsupported
         assertTrue(part.html, "At night." in part.html && "Secret." !in part.html && "data-css" !in part.html)
     }
+
+    @Test
+    fun `an offered part keeps a footnote list that is itself hidden`() {
+        val html = """<form><p>The lamp hums in a dry room, and whoever enters</p>
+            <div class="footnotes-footer" style="display:none"><div class="footnote-footer" id="footnote-1"><a>1</a>. At night.</div></div></form>"""
+        assertTrue((parse(html).single() as Block.Unsupported).html.contains("At night."))
+    }
 }

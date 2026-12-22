@@ -149,4 +149,26 @@ class HiddenTest {
     fun `the page's own rules win over what a shared component hides`() {
         assertEquals(listOf(Block.Quote(listOf(said("Shown.")))), parse("""<blockquote class="desktop-aim"><p>Shown.</p></blockquote>""", ".desktop-aim { display: block }"))
     }
+
+    @Test
+    fun `words hidden at rest and shown by a touch are offered`() {
+        val css = ".s { visibility: hidden } .s:hover { visibility: visible }"
+        val blocks = parse("<div class=s><p>Touch to read.</p></div><p>After.</p>", css)
+        assertTrue(blocks.first().toString(), blocks.first() is Block.Unsupported)
+        assertEquals(said("After."), blocks.last())
+        val line = parse("<p>Before <span class=s>secret</span> after.</p>", ".s { color: transparent } .s:hover { color: red }")
+        assertTrue(line.single().toString(), line.single() is Block.Unsupported)
+    }
+
+    @Test
+    fun `a picture the page makes invisible is left out`() {
+        assertEquals(listOf(said("Before.")), parse("""<p>Before.</p><div style="visibility: hidden"><img src="https://example.org/a.jpg"></div>"""))
+    }
+
+    @Test
+    fun `a picture keeps its place when the page hides its caption`() {
+        val html = """<div class="scp-image-block"><img src="https://example.org/a.jpg"><div class="scp-image-caption" style="display:none"><p>Gone words</p></div></div>"""
+        val image = parse(html).single()
+        assertTrue(image.toString(), image is Block.Image && image.caption.isEmpty())
+    }
 }

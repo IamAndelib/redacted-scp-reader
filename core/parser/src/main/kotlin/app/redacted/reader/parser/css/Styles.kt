@@ -53,20 +53,35 @@ class Styles(pageSheets: List<StyleSheet>) {
                 rest
             }
             engaged[element] = touched
-            if (element in inContent) mark(element, looks, matched.interactive, rest.hiddenBy != null && touched.hiddenBy != null, rest)
+            if (element in inContent) mark(element, looks, matched.interactive, rest, touched)
         }
     }
 
-    private fun mark(element: Element, looks: Looks, interactive: Boolean, unseen: Boolean, look: TextLook) {
+    private fun mark(element: Element, looks: Looks, interactive: Boolean, rest: TextLook, touched: TextLook) {
         looks.gone(element, engaged = false)?.let { way ->
             element.attr(GONE, way)
             if (interactive && looks.gone(element, engaged = true) == null) element.attr(REVEALED, "")
         }
+        // A picture is hidden by `visibility` as text is.
+        if (rest.invisible && element.normalName() in PICTURES && !element.hasAttr(GONE)) {
+            element.attr(GONE, "visibility")
+            if (!touched.invisible) element.attr(REVEALED, "")
+        }
         looks.placed(element)?.let { element.attr(PLACED, it) }
-        if (unseen) element.textNodes().filter { !it.isBlank }.forEach { it.remove() }
+        markText(element, rest, touched)
         if (element.normalName() !in NO_WORDS_INSIDE) {
-            write(element, "before", looks, look)?.let { element.prependChild(TextNode(it)) }
-            write(element, "after", looks, look)?.let { element.appendChild(TextNode(it)) }
+            write(element, "before", looks, rest)?.let { element.prependChild(TextNode(it)) }
+            write(element, "after", looks, rest)?.let { element.appendChild(TextNode(it)) }
+        }
+    }
+
+    /** Own words no one sees are taken out; words a touch shows make their part one to offer. */
+    private fun markText(element: Element, rest: TextLook, touched: TextLook) {
+        if (rest.hiddenBy == null) return
+        val words = element.textNodes().filter { !it.isBlank }
+        when {
+            touched.hiddenBy != null -> words.forEach { it.remove() }
+            words.isNotEmpty() -> element.attr(REVEALED, "")
         }
     }
 
@@ -81,6 +96,8 @@ class Styles(pageSheets: List<StyleSheet>) {
     }
 
     companion object {
+        private val PICTURES = setOf("img", "iframe", "video", "svg", "canvas", "object", "embed")
+
         /** No rules of the page: only each part's own style counts. */
         val NONE = Styles(emptyList())
     }

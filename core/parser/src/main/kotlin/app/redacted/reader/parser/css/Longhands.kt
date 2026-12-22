@@ -3,7 +3,8 @@ package app.redacted.reader.parser.css
 /** The properties that decide whether, and how, a part shows; every other property is left alone. */
 internal val ASKED = setOf(
     "display", "visibility", "opacity", "color", "-webkit-text-fill-color", "background-clip", "font-size", "height",
-    "max-height", "min-height", "width", "max-width", "overflow-x", "overflow-y", "padding-top", "padding-bottom",
+    "max-height", "min-height", "width", "max-width", "min-width", "overflow-x", "overflow-y", "padding-top", "padding-bottom",
+    "padding-left", "padding-right",
     "transform", "scale", "position", "clip", "clip-path", "text-indent", "animation-name", "content", "order",
     "flex-direction", "grid-placement",
 )
@@ -27,14 +28,25 @@ internal fun longhands(declaration: Declaration): List<Pair<String, String>> {
     val (property, value) = declaration.property to declaration.value
     return when {
         property in ASKED || property.startsWith("--") -> listOf(property to value)
+
         property == "-webkit-background-clip" -> listOf("background-clip" to value)
+
         property == "overflow" -> twoWays(value).let { (x, y) -> listOf("overflow-x" to x, "overflow-y" to y) }
-        property == "padding" -> topAndBottom(value).let { (top, bottom) -> listOf("padding-top" to top, "padding-bottom" to bottom) }
+
+        property == "padding" -> sides(value).let { (top, right, bottom, left) ->
+            listOf("padding-top" to top, "padding-right" to right, "padding-bottom" to bottom, "padding-left" to left)
+        }
+
         property == "font" -> listOfNotNull(fontSize(value)?.let { "font-size" to it })
+
         property == "animation" -> listOf("animation-name" to value)
+
         property == "flex-flow" -> listOf("flex-direction" to value)
+
         property in GRID_PLACEMENT -> listOf("grid-placement" to value)
+
         property == "all" && value.lowercase() in WIDE_KEYWORDS -> ASKED.map { it to value }
+
         else -> emptyList()
     }
 }
@@ -44,11 +56,19 @@ private fun words(value: String) = if ("var(" in value) listOf(value) else value
 /** `overflow: hidden auto` sets the two ways in order; one word sets both. */
 private fun twoWays(value: String): Pair<String, String> = words(value).let { it.first() to it.getOrElse(1) { _ -> it.first() } }
 
-/** `padding: 1px 2px 3px` is top, sides, bottom; with one or two words, the first is top and bottom. */
-private fun topAndBottom(value: String): Pair<String, String> = words(value).let { it.first() to it.getOrElse(2) { _ -> it.first() } }
+/** `padding: 1px 2px 3px 4px` is top, right, bottom, left; fewer words repeat as in CSS. */
+private fun sides(value: String): List<String> = words(value).let { w ->
+    val top = w.first()
+    val right = w.getOrElse(1) { top }
+    listOf(top, right, w.getOrElse(2) { top }, w.getOrElse(3) { right })
+}
 
 /** The size in a `font` shorthand (`bold 0/0 a`, `12px/1.5 serif`); a system font such as `caption` has a normal size. */
 private fun fontSize(value: String): String? = when {
     value.lowercase() in WIDE_KEYWORDS || "var(" in value -> value
-    else -> words(value).map { it.substringBefore('/') }.firstOrNull { it[0].isDigit() || it[0] == '.' || it.lowercase() in SIZE_WORDS }
+
+    else -> words(value).map { it.substringBefore('/') }.firstOrNull {
+        it.firstOrNull()?.let { c -> c.isDigit() || c == '.' } == true ||
+            it.lowercase() in SIZE_WORDS
+    }
 }

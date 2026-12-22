@@ -117,6 +117,14 @@ private fun ofPart(inside: String): Specificity {
 internal fun nested(parents: List<Selector>, child: String): List<String> = parents.filter { it.pseudo == null }.flatMap { parent ->
     child.splitOutside(',').map { part ->
         val trimmed = part.trim()
-        if ('&' in trimmed) trimmed.replace("&", parent.text) else "${parent.text} $trimmed"
+        when {
+            '&' !in trimmed -> "${parent.text} $trimmed"
+
+            // At the start, `&:hover` and `& .b` read the same as the parent written out.
+            trimmed.startsWith('&') -> "${parent.text}${trimmed.drop(1).replace("&", ":is(${parent.text})")}"
+
+            // Further on, the parent stays whole: `.c &` is not `.c .a .b`, and `p&` is not `pdiv`.
+            else -> trimmed.replace("&", ":is(${parent.text})")
+        }
     }
 }

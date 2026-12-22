@@ -239,4 +239,53 @@ class StylesTest {
             assertTrue(css, page.getElementById("x")!!.hasAttr(REVEALED))
         }
     }
+
+    @Test
+    fun `of two declarations in one rule the later wins`() {
+        assertEquals("display", page(".a { display: block; display: none }", "<p id=x class=a>lamp</p>").gone("x"))
+        assertEquals("", page(".a { display: none; display: block }", "<p id=x class=a>lamp</p>").gone("x"))
+    }
+
+    @Test
+    fun `a declaration after a rule nested before it wins over it`() {
+        assertEquals("", page(".a { @media screen { display: none; } display: block; }", "<p id=x class=a>lamp</p>").gone("x"))
+        assertEquals("", page(".a { & { display: none; } display: block; }", "<p id=x class=a>lamp</p>").gone("x"))
+    }
+
+    @Test
+    fun `a custom property set by a touch shows what it hid at rest`() {
+        val css = ".box { --show: none } .box:hover { --show: block } .box .panel { display: var(--show) }"
+        val page = page(css, "<div class=box><div id=x class=panel>lamp</div></div>")
+        assertEquals("display", page.gone("x"))
+        assertTrue(page.getElementById("x")!!.hasAttr(REVEALED))
+    }
+
+    @Test
+    fun `odd font and attr values do no harm`() {
+        assertEquals("lamp", page(".a { font: bold / 16px serif }", "<p id=x class=a>lamp</p>").words("x"))
+        assertEquals("lamp", page("", "<p id=x style=\"font: /1.5 sans-serif\">lamp</p>").words("x"))
+        assertEquals("lamp", page(".a::before { content: attr(", "<p id=x class=a>lamp</p>").words("x"))
+    }
+
+    @Test
+    fun `a box cut on one side, kept wide, or a line given no height still shows`() {
+        assertEquals("", page("", "<div id=x style=\"position: absolute; clip-path: inset(50% 0 0 0)\">lamp</div>").gone("x"))
+        assertEquals("clip", page("", "<div id=x style=\"position: absolute; clip-path: inset(50%)\">lamp</div>").gone("x"))
+        assertEquals("", page(".a { width: 0; min-width: 200px; overflow: hidden }", "<div id=x class=a>lamp</div>").gone("x"))
+        assertEquals("", page(".a { width: 0; padding: 0 20px; overflow: hidden }", "<div id=x class=a>lamp</div>").gone("x"))
+        assertEquals("", page("", "<p><span id=x style=\"height: 0; overflow: hidden\">lamp</span></p>").gone("x"))
+        assertEquals("height", page("", "<p><span id=x style=\"display: block; height: 0; overflow: hidden\">lamp</span></p>").gone("x"))
+    }
+
+    @Test
+    fun `spaces inside an attribute test are allowed`() {
+        assertEquals("display", page("[ class = \"a\" ] { display: none }", "<p id=x class=a>lamp</p>").gone("x"))
+    }
+
+    @Test
+    fun `a nested rule can put its parent after another part`() {
+        val body = "<div class=a><div class=c><div id=x class=b>lamp</div></div></div>"
+        assertEquals("display", page(".a .b { .c & { display: none } }", body).gone("x"))
+        assertEquals("display", page(".a { p& { display: none } }", "<p id=x class=a>lamp</p>").gone("x"))
+    }
 }

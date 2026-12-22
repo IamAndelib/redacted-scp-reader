@@ -140,7 +140,8 @@ private class Translator(private val text: String) {
  * An attribute test in what Jsoup reads, or null if it isn't CSS. Jsoup reads `~=` as a regular expression; CSS means a
  * word in a list of words, written here with plain tests.
  */
-private fun attribute(inside: String): String? {
+private fun attribute(text: String): String? {
+    val inside = text.trim()
     val nameEnd = inside.nameEnd(0)
     val name = inside.substring(0, nameEnd)
     val rest = inside.substring(nameEnd).trim()
@@ -170,7 +171,7 @@ private fun attributeValue(text: String): String? {
             value.substring(1, (end - 1).coerceAtLeast(1)).takeIf { value.substring(end).trim().lowercase() in CASE_FLAGS }
         }
 
-        else -> value.split(' ').let { words ->
+        else -> value.split(Regex("\\s+")).let { words ->
             words[0].takeIf {
                 words.size == 1 ||
                     words.drop(1).joinToString(" ").lowercase() in CASE_FLAGS
