@@ -115,7 +115,7 @@ fun ReaderApp() {
                             from = entry.toRoute<ReadFile>().place(),
                             onRead = { entry.savedStateHandle[STAGE] = Stage.READING },
                             onBack = { if (entry.isOnScreen()) navController.popBackStack() },
-                            onOpen = { if (entry.isOnScreen()) navController.navigate(ReadFile(it)) },
+                            onOpen = { slug, summary -> if (entry.isOnScreen()) navController.navigate(ReadFile(slug, summary)) },
                             onSite = { if (entry.isOnScreen()) navController.popBackStack(Tabs, inclusive = false) },
                             onWeb = { url, title, hint, hints ->
                                 if (entry.isOnScreen()) navController.navigate(WebPage(url, title, hint, hints))

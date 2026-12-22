@@ -61,11 +61,12 @@ class OpeningTest : ScreenTest() {
     private var state by mutableStateOf<ReaderState>(ReaderState.Loading)
     private var there by mutableStateOf(true)
     private val taps = mutableListOf<String>()
+    private var copyFrom by mutableStateOf<Long?>(null)
 
     private fun open(slug: String = "scp-173") = screen.setContent {
         RedactedTheme {
             AnimatedVisibility(there, enter = EnterTransition.None, exit = ExitTransition.None) {
-                OpeningScreen(slug, state, transition, { taps += "read" }, { taps += "back" }, { taps += "again" })
+                OpeningScreen(slug, state, transition, { taps += "read" }, { taps += "back" }, { taps += "again" }, copyFrom = copyFrom, onStart = { taps += "start" })
             }
         }
     }
@@ -286,5 +287,26 @@ class OpeningTest : ScreenTest() {
         }
         val folder = screen.onNodeWithTag(FOLDER, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         assertEquals(place.center.x, folder.center.x, 3f)
+    }
+
+    @Test
+    fun `a file that was started offers to go on, or to start again`() {
+        state = ReaderState.Shown(Lamp, Resume(listOf(1), 0.5f, emptyList(), 4))
+        open()
+        screen.onNodeWithText("Resume · 4 min left").assertHeightIsAtLeast(48.dp).performClick()
+        screen.onNodeWithText("From the start").assertHeightIsAtLeast(48.dp).performClick()
+        assertEquals(listOf("read", "start"), taps)
+        screen.onNodeWithText("REVISED SINCE LAST ACCESS").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the summary says that the text is new, or from when the copy is`() {
+        state = ReaderState.Shown(Lamp, revised = true)
+        open()
+        screen.onNodeWithText("REVISED SINCE LAST ACCESS").assertIsDisplayed()
+        screen.onNodeWithText("COPY OF").assertDoesNotExist()
+        copyFrom = 1_797_940_800_000
+        screen.onNodeWithText("COPY OF").assertExists()
+        screen.onNodeWithText("Dec 22, 2026").assertExists()
     }
 }

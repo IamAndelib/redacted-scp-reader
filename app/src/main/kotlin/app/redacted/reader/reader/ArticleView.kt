@@ -79,11 +79,13 @@ internal fun ArticleView(
     /** Whether the bars above and below the page show. */
     bars: Boolean = true,
     onBars: (Boolean) -> Unit = {},
+    /** Where the file opens; null for its start. */
+    resume: Resume? = null,
+    onReached: (ReachedPlace) -> Unit = {},
     onSheet: (SheetTab?) -> Unit,
 ) {
     val density = LocalDensity.current
-    val place = rememberReadingPlace(type = Triple(settings.textSize, density.density, density.fontScale))
-    val folds = rememberSaveable(saver = Folds.Saver) { Folds() }
+    val folds = rememberSaveable(saver = Folds.Saver) { Folds.of(resume?.folds.orEmpty()) }
     val backtrack = rememberSaveable(saver = Backtrack.Saver) { Backtrack() }
     val showing by rememberUpdatedState(bars)
     // The bar of the place below the page: not at first, where the page should read clean, but once the reader
@@ -102,6 +104,10 @@ internal fun ArticleView(
     val sections = remember(article) { outline(article.blocks) }
     // An open fold's blocks are rows of their own: the list holds rows, the article blocks.
     val rows by remember(article, folds) { derivedStateOf { pageRows(article.blocks) { folds.isOpen(it) } } }
+    val place = rememberReadingPlace(type = Triple(settings.textSize, density.density, density.fontScale)) {
+        resume?.placeIn(rows, titles) ?: Place(0, 0f)
+    }
+    KeepsPlace(place, titles, folds, rows, onReached)
 
     // The article's block at an item of the list: below 0 for what stands above the blocks, past the last for the end.
     fun blockAt(item: Int): Int = (item - titles).let { row ->
@@ -126,7 +132,7 @@ internal fun ArticleView(
         onSheet(null)
         scope.launch {
             // The row of the section itself, now that its folds are open; through tabs, the row that holds them.
-            val row = rows.indexOfLast { it is BlockRow && section.path.take(it.path.size) == it.path }
+            val row = rows.rowOf(section.path)
             val target = Place((if (row >= 0) row else section.path.first()) + titles, 0f)
             // Folds that open on the way shift the page: then straight there.
             if (opened.isEmpty()) edges.travel(place.list) { place.list.glideTo { place.goTo(target) } } else place.goTo(target)
@@ -228,7 +234,7 @@ internal fun ArticleView(
                 }, contentType = { _, row -> if (row is BlockRow) row.block::class else row::class }) { index, row ->
                     PageRowView(row, remember(actions, index, titles) { actions.holding(place.list, index + titles) }, folds.mark(row.path))
                 }
-                item(key = "end") { EndOfFile(article, onWeb, onRefer, onSite, width) }
+                item(key = END) { EndOfFile(article, onWeb, onRefer, onSite, width) }
             }
         }
         if (!bars) {

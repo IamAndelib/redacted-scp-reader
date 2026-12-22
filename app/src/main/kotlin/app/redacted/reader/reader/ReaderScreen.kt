@@ -12,6 +12,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -39,7 +40,8 @@ fun ReaderScreen(
     from: Rect?,
     onRead: () -> Unit,
     onBack: () -> Unit,
-    onOpen: (slug: String) -> Unit,
+    /** Opens another file, at its [summary] when there is a choice to make: to go on in it, or to start again. */
+    onOpen: (slug: String, summary: Boolean) -> Unit,
     onSite: () -> Unit,
     /** Opens a page of the web inside the app, under [title]; at [hint] when it is the original of a withheld part, one of [hints]. */
     onWeb: (url: String, title: String, hint: String?, hints: List<String>) -> Unit,
@@ -52,12 +54,19 @@ fun ReaderScreen(
     val reference by viewModel.reference.collectAsStateWithLifecycle()
     val stacks by viewModel.stacks.collectAsStateWithLifecycle()
     val original = stringResource(R.string.original_of)
+    val copyFrom by viewModel.copyFrom.collectAsStateWithLifecycle()
+    var fromStart by rememberSaveable { mutableStateOf(false) }
     var paper by remember { mutableStateOf(Rect.Zero) }
     val grown = animateFloatAsState(if (stage == Stage.READING) 1f else 0f, tween(GROW, easing = Arrive), label = "page")
     val opening by remember { derivedStateOf { grown.value < 1f } }
     val reading by remember { derivedStateOf { grown.value > 0f } }
     CompositionLocalProvider(LocalStacks provides (stacks ?: LocalStacks.current)) {
-        if (opening) OpeningScreen(slug, state, shown, onRead, onBack, viewModel::load, from) { paper = it }
+        if (opening) {
+            OpeningScreen(slug, state, shown, onRead, onBack, viewModel::load, from, copyFrom, onStart = {
+                fromStart = true
+                onRead()
+            }) { paper = it }
+        }
         // Without the settings the page would show up in the wrong color first.
         val known = settings
         if (reading && known != null) {
@@ -77,6 +86,8 @@ fun ReaderScreen(
                         onWeb(sourceUrl(slug), original.format(fileName(slug)), hint, parts)
                     },
                     onVideo = { video, name -> onFootage(video.site, video.id, name, sourceUrl(slug), original.format(fileName(slug))) },
+                    fromStart = fromStart,
+                    onReached = viewModel::reached,
                 )
             }
         }
@@ -86,7 +97,7 @@ fun ReaderScreen(
                 from = slug,
                 onAccess = {
                     viewModel.followReference()
-                    onOpen(it.slug)
+                    onOpen(it.slug, (it.state as? ReaderState.Shown)?.resume != null)
                 },
                 onRetry = { viewModel.refer(it.slug) },
                 onClose = viewModel::closeReference,

@@ -21,6 +21,7 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -28,11 +29,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 sealed interface ReaderState {
     data object Loading : ReaderState
 
-    data class Shown(val article: Article) : ReaderState
+    /** [resume] is where the reader stopped, if they started it; [revised] says the text changed since they opened it. */
+    data class Shown(val article: Article, val resume: Resume? = null, val revised: Boolean = false) : ReaderState
 
     data class Problem(val kind: ProblemKind) : ReaderState
 }
@@ -57,6 +60,7 @@ class ReaderViewModel @AssistedInject constructor(
     private val record: ReadingRecord,
     private val source: StackSource,
     private val saved: SavedStateHandle,
+    private val background: Background,
     @Assisted private val slug: String,
 ) : ViewModel() {
     /** Null until they are read. */
@@ -64,6 +68,12 @@ class ReaderViewModel @AssistedInject constructor(
     private val current = MutableStateFlow<ReaderState>(ReaderState.Loading)
     val state: StateFlow<ReaderState> = current.asStateFlow()
     private var loading: Job? = null
+    private val progress = ReadingProgress(record, background, slug)
+
+    private val copy = MutableStateFlow<Long?>(null)
+
+    /** From when the shown text is, in milliseconds, when the wiki couldn't be asked for a newer one. */
+    val copyFrom: StateFlow<Long?> = copy.asStateFlow()
 
     /** What the archive knows of the files this one names. Null until it is read. */
     val stacks: StateFlow<Stacks?> = source.stacks.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STAYS), null)
@@ -83,22 +93,36 @@ class ReaderViewModel @AssistedInject constructor(
         if (loading?.isActive == true) return
         current.value = ReaderState.Loading
         loading = viewModelScope.launch {
-            val state = stateOf(slug)
+            val state = stateOf(slug, progress)
             current.value = state
             if (state is ReaderState.Shown) record.open(slug, state.article.classes.firstOrNull()?.main)
             // Only now, so that the file itself doesn't share the connection with ten lists; apart, so that it can be tried again.
-            viewModelScope.launch { source.refresh(fileNumber(slug)?.toIntOrNull()?.let(::seriesOf) ?: 0) }
+            viewModelScope.launch {
+                if (state is ReaderState.Shown) copy.value = articles.refresh(slug)
+                source.refresh(fileNumber(slug)?.toIntOrNull()?.let(::seriesOf) ?: 0)
+            }
         }
+    }
+
+    /** The page came to rest at [spot], or is being left: then this still ends what it began. */
+    fun reached(spot: ReachedPlace) {
+        viewModelScope.launch { withContext(NonCancellable) { progress.reached(spot) } }
     }
 
     fun change(settings: (ReaderSettings) -> ReaderSettings) {
         viewModelScope.launch { settingsSource.update(settings) }
     }
 
-    private suspend fun stateOf(slug: String): ReaderState = when (val result = articles.open(slug)) {
-        is ArticleResult.Ready -> ReaderState.Shown(result.article.run { copy(blocks = blocks.tidied()) })
+    private suspend fun stateOf(slug: String, progress: ReadingProgress): ReaderState = when (val result = articles.open(slug)) {
+        is ArticleResult.Ready -> {
+            val article = result.article.run { copy(blocks = blocks.tidied()) }
+            ReaderState.Shown(article, progress.resume(article), result.revised)
+        }
+
         ArticleResult.NotFound -> ReaderState.Problem(ProblemKind.NOT_FOUND)
+
         ArticleResult.Offline -> ReaderState.Problem(ProblemKind.OFFLINE)
+
         ArticleResult.Failed -> ReaderState.Problem(ProblemKind.FAILED)
     }
 
@@ -108,7 +132,7 @@ class ReaderViewModel @AssistedInject constructor(
         saved[REFERENCE] = to
         card.value = Reference(to, ReaderState.Loading)
         referring = viewModelScope.launch {
-            val state = stateOf(to)
+            val state = stateOf(to, ReadingProgress(record, background, to))
             card.update { if (it?.slug == to) Reference(to, state) else it }
         }
     }

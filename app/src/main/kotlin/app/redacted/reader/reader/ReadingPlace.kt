@@ -76,10 +76,10 @@ class ReadingPlace(start: Place) {
     }
 }
 
-/** The reader's place on a page whose text is set by [type] (the text's sizes): it is kept when they change. */
+/** The reader's place on a page whose text is set by [type] (the text's sizes): it is kept when they change. It begins at [start]. */
 @Composable
-fun rememberReadingPlace(type: Any): ReadingPlace {
-    val place = rememberSaveable(saver = ReadingPlace.Saver) { ReadingPlace(Place(0, 0f)) }
+fun rememberReadingPlace(type: Any, start: () -> Place = { Place(0, 0f) }): ReadingPlace {
+    val place = rememberSaveable(saver = ReadingPlace.Saver) { ReadingPlace(start()) }
     val lines by rememberUpdatedState(type)
     LaunchedEffect(place) { place.follow { lines } }
     return place

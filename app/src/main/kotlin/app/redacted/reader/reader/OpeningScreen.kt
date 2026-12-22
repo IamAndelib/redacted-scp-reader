@@ -37,6 +37,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -56,6 +57,7 @@ import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.designsystem.OnClassColor
 import app.redacted.reader.designsystem.StampInk
+import app.redacted.reader.model.Article
 import app.redacted.reader.model.fileName
 import app.redacted.reader.model.fileNumber
 import app.redacted.reader.model.minutes
@@ -80,9 +82,14 @@ fun OpeningScreen(
     onBack: () -> Unit,
     onRetry: () -> Unit,
     from: Rect? = null,
+    /** From when the text is, when the wiki couldn't be asked for a newer one. */
+    copyFrom: Long? = null,
+    /** Reads a file that was started from its start; [onRead] goes on in it. */
+    onStart: () -> Unit = {},
     onPaper: (Rect) -> Unit = {},
 ) {
-    val article = (state as? ReaderState.Shown)?.article
+    val file = state as? ReaderState.Shown
+    val article = file?.article
     val classLabel = article?.classes?.firstOrNull()
     // Until the page is there, the color the tapped folder had.
     val objectClass = if (article != null) classLabel?.main else LocalStacks.current.file(slug).objectClass
@@ -100,7 +107,13 @@ fun OpeningScreen(
                 motion,
                 rememberOrigin(from),
                 back = { FolderBack(objectClass) },
-                paper = { if (article != null) Summary(article, Modifier.onGloballyPositioned { onPaper(it.boundsInRoot()) }) },
+                paper = {
+                    if (article !=
+                        null
+                    ) {
+                        Summary(article, file.revised, copyFrom, Modifier.onGloballyPositioned { onPaper(it.boundsInRoot()) })
+                    }
+                },
                 front = {
                     Box(Modifier.testTag(FOLDER), propagateMinConstraints = true) {
                         FolderFront(
@@ -109,7 +122,7 @@ fun OpeningScreen(
                             objectClass,
                         ) {
                             if (article != null) {
-                                FolderButton(onRead) { Text(stringResource(R.string.read, minutes(article.blocks))) }
+                                ReadButtons(article, file.resume, onRead, onStart)
                             } else if (state is ReaderState.Problem) {
                                 Problem(state.kind, onRetry)
                             } else {
@@ -125,6 +138,21 @@ fun OpeningScreen(
             }
         }
     }
+}
+
+/** Reading a file, or going on in it where the reader stopped. */
+@Composable
+private fun ReadButtons(article: Article, resume: Resume?, onRead: () -> Unit, onStart: () -> Unit) = if (resume == null) {
+    FolderButton(onRead) { Text(stringResource(R.string.read, minutes(article.blocks))) }
+} else {
+    FolderButton(onRead) { Text(stringResource(R.string.resume, resume.minutesLeft)) }
+    TextAction(
+        stringResource(R.string.from_the_start),
+        onStart,
+        Modifier.fillMaxWidth(),
+        color = OnClassColor,
+        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+    )
 }
 
 @Composable

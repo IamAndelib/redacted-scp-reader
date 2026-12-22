@@ -1,0 +1,86 @@
+package app.redacted.reader.reader
+
+import app.redacted.reader.data.Progress
+import app.redacted.reader.model.Article
+import app.redacted.reader.model.Block
+import app.redacted.reader.model.Span
+import app.redacted.reader.query.FakeRecord
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class ReadingProgressTest {
+    private val record = FakeRecord()
+    private val blocks = (1..60).flatMap { n ->
+        val heading = if (n % 20 == 1) listOf(Block.Heading(2, listOf(Span.Text("Part $n")))) else emptyList()
+        heading + Block.Paragraph(listOf(Span.Text("Night $n was quiet. " + "The keeper of row $n came by with a lamp. ".repeat(4))))
+    }
+
+    private fun article(blocks: List<Block> = this.blocks) = Article("scp-173", "SCP-173", "https://scpwiki.com/scp-173", blocks = blocks)
+
+    private suspend fun opened(blocks: List<Block> = this.blocks) = ReadingProgress(record, Background(), "scp-173").also {
+        record.open("scp-173", null)
+        it.resume(article(blocks))
+    }
+
+    private suspend fun resume(blocks: List<Block> = this.blocks) = ReadingProgress(record, Background(), "scp-173").resume(article(blocks))
+
+    private fun at(vararg path: Int, part: Float = 0.5f, end: Boolean = false, folds: List<String> = emptyList()) = ReachedPlace(path.toList(), part, folds, end)
+
+    private val progress get() = record.log.value.single().progress
+
+    @Test
+    fun `a file that was started goes on where it was left, with its folds`() = runTest {
+        assertNull(resume())
+        opened().reached(at(30, folds = listOf("30")))
+        assertEquals(Resume(listOf(30), 0.5f, listOf("30"), progress!!.minutesLeft), resume())
+        assertEquals("Part 21", progress?.section)
+        assertEquals(45, progress?.percent)
+    }
+
+    @Test
+    fun `opened and not read on, nothing was started`() = runTest {
+        opened().run {
+            reached(at(part = 0f))
+            reached(at(0, part = 0f))
+        }
+        assertNull(progress)
+        assertNull(resume())
+    }
+
+    @Test
+    fun `a look at the top doesn't lose the place`() = runTest {
+        opened().run {
+            reached(at(30))
+            reached(at(part = 0f))
+        }
+        assertEquals(listOf(30), resume()?.path)
+    }
+
+    @Test
+    fun `at the end it is finished, and stays so for who looks back a little`() = runTest {
+        val reading = opened()
+        reading.reached(at(61, end = true))
+        reading.reached(at(60))
+        assertEquals(Progress.Finished, progress)
+        assertNull(resume())
+        // Back to the middle: they read it again.
+        reading.reached(at(20))
+        assertEquals(listOf(20), resume()?.path)
+    }
+
+    @Test
+    fun `a file that fits on the screen is read at once`() = runTest {
+        opened(blocks.take(2)).reached(at(part = 0f, end = true))
+        assertEquals(Progress.Finished, progress)
+    }
+
+    @Test
+    fun `in a changed file the folds around the place are open, no others`() = runTest {
+        opened().reached(at(30, part = 0f, folds = listOf("30")))
+        val changed = listOf(blocks[0], Block.Collapsible("+ Open", "- Close", blocks))
+        assertEquals(listOf(1, 30), resume(changed)?.path)
+        assertEquals(foldsAround(listOf(1, 30)), resume(changed)?.folds)
+    }
+}

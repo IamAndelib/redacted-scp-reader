@@ -69,7 +69,7 @@ class ReaderViewModelTest {
             asked += it
             ArticleResult.Ready(article.copy(slug = it))
         }
-        ReaderViewModel(source, settings, record, StackSource(lists, record, ShippedFacts()), SavedStateHandle(), "scp-6001")
+        ReaderViewModel(source, settings, record, StackSource(lists, record, ShippedFacts()), SavedStateHandle(), Background(main), "scp-6001")
         runCurrent()
         assertEquals(listOf("scp-6001", "lists from 6"), asked)
     }
@@ -81,7 +81,7 @@ class ReaderViewModelTest {
         }
         val answers = ArrayDeque(listOf(ArticleResult.Offline, ArticleResult.Ready(article)))
         val source = StackSource(slow, record, ShippedFacts())
-        val viewModel = ReaderViewModel({ answers.removeFirst() }, settings, record, source, SavedStateHandle(), "scp-173")
+        val viewModel = ReaderViewModel({ answers.removeFirst() }, settings, record, source, SavedStateHandle(), Background(main), "scp-173")
         runCurrent()
         viewModel.load()
         runCurrent()
@@ -99,10 +99,10 @@ class ReaderViewModelTest {
             override val settings = emptyFlow<ReaderSettings>()
             override suspend fun update(change: (ReaderSettings) -> ReaderSettings) = Unit
         }
-        assertNull(ReaderViewModel({ ArticleResult.NotFound }, late, record, stackSource, SavedStateHandle(), "scp-173").settings.value)
+        assertNull(ReaderViewModel({ ArticleResult.NotFound }, late, record, stackSource, SavedStateHandle(), Background(main), "scp-173").settings.value)
     }
 
-    private fun reader(saved: SavedStateHandle = SavedStateHandle(), source: ArticleSource) = ReaderViewModel(source, settings, record, stackSource, saved, "scp-173")
+    private fun reader(saved: SavedStateHandle = SavedStateHandle(), source: ArticleSource) = ReaderViewModel(source, settings, record, stackSource, saved, Background(main), "scp-173")
 
     @Before
     fun start() = Dispatchers.setMain(main)
@@ -263,5 +263,26 @@ class ReaderViewModelTest {
         viewModel.refer("scp-131")
         runCurrent()
         assertEquals(ReaderState.Shown(other), viewModel.reference.value?.state)
+    }
+
+    @Test
+    fun `a file that is opened again knows where the reader was, and asks for a newer text`() = runTest(main) {
+        val long = article.copy(blocks = List(20) { text("Night $it was quiet, and the lamp of row $it burned.") })
+        val refreshed = mutableListOf<String>()
+        val source = object : ArticleSource {
+            override suspend fun open(slug: String) = ArticleResult.Ready(long, revised = true)
+
+            override suspend fun refresh(slug: String): Long? = 5L.also { refreshed += slug }
+        }
+        val first = reader(source = source)
+        runCurrent()
+        assertEquals(ReaderState.Shown(long, null, revised = true), first.state.value)
+        assertEquals(5L, first.copyFrom.value)
+        first.reached(ReachedPlace(listOf(9), 0.5f, emptyList(), false))
+        runCurrent()
+        val second = reader(source = source)
+        runCurrent()
+        assertEquals(listOf(9), (second.state.value as ReaderState.Shown).resume?.path)
+        assertEquals("scp-173", refreshed.first())
     }
 }

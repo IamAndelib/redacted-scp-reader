@@ -41,6 +41,7 @@ import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.OnClassColor
 import app.redacted.reader.designsystem.PaperInk
 import app.redacted.reader.designsystem.PaperQuiet
+import app.redacted.reader.designsystem.StampInk
 import app.redacted.reader.designsystem.fill
 import app.redacted.reader.designsystem.paper
 import app.redacted.reader.designsystem.symbol
@@ -51,10 +52,13 @@ import app.redacted.reader.model.fileName
 import app.redacted.reader.model.outline
 import app.redacted.reader.model.pictures
 import app.redacted.reader.model.siteOf
+import java.text.DateFormat
+import java.util.Date
 
-/** What to know about a file before reading it. Only what its page says: what is missing is left out. */
+/** What to know about a file before reading it. Only what its page says: what is missing is left out.
+ * [revised] and [copyFrom] are about the copy on the phone: see [ReaderState.Shown] and [ReaderViewModel.copyFrom]. */
 @Composable
-internal fun Summary(article: Article, modifier: Modifier = Modifier) {
+internal fun Summary(article: Article, revised: Boolean, copyFrom: Long?, modifier: Modifier = Modifier) {
     Column(
         modifier.fillMaxWidth().paper().verticalScroll(rememberScrollState()).padding(18.dp).padding(bottom = 40.dp),
         Arrangement.spacedBy(14.dp),
@@ -76,6 +80,13 @@ internal fun Summary(article: Article, modifier: Modifier = Modifier) {
                 }
             }
         }
+        if (revised) {
+            DashedLine()
+            Text(
+                stringResource(R.string.revised),
+                style = TextStyle(StampInk, 13.sp, FontWeight.SemiBold, fontFamily = FactFont, lineHeight = 20.sp, letterSpacing = 0.6.sp),
+            )
+        }
         val sections = remember(article) { outline(article.blocks).size }
         val pictures = remember(article) { pictures(article.blocks).size }
         if (sections > 0 || pictures > 0) {
@@ -93,6 +104,7 @@ internal fun Summary(article: Article, modifier: Modifier = Modifier) {
             if (authors.isNotEmpty()) Labelled(stringResource(R.string.fact_author), authors)
             Labelled(stringResource(R.string.fact_license), article.license)
             Labelled(stringResource(R.string.fact_source), siteOf(article.sourceUrl) ?: article.sourceUrl)
+            copyFrom?.let { Labelled(stringResource(R.string.fact_copy), DateFormat.getDateInstance().format(Date(it))) }
         }
     }
 }

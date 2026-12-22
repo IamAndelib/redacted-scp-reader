@@ -62,3 +62,6 @@ private fun MutableList<PageRow>.addRows(blocks: List<Block>, at: List<Int>, fra
         }
     }
 }
+
+/** The row that shows the block at [path]: its own, or that of the closed fold or the tabs around it. Below 0 when there is none. */
+internal fun List<PageRow>.rowOf(path: List<Int>): Int = indexOfLast { it is BlockRow && path.take(it.path.size) == it.path }

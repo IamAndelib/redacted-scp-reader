@@ -66,7 +66,11 @@
     <string name="fact_author">AUTHOR</string>
     <string name="fact_license">LICENSE</string>
     <string name="fact_source">SOURCE</string>
+    <string name="fact_copy">COPY OF</string>
     <string name="read">Read · %1$d min</string>
+    <string name="resume">Resume · %1$d min left</string>
+    <string name="from_the_start">From the start</string>
+    <string name="revised">REVISED SINCE LAST ACCESS</string>
     <string name="minutes">%1$d min</string>
     <string name="cross_reference">CROSS-REFERENCE</string>
     <string name="kind_tale">Tale</string>

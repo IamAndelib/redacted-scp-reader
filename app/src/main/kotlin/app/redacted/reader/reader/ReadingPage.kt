@@ -31,6 +31,9 @@ fun ReadingPage(
     onSite: () -> Unit,
     onOriginal: (hint: String?) -> Unit = {},
     onVideo: (Block.Video, name: String) -> Unit = { _, _ -> },
+    /** From its start, even when there is a place to go on at. */
+    fromStart: Boolean = false,
+    onReached: (ReachedPlace) -> Unit = {},
 ) {
     val article = (state as? ReaderState.Shown)?.article
     var sheet by rememberSaveable { mutableStateOf<SheetTab?>(null) }
@@ -66,6 +69,8 @@ fun ReadingPage(
                             onVideo = onVideo,
                             bars = bars,
                             onBars = { bars = it },
+                            resume = if (fromStart) null else state.resume,
+                            onReached = onReached,
                         ) { sheet = it }
                 }
             }
