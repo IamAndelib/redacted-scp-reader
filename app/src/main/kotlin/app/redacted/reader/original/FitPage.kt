@@ -48,7 +48,9 @@ internal const val CENTRE_BOXES =
 internal const val OUTSIDE_CSS =
     "#header,#side-bar,#top-bar,#login-status,#page-options-container,#page-options-bottom,#footer{display:none!important} " +
         "#container-wrap,#container,#content-wrap,#main-content{position:static!important;float:none!important;width:auto!important;" +
-        "min-width:0!important;max-width:none!important;margin:0!important} #main-content{padding:16px!important} body{overflow-x:hidden!important}"
+        "min-width:0!important;max-width:none!important;margin:0!important} #main-content{padding:16px!important} " +
+        // Its links stand without a space between them, so the row can't wrap and widens the whole page (SCP-ES-090: 605 px of 412).
+        ".page-tags a{display:inline-block!important}"
 
 /** Puts [OUTSIDE_CSS] into a page of Wikidot that isn't the English wiki's, once however often it runs. */
 internal const val OUTSIDE_PAGE =

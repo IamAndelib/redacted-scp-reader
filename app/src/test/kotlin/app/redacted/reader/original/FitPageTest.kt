@@ -37,4 +37,17 @@ class FitPageTest {
         assertTrue(PAGE_TOUCHES, PAGE_TOUCHES.contains(OUTSIDE_PAGE))
         assertTrue(OUTSIDE_PAGE, OUTSIDE_PAGE.contains("""/(^|\.)scp-wiki\.wikidot\.com$/.test(h)"""))
     }
+
+    @Test
+    fun `another wiki's row of tags wraps, so it doesn't make the page wider than the screen`() {
+        assertTrue(OUTSIDE_CSS, OUTSIDE_CSS.contains(".page-tags a{display:inline-block!important}"))
+    }
+
+    @Test
+    fun `whatever is still too wide is found by measuring, once the page is there and whenever it changes`() {
+        assertTrue(PAGE_TOUCHES, PAGE_TOUCHES.contains("$CENTRE_BOXES;$KEEP_IN}"))
+        // Run twice, it still watches once.
+        assertTrue(KEEP_IN, KEEP_IN.startsWith("(function(){if(window.redactedKeepIn)return;"))
+        assertTrue(KEEP_IN, KEEP_IN.contains("new ResizeObserver(soon).observe(document.body)"))
+    }
 }
