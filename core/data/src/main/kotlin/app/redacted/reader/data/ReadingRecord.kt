@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
@@ -61,6 +63,8 @@ internal fun recordFile(noBackup: File): File = File(noBackup, "reading_record.p
 /** [clock] is the time of day in milliseconds. */
 internal class SavedRecord(private val store: DataStore<Preferences>, private val marks: KeptMarks, private val clock: () -> Long) :
     ReadingRecord {
+    /** A file's place and the log change together: none is noted while the log is being cleared. */
+    private val places = Mutex()
     private val saved = store.data.catch { if (it is IOException) emit(emptyPreferences()) else throw it }
 
     override val log: Flow<List<LogEntry>> = saved.map { it.lines(OPENED) }.distinctUntilChanged().map { it.map(::logEntry) }
@@ -85,7 +89,7 @@ internal class SavedRecord(private val store: DataStore<Preferences>, private va
 
     override suspend fun mark(slug: String): ReadingMark? = withContext(Dispatchers.IO) { marks.read(slug) }
 
-    override suspend fun read(slug: String, progress: Progress, mark: ReadingMark?) {
+    override suspend fun read(slug: String, progress: Progress, mark: ReadingMark?) = places.withLock {
         // Not on the record any more: the reader cleared it while this was on its way.
         val entry = log.first().find { it.slug == slug } ?: return
         withContext(Dispatchers.IO) { marks.write(slug, mark) }
@@ -106,8 +110,7 @@ internal class SavedRecord(private val store: DataStore<Preferences>, private va
 
     override suspend fun forgetQueries() = change { emptyList() }
 
-    override suspend fun forgetOpened() {
-        // In this order: a place that is noted meanwhile finds its file gone.
+    override suspend fun forgetOpened() = places.withLock {
         write { it -= OPENED }
         withContext(Dispatchers.IO) { marks.forgetAll() }
     }

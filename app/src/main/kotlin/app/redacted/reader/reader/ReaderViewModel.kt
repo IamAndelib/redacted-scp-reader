@@ -101,8 +101,10 @@ class ReaderViewModel @AssistedInject constructor(
             current.value = state
             // Also when the reader leaves at once: a file they saw is on the record.
             if (state is ReaderState.Shown) {
-                withContext(NonCancellable) { record.open(slug, state.article.classes.firstOrNull()?.main) }
-                noted.complete()
+                withContext(NonCancellable) {
+                    record.open(slug, state.article.classes.firstOrNull()?.main)
+                    noted.complete()
+                }
             }
             // Only now, so that the file itself doesn't share the connection with ten lists; apart, so that it can be tried again.
             viewModelScope.launch {

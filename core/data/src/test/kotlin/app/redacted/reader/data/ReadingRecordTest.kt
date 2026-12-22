@@ -7,12 +7,17 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.redacted.reader.model.ObjectClass
 import app.redacted.reader.model.ReadingMark
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -201,5 +206,29 @@ class ReadingRecordTest {
         record.forgetOpened()
         record.read("scp-002", Progress(30, 4), stopped)
         assertNull(record.mark("scp-002"))
+    }
+
+    @Test
+    fun `clearing the log while a place is being noted leaves no place behind`() = runTest {
+        val real = store()
+        var between: suspend () -> Unit = {}
+        // Something happens right after the log was read, before the place is written.
+        val store = object : DataStore<Preferences> by real {
+            override val data = real.data.onEach {
+                between.also { between = {} }()
+            }
+        }
+        val record = record(store)
+        record.open("scp-002", null)
+        var clearing: Job? = null
+        between = {
+            clearing = backgroundScope.launch(Dispatchers.IO) { record.forgetOpened() }
+            // It either gets through now or waits for its turn.
+            withContext(Dispatchers.IO) { withTimeoutOrNull(300) { clearing?.join() } }
+        }
+        record.read("scp-002", Progress(30, 4), stopped)
+        clearing!!.join()
+        assertNull(record.mark("scp-002"))
+        assertEquals(emptyList<LogEntry>(), record.log.first())
     }
 }
