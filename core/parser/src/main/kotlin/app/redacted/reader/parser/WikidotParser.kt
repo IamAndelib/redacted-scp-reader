@@ -371,10 +371,11 @@ class WikidotParser(credits: List<PictureCredit> = emptyList(), private val styl
             "u-faq", "collection", "email", "email-example", "tofrom", "page", "addendum", "paper", "document", "raisa_memo",
             "report-box", "jotting", "notation", "danke", "limit", "modal", "unmargined",
         )
-
-        val INLINE = setOf(
-            "a", "abbr", "b", "big", "br", "cite", "code", "del", "em", "font", "i", "ins", "kbd", "mark", "q", "s",
-            "small", "span", "strong", "sub", "sup", "tt", "u", "wbr",
-        )
     }
 }
+
+/** Tags that stay in the line of text around them, unless they hold a block. */
+internal val INLINE = setOf(
+    "a", "abbr", "b", "big", "br", "cite", "code", "del", "em", "font", "i", "ins", "kbd", "mark", "q", "s", "small", "span",
+    "strong", "sub", "sup", "tt", "u", "wbr",
+)

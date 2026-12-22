@@ -134,14 +134,9 @@ private fun app.redacted.reader.model.Acs.keeps(word: String): Boolean {
     return w in shown || w.isEmpty() || w.startsWith("{$") || w in setOf("none", "null", "n/a", "na", "-", "—")
 }
 
-/** The parser's inline tags: one of these that holds any other tag is read as a block. A user's name stays inline. */
-private val INLINE_TAGS = setOf(
-    "a", "abbr", "b", "big", "br", "cite", "code", "del", "em", "font", "i", "ins", "kbd", "mark", "q", "s", "small", "span",
-    "strong", "sub", "sup", "tt", "u", "wbr",
-)
-
-private fun Element.holdsBlock(): Boolean = normalName() in INLINE_TAGS && !isUserName() &&
-    select("*").any { it.normalName() !in INLINE_TAGS && it.parents().none(Element::isUserName) }
+/** An inline tag that holds any other tag is read as a block by the parser. A user's name stays inline. */
+private fun Element.holdsBlock(): Boolean = normalName() in INLINE && !isUserName() &&
+    select("*").any { it.normalName() !in INLINE && it.parents().none(Element::isUserName) }
 
 private fun String.words() = split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
 
