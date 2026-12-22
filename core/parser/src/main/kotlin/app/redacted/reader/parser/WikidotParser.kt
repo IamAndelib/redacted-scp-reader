@@ -96,7 +96,7 @@ class WikidotParser(credits: List<PictureCredit> = emptyList(), private val styl
             }
         }
         flush()
-        return result
+        return result.stackedLists()
     }
 
     private fun block(element: Element): List<Block> = when (element.normalName()) {

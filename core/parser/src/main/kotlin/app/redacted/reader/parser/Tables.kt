@@ -52,7 +52,7 @@ internal fun WikidotParser.columnsOfLists(rows: List<List<TableCell>>): Block.Ta
 }
 
 /** The words of a heading, or of a paragraph that is all bold: a list's name. */
-private fun Block.lineName(): String? = when (this) {
+internal fun Block.lineName(): String? = when (this) {
     is Block.Heading -> spans.plainText().trim()
 
     // All bold: a plain line above a list says what it holds and stays with it.

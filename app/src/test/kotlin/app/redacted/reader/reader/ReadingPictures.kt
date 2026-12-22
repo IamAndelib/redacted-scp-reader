@@ -286,6 +286,13 @@ class ReadingPictures : Screenshots() {
         )
     }
 
+    /** The same with a title for each table and more pages than fit, in a fold: how "More by" looks. */
+    @Test
+    fun moreBy() = screenshot("more-by") {
+        fun rows(name: String, count: Int) = Block.Table((1..count).map { listOf(cell("$name number $it"), cell("Rating: ${900 - it * 37}")) })
+        Page(listOf(Block.Tabs(listOf(Tab("SCPs", listOf(rows("Lamp", 23))), Tab("Tales", listOf(rows("Stair", 9))), Tab("Art", listOf(rows("Ink", 2)))), columns = true)))
+    }
+
     /** The whole table, as it opens over the page: hairlines, every other row shaded, row names that stay. */
     @Test
     fun fullTable() = listOf(true, false).forEach { dark ->

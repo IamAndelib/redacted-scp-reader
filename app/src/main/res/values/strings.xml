@@ -236,6 +236,7 @@
         <item quantity="other">%d rows</item>
     </plurals>
     <string name="show_all">Show all %1$d</string>
+    <string name="show_less">Show less</string>
     <string name="expand_table">Expand table · %1$s</string>
     <string name="newsprint">Newsprint</string>
     <string name="plain">Plain</string>

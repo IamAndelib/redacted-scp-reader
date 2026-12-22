@@ -3,6 +3,7 @@ package app.redacted.reader.reader
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -12,6 +13,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
@@ -19,6 +21,7 @@ import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
@@ -134,6 +137,27 @@ class FileTabsTest : ScreenTest() {
         screen.onNodeWithText("Tales").performClick()
         screen.onNodeWithText("Tale 6").assertDoesNotExist()
         screen.onNodeWithText("Show all 7").assertExists()
+    }
+
+    @Test
+    fun `a list shown whole closes again from its end, and the reader is back at its start`() {
+        val long = Block.Tabs(listOf(Tab("Files", listOf(Block.Table((1..40).map { row("Lamp $it") }))), columns().tabs[0]), columns = true)
+        screen.setContent {
+            RedactedTheme {
+                Column(Modifier.width(360.dp).height(500.dp).verticalScroll(rememberScrollState())) {
+                    BlockView(text("Before"), actions())
+                    BlockView(long, actions())
+                    repeat(40) { BlockView(text("After $it"), actions()) }
+                }
+            }
+        }
+        screen.onNodeWithText("Show less").assertDoesNotExist()
+        screen.onNodeWithText("Show all 40").performClick()
+        screen.onNodeWithText("Show less").performScrollTo().performClick()
+        screen.waitForIdle()
+        screen.onNodeWithText("Lamp 40").assertDoesNotExist()
+        screen.onNodeWithText("Lamp 1").assertIsDisplayed()
+        screen.onNodeWithText("Show all 40").assertIsDisplayed()
     }
 
     @Test

@@ -24,8 +24,17 @@ internal fun styledContent(html: String, styles: Styles = Styles.NONE): Element 
 
 /** The words of [html] that are in none of the [blocks]. */
 internal fun lostWords(html: String, blocks: List<Block>, styles: Styles = Styles.NONE): List<String> {
-    val before = styledContent(html, styles).readable()
-    return before.words().toMutableList().apply { blocks.flatMap { it.text().words() }.forEach(::remove) }
+    val page = styledContent(html, styles)
+    val saidOnce = blocks.repeatedTitles(page)
+    val before = page.readable()
+    return before.words().toMutableList().apply { (blocks.flatMap { it.text().words() } + saidOnce).forEach(::remove) }
+}
+
+/** Lists of one title share a tab, which says it once: the words of its other copies on the [page]. */
+private fun List<Block>.repeatedTitles(page: Element): List<String> {
+    val titles = page.select("th").map { it.text().trim() }.groupingBy { it }.eachCount()
+    return everyBlock().filterIsInstance<Block.Tabs>().filter { it.columns }.flatMap { it.tabs }.map { it.title }.distinct()
+        .flatMap { title -> List((titles[title] ?: 1) - 1) { title.words() }.flatten() }
 }
 
 /**
