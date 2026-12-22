@@ -5,9 +5,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -88,21 +88,20 @@ internal fun OverPage(
     }
 }
 
-/** To the top and to the end of the page. Each keeps its place when the other goes, and goes where it would lead nowhere. */
+/** To the top and to the end of the page. One that would lead nowhere goes, and the other then has the lowest place. */
 @Composable
-internal fun EdgeButtons(edges: Edges, onTop: () -> Unit, onEnd: () -> Unit, modifier: Modifier = Modifier) =
-    Column(modifier, Arrangement.spacedBy(12.dp)) {
-        EdgeButton(!edges.top, Glyphs.UP, stringResource(R.string.to_top), onTop)
-        EdgeButton(!edges.end, Glyphs.DOWN, stringResource(R.string.to_end), onEnd)
-    }
+internal fun EdgeButtons(edges: Edges, onTop: () -> Unit, onEnd: () -> Unit, modifier: Modifier = Modifier) = Column(modifier) {
+    EdgeButton(!edges.top, Glyphs.UP, stringResource(R.string.to_top), onTop)
+    EdgeButton(!edges.end, Glyphs.DOWN, stringResource(R.string.to_end), onEnd)
+}
 
 @Composable
-private fun EdgeButton(shown: Boolean, glyph: String, label: String, onClick: () -> Unit) = Box(Modifier.size(48.dp)) {
+private fun ColumnScope.EdgeButton(shown: Boolean, glyph: String, label: String, onClick: () -> Unit) =
     AnimatedVisibility(shown, enter = fadeIn(), exit = fadeOut()) {
         val colors = MaterialTheme.colorScheme
         Surface(
             onClick,
-            Modifier.size(48.dp),
+            Modifier.padding(top = 12.dp).size(48.dp),
             shape = CircleShape,
             color = colors.surfaceContainer,
             contentColor = colors.primary,
@@ -110,7 +109,6 @@ private fun EdgeButton(shown: Boolean, glyph: String, label: String, onClick: ()
             border = BorderStroke(1.dp, colors.outline),
         ) { Box(contentAlignment = Alignment.Center) { Glyph(glyph, label, size = 26.dp) } }
     }
-}
 
 /** To the very end of the last item, which can be higher than the screen. */
 internal suspend fun LazyListState.goToEnd() {

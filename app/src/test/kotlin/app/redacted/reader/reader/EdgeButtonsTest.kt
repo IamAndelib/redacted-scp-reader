@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -35,7 +36,9 @@ class EdgeButtonsTest : ScreenTest() {
                 items(20) { Box(Modifier.fillMaxWidth().height(if (it == 0) first else 50.dp)) }
                 item { Box(Modifier.fillMaxWidth().height(900.dp)) }
             }
-            EdgeButtons(rememberEdges(list), { done += "top" }, { done += "end" })
+            Box(Modifier.size(360.dp, 500.dp), Alignment.BottomEnd) {
+                EdgeButtons(rememberEdges(list), { done += "top" }, { done += "end" })
+            }
         }
     }
 
@@ -85,13 +88,15 @@ class EdgeButtonsTest : ScreenTest() {
     }
 
     @Test
-    fun `each keeps its place when the other goes`() {
+    fun `the button left alone has the lowest place`() {
         page()
+        fun bottom(said: String) = screen.onNodeWithContentDescription(said).fetchSemanticsNode().boundsInRoot.bottom
         moveBy(400)
-        val before = screen.onNodeWithContentDescription("To the end").fetchSemanticsNode().boundsInRoot
-        moveBy(-400)
-        assertEquals(before, screen.onNodeWithContentDescription("To the end").fetchSemanticsNode().boundsInRoot)
-        screen.onNodeWithContentDescription("To the end").performClick()
-        assertEquals(listOf("end"), done)
+        val lowest = bottom("To the end")
+        assertTrue(bottom("To the top") < lowest)
+        moveBy(5000)
+        assertEquals(lowest, bottom("To the top"), 1f)
+        screen.onNodeWithContentDescription("To the top").performClick()
+        assertEquals(listOf("top"), done)
     }
 }

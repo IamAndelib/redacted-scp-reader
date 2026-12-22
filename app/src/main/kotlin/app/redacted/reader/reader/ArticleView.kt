@@ -129,6 +129,9 @@ internal fun ArticleView(
         }
     }
 
+    // The place bar and the buttons above it come and go together.
+    val offersEdges = bars && placeBar
+
     fun leave(go: suspend () -> Unit) {
         backtrack.jumped(place.here)
         scope.launch {
@@ -194,8 +197,8 @@ internal fun ArticleView(
                     start = PageMargin,
                     end = PageMargin,
                     top = 24.dp - ItemGap,
-                    bottom = 24.dp + (if (backtrack.canGoBack) BacktrackHeight else 0.dp) +
-                        (if (bars && placeBar) PlaceBarHeight else 0.dp),
+                    bottom = 24.dp + (if (backtrack.canGoBack || offersEdges) BacktrackHeight else 0.dp) +
+                        (if (offersEdges) PlaceBarHeight else 0.dp),
                 ),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -243,12 +246,12 @@ internal fun ArticleView(
             OverPage(
                 backtrack.canGoBack,
                 rememberEdges(place.list),
-                offersEdges = bars && placeBar && !place.list.isScrollInProgress,
+                offersEdges = offersEdges && !place.list.isScrollInProgress,
                 onBacktrack = { backtrack.back()?.let { scope.launch { goBack(it) } } },
                 onTop = { leave { place.goTo(Place(0, 0f)) } },
                 onEnd = { leave { place.list.goToEnd() } },
             )
-            AnimatedVisibility(bars && placeBar, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
+            AnimatedVisibility(offersEdges, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
                 val left = remember(article) { minutesLeft(article.blocks) }
                 val now by remember(left, titles) {
                     derivedStateOf { left[blockAt(place.list.firstVisibleItemIndex).coerceIn(left.indices)] }

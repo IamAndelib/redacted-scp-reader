@@ -378,6 +378,8 @@ class ReadingPageTest : ScreenTest() {
         val bar = screen.onNodeWithText("Backtrack").getBoundsInRoot()
         assertTrue("the way on ends at ${site.bottom}, the way back begins at ${bar.top}", site.bottom <= bar.top)
         screen.onAllNodesWithContentDescription("To the end").assertCountEquals(0)
+        val up = screen.onNodeWithContentDescription("To the top").getBoundsInRoot()
+        assertTrue("the way on ends at ${site.bottom}, the button begins at ${up.top}", site.bottom <= up.top)
         screen.onNodeWithContentDescription("To the top").performClick()
         isAtTop("Special Containment Procedures")
         screen.onNodeWithText("Backtrack").performClick()
