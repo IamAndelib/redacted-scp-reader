@@ -21,7 +21,8 @@ class FileSearch(files: Collection<ListedFile>) {
         written.map(::Title).forEach { title -> title.words.toSet().forEach { getOrPut(it, ::mutableListOf) += title } }
     }
 
-    fun find(query: String): Found = slugFor(query)?.let { byNumber(query, it) } ?: byWords(words(query.take(LONGEST)).take(MOST_WORDS))
+    fun find(query: String): Found =
+        slugFor(query)?.let { byNumber(query, it) } ?: byWords(words(query.take(LONGEST)).withoutArticles().take(MOST_WORDS))
 
     private fun byNumber(query: String, slug: String): Found {
         val number = fileNumber(slug)?.toIntOrNull() ?: return Found(slug)
@@ -33,26 +34,36 @@ class FileSearch(files: Collection<ListedFile>) {
         return Found(exact, begun.take(MOST))
     }
 
+    /** [typed] comes without articles: "the" is easily added or forgotten. */
     private fun byWords(typed: List<String>): Found {
         if (typed.isEmpty()) return Found()
-        val readings = typed.mapIndexed { index, word -> if (isKnown(word, last = index == typed.lastIndex)) listOf(word) else near(word) }
-        if (readings.any { it.isEmpty() }) return Found()
-        likeliest(readings).take(MOST_READINGS).forEach { words ->
-            val files = having(words)
-            if (files.isNotEmpty()) return Found(files = files, readAs = words.joinToString(" ").takeIf { words != typed })
-        }
-        return Found()
+        val files = having(typed)
+        if (files.isNotEmpty()) return Found(files = files)
+        val read = corrected(typed) ?: return Found()
+        return Found(files = having(read), readAs = read.joinToString(" "))
     }
 
-    private fun isKnown(word: String, last: Boolean) = word in titles || (last && titles.keys.any { it.startsWith(word) })
+    /** The words of the title that takes the fewest corrections in all; between equals, the one with the least besides. */
+    private fun corrected(typed: List<String>): List<String>? {
+        val near = typed.map { near(it, alone = typed.size == 1) }
+        val readings = near.minBy { it.size }.keys.flatMap { titles[it].orEmpty() }.distinct().mapNotNull { title ->
+            val words = near.map { words -> title.words.filter { it in words }.minByOrNull(words::getValue) ?: return@mapNotNull null }
+            title to words
+        }
+        return readings.minWithOrNull(
+            compareBy(
+                { (_, words) -> words.indices.sumOf { near[it].getValue(words[it]) } },
+                { (_, words) -> words.indices.count { words[it][0] != typed[it][0] } },
+                { (title, _) -> title.bare.size },
+                { (title, _) -> title.file.number },
+            ),
+        )?.second
+    }
 
-    /** The words of the titles that [typed] may stand for, the likeliest first. */
-    private fun near(typed: String): List<String> {
-        val most = mistakesAllowed(typed)
-        if (most == 0) return emptyList()
-        return titles.keys.mapNotNull { word -> mistakes(typed, word, most)?.let { word to it } }
-            .sortedWith(compareBy({ it.second }, { it.first[0] != typed[0] }, { -titles.getValue(it.first).size }, { it.first }))
-            .take(MOST_NEAR).map { it.first }
+    /** The words of the titles that [typed] may stand for, each with its number of mistakes. */
+    private fun near(typed: String, alone: Boolean): Map<String, Int> {
+        val most = mistakesAllowed(typed, alone)
+        return buildMap { titles.keys.forEach { word -> mistakes(typed, word, most)?.let { put(word, it) } } }
     }
 
     /** The files whose titles have all these words; the last word may be the beginning of one. */
@@ -71,8 +82,6 @@ class FileSearch(files: Collection<ListedFile>) {
     private companion object {
         const val LONGEST = 100
         const val MOST_WORDS = 8
-        const val MOST_NEAR = 8
-        const val MOST_READINGS = 64
         const val MOST = 50
     }
 }
@@ -90,18 +99,10 @@ private fun List<String>.withoutArticles() = filterNot { it in Articles }.ifEmpt
 private fun List<String>.beginsWith(words: List<String>) =
     size >= words.size && take(words.size - 1) == words.dropLast(1) && get(words.lastIndex).startsWith(words.last())
 
-/** One word of each list, the combinations of the likeliest words first. */
-private fun likeliest(readings: List<List<String>>): Sequence<List<String>> =
-    (0..readings.sumOf { it.lastIndex }).asSequence().flatMap { withRanks(readings, it) }
-
-private fun withRanks(readings: List<List<String>>, sum: Int): Sequence<List<String>> {
-    if (readings.isEmpty()) return if (sum == 0) sequenceOf(emptyList()) else emptySequence()
-    val (first, rest) = readings.first() to readings.drop(1)
-    return (0..minOf(sum, first.lastIndex)).asSequence().flatMap { rank -> withRanks(rest, sum - rank).map { listOf(first[rank]) + it } }
-}
-
-private fun mistakesAllowed(word: String) = when {
-    word.length < 4 -> 0
+/** A word of three letters is near too many others, unless the words beside it narrow them down. */
+private fun mistakesAllowed(word: String, alone: Boolean) = when {
+    word.length < 3 -> 0
+    word.length == 3 && alone -> 0
     word.length < 6 -> 1
     else -> 2
 }

@@ -120,4 +120,20 @@ class FileSearchTest {
         assertEquals(Found(), search.find("000"))
         assertEquals(listOf(17, 40, 41, 52), numbers("0").take(4))
     }
+
+    @Test
+    fun `a wrong letter in a word of three is forgiven beside other words, not alone`() {
+        assertEquals(listOf(1730), numbers("the ise fair"))
+        assertEquals(emptyList<Int>(), numbers("ixe"))
+    }
+
+    @Test
+    fun `the right word is found however many others are as near`() {
+        val others = ('a'..'z').filter { it != 'o' }.mapIndexed { i, letter -> ListedFile(3000 + i, "B${letter}x of Nails") }
+        val search = FileSearch(others + ListedFile(3100, "Box of Rain"))
+        assertEquals(Found(files = listOf(ListedFile(3100, "Box of Rain")), readAs = "box rain"), search.find("b0x rain"))
+    }
+
+    @Test
+    fun `an article too many doesn't matter`() = assertEquals(listOf(1730), numbers("the ice fair"))
 }
