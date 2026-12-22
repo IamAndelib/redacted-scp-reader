@@ -20,7 +20,7 @@ internal fun withheld(element: Element): Block.Unsupported {
     return Block.Unsupported(handedOn(element), hint)
 }
 
-/** The part's HTML without what the page hides and without the marks the page's styles left (ruling 10). */
+/** The part's HTML without what the page hides and without the marks the page's styles left. */
 private fun handedOn(element: Element): String = element.clone().apply {
     // A hidden footnote list or credits window is still read, as everywhere else on the page.
     select("*").filter { it != this && it.isHidden() }.forEach { hidden ->
