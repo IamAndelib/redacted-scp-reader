@@ -1,6 +1,7 @@
 package app.redacted.reader.parser
 
 import app.redacted.reader.model.Block
+import app.redacted.reader.model.LogLine
 import app.redacted.reader.model.Span
 import app.redacted.reader.model.headText
 import app.redacted.reader.model.plainText
@@ -79,6 +80,8 @@ internal fun List<Block>.pictures(): List<Block.Image> = flatMap { listOfNotNull
 internal fun List<Block>.depth(): Int = maxOfOrNull { if (it.children().isEmpty()) 0 else 1 + it.children().depth() } ?: 0
 
 private fun Element.readable(): String {
+    // A footnote's number parts the words around it, as its mark does on screen.
+    select("sup.footnoteref, .fnnum").forEach { it.before(" ").after(" ") }
     select(LEFT_OUT).remove()
     // A picture splits the words around it, as the page shows them; the parser makes it a block of its own. A user's
     // small picture belongs to their name.
@@ -152,15 +155,42 @@ private fun Block.children(): List<Block> = when (this) {
 }
 
 internal fun Block.text(): String = when (this) {
-    is Block.Heading -> spans.plainText()
-    is Block.Paragraph -> spans.plainText()
-    is Block.Image -> caption.plainText()
+    is Block.Heading -> spans.shownText()
+    is Block.Paragraph -> spans.shownText()
+    is Block.Image -> caption.shownText()
     is Block.Unsupported -> readHtml(html).body().readable()
     is Block.Collapsible -> "$showLabel $hideLabel"
     is Block.Code -> text
     is Block.Tabs -> tabs.joinToString(" ") { it.title }
-    is Block.Footnotes -> notes.joinToString(" ") { it.spans.plainText() }
-    is Block.Log -> plainText()
+    is Block.Footnotes -> notes.joinToString(" ") { it.spans.shownText() }
+    is Block.Log -> parted().plainText()
     is Block.Clipping -> headText()
     else -> ""
 } + children().joinToString("") { " " + it.text() }
+
+/** The text of [Span]s, where a footnote's number parts the words around it, as its mark does on screen. */
+private fun List<Span>.shownText(): String = parted().plainText()
+
+private fun List<Span>.parted(): List<Span> = map { span ->
+    when (span) {
+        is Span.FootnoteRef -> Span.Text(" ")
+        is Span.Bold -> Span.Bold(span.spans.parted())
+        is Span.Italic -> Span.Italic(span.spans.parted())
+        is Span.Strike -> Span.Strike(span.spans.parted())
+        is Span.Underline -> Span.Underline(span.spans.parted())
+        is Span.Link -> Span.Link(span.href, span.spans.parted())
+        else -> span
+    }
+}
+
+/** A log with its footnote numbers parting the words around them, see [shownText]. */
+private fun Block.Log.parted() = copy(
+    fields = fields.map { it.copy(spans = it.spans.parted()) },
+    lines = lines.map { line ->
+        when (line) {
+            is LogLine.Said -> line.copy(spans = line.spans.parted())
+            is LogLine.Action -> line.copy(spans = line.spans.parted())
+            is LogLine.Marker -> line
+        }
+    },
+)

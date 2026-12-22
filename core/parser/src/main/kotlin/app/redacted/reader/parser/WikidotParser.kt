@@ -41,7 +41,8 @@ class WikidotParser(credits: List<PictureCredit> = emptyList(), private val styl
         styles.apply(content)
         about.clear()
         warning = null
-        val story = findLogs(blocks(content))
+        val notes = popUpNotes(content)
+        val story = findLogs(blocks(content)).withNotes(notes)
         // Notes by the authors (credits, thanks, licenses of pictures) are kept, folded, at the end.
         val label = warning
         return when {
