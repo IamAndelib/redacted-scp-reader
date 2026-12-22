@@ -17,20 +17,33 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toIntRect
+import androidx.compose.ui.unit.toRect
 import androidx.compose.ui.util.lerp
 import app.redacted.reader.R
 import app.redacted.reader.designsystem.FolderBack
@@ -45,7 +58,10 @@ import app.redacted.reader.model.fileName
 import app.redacted.reader.model.fileNumber
 import app.redacted.reader.model.minutes
 
-/** As small as the folder is where it comes from, and how far down on the screen that is: the query field. */
+/** Marks the front of the folder, for tests of where it is. */
+internal const val FOLDER = "folder"
+
+/** As small as the folder is when it comes from the query field, and how far down on the screen that is. */
 private const val SMALLEST = 0.06f
 private const val FROM = 0.87f
 
@@ -61,6 +77,7 @@ fun OpeningScreen(
     onRead: () -> Unit,
     onBack: () -> Unit,
     onRetry: () -> Unit,
+    from: Rect? = null,
     onPaper: (Rect) -> Unit = {},
 ) {
     val article = (state as? ReaderState.Shown)?.article
@@ -77,21 +94,24 @@ fun OpeningScreen(
         Box(Modifier.windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))) {
             Desk(
                 motion,
+                rememberOrigin(from),
                 back = { FolderBack(classLabel?.main) },
                 paper = { if (article != null) Summary(article, Modifier.onGloballyPositioned { onPaper(it.boundsInRoot()) }) },
                 front = {
-                    FolderFront(
-                        fileNumber(slug) ?: article?.title ?: fileName(slug),
-                        classLabel?.let { className(it) } ?: stringResource(R.string.file),
-                        classLabel?.main,
-                    ) {
-                        if (article != null) {
-                            FolderButton(onRead) { Text(stringResource(R.string.read, minutes(article.blocks))) }
-                        } else if (state is ReaderState.Problem) {
-                            Problem(state.kind, onRetry)
-                        } else {
-                            // A slow file: the folder says it is on its way, in the folder's own ink.
-                            Declassifying(Modifier.fillMaxWidth(), ink = OnClassColor, words = OnClassColor)
+                    Box(Modifier.testTag(FOLDER), propagateMinConstraints = true) {
+                        FolderFront(
+                            fileNumber(slug) ?: article?.title ?: fileName(slug),
+                            classLabel?.let { className(it) } ?: stringResource(R.string.file),
+                            classLabel?.main,
+                        ) {
+                            if (article != null) {
+                                FolderButton(onRead) { Text(stringResource(R.string.read, minutes(article.blocks))) }
+                            } else if (state is ReaderState.Problem) {
+                                Problem(state.kind, onRetry)
+                            } else {
+                                // A slow file: the folder says it is on its way, in the folder's own ink.
+                                Declassifying(Modifier.fillMaxWidth(), ink = OnClassColor, words = OnClassColor)
+                            }
                         }
                     }
                 },
@@ -111,10 +131,68 @@ private fun Problem(kind: ProblemKind, onRetry: () -> Unit) {
     if (kind != ProblemKind.NOT_FOUND) FolderButton(onRetry) { Text(stringResource(R.string.try_again)) }
 }
 
+/** Where the folder comes from and goes back to. */
+private sealed interface Origin {
+    /** The query field, at the bottom of the screen. */
+    data object Query : Origin
+
+    /** Something on the screen that was tapped. */
+    data class Tapped(val place: Rect) : Origin
+
+    /** What was tapped is somewhere else by now. */
+    data object Gone : Origin
+}
+
+/** The place counts as long as the window keeps the size it had when the file was opened. */
+@Composable
+private fun rememberOrigin(from: Rect?): Origin {
+    val window = LocalWindowInfo.current.containerSize
+    val before = rememberSaveable { window.packed() }
+    return when {
+        from == null -> Origin.Query
+        before != window.packed() || !window.toIntRect().toRect().overlaps(from) -> Origin.Gone
+        else -> Origin.Tapped(from)
+    }
+}
+
+private fun IntSize.packed() = listOf(width, height)
+
+/** Draws the whole desk so that its [folder] is on its way from [origin]. [folder] is on the screen, [corner] is the desk's. */
+private fun GraphicsLayerScope.comesFrom(origin: Origin, folder: Rect, corner: Offset, motion: FolderMotion) {
+    val away = 1 - motion.place.value
+    alpha = motion.seen.value
+    val (smallest, start) = when (origin) {
+        Origin.Query -> SMALLEST to Offset(corner.x + size.width / 2, corner.y + size.height * FROM)
+
+        is Origin.Tapped -> minOf(origin.place.width / folder.width, origin.place.height / folder.height) to origin.place.center
+
+        Origin.Gone -> {
+            alpha *= motion.place.value
+            return
+        }
+    }
+    val middle = folder.center - corner
+    val scale = lerp(1f, smallest, away)
+    scaleX = scale
+    scaleY = scale
+    transformOrigin = TransformOrigin(middle.x / size.width, middle.y / size.height)
+    val way = start - folder.center
+    translationX = way.x * away
+    translationY = way.y * away
+}
+
 /** Lays out the folder, and the paper above it. On a phone held sideways the paper comes out at the side. */
 @Composable
-private fun Desk(motion: FolderMotion, back: @Composable () -> Unit, paper: @Composable () -> Unit, front: @Composable () -> Unit) {
-    var middle by remember { mutableIntStateOf(0) }
+private fun Desk(
+    motion: FolderMotion,
+    origin: Origin,
+    back: @Composable () -> Unit,
+    paper: @Composable () -> Unit,
+    front: @Composable () -> Unit,
+) {
+    // The folder's front as it is laid out, and where this layout is on the screen.
+    var folderPlace by remember { mutableStateOf(IntRect.Zero) }
+    var corner by remember { mutableStateOf(Offset.Zero) }
     // How much of the paper reaches below the folder and must not be seen there.
     var below by remember { mutableIntStateOf(0) }
     Layout(
@@ -127,13 +205,8 @@ private fun Desk(motion: FolderMotion, back: @Composable () -> Unit, paper: @Com
             },
             front,
         ),
-        Modifier.fillMaxSize().graphicsLayer {
-            val scale = lerp(SMALLEST, 1f, motion.place.value)
-            scaleX = scale
-            scaleY = scale
-            alpha = motion.seen.value
-            transformOrigin = TransformOrigin(0.5f, middle / size.height)
-            translationY = (size.height * FROM - middle) * (1 - motion.place.value)
+        Modifier.fillMaxSize().onPlaced { corner = it.positionInRoot() }.graphicsLayer {
+            comesFrom(origin, folderPlace.toRect().translate(corner), corner, motion)
         },
     ) { (backs, papers, fronts), space ->
         val sideways = space.maxWidth > space.maxHeight && space.maxHeight < 560.dp.roundToPx()
@@ -165,7 +238,7 @@ private fun Desk(motion: FolderMotion, back: @Composable () -> Unit, paper: @Com
                 sheet.placeRelative(x + inset, top)
             }
             folder.placeRelative(x, y)
-            middle = y + folder.height / 2
+            folderPlace = IntRect(IntOffset(x, y), IntSize(folder.width, folder.height))
         }
     }
 }

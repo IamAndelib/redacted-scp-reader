@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -36,6 +37,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import app.redacted.reader.archive.ArchiveScreen
+import app.redacted.reader.archive.OpenFile
 import app.redacted.reader.archive.SeriesScreen
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
@@ -69,8 +71,16 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object Evidence
 
-/** One file, over the whole screen. With [summary], it opens at its folder. */
-@Serializable data class ReadFile(val slug: String, val summary: Boolean = false)
+/**
+ * One file, over the whole screen. With [summary], it opens at its folder, which comes out of [from]: the left, top, right
+ * and bottom of what was tapped, if that is known.
+ */
+@Serializable data class ReadFile(val slug: String, val summary: Boolean = false, val from: List<Float> = emptyList())
+
+/** A file opened at its folder, from the place [from] on the screen. */
+private fun folderOf(slug: String, from: Rect?) = ReadFile(slug, summary = true, from?.run { listOf(left, top, right, bottom) }.orEmpty())
+
+private fun ReadFile.place(): Rect? = from.takeIf { it.size == 4 }?.let { (left, top, right, bottom) -> Rect(left, top, right, bottom) }
 
 /** A video in the viewing room; [original] and [title] open the wiki's page when it can't play in apps. */
 @Serializable data class Footage(val site: String, val id: String, val name: String, val original: String, val title: String)
@@ -114,12 +124,12 @@ fun ReaderApp() {
             composable<Tabs> { entry ->
                 TabScreens(
                     onQuery = { if (entry.isOnScreen()) navController.navigate(Query) },
-                    onOpen = { if (entry.isOnScreen()) navController.navigate(ReadFile(it, summary = true)) },
+                    onOpen = { slug, from -> if (entry.isOnScreen()) navController.navigate(folderOf(slug, from)) },
                 )
             }
             composable<Query> { entry ->
                 QueryScreen(
-                    onOpen = { if (entry.isOnScreen()) navController.navigate(ReadFile(it, summary = true)) },
+                    onOpen = { slug, from -> if (entry.isOnScreen()) navController.navigate(folderOf(slug, from)) },
                     onBack = { if (entry.isOnScreen()) navController.popBackStack() },
                 )
             }
@@ -130,6 +140,7 @@ fun ReaderApp() {
                         slug = entry.toRoute<ReadFile>().slug,
                         stage,
                         shown = transition,
+                        from = entry.toRoute<ReadFile>().place(),
                         onRead = { entry.savedStateHandle[STAGE] = Stage.READING },
                         onBack = { if (entry.isOnScreen()) navController.popBackStack() },
                         onOpen = { if (entry.isOnScreen()) navController.navigate(ReadFile(it)) },
@@ -181,7 +192,7 @@ private fun NavBackStackEntry.isOnScreen() = lifecycle.currentState == Lifecycle
 
 /** The tabs and the screens behind them: a bar at the bottom on phones, a rail at the side on wide screens. */
 @Composable
-internal fun TabScreens(onQuery: () -> Unit, onOpen: (slug: String) -> Unit) {
+internal fun TabScreens(onQuery: () -> Unit, onOpen: OpenFile) {
     val navController = rememberNavController()
     val entry by navController.currentBackStackEntryAsState()
 

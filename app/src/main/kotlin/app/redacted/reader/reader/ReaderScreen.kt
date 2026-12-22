@@ -29,12 +29,14 @@ import app.redacted.reader.model.siteOf
 import app.redacted.reader.model.sourceUrl
 import app.redacted.reader.model.withheldParts
 
-/** A file: its summary in a folder, then its text. [shown] is the screen's own coming and going. */
+/** A file: its summary in a folder, then its text. [shown] is the screen's own coming and going, [from] where its
+ * folder comes from. */
 @Composable
 fun ReaderScreen(
     slug: String,
     stage: Stage,
     shown: Transition<EnterExitState>,
+    from: Rect?,
     onRead: () -> Unit,
     onBack: () -> Unit,
     onOpen: (slug: String) -> Unit,
@@ -55,7 +57,7 @@ fun ReaderScreen(
     val opening by remember { derivedStateOf { grown.value < 1f } }
     val reading by remember { derivedStateOf { grown.value > 0f } }
     CompositionLocalProvider(LocalStacks provides (stacks ?: LocalStacks.current)) {
-        if (opening) OpeningScreen(slug, state, shown, onRead, onBack, viewModel::load) { paper = it }
+        if (opening) OpeningScreen(slug, state, shown, onRead, onBack, viewModel::load, from) { paper = it }
         // Without the settings the page would show up in the wrong color first.
         val known = settings
         if (reading && known != null) {

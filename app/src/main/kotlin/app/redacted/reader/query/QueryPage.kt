@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
 import app.redacted.reader.archive.FileRow
+import app.redacted.reader.archive.OpenFile
 import app.redacted.reader.archive.ShelfHeading
 import app.redacted.reader.archive.Side
 import app.redacted.reader.archive.StackFile
@@ -81,7 +82,7 @@ data class QueryState(
 }
 
 class QueryActions(
-    val onOpen: (slug: String) -> Unit = {},
+    val onOpen: OpenFile = { _, _ -> },
     val onForget: (query: String) -> Unit = {},
     val onForgetAll: () -> Unit = {},
     val onBack: () -> Unit = {},
@@ -95,7 +96,7 @@ internal fun QueryPage(state: QueryState, field: TextFieldState, actions: QueryA
     var going by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(going, state) {
         if (going == null || state.asked != typed) return@LaunchedEffect
-        if (going == typed) state.first?.let { actions.onOpen(it.slug) }
+        if (going == typed) state.first?.let { actions.onOpen(it.slug, null) }
         going = null
     }
     Column(Modifier.safeDrawingPadding()) {
@@ -138,7 +139,7 @@ private fun LastQuery(query: String, onAgain: () -> Unit, onForget: () -> Unit) 
     HorizontalDivider()
 }
 
-private fun LazyListScope.found(state: QueryState, typed: String, onOpen: (slug: String) -> Unit) {
+private fun LazyListScope.found(state: QueryState, typed: String, onOpen: OpenFile) {
     val exact = state.exact
     when {
         exact != null -> {

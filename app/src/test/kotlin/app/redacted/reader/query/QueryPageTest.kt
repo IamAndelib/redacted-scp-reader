@@ -26,7 +26,7 @@ import org.junit.Test
 class QueryPageTest : ScreenTest() {
     private val done = mutableListOf<String>()
     private val actions = QueryActions(
-        { done += "open $it" },
+        { slug, _ -> done += "open $slug" },
         { done += "forget $it" },
         { done += "forget all" },
         { done += "back" },

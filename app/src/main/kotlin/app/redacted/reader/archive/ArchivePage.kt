@@ -66,7 +66,7 @@ internal fun ArchivePage(stacks: Stacks, view: ArchiveView, actions: ArchiveActi
     }
 
 /** In the same view as the rest, and no more of it than leaves the series in sight. */
-private fun LazyGridScope.lastOpened(files: List<StackFile>, view: ArchiveView, onOpen: (slug: String) -> Unit) {
+private fun LazyGridScope.lastOpened(files: List<StackFile>, view: ArchiveView, onOpen: OpenFile) {
     wide("last opened") { ShelfHeading(stringResource(R.string.last_opened), files.size.toString()) }
     when (view) {
         ArchiveView.FOLDERS -> wide("last shelf") { Shelf(files.size, { files[it].slug }, titled = true, onOpen) { files[it] } }
@@ -84,7 +84,7 @@ private fun SeriesShelf(series: Int, stacks: Stacks, actions: ArchiveActions) = 
 
 /** The folders of some numbers, each with nothing but its number. */
 @Composable
-internal fun NumberShelf(numbers: IntRange, stacks: Stacks, onOpen: (slug: String) -> Unit) =
+internal fun NumberShelf(numbers: IntRange, stacks: Stacks, onOpen: OpenFile) =
     Shelf(numbers.count(), { numbers.first + it }, titled = false, onOpen) { stacks.file(numbers.first + it) }
 
 @Composable

@@ -20,14 +20,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -74,11 +79,22 @@ internal fun said(file: StackFile): String {
     ).joinToString()
 }
 
+/** Opens a file, whose folder comes out of the place [from] where it was tapped, if that was a place on the screen. */
+typealias OpenFile = (slug: String, from: Rect?) -> Unit
+
 /** Tapped, the file opens. An unassigned number has nothing to open. */
 @Composable
-private fun Modifier.opens(file: StackFile, onOpen: (slug: String) -> Unit): Modifier {
+private fun Modifier.opens(file: StackFile, onOpen: OpenFile): Modifier {
     val words = said(file)
-    return then(if (file.written) Modifier.clickable(role = Role.Button) { onOpen(file.slug) } else Modifier)
+    val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    return onPlaced { place[0] = it }
+        .then(
+            if (file.written) {
+                Modifier.clickable(role = Role.Button) { onOpen(file.slug, place[0]?.takeIf { it.isAttached }?.boundsInRoot()) }
+            } else {
+                Modifier
+            },
+        )
         .clearAndSetSemantics { contentDescription = words }
 }
 
@@ -88,7 +104,7 @@ internal fun folderScale(): Float = LocalDensity.current.fontScale.coerceIn(1f, 
 
 /** A file as a folder: with its [titled] name on it, or only its number. The paper shows once it has been opened. */
 @Composable
-internal fun StackFolder(file: StackFile, titled: Boolean, onOpen: (slug: String) -> Unit) {
+internal fun StackFolder(file: StackFile, titled: Boolean, onOpen: OpenFile) {
     val density = LocalDensity.current.density * folderScale()
     CompositionLocalProvider(LocalDensity provides Density(density, 1f)) {
         Box(Modifier.clip(FolderCorners).opens(file, onOpen)) {
@@ -106,7 +122,7 @@ private val NoLift = { 0f }
 
 /** A file as a number in a table: filled once it has been opened, outlined in its class color before. */
 @Composable
-internal fun NumberCell(file: StackFile, onOpen: (slug: String) -> Unit) = Box(Modifier.clip(Corners).opens(file, onOpen)) {
+internal fun NumberCell(file: StackFile, onOpen: OpenFile) = Box(Modifier.clip(Corners).opens(file, onOpen)) {
     val shape = Modifier.fillMaxWidth().height(46.dp * folderScale())
     val number = file.number?.let(::numberText) ?: file.title
     if (!file.written) {
@@ -132,7 +148,7 @@ internal fun CellText(text: String, color: Color) = Text(
 
 /** A file as a line: a square in its class color, its number and title, and what is known of its class. */
 @Composable
-internal fun FileRow(file: StackFile, onOpen: (slug: String) -> Unit, isLast: Boolean = false) = Column {
+internal fun FileRow(file: StackFile, onOpen: OpenFile, isLast: Boolean = false) = Column {
     Row(
         Modifier.clip(FolderCorners).opens(file, onOpen).fillMaxWidth().heightIn(min = 68.dp),
         Arrangement.spacedBy(14.dp),

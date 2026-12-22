@@ -31,7 +31,7 @@ class ArchivePageTest : ScreenTest() {
     private val actions = ArchiveActions(
         { view = it },
         { done += "series $it" },
-        { done += it },
+        { slug, _ -> done += slug },
         { done += "query" },
         { done += "back" },
     )

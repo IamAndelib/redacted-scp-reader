@@ -57,7 +57,7 @@ import app.redacted.reader.query.QueryBar
 class ArchiveActions(
     val onView: (ArchiveView) -> Unit = {},
     val onSeries: (series: Int) -> Unit = {},
-    val onOpen: (slug: String) -> Unit = {},
+    val onOpen: OpenFile = { _, _ -> },
     val onQuery: () -> Unit = {},
     val onBack: () -> Unit = {},
 )

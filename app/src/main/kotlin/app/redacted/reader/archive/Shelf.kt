@@ -69,7 +69,7 @@ internal fun Detail(text: String, modifier: Modifier = Modifier) = Text(
 
 /** A row of folders that slides sideways, past the margin to the edge of the screen. */
 @Composable
-internal fun Shelf(count: Int, key: (Int) -> Any, titled: Boolean, onOpen: (slug: String) -> Unit, file: (Int) -> StackFile) {
+internal fun Shelf(count: Int, key: (Int) -> Any, titled: Boolean, onOpen: OpenFile, file: (Int) -> StackFile) {
     val state = rememberLazyListState()
     LazyRow(
         Modifier.reachesEdge().fillMaxWidth().fadeWhereMore(state, 48.dp),

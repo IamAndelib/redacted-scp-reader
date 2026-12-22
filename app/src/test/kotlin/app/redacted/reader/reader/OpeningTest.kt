@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
@@ -18,6 +19,7 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -199,5 +201,51 @@ class OpeningTest : ScreenTest() {
         val summary = screen.onNodeWithText("SUMMARY").getBoundsInRoot()
         val folder = screen.onNodeWithText("173").getBoundsInRoot()
         assertTrue("summary at ${summary.top}, folder at ${folder.top}", summary.top < folder.top - 200.dp)
+    }
+
+    /** The folder's front as it is drawn, [part] of the way to its place. */
+    private fun folderAt(part: Float, from: Rect?): Rect {
+        val shown = SeekableTransitionState(EnterExitState.PreEnter)
+        screen.setContent {
+            RedactedTheme {
+                val transition = rememberTransition(shown)
+                OpeningScreen("scp-173", ReaderState.Loading, transition, {}, {}, {}, from)
+                LaunchedEffect(Unit) { shown.seekTo(part, EnterExitState.Visible) }
+            }
+        }
+        screen.waitForIdle()
+        return screen.onNodeWithTag(FOLDER, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+    }
+
+    private val tapped = Rect(48f, 700f, 216f, 832f)
+
+    @Test
+    fun `the folder starts on the folder that was tapped, as large as that`() {
+        val folder = folderAt(0f, tapped)
+        assertEquals(tapped.center.x, folder.center.x, 3f)
+        assertEquals(tapped.center.y, folder.center.y, 3f)
+        assertTrue("$folder in $tapped", folder.width <= tapped.width + 1 && folder.height <= tapped.height + 1 && folder.width > tapped.width / 2)
+    }
+
+    @Test
+    fun `halfway it is between the shelf and its place`() {
+        val folder = folderAt(0.2f, tapped)
+        assertTrue("$folder", folder.width > tapped.width && folder.center.x > tapped.center.x && folder.center.x < 411f)
+    }
+
+    @Test
+    fun `in its place it no longer matters where it came from`() = assertEquals(411f, folderAt(1f, tapped).center.x, 3f)
+
+    @Test
+    fun `without a place it comes up from the query`() {
+        val folder = folderAt(0f, null)
+        assertEquals(411f, folder.center.x, 3f)
+        assertTrue("$folder", folder.top > 1400f)
+    }
+
+    @Test
+    fun `turned since, the folder fades where it is instead of going to a place that is gone`() {
+        val turned = tapped.translate(0f, 1782f)
+        assertTrue(folderAt(0f, turned).width > 600f)
     }
 }

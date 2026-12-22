@@ -53,7 +53,7 @@ internal fun SeriesPage(series: Int, stacks: Stacks, view: ArchiveView, actions:
     }
 }
 
-private fun LazyGridScope.files(numbers: IntRange, stacks: Stacks, view: ArchiveView, onOpen: (slug: String) -> Unit) = items(
+private fun LazyGridScope.files(numbers: IntRange, stacks: Stacks, view: ArchiveView, onOpen: OpenFile) = items(
     numbers.count(),
     { numbers.first + it },
     span = if (view == ArchiveView.LIST) ({ GridItemSpan(maxLineSpan) }) else null,

@@ -16,7 +16,7 @@ import androidx.compose.runtime.remember
 
 /** Where the folder is on its way. Each goes from 0 to 1. */
 internal class FolderMotion(
-    /** From the query field to its place. */
+    /** From where it was tapped, or the query field, to its place. */
     val place: State<Float>,
     /** How far the summary is out of the folder. */
     val risen: State<Float>,

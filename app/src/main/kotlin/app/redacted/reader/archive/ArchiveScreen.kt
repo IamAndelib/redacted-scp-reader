@@ -12,16 +12,15 @@ import app.redacted.reader.data.ArchiveView
 
 /** The archive: the files opened last and the ten series. */
 @Composable
-fun ArchiveScreen(onSeries: (series: Int) -> Unit, onQuery: () -> Unit, onOpen: (slug: String) -> Unit) = WithArchive { state, onView ->
+fun ArchiveScreen(onSeries: (series: Int) -> Unit, onQuery: () -> Unit, onOpen: OpenFile) = WithArchive { state, onView ->
     ArchivePage(state.stacks, state.view, ArchiveActions(onView, onSeries, onOpen, onQuery))
 }
 
 /** One series of the archive. */
 @Composable
-fun SeriesScreen(series: Int, onBack: () -> Unit, onQuery: () -> Unit, onOpen: (slug: String) -> Unit) =
-    WithArchive(series) { state, onView ->
-        SeriesPage(series, state.stacks, state.view, ArchiveActions(onView, {}, onOpen, onQuery, onBack))
-    }
+fun SeriesScreen(series: Int, onBack: () -> Unit, onQuery: () -> Unit, onOpen: OpenFile) = WithArchive(series) { state, onView ->
+    SeriesPage(series, state.stacks, state.view, ArchiveActions(onView, {}, onOpen, onQuery, onBack))
+}
 
 @Composable
 private fun WithArchive(series: Int = 0, content: @Composable (state: ArchiveState, onView: (view: ArchiveView) -> Unit) -> Unit) {
