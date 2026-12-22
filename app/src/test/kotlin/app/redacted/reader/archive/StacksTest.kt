@@ -57,4 +57,15 @@ class StacksTest {
         assertEquals(null, stacks().near(1, -1))
         assertEquals(null, stacks().near(9999, 1))
     }
+
+    @Test
+    fun `a file behind a warning keeps its number, title and class, whichever address is asked for`() {
+        listOf("scp-902", "902-warning").forEach {
+            assertEquals(StackFile(it, 902, "Well", SAFE), stacks().file(it))
+        }
+        assertEquals(902, stacks("902-warning" to null).last.single().number)
+    }
+
+    @Test
+    fun `a file that was opened is there, whatever an older list says`() = assertEquals(true, stacks("scp-005" to KETER).file(5).written)
 }

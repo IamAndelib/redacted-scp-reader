@@ -28,5 +28,6 @@ fun QueryScreen(onOpen: OpenFile, onBack: () -> Unit) {
         model::forgetAll,
         onBack,
     )
-    state?.let { QueryPage(it, field, actions) }
+    // The field is there at once, also while the titles are being read.
+    QueryPage(state ?: QueryState(last = null), field, actions)
 }

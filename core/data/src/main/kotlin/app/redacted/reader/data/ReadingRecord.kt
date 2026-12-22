@@ -1,6 +1,7 @@
 package app.redacted.reader.data
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
@@ -52,7 +53,7 @@ internal class SavedRecord(private val store: DataStore<Preferences>) : ReadingR
         saved.map { all -> ArchiveView.entries.find { it.name == all[VIEW] } ?: ArchiveView.FOLDERS }.distinctUntilChanged()
 
     override suspend fun open(slug: String, objectClass: ObjectClass?) {
-        store.edit { all ->
+        write { all ->
             val others = all.lines(OPENED).filterNot { it.substringBefore('\t') == slug }
             all[OPENED] = (listOf("$slug\t${objectClass?.name.orEmpty()}") + others).joinToString("\n")
         }
@@ -69,11 +70,20 @@ internal class SavedRecord(private val store: DataStore<Preferences>) : ReadingR
     override suspend fun forgetQueries() = change { emptyList() }
 
     override suspend fun show(view: ArchiveView) {
-        store.edit { it[VIEW] = view.name }
+        write { it[VIEW] = view.name }
     }
 
     private suspend fun change(queries: (List<String>) -> List<String>) {
-        store.edit { it[QUERIES] = queries(it.lines(QUERIES)).joinToString("\n") }
+        write { it[QUERIES] = queries(it.lines(QUERIES)).joinToString("\n") }
+    }
+
+    /** On a full phone nothing is noted: what the reader is doing matters more. */
+    private suspend fun write(change: (MutablePreferences) -> Unit) {
+        try {
+            store.edit { change(it) }
+        } catch (_: IOException) {
+            // Tried again with the next file or query.
+        }
     }
 
     private fun Preferences.lines(key: Preferences.Key<String>) = this[key].orEmpty().lines().filter { it.isNotBlank() }

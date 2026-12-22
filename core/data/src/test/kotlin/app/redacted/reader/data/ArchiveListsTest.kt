@@ -103,6 +103,17 @@ class ArchiveListsTest {
     }
 
     @Test
+    fun `a list that can't be used is asked for again after a day, not at every visit`() = runBlocking {
+        answer = { page(list(it, numbers = 100)) }
+        val lists = lists()
+        repeat(3) { lists.refresh() }
+        assertEquals(10, asked.size)
+        now += DAY
+        lists.refresh()
+        assertEquals(20, asked.size)
+    }
+
+    @Test
     fun `after an error the rest waits for the next time`() = runBlocking {
         answer = { if (it == "scp-series-3") page("Sorry", code = 503) else page(list(it)) }
         val lists = lists()

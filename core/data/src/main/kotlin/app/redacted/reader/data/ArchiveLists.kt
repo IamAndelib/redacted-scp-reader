@@ -38,6 +38,9 @@ internal class ArchiveLists(folder: () -> File, private val clock: () -> Long, c
     private var wanted = 0
     private var hasRead = false
 
+    /** When a list last came, kept or not: one this version can't use isn't asked for at every visit. */
+    private val answered = LongArray(SERIES) { NEVER }
+
     override suspend fun refresh(first: Int) {
         wanted = first
         lock.withLock {
@@ -65,12 +68,15 @@ internal class ArchiveLists(folder: () -> File, private val clock: () -> Long, c
     }
 
     /** A date in the future is from a clock that was wrong. */
-    private fun isFresh(series: Int) = file(series).run { exists() && clock() - lastModified() in 0 until DAY }
+    private fun isFresh(series: Int) = isToday(answered[series]) || file(series).run { exists() && isToday(lastModified()) }
+
+    private fun isToday(time: Long) = time != NEVER && clock() - time in 0 until DAY
 
     /** False when the wiki can't be reached or wants to be left alone. */
     private suspend fun fetch(series: Int): Boolean {
         val page = withContext(Dispatchers.IO) { wiki }.page(if (series == 0) "scp-series" else "scp-series-${series + 1}")
         if (page !is PageResult.Page) return page == PageResult.NotFound
+        answered[series] = clock()
         val files = withContext(Dispatchers.Default) { seriesList(page.html, series) }
         // A list that lost most of its numbers is an error page, or built in a way this version can't read.
         if (files.size >= FEWEST) {
@@ -80,14 +86,16 @@ internal class ArchiveLists(folder: () -> File, private val clock: () -> Long, c
         return true
     }
 
-    private fun show(files: List<ListedFile>) = known.update { it + files.associateBy(ListedFile::number) }
+    private suspend fun show(files: List<ListedFile>) = withContext(Dispatchers.Default) {
+        known.update { it + files.associateBy(ListedFile::number) }
+    }
 
     /** Written beside the old one first, so that a phone that goes off halfway leaves a whole list. */
     private fun keep(series: Int, files: List<ListedFile>) {
         val new = File(folder, "$series.new")
         try {
             new.writeText(listToJson(files))
-            if (new.renameTo(file(series))) file(series).setLastModified(clock())
+            if (new.renameTo(file(series))) file(series).setLastModified(clock()) else new.delete()
         } catch (_: IOException) {
             // A full phone: the lists are there until the app closes, and are fetched again next time.
             new.delete()
@@ -97,6 +105,7 @@ internal class ArchiveLists(folder: () -> File, private val clock: () -> Long, c
     private fun file(series: Int) = File(folder, "$series.json")
 
     private companion object {
+        const val NEVER = -1L
         const val DAY = 24 * 60 * 60 * 1000L
         const val FEWEST = 900
     }

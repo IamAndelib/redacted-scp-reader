@@ -25,9 +25,12 @@ class Stacks(private val listed: Map<Int, ListedFile>, private val opened: Opene
         opened.last.map(::file)
     }
 
+    /** The few numbers whose list leads to an address without it. */
+    private val byAddress by lazy { listed.values.filter { it.slug != slugOf(it.number) }.associate { it.slug to it.number } }
+
     /** Any page of the wiki, by its address. */
     fun file(slug: String): StackFile {
-        val number = fileNumber(slug)?.toIntOrNull()
+        val number = fileNumber(slug)?.toIntOrNull() ?: byAddress[slug]
         return number?.let { file(it).copy(slug = slug) }
             ?: StackFile(slug, null, fileName(slug), opened.classes[slug], opened = slug in opened.classes)
     }
@@ -40,13 +43,15 @@ class Stacks(private val listed: Map<Int, ListedFile>, private val opened: Opene
         val file = listed[number]
         // A file behind a warning has two addresses: the list leads to the warning, that to the file.
         val slugs = setOf(slugOf(number), file?.slug ?: slugOf(number))
+        val isOpened = slugs.any { it in opened.classes }
         return StackFile(
             slug = slugs.last(),
             number = number,
             title = file?.title.orEmpty(),
             objectClass = slugs.firstNotNullOfOrNull { opened.classes[it] } ?: classOf(number),
-            opened = slugs.any { it in opened.classes },
-            written = file?.written ?: true,
+            opened = isOpened,
+            // A file that could be opened is there, whatever an older list says.
+            written = isOpened || file?.written != false,
         )
     }
 }

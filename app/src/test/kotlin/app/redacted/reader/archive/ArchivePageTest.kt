@@ -1,8 +1,10 @@
 package app.redacted.reader.archive
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
@@ -11,13 +13,19 @@ import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.Density
 import app.redacted.reader.ScreenTest
 import app.redacted.reader.data.ArchiveView
 import app.redacted.reader.designsystem.RedactedTheme
@@ -144,5 +152,41 @@ class ArchivePageTest : ScreenTest() {
         screen.onNodeWithText("Query the archive").performClick()
         screen.onNodeWithContentDescription("Back").performClick()
         assertEquals(listOf("query", "back"), done)
+    }
+
+    @Test
+    fun `with only tales opened, the table has no empty heading`() {
+        view = ArchiveView.TABLE
+        archive(madeUpStacks("a-quiet-tale"))
+        screen.onAllNodesWithText("Last opened").assertCountEquals(0)
+    }
+
+    @Test
+    fun `picking a hundred or a view leaves the buttons in place, so a screen reader stays on them`() {
+        series(0)
+        fun buttons() = listOf("100", "Table").map { name ->
+            screen.onNode((hasText(name) or hasContentDescription(name)) and isSelectable()).fetchSemanticsNode().id
+        }
+        val before = buttons()
+        screen.onNode(hasText("100") and isSelectable()).performClick()
+        assertEquals(before, buttons())
+        screen.onNode(hasContentDescription("Table") and isSelectable()).performClick()
+        assertEquals(before, buttons())
+    }
+
+    @Test
+    fun `with large text the last file can be scrolled clear of the query`() {
+        view = ArchiveView.LIST
+        screen.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                RedactedTheme { SeriesPage(1, madeUpStacks(), view, actions) }
+            }
+        }
+        screen.onNode(hasText("1900") and isSelectable()).performClick()
+        screen.onNode(hasScrollToIndexAction()).performScrollToIndex(99)
+        repeat(3) { screen.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() } }
+        val last = screen.onNode(hasContentDescription("SCP-1999", substring = true)).fetchSemanticsNode().boundsInRoot
+        val query = screen.onNodeWithText("Query the archive").fetchSemanticsNode().boundsInRoot
+        assertTrue("$last, $query", last.bottom <= query.top)
     }
 }

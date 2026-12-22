@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -21,6 +22,7 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class QueryViewModelTest {
+    private val time = TestCoroutineScheduler()
     private val lists = MutableStateFlow(emptyMap<Int, ListedFile>())
     private var refreshed = 0
     private val archive = object : ArchiveSource {
@@ -34,7 +36,7 @@ class QueryViewModelTest {
     private val model by lazy { QueryViewModel(archive, record, StackSource(archive, record, ShippedFacts())) }
 
     @Before
-    fun start() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    fun start() = Dispatchers.setMain(UnconfinedTestDispatcher(time))
 
     @After
     fun stop() = Dispatchers.resetMain()
@@ -64,5 +66,16 @@ class QueryViewModelTest {
         assertEquals(listOf("lamp"), record.queries.value)
         model.forget("lamp")
         assertEquals(emptyList<String>(), record.queries.value)
+    }
+
+    @Test
+    fun `after a long read the answer is still there, and up to date`() {
+        model.type("lamp")
+        state { true }
+        time.advanceTimeBy(60_000)
+        lists.value = mapOf(17 to ListedFile(17, "Lamp"))
+        val end = System.nanoTime() + 5_000_000_000
+        while (model.state.value?.files.isNullOrEmpty() && System.nanoTime() < end) Thread.sleep(5)
+        assertEquals(listOf(17), model.state.value?.files?.map { it.number })
     }
 }

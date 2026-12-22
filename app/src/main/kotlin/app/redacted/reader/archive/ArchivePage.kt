@@ -49,7 +49,9 @@ internal fun rangeText(numbers: IntRange): String =
 @Composable
 internal fun ArchivePage(stacks: Stacks, view: ArchiveView, actions: ArchiveActions) =
     ArchiveFrame(stringResource(R.string.tab_archive), view, actions) {
-        if (stacks.last.isNotEmpty()) lastOpened(stacks.last, view, actions.onOpen)
+        // A cell has only room for a number.
+        val last = if (view == ArchiveView.TABLE) stacks.last.filter { it.number != null } else stacks.last
+        if (last.isNotEmpty()) lastOpened(last, view, actions.onOpen)
         when (view) {
             ArchiveView.FOLDERS -> repeat(Roman.size) { series -> wide("series $series") { SeriesShelf(series, stacks, actions) } }
 
@@ -70,7 +72,7 @@ private fun LazyGridScope.lastOpened(files: List<StackFile>, view: ArchiveView, 
     wide("last opened") { ShelfHeading(stringResource(R.string.last_opened), files.size.toString()) }
     when (view) {
         ArchiveView.FOLDERS -> wide("last shelf") { Shelf(files.size, { files[it].slug }, titled = true, onOpen) { files[it] } }
-        ArchiveView.TABLE -> items(files.filter { it.number != null }.take(5), { it.slug }) { NumberCell(it, onOpen) }
+        ArchiveView.TABLE -> items(files.take(5), { it.slug }) { NumberCell(it, onOpen) }
         ArchiveView.LIST -> files.take(3).let { few -> few.forEach { wide(it.slug) { FileRow(it, onOpen, isLast = it == few.last()) } } }
     }
     wide("line") { HorizontalDivider(Modifier.padding(top = 14.dp, bottom = 6.dp)) }

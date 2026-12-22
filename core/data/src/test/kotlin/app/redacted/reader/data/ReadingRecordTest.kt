@@ -1,9 +1,13 @@
 package app.redacted.reader.data
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.redacted.reader.model.ObjectClass
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -11,6 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.IOException
 
 class ReadingRecordTest {
     @get:Rule
@@ -96,4 +101,20 @@ class ReadingRecordTest {
 
     @Test
     fun `it lies in the folder it is given`() = assertTrue(recordFile(folder.root).startsWith(folder.root))
+
+    @Test
+    fun `a full phone forgets, but nothing stops`() = runTest {
+        val full = object : DataStore<Preferences> {
+            override val data = flowOf(emptyPreferences())
+
+            override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences = throw IOException("No space left")
+        }
+        val record = SavedRecord(full)
+        record.open("scp-002", null)
+        record.asked("lamp")
+        record.forget("lamp")
+        record.forgetQueries()
+        record.show(ArchiveView.LIST)
+        assertEquals(Opened(), record.opened.first())
+    }
 }

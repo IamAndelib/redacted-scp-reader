@@ -112,4 +112,12 @@ class FileSearchTest {
             assertTrue("$query took $took", took.inWholeMilliseconds < 300)
         }
     }
+
+    @Test
+    fun `zeros typed first count as digits, and there is no file 000`() {
+        assertEquals("scp-017", search.find("017").exact)
+        assertEquals(listOf(17), numbers("01"))
+        assertEquals(Found(), search.find("000"))
+        assertEquals(listOf(17, 40, 41, 52), numbers("0").take(4))
+    }
 }

@@ -41,11 +41,13 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toIntRect
 import androidx.compose.ui.unit.toRect
 import androidx.compose.ui.util.lerp
 import app.redacted.reader.R
+import app.redacted.reader.archive.LocalStacks
 import app.redacted.reader.designsystem.FolderBack
 import app.redacted.reader.designsystem.FolderButton
 import app.redacted.reader.designsystem.FolderFront
@@ -82,6 +84,8 @@ fun OpeningScreen(
 ) {
     val article = (state as? ReaderState.Shown)?.article
     val classLabel = article?.classes?.firstOrNull()
+    // Until the page is there, the color the tapped folder had.
+    val objectClass = if (article != null) classLabel?.main else LocalStacks.current.file(slug).objectClass
     val motion = rememberFolderMotion(shown, ready = article != null)
     val page = MaterialTheme.colorScheme.background
     Box(
@@ -95,14 +99,14 @@ fun OpeningScreen(
             Desk(
                 motion,
                 rememberOrigin(from),
-                back = { FolderBack(classLabel?.main) },
+                back = { FolderBack(objectClass) },
                 paper = { if (article != null) Summary(article, Modifier.onGloballyPositioned { onPaper(it.boundsInRoot()) }) },
                 front = {
                     Box(Modifier.testTag(FOLDER), propagateMinConstraints = true) {
                         FolderFront(
                             fileNumber(slug) ?: article?.title ?: fileName(slug),
-                            classLabel?.let { className(it) } ?: stringResource(R.string.file),
-                            classLabel?.main,
+                            classLabel?.let { className(it) } ?: stringResource(objectClass?.title ?: R.string.file),
+                            objectClass,
                         ) {
                             if (article != null) {
                                 FolderButton(onRead) { Text(stringResource(R.string.read, minutes(article.blocks))) }
@@ -159,6 +163,8 @@ private fun IntSize.packed() = listOf(width, height)
 
 /** Draws the whole desk so that its [folder] is on its way from [origin]. [folder] is on the screen, [corner] is the desk's. */
 private fun GraphicsLayerScope.comesFrom(origin: Origin, folder: Rect, corner: Offset, motion: FolderMotion) {
+    // Nothing is laid out yet.
+    if (folder.isEmpty) return
     val away = 1 - motion.place.value
     alpha = motion.seen.value
     val (smallest, start) = when (origin) {
@@ -238,7 +244,9 @@ private fun Desk(
                 sheet.placeRelative(x + inset, top)
             }
             folder.placeRelative(x, y)
-            folderPlace = IntRect(IntOffset(x, y), IntSize(folder.width, folder.height))
+            // Laid out from the right in right-to-left scripts, as placeRelative does.
+            val left = if (layoutDirection == LayoutDirection.Rtl) width - x - folder.width else x
+            folderPlace = IntRect(IntOffset(left, y), IntSize(folder.width, folder.height))
         }
     }
 }

@@ -15,7 +15,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -33,20 +32,17 @@ internal fun SeriesPage(series: Int, stacks: Stacks, view: ArchiveView, actions:
     val hundreds = hundredsIn(series)
     var picked by rememberSaveable { mutableStateOf<Int?>(null) }
     val pick = { index: Int -> picked = index.takeIf { it != picked } }
-    // Another hundred or view starts at its top; coming back to the same one keeps the place.
-    key(picked, view) {
-        ArchiveFrame(seriesName(series), view, actions, back = true, pinned = { Hundreds(hundreds, picked, pick) }) {
-            val chosen = picked
-            if (chosen != null) {
-                files(hundreds[chosen], stacks, view, actions.onOpen)
-            } else {
-                hundreds.forEachIndexed { index, numbers ->
-                    wide("heading $index") { ShelfHeading(rangeText(numbers)) { pick(index) } }
-                    if (view == ArchiveView.FOLDERS) {
-                        wide("shelf $index") { NumberShelf(numbers, stacks, actions.onOpen) }
-                    } else {
-                        files(numbers, stacks, view, actions.onOpen)
-                    }
+    ArchiveFrame(seriesName(series), view, actions, back = true, part = picked, pinned = { Hundreds(hundreds, picked, pick) }) {
+        val chosen = picked
+        if (chosen != null) {
+            files(hundreds[chosen], stacks, view, actions.onOpen)
+        } else {
+            hundreds.forEachIndexed { index, numbers ->
+                wide("heading $index") { ShelfHeading(rangeText(numbers)) { pick(index) } }
+                if (view == ArchiveView.FOLDERS) {
+                    wide("shelf $index") { NumberShelf(numbers, stacks, actions.onOpen) }
+                } else {
+                    files(numbers, stacks, view, actions.onOpen)
                 }
             }
         }

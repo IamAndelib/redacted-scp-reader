@@ -6,12 +6,16 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.SeekableTransitionState
 import androidx.compose.animation.core.rememberTransition
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
@@ -22,6 +26,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
 import app.redacted.reader.ScreenTest
@@ -247,5 +253,38 @@ class OpeningTest : ScreenTest() {
     fun `turned since, the folder fades where it is instead of going to a place that is gone`() {
         val turned = tapped.translate(0f, 1782f)
         assertTrue(folderAt(0f, turned).width > 600f)
+    }
+
+    @Test
+    fun `when the window has another size than at the tap, the folder fades in its place`() {
+        var wide by mutableStateOf(false)
+        val shown = SeekableTransitionState(EnterExitState.PreEnter)
+        screen.setContent {
+            val window = object : WindowInfo by LocalWindowInfo.current {
+                override val containerSize = if (wide) IntSize(1000, 1700) else IntSize(822, 1782)
+            }
+            CompositionLocalProvider(LocalWindowInfo provides window) {
+                RedactedTheme { OpeningScreen("scp-173", ReaderState.Loading, rememberTransition(shown), {}, {}, {}, tapped) }
+            }
+        }
+        val small = screen.onNodeWithTag(FOLDER, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        wide = true
+        screen.waitForIdle()
+        val large = screen.onNodeWithTag(FOLDER, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertTrue("$small, $large", small.width <= tapped.width + 1 && large.width > 600f)
+    }
+
+    @Test
+    @Config(qualifiers = "w740dp-h360dp-land-xhdpi")
+    fun `also from right to left, on a phone held sideways, it starts where it was tapped`() {
+        val place = Rect(1100f, 300f, 1268f, 432f)
+        val shown = SeekableTransitionState(EnterExitState.PreEnter)
+        screen.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                RedactedTheme { OpeningScreen("scp-173", ReaderState.Loading, rememberTransition(shown), {}, {}, {}, place) }
+            }
+        }
+        val folder = screen.onNodeWithTag(FOLDER, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertEquals(place.center.x, folder.center.x, 3f)
     }
 }

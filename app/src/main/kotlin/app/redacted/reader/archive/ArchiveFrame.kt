@@ -34,6 +34,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,7 +65,7 @@ class ArchiveActions(
 
 /**
  * What the archive's screens share: the title and the choice of view stay on top, with [pinned] and a line under them if
- * there is any, the query stays at the bottom, and the files slide between.
+ * there is any, the query stays at the bottom, and the files slide between. Another [part] or view starts at its top.
  */
 @Composable
 internal fun ArchiveFrame(
@@ -72,6 +73,7 @@ internal fun ArchiveFrame(
     view: ArchiveView,
     actions: ArchiveActions,
     back: Boolean = false,
+    part: Int? = null,
     pinned: (@Composable ColumnScope.() -> Unit)? = null,
     files: LazyGridScope.() -> Unit,
 ) = Surface(Modifier.fillMaxSize()) {
@@ -93,7 +95,7 @@ internal fun ArchiveFrame(
             LazyVerticalGrid(
                 GridCells.Adaptive(if (view == ArchiveView.FOLDERS) 92.dp * folderScale() else 56.dp),
                 Modifier.fillMaxSize(),
-                rememberLazyGridState(),
+                key(part, view) { rememberLazyGridState() },
                 PaddingValues(start = Side, end = Side, top = 6.dp, bottom = 100.dp),
                 verticalArrangement = Arrangement.spacedBy(if (view == ArchiveView.LIST) 0.dp else 7.dp),
                 horizontalArrangement = Arrangement.spacedBy(7.dp),

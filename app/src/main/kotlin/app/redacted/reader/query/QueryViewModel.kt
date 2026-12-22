@@ -27,6 +27,7 @@ class QueryViewModel @Inject constructor(private val archive: ArchiveSource, pri
     /** Words the wiki's lists changed under are looked up again. */
     private val search = archive.files.map { FileSearch(it.values) to it.isNotEmpty() }
 
+    /** Goes on while a file covers the query: reading all titles again would take a moment on the way back. */
     val state: StateFlow<QueryState?> = combine(typed, search, source.stacks, record.queries) {
             typed,
             (search, hasTitles),
@@ -35,7 +36,7 @@ class QueryViewModel @Inject constructor(private val archive: ArchiveSource, pri
         ->
         val found = search.find(typed)
         QueryState(found.exact?.let(stacks::file), found.files.map { stacks.file(it.number) }, found.readAs, last, hasTitles, asked = typed)
-    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(STAYS), null)
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Lazily, null)
 
     init {
         viewModelScope.launch { archive.refresh() }
@@ -56,9 +57,5 @@ class QueryViewModel @Inject constructor(private val archive: ArchiveSource, pri
 
     fun forgetAll() {
         viewModelScope.launch { record.forgetQueries() }
-    }
-
-    private companion object {
-        const val STAYS = 5_000L
     }
 }

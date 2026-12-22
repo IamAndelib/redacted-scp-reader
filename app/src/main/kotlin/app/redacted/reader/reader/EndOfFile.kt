@@ -132,7 +132,7 @@ private const val CLOSE = 450
 @Composable
 private fun WayOn(article: Article, onRefer: (slug: String) -> Unit, onSite: () -> Unit) = Column {
     val stacks = LocalStacks.current
-    val number = fileNumber(article.slug)?.toIntOrNull()
+    val number = stacks.file(article.slug).number
     fun near(step: Int) = number?.let { stacks.near(it, step) }?.let { FileLink(it.slug, fileName(slugOf(it.number ?: number))) }
     val site = stringResource(R.string.back_to_site)
     HorizontalDivider()

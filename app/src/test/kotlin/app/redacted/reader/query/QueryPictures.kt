@@ -17,12 +17,12 @@ class QueryPictures : Screenshots() {
     @Test
     fun number() = listOf(true, false).forEach { dark ->
         screenshot("query-number-${if (dark) "dark" else "light"}", dark = dark) {
-            QueryPage(QueryState(stacks.file(17), (170..175).map(stacks::file)), TextFieldState("17"), QueryActions())
+            QueryPage(QueryState(stacks.file(17), (170..175).map(stacks::file), asked = "17"), TextFieldState("17"), QueryActions())
         }
     }
 
     @Test
     fun corrected() = screenshot("query-corrected-200", fontScale = 2f) {
-        QueryPage(QueryState(files = listOf(6, 11, 16).map(stacks::file), readAs = "lamp"), TextFieldState("lapm"), QueryActions())
+        QueryPage(QueryState(files = listOf(6, 11, 16).map(stacks::file), readAs = "lamp", asked = "lapm"), TextFieldState("lapm"), QueryActions())
     }
 }

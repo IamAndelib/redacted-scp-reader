@@ -2,7 +2,6 @@ package app.redacted.reader.archive
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.redacted.reader.data.ArchiveSource
 import app.redacted.reader.data.ArchiveView
 import app.redacted.reader.data.ReadingRecord
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -17,25 +16,20 @@ import javax.inject.Inject
 data class ArchiveState(val stacks: Stacks, val view: ArchiveView)
 
 @HiltViewModel
-class ArchiveViewModel @Inject constructor(private val archive: ArchiveSource, private val record: ReadingRecord, source: StackSource) :
-    ViewModel() {
+class ArchiveViewModel @Inject constructor(private val source: StackSource, private val record: ReadingRecord) : ViewModel() {
+    /** Goes on while a file covers the archive: a file added after the screen is back would lie out of sight, at the shelf's start. */
     val state: StateFlow<ArchiveState?> = combine(
         source.stacks,
         record.view,
         ::ArchiveState,
-    ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(STAYS), null)
+    ).stateIn(viewModelScope, SharingStarted.Lazily, null)
 
     /** The reader is looking at a series: its list comes before the others. */
     fun look(series: Int) {
-        viewModelScope.launch { archive.refresh(series) }
+        viewModelScope.launch { source.refresh(series) }
     }
 
     fun show(view: ArchiveView) {
         viewModelScope.launch { record.show(view) }
-    }
-
-    private companion object {
-        /** Long enough for turning the phone. */
-        const val STAYS = 5_000L
     }
 }

@@ -21,17 +21,17 @@ class FileSearch(files: Collection<ListedFile>) {
         written.map(::Title).forEach { title -> title.words.toSet().forEach { getOrPut(it, ::mutableListOf) += title } }
     }
 
-    fun find(query: String): Found = slugFor(query)?.let(::byNumber) ?: byWords(words(query.take(LONGEST)).take(MOST_WORDS))
+    fun find(query: String): Found = slugFor(query)?.let { byNumber(query, it) } ?: byWords(words(query.take(LONGEST)).take(MOST_WORDS))
 
-    private fun byNumber(slug: String): Found {
-        val typed = fileNumber(slug)?.takeIf { it.all(Char::isDigit) } ?: return Found(slug)
-        val number = typed.toInt()
-        val begun = written.filter { it.number != number && numberText(it.number).startsWith(typed.trimPadding()) }
-        return Found(byNumber[number]?.slug ?: slugOf(number), begun.take(MOST))
+    private fun byNumber(query: String, slug: String): Found {
+        val number = fileNumber(slug)?.toIntOrNull() ?: return Found(slug)
+        // The digits as they were typed: 17 leads to 170 and 1700, 01 to 010.
+        val typed = query.filter(Char::isDigit)
+        val begun = written.filter { it.number != number && numberText(it.number).startsWith(typed) }
+        // There is no file 000.
+        val exact = if (number == 0) null else byNumber[number]?.slug ?: slugOf(number)
+        return Found(exact, begun.take(MOST))
     }
-
-    /** [slugFor] pads short numbers: 17 became 017, but the files wanted begin with 17. */
-    private fun String.trimPadding() = trimStart('0').ifEmpty { this }
 
     private fun byWords(typed: List<String>): Found {
         if (typed.isEmpty()) return Found()

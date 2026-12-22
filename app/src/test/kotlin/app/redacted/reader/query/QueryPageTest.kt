@@ -5,11 +5,14 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -122,10 +125,55 @@ class QueryPageTest : ScreenTest() {
     }
 
     @Test
-    fun `an unassigned number isn't opened by Go`() {
+    fun `an unassigned number typed in full can be asked for, the list may be older than the file`() {
         page(QueryState(exact = lamp.copy(written = false)), "17")
         screen.onNodeWithContentDescription("SCP-017, Unassigned").assertExists()
         go()
-        assertEquals(emptyList<String>(), done)
+        assertEquals(listOf("open scp-017"), done)
+    }
+
+    @Test
+    fun `nothing is said about the words until their own answer is there`() {
+        screen.setContent { RedactedTheme { QueryPage(QueryState(files = listOf(kettle), exact = lamp, asked = "1"), TextFieldState("17"), actions) } }
+        screen.onNodeWithText("BEGINS WITH 1").assertExists()
+        screen.onAllNodesWithText("BEGINS WITH 17").assertCountEquals(0)
+    }
+
+    @Test
+    fun `the first letter doesn't flash that there is no file`() {
+        screen.setContent { RedactedTheme { QueryPage(QueryState(), TextFieldState("l"), actions) } }
+        screen.onAllNodesWithText("NO FILE ON RECORD").assertCountEquals(0)
+    }
+
+    @Test
+    fun `a screen reader hears the typed words, and what the field is for only while it is empty`() {
+        page(QueryState(), "lamp")
+        screen.onNode(hasSetTextAction()).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
+        screen.runOnUiThread { field.setTextAndPlaceCursorAtEnd("") }
+        screen.onNode(hasSetTextAction()).assert(hasText("Number or title"))
+    }
+
+    @Test
+    fun `until the archive has answered, it doesn't say that nothing was asked`() {
+        page(QueryState(last = null), "")
+        screen.onAllNodesWithText("NO QUERIES ON RECORD").assertCountEquals(0)
+        screen.onNode(hasSetTextAction()).assertExists()
+    }
+
+    @Test
+    fun `Go right after a letter waits for the answer to that letter`() {
+        var state by mutableStateOf(QueryState(exact = lamp, asked = "1"))
+        screen.setContent { RedactedTheme { QueryPage(state, field, actions) } }
+        screen.runOnUiThread { field.setTextAndPlaceCursorAtEnd("1") }
+        val go = screen.onNode(hasSetTextAction()).fetchSemanticsNode().config[SemanticsActions.OnImeAction].action!!
+        // Both in one go, as a keyboard sends them.
+        screen.runOnUiThread {
+            field.setTextAndPlaceCursorAtEnd("173")
+            go()
+        }
+        screen.waitForIdle()
+        state = QueryState(exact = kettle, asked = "173")
+        screen.waitForIdle()
+        assertEquals(listOf("open ${kettle.slug}"), done)
     }
 }

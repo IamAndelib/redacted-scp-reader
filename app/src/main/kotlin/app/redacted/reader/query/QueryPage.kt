@@ -43,7 +43,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -70,15 +69,15 @@ data class QueryState(
     val files: List<StackFile> = emptyList(),
     /** The words searched for, when some were corrected. */
     val readAs: String? = null,
-    /** The queries that led to a file, newest first. */
-    val last: List<String> = emptyList(),
+    /** The queries that led to a file, newest first. Null until they have been read. */
+    val last: List<String>? = emptyList(),
     /** False until the first of the wiki's lists has come: only numbers can be found then. */
     val hasTitles: Boolean = true,
     /** The words this was found for: the answer comes a moment after the last letter. */
     val asked: String = "",
 ) {
-    /** What Go opens. */
-    val first: StackFile? get() = (exact ?: files.firstOrNull())?.takeIf { it.written }
+    /** What Go opens. A number typed in full is asked for even if it is unassigned: the list can be older than the file. */
+    val first: StackFile? get() = exact ?: files.firstOrNull { it.written }
 }
 
 class QueryActions(
@@ -101,9 +100,10 @@ internal fun QueryPage(state: QueryState, field: TextFieldState, actions: QueryA
     }
     Column(Modifier.safeDrawingPadding()) {
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = Side, end = Side, top = 18.dp, bottom = 12.dp)) {
-            if (typed.isBlank()) lastQueries(state.last, field, actions) else found(state, typed, actions.onOpen)
+            if (typed.isBlank()) state.last?.let { lastQueries(it, field, actions) } else found(state, typed, actions.onOpen)
         }
-        QueryField(field, actions.onBack) { going = typed }
+        // Read from the field: a keyboard can send the last letter and Go together.
+        QueryField(field, actions.onBack) { going = field.text.toString() }
     }
 }
 
@@ -146,9 +146,12 @@ private fun LazyListScope.found(state: QueryState, typed: String, onOpen: OpenFi
             item { Stamp(stringResource(R.string.query_exact)) }
             item { FileRow(exact, onOpen, isLast = state.files.isEmpty()) }
             if (state.files.isNotEmpty()) {
-                item { Stamp(stringResource(R.string.query_begins, typed.filter(Char::isDigit).trimStart('0'))) }
+                item { Stamp(stringResource(R.string.query_begins, state.asked.filter(Char::isDigit))) }
             }
         }
+
+        // The answer to these words is still on its way.
+        state.asked != typed && state.files.isEmpty() -> Unit
 
         !state.hasTitles -> item { Stamp(stringResource(R.string.no_titles)) }
 
@@ -187,8 +190,7 @@ private fun QueryField(field: TextFieldState, onBack: () -> Unit, onGo: () -> Un
     val style = LocalTextStyle.current.copy(color = colors.onSurface, fontSize = 15.sp, lineHeight = 21.sp)
     BasicTextField(
         field,
-        Modifier.padding(start = Side, end = Side, bottom = 12.dp).fillMaxWidth().focusRequester(focus)
-            .semantics { contentDescription = hint },
+        Modifier.padding(start = Side, end = Side, bottom = 12.dp).fillMaxWidth().focusRequester(focus),
         textStyle = style,
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Go),
         onKeyboardAction = { onGo() },
