@@ -10,7 +10,7 @@ import org.robolectric.annotation.Config
 class RecordPictures : Screenshots() {
     private fun site(name: String, state: RecordState = madeUpRecord(), dark: Boolean = true, fontScale: Float = 1f) = screenshot("site-$name", dark = dark, fontScale = fontScale) { SitePage(state, {}, {}, {}, { _, _ -> }) }
 
-    private fun log(name: String, state: RecordState = madeUpRecord(), dark: Boolean = true, fontScale: Float = 1f) = screenshot("log-$name", dark = dark, fontScale = fontScale) { LogPage(state, Today, { _, _ -> }, {}) }
+    private fun log(name: String, state: RecordState = madeUpRecord(), dark: Boolean = true, fontScale: Float = 1f) = screenshot("site-log-$name", dark = dark, fontScale = fontScale) { LogPage(state, Today, { _, _ -> }, {}) }
 
     @Test
     fun pages() {
