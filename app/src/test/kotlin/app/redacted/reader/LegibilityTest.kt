@@ -21,6 +21,11 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.dp
+import app.redacted.reader.archive.ArchiveActions
+import app.redacted.reader.archive.ArchivePage
+import app.redacted.reader.archive.SeriesPage
+import app.redacted.reader.archive.madeUpStacks
+import app.redacted.reader.data.ArchiveView
 import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.model.Acs
 import app.redacted.reader.model.Block
@@ -125,6 +130,8 @@ class LegibilityTest : ScreenTest() {
             val mode = if (dark) "dark" else "light"
             listOf<Pair<String, @Composable () -> Unit>>(
                 "site, $mode" to { RedactedTheme(dark = dark) { SiteScreen {} } },
+                "archive, $mode" to { RedactedTheme(dark = dark) { ArchivePage(madeUpStacks("scp-006"), ArchiveView.FOLDERS, ArchiveActions()) } },
+                "series, $mode" to { RedactedTheme(dark = dark) { SeriesPage(0, madeUpStacks("scp-006"), ArchiveView.LIST, ArchiveActions()) } },
                 "summary, $mode" to { RedactedTheme(dark = dark) { Opening(ReaderState.Shown(page)) } },
                 "no internet, $mode" to { RedactedTheme(dark = dark) { Opening(ReaderState.Problem(ProblemKind.OFFLINE)) } },
                 "not found, $mode" to { RedactedTheme(dark = dark) { Opening(ReaderState.Problem(ProblemKind.NOT_FOUND)) } },

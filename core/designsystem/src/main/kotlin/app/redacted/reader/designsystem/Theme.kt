@@ -121,7 +121,7 @@ fun RedactedTheme(scheme: Scheme = Scheme.NIGHT_SHIFT, dark: Boolean = isSystemI
     }
 }
 
-private val LocalScheme = staticCompositionLocalOf { Scheme.NIGHT_SHIFT }
+internal val LocalScheme = staticCompositionLocalOf { Scheme.NIGHT_SHIFT }
 
 /** For the page being read, in the colors the reader picked. Without a choice it looks like the app around it. */
 @Composable

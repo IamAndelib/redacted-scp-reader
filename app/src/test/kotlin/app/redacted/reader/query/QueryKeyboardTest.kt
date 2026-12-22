@@ -1,6 +1,7 @@
-package app.redacted.reader.site
+package app.redacted.reader.query
 
 import android.view.View
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
@@ -11,20 +12,19 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import app.redacted.reader.ScreenTest
-import app.redacted.reader.TabScreens
 import app.redacted.reader.designsystem.RedactedTheme
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** With the keyboard up, the query field sits just above the keys, however the tab bar below it lies. */
-class SiteKeyboardTest : ScreenTest() {
+/** With the keyboard up, the query field sits just above the keys. */
+class QueryKeyboardTest : ScreenTest() {
     @Test
-    fun `the query field sits 12 dp above the keyboard, the tab bar not counted twice`() {
+    fun `the query field sits 12 dp above the keyboard`() {
         lateinit var view: View
         screen.runOnUiThread { WindowCompat.setDecorFitsSystemWindows(screen.activity.window, false) }
         screen.setContent {
             view = LocalView.current
-            RedactedTheme { TabScreens {} }
+            RedactedTheme { QueryPage(QueryState(), TextFieldState(), QueryActions()) }
         }
         val keys = with(screen.density) { 300.dp.roundToPx() }
         screen.runOnUiThread {

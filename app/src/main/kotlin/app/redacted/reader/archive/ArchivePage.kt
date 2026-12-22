@@ -1,0 +1,113 @@
+package app.redacted.reader.archive
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.redacted.reader.R
+import app.redacted.reader.data.ArchiveView
+import app.redacted.reader.designsystem.Glyph
+import app.redacted.reader.designsystem.Glyphs
+import app.redacted.reader.designsystem.TitleFont
+import app.redacted.reader.model.numberText
+import app.redacted.reader.model.numbersIn
+
+/** The wiki numbers its series in Roman numerals. */
+private val Roman = listOf("I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X")
+
+@Composable
+internal fun seriesName(series: Int): String = stringResource(R.string.series_name, Roman[series])
+
+@Composable
+internal fun rangeText(numbers: IntRange): String =
+    stringResource(R.string.number_range, numberText(numbers.first), numberText(numbers.last))
+
+/** The files opened last, and the ten series. */
+@Composable
+internal fun ArchivePage(stacks: Stacks, view: ArchiveView, actions: ArchiveActions) =
+    ArchiveFrame(stringResource(R.string.tab_archive), view, actions) {
+        if (stacks.last.isNotEmpty()) lastOpened(stacks.last, view, actions.onOpen)
+        when (view) {
+            ArchiveView.FOLDERS -> repeat(Roman.size) { series -> wide("series $series") { SeriesShelf(series, stacks, actions) } }
+
+            ArchiveView.TABLE -> Roman.indices.chunked(2).forEach { pair ->
+                wide("series ${pair.first()}") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        pair.forEach { SeriesTile(it, Modifier.weight(1f)) { actions.onSeries(it) } }
+                    }
+                }
+            }
+
+            ArchiveView.LIST -> repeat(Roman.size) { series -> wide("series $series") { SeriesRow(series) { actions.onSeries(series) } } }
+        }
+    }
+
+/** In the same view as the rest, and no more of it than leaves the series in sight. */
+private fun LazyGridScope.lastOpened(files: List<StackFile>, view: ArchiveView, onOpen: (slug: String) -> Unit) {
+    wide("last opened") { ShelfHeading(stringResource(R.string.last_opened), files.size.toString()) }
+    when (view) {
+        ArchiveView.FOLDERS -> wide("last shelf") { Shelf(files.size, { files[it].slug }, titled = true, onOpen) { files[it] } }
+        ArchiveView.TABLE -> items(files.filter { it.number != null }.take(5), { it.slug }) { NumberCell(it, onOpen) }
+        ArchiveView.LIST -> files.take(3).let { few -> few.forEach { wide(it.slug) { FileRow(it, onOpen, isLast = it == few.last()) } } }
+    }
+    wide("line") { HorizontalDivider(Modifier.padding(top = 14.dp, bottom = 6.dp)) }
+}
+
+@Composable
+private fun SeriesShelf(series: Int, stacks: Stacks, actions: ArchiveActions) = Column {
+    ShelfHeading(seriesName(series), rangeText(numbersIn(series))) { actions.onSeries(series) }
+    NumberShelf(numbersIn(series), stacks, actions.onOpen)
+}
+
+/** The folders of some numbers, each with nothing but its number. */
+@Composable
+internal fun NumberShelf(numbers: IntRange, stacks: Stacks, onOpen: (slug: String) -> Unit) =
+    Shelf(numbers.count(), { numbers.first + it }, titled = false, onOpen) { stacks.file(numbers.first + it) }
+
+@Composable
+private fun SeriesTile(series: Int, modifier: Modifier, onOpen: () -> Unit) {
+    val name = seriesName(series)
+    Column(
+        modifier.clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceContainer)
+            .clickable(role = Role.Button, onClick = onOpen).clearAndSetSemantics { text = AnnotatedString(name) }
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+    ) {
+        Text(Roman[series], fontFamily = TitleFont, fontSize = 20.sp, lineHeight = 24.sp)
+        Detail(rangeText(numbersIn(series)))
+    }
+}
+
+@Composable
+private fun SeriesRow(series: Int, onOpen: () -> Unit) = Column {
+    val row = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onOpen)
+    Row(row.fillMaxWidth().heightIn(min = 56.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Text(seriesName(series), fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.weight(1f))
+        Detail(rangeText(numbersIn(series)))
+        Glyph(Glyphs.NEXT, null, size = 16.dp, color = MaterialTheme.colorScheme.primary)
+    }
+    HorizontalDivider()
+}

@@ -25,6 +25,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
+import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -34,11 +36,13 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import app.redacted.reader.archive.ArchiveScreen
+import app.redacted.reader.archive.SeriesScreen
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.evidence.EvidenceScreen
 import app.redacted.reader.orientation.OrientationScreen
 import app.redacted.reader.original.OriginalScreen
+import app.redacted.reader.query.QueryScreen
 import app.redacted.reader.reader.LocalBarIcons
 import app.redacted.reader.reader.ReaderScreen
 import app.redacted.reader.reader.Stage
@@ -54,6 +58,12 @@ import kotlinx.serialization.Serializable
 @Serializable data object Site
 
 @Serializable data object Archive
+
+/** One series of the archive, counted from 0. */
+@Serializable data class SeriesFiles(val series: Int)
+
+/** Looking for a file, over the whole screen. */
+@Serializable data object Query
 
 @Serializable data object Orientation
 
@@ -102,7 +112,16 @@ fun ReaderApp() {
             predictivePopExitTransition = PageMotion.closeByHand,
         ) {
             composable<Tabs> { entry ->
-                TabScreens(onOpen = { if (entry.isOnScreen()) navController.navigate(ReadFile(it, summary = true)) })
+                TabScreens(
+                    onQuery = { if (entry.isOnScreen()) navController.navigate(Query) },
+                    onOpen = { if (entry.isOnScreen()) navController.navigate(ReadFile(it, summary = true)) },
+                )
+            }
+            composable<Query> { entry ->
+                QueryScreen(
+                    onOpen = { if (entry.isOnScreen()) navController.navigate(ReadFile(it, summary = true)) },
+                    onBack = { if (entry.isOnScreen()) navController.popBackStack() },
+                )
             }
             composable<ReadFile> { entry ->
                 val stage by entry.savedStateHandle.getStateFlow(STAGE, entry.startStage()).collectAsStateWithLifecycle()
@@ -162,22 +181,18 @@ private fun NavBackStackEntry.isOnScreen() = lifecycle.currentState == Lifecycle
 
 /** The tabs and the screens behind them: a bar at the bottom on phones, a rail at the side on wide screens. */
 @Composable
-internal fun TabScreens(onOpen: (slug: String) -> Unit) {
+internal fun TabScreens(onQuery: () -> Unit, onOpen: (slug: String) -> Unit) {
     val navController = rememberNavController()
     val entry by navController.currentBackStackEntryAsState()
 
     NavigationSuiteScaffold(
         navigationSuiteItems = {
             TopTab.entries.forEach { tab ->
+                val selected = entry?.destination?.isIn(tab) == true
                 item(
-                    selected = entry?.destination?.hierarchy?.any { it.hasRoute(tab.route::class) } == true,
-                    onClick = {
-                        navController.navigate(tab.route) {
-                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    },
+                    selected = selected,
+                    // The tab the reader is in already goes back to its own first screen.
+                    onClick = { if (selected) navController.popBackStack(tab.route, inclusive = false) else navController.show(tab) },
                     icon = { Glyph(tab.icon, null) },
                     label = { TabLabel(stringResource(tab.label)) },
                 )
@@ -191,14 +206,34 @@ internal fun TabScreens(onOpen: (slug: String) -> Unit) {
             enterTransition = PageMotion.showTab,
             exitTransition = PageMotion.hideTab,
             predictivePopEnterTransition = { PageMotion.showTab(this) },
-            predictivePopExitTransition = { PageMotion.hideTab(this) },
+            predictivePopExitTransition = { edge ->
+                if (initialState.destination.hasRoute<SeriesFiles>()) PageMotion.closeByHand(this, edge) else PageMotion.hideTab(this)
+            },
         ) {
-            composable<Site> { SiteScreen(onOpen) }
-            composable<Archive> { ArchiveScreen() }
+            composable<Site> { SiteScreen(onQuery) }
+            composable<Archive> { entry ->
+                ArchiveScreen({ if (entry.isOnScreen()) navController.navigate(SeriesFiles(it)) }, onQuery, onOpen)
+            }
+            composable<SeriesFiles>(
+                enterTransition = PageMotion.open,
+                popExitTransition = PageMotion.close,
+            ) { entry ->
+                SeriesScreen(entry.toRoute<SeriesFiles>().series, { if (entry.isOnScreen()) navController.popBackStack() }, onQuery, onOpen)
+            }
             composable<Orientation> { OrientationScreen() }
             composable<Evidence> { EvidenceScreen() }
         }
     }
+}
+
+private fun NavDestination.isIn(tab: TopTab) =
+    hierarchy.any { it.hasRoute(tab.route::class) } || (tab == TopTab.ARCHIVE && hasRoute<SeriesFiles>())
+
+/** Each tab keeps what was open in it. */
+private fun NavController.show(tab: TopTab) = navigate(tab.route) {
+    popUpTo(graph.findStartDestination().id) { saveState = true }
+    launchSingleTop = true
+    restoreState = true
 }
 
 /** Shrinks a label that is too wide for its tab, so large text sizes don't break a word in two. */

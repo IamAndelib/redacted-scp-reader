@@ -49,7 +49,7 @@ import androidx.compose.ui.unit.sp
 import app.redacted.reader.model.ObjectClass
 
 /** A folder nobody has put a class on, or whose page isn't there yet. */
-private val NoClass = Color(0xFFA9A294)
+internal val NoClass = Color(0xFFA9A294)
 internal val NoClassBack = lerp(Color(0xFF1C1509), NoClass, 0.52f)
 
 /** How far the paper of a small folder can stick out at the top. */
@@ -126,18 +126,21 @@ fun FolderButton(onClick: () -> Unit, modifier: Modifier = Modifier, content: @C
 
 /**
  * A small folder that stands for a file. It always comes with the file's name, so it says nothing to a screen reader, and
- * only a [number] is written on it.
+ * only a [number] is written on it. [paper] is how far the paper sticks out; null for a folder nobody has opened, which
+ * shows none.
  */
 @Composable
-fun Folder(number: String?, objectClass: ObjectClass?, modifier: Modifier = Modifier, paper: () -> Float = { 0f }) {
+fun Folder(number: String?, objectClass: ObjectClass?, modifier: Modifier = Modifier, paper: (() -> Float)? = { 0f }) {
     val color by folderColor(objectClass)
     Box(modifier.size(84.dp, 66.dp).clearAndSetSemantics {}) {
         Back(objectClass, 5.dp, Modifier.padding(start = 12.dp, top = 2.dp).fillMaxWidth().height(40.dp))
-        Spacer(
-            Modifier.offset {
-                IntOffset(0, (PaperOut * -paper()).roundToPx())
-            }.padding(start = 18.dp, end = 5.dp, top = 5.dp).fillMaxWidth().height(30.dp).background(Color(0xFFE9E3D6)),
-        )
+        if (paper != null) {
+            Spacer(
+                Modifier.offset {
+                    IntOffset(0, (PaperOut * -paper()).roundToPx())
+                }.padding(start = 18.dp, end = 5.dp, top = 5.dp).fillMaxWidth().height(30.dp).background(SmallPaper),
+            )
+        }
         Spacer(Modifier.size(32.dp, 10.dp).drawBehind { drawTab({ color }, slope = 16.dp, radius = 5.dp) })
         Box(
             Modifier.padding(top = 10.dp).fillMaxWidth().height(56.dp).drawBehind { drawFront({ color }, 5.dp) }
@@ -150,18 +153,20 @@ fun Folder(number: String?, objectClass: ObjectClass?, modifier: Modifier = Modi
     }
 }
 
+internal val SmallPaper = Color(0xFFE9E3D6)
+
 @Composable
 internal fun folderColor(objectClass: ObjectClass?) = animateColorAsState(objectClass?.fill ?: NoClass, label = "folder")
 
 @Composable
-private fun Back(objectClass: ObjectClass?, radius: Dp, modifier: Modifier) {
+internal fun Back(objectClass: ObjectClass?, radius: Dp, modifier: Modifier) {
     val color by animateColorAsState(objectClass?.back ?: NoClassBack, label = "back")
     Spacer(modifier.background(Brush.verticalGradient(listOf(color, lerp(Color.Black, color, 0.62f))), RoundedCornerShape(topEnd = radius)))
 }
 
 /** As large as fits. In dp, because the largest size needs no help from the phone's text size. */
 @Composable
-private fun Name(text: String, largest: Dp, smallest: Dp) = with(LocalDensity.current) {
+internal fun Name(text: String, largest: Dp, smallest: Dp) = with(LocalDensity.current) {
     val number = text.none { it == ' ' }
     Text(
         text,
@@ -191,7 +196,7 @@ internal fun DrawScope.drawTab(color: () -> Color, slope: Dp, radius: Dp) = mirr
     drawPath(tab, color())
 }
 
-private fun DrawScope.drawFront(color: () -> Color, radius: Dp) = mirrored {
+internal fun DrawScope.drawFront(color: () -> Color, radius: Dp) = mirrored {
     val (w, h, r) = listOf(size.width, size.height, radius.toPx())
     val front = Path().apply {
         moveTo(0f, 0f)

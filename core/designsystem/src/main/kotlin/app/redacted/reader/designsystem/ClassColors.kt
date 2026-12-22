@@ -1,7 +1,10 @@
 package app.redacted.reader.designsystem
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import app.redacted.reader.model.ObjectClass
 import app.redacted.reader.model.Scheme
 
@@ -28,6 +31,16 @@ val ObjectClass.fill: Color
         ObjectClass.PENDING -> Color(0xFFD8C3F0)
         ObjectClass.ESOTERIC -> Color(0xFFC7B8A0)
     }
+
+/** The color of a file's marker, also one without a class or that nobody has opened. */
+fun classFill(objectClass: ObjectClass?): Color = objectClass?.fill ?: NoClass
+
+/** The class color for lines and symbols on the page around it. */
+@Composable
+fun classInk(objectClass: ObjectClass?): Color {
+    val colors = MaterialTheme.colorScheme
+    return objectClass?.ink(LocalScheme.current, dark = colors.background.luminance() < 0.5f) ?: colors.outline
+}
 
 /** The inside of a folder's back: the same color, muddy and darker. */
 val ObjectClass.back: Color

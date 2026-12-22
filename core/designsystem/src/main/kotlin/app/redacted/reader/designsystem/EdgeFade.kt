@@ -1,6 +1,6 @@
 package app.redacted.reader.designsystem
 
-import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -16,9 +16,9 @@ import androidx.compose.ui.unit.dp
 
 /**
  * Something that slides sideways fades out at the side where it has more (a row of tabs wider than the page), over
- * whatever lies behind it. Goes before the `horizontalScroll` with the same [scroll].
+ * whatever lies behind it. Goes before the `horizontalScroll` with the same [scroll], or on the lazy row it belongs to.
  */
-fun Modifier.fadeWhereMore(scroll: ScrollState, width: Dp = 32.dp): Modifier =
+fun Modifier.fadeWhereMore(scroll: ScrollableState, width: Dp = 32.dp): Modifier =
     graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
         drawContent()
         val fade = width.toPx().coerceAtMost(size.width / 2)

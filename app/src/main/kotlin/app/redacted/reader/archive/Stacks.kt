@@ -1,0 +1,47 @@
+package app.redacted.reader.archive
+
+import app.redacted.reader.data.Opened
+import app.redacted.reader.model.ListedFile
+import app.redacted.reader.model.ObjectClass
+import app.redacted.reader.model.fileName
+import app.redacted.reader.model.fileNumber
+import app.redacted.reader.model.slugOf
+
+/** A file as the archive's screens show it. [number] is null for a page that goes by a name. */
+data class StackFile(
+    val slug: String,
+    val number: Int?,
+    val title: String,
+    val objectClass: ObjectClass?,
+    val opened: Boolean = false,
+    val written: Boolean = true,
+)
+
+/** Every file of the archive, put together from the wiki's lists, what was opened, and the classes the app knows. */
+class Stacks(private val listed: Map<Int, ListedFile>, private val opened: Opened, private val classOf: (Int) -> ObjectClass?) {
+    /** The files opened last, newest first. */
+    val last: List<StackFile> by lazy {
+        opened.last.map(::file)
+    }
+
+    /** Any page of the wiki, by its address. */
+    fun file(slug: String): StackFile {
+        val number = fileNumber(slug)?.toIntOrNull()
+        return number?.let { file(it).copy(slug = slug) }
+            ?: StackFile(slug, null, fileName(slug), opened.classes[slug], opened = slug in opened.classes)
+    }
+
+    fun file(number: Int): StackFile {
+        val file = listed[number]
+        // A file behind a warning has two addresses: the list leads to the warning, that to the file.
+        val slugs = setOf(slugOf(number), file?.slug ?: slugOf(number))
+        return StackFile(
+            slug = slugs.last(),
+            number = number,
+            title = file?.title.orEmpty(),
+            objectClass = slugs.firstNotNullOfOrNull { opened.classes[it] } ?: classOf(number),
+            opened = slugs.any { it in opened.classes },
+            written = file?.written ?: true,
+        )
+    }
+}
