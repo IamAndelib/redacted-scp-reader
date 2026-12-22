@@ -65,16 +65,19 @@ internal fun WikidotParser.footnotes(footer: Element): Block {
             first.remove()
             if (after is TextNode) after.text(after.text().replaceFirst(Regex("""^\s*\.\s*"""), ""))
         }
-        val parts = blocks(copy)
-        // The words go into the line of the note; a list or a picture in it follows them.
-        val words = parts.takeWhile { it is Block.Paragraph }.map { (it as Block.Paragraph).spans }
-        Footnote(
-            number,
-            words.flatMapIndexed { at, line -> (if (at > 0) listOf(Span.LineBreak) else emptyList()) + line },
-            parts.drop(words.size),
-        )
+        footnote(number, blocks(copy))
     }
     return if (notes.isEmpty()) withheld(footer) else Block.Footnotes(notes)
+}
+
+/** A note made of what it holds: its words go into its line, and a list or a picture in it follows them. */
+internal fun footnote(number: Int, parts: List<Block>): Footnote {
+    val words = parts.takeWhile { it is Block.Paragraph }.map { (it as Block.Paragraph).spans }
+    return Footnote(
+        number,
+        words.flatMapIndexed { at, line -> (if (at > 0) listOf(Span.LineBreak) else emptyList()) + line },
+        parts.drop(words.size),
+    )
 }
 
 /**
