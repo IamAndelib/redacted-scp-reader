@@ -16,6 +16,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
+import app.redacted.reader.LocalHome
+import app.redacted.reader.R
 import app.redacted.reader.ScreenTest
 import app.redacted.reader.archive.LocalStacks
 import app.redacted.reader.archive.madeUpStacks
@@ -166,5 +168,20 @@ class EndOfFileTest : ScreenTest() {
             val link = screen.onNodeWithText(value, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
             assertEquals("$label: $words, $value: $link", words.center.y, link.center.y, 1.5f)
         }
+    }
+
+    @Test
+    fun `the way back has the name of the tab it leads to`() {
+        screen.setContent {
+            RedactedTheme {
+                CompositionLocalProvider(LocalHome provides R.string.tab_archive) {
+                    EndOfFile(article, {}, {}, { done += "home" }, Modifier)
+                }
+            }
+        }
+        screen.onNodeWithText("Site").assertDoesNotExist()
+        screen.onNodeWithText("Archive").assertExists()
+        screen.onNodeWithContentDescription("Back to Archive").performClick()
+        assertEquals(listOf("home"), done)
     }
 }

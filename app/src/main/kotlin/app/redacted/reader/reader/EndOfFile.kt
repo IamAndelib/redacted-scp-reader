@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.redacted.reader.LocalHome
 import app.redacted.reader.R
 import app.redacted.reader.archive.LocalStacks
 import app.redacted.reader.archive.Slot
@@ -126,22 +127,23 @@ private fun ClosedFolder(slug: String, objectClass: ObjectClass?) {
 private const val CLOSE = 450
 
 /**
- * One line to the file before, to Site and to the file after. The page's own line names them; without one the archive's
- * list does. A name without a number would not fit, so only a screen reader says it.
+ * One line to the file before, to the tab the reader came from and to the file after. The page's own line names them;
+ * without one the archive's list does. A name without a number would not fit, so only a screen reader says it.
  */
 @Composable
 private fun WayOn(article: Article, onRefer: (slug: String) -> Unit, onSite: () -> Unit) = Column {
     val stacks = LocalStacks.current
     val number = stacks.file(article.slug).number
     fun near(step: Int) = number?.let { stacks.near(it, step) }?.let { FileLink(it.slug, fileName(slugOf(it.number ?: number))) }
-    val site = stringResource(R.string.back_to_site)
+    val home = stringResource(LocalHome.current)
+    val back = stringResource(R.string.back_to, home)
     HorizontalDivider()
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) { (article.previous ?: near(-1))?.let { Neighbor(it, before = true, onRefer) } }
         TextAction(
-            stringResource(R.string.tab_site),
+            home,
             onSite,
-            Modifier.semantics { contentDescription = site },
+            Modifier.semantics { contentDescription = back },
             color = paperOnPage(),
             style = LocalTextStyle.current.copy(fontSize = noLargerThan(19.sp, 28.dp), fontWeight = FontWeight.Bold),
         )

@@ -10,9 +10,13 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
@@ -110,6 +114,7 @@ private enum class TopTab(val route: Any, @param:StringRes val label: Int, val i
 fun ReaderApp() {
     LocalBarIcons.current.Apply()
     val navController = rememberNavController()
+    var home by rememberSaveable { mutableIntStateOf(R.string.tab_site) }
     GrowingStills {
         NavHost(
             navController,
@@ -123,6 +128,7 @@ fun ReaderApp() {
         ) {
             composable<Tabs> { entry ->
                 TabScreens(
+                    onTab = { home = it },
                     onQuery = { if (entry.isOnScreen()) navController.navigate(Query) },
                     onOpen = { slug, from -> if (entry.isOnScreen()) navController.navigate(folderOf(slug, from)) },
                 )
@@ -136,22 +142,24 @@ fun ReaderApp() {
             composable<ReadFile> { entry ->
                 val stage by entry.savedStateHandle.getStateFlow(STAGE, entry.startStage()).collectAsStateWithLifecycle()
                 StillRoute(this) {
-                    ReaderScreen(
-                        slug = entry.toRoute<ReadFile>().slug,
-                        stage,
-                        shown = transition,
-                        from = entry.toRoute<ReadFile>().place(),
-                        onRead = { entry.savedStateHandle[STAGE] = Stage.READING },
-                        onBack = { if (entry.isOnScreen()) navController.popBackStack() },
-                        onOpen = { if (entry.isOnScreen()) navController.navigate(ReadFile(it)) },
-                        onSite = { if (entry.isOnScreen()) navController.popBackStack(Tabs, inclusive = false) },
-                        onWeb = { url, title, hint, hints ->
-                            if (entry.isOnScreen()) navController.navigate(WebPage(url, title, hint, hints))
-                        },
-                        onFootage = { site, id, name, original, title ->
-                            if (entry.isOnScreen()) navController.navigate(Footage(site, id, name, original, title))
-                        },
-                    )
+                    CompositionLocalProvider(LocalHome provides home) {
+                        ReaderScreen(
+                            slug = entry.toRoute<ReadFile>().slug,
+                            stage,
+                            shown = transition,
+                            from = entry.toRoute<ReadFile>().place(),
+                            onRead = { entry.savedStateHandle[STAGE] = Stage.READING },
+                            onBack = { if (entry.isOnScreen()) navController.popBackStack() },
+                            onOpen = { if (entry.isOnScreen()) navController.navigate(ReadFile(it)) },
+                            onSite = { if (entry.isOnScreen()) navController.popBackStack(Tabs, inclusive = false) },
+                            onWeb = { url, title, hint, hints ->
+                                if (entry.isOnScreen()) navController.navigate(WebPage(url, title, hint, hints))
+                            },
+                            onFootage = { site, id, name, original, title ->
+                                if (entry.isOnScreen()) navController.navigate(Footage(site, id, name, original, title))
+                            },
+                        )
+                    }
                 }
             }
             // The room fades in and out around the still, which grows from the card and back.
@@ -192,9 +200,11 @@ private fun NavBackStackEntry.isOnScreen() = lifecycle.currentState == Lifecycle
 
 /** The tabs and the screens behind them: a bar at the bottom on phones, a rail at the side on wide screens. */
 @Composable
-internal fun TabScreens(onQuery: () -> Unit, onOpen: OpenFile) {
+internal fun TabScreens(onTab: (name: Int) -> Unit, onQuery: () -> Unit, onOpen: OpenFile) {
     val navController = rememberNavController()
     val entry by navController.currentBackStackEntryAsState()
+    val tab = TopTab.entries.find { entry?.destination?.isIn(it) == true }
+    LaunchedEffect(tab) { tab?.let { onTab(it.label) } }
 
     NavigationSuiteScaffold(
         navigationSuiteItems = {

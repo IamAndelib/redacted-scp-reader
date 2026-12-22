@@ -266,5 +266,5 @@
         <item quantity="one">%1$d file cited in this document</item>
         <item quantity="other">%1$d files cited in this document</item>
     </plurals>
-    <string name="back_to_site">Back to Site</string>
+    <string name="back_to">Back to %1$s</string>
 </resources>
