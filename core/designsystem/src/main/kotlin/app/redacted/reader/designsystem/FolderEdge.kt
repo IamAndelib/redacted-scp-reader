@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.unit.dp
 import app.redacted.reader.model.ObjectClass
 
@@ -40,18 +41,23 @@ fun FolderEdge(
     val back by animateColorAsState(objectClass?.back ?: NoClassBack, label = "back")
     Box(modifier.fillMaxWidth().heightIn(min = 58.dp).height(IntrinsicSize.Min).clipToBounds().background(back)) {
         Spacer(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(Strip).background(color))
-        Row(Modifier.fillMaxHeight().padding(bottom = Strip), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
             CompositionLocalProvider(LocalContentColor provides OnClassColor) {
                 Box(Modifier.weight(1f).padding(end = Slope)) {
                     Row(
-                        Modifier.fillMaxHeight().drawBehind { drawTab({ color }, slope = Slope, radius = 0.dp) }.widthIn(min = 158.dp),
+                        Modifier.fillMaxHeight().drawBehind {
+                            // The tab ends on the strip, which has its color: the words stand in the middle of both.
+                            inset(0f, 0f, 0f, Strip.toPx()) { drawTab({ color }, slope = Slope, radius = 0.dp) }
+                        }.widthIn(min = 158.dp),
                         Arrangement.spacedBy(6.dp),
                         Alignment.CenterVertically,
                         tab,
                     )
                 }
             }
-            CompositionLocalProvider(LocalContentColor provides OnFolderBack) { end() }
+            CompositionLocalProvider(LocalContentColor provides OnFolderBack) {
+                Row(Modifier.padding(bottom = Strip), verticalAlignment = Alignment.CenterVertically, content = end)
+            }
         }
     }
 }

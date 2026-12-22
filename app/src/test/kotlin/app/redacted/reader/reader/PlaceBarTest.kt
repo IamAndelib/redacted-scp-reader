@@ -16,7 +16,7 @@ import org.junit.Test
 
 class PlaceBarTest : ScreenTest() {
     @Test
-    fun `the place bar has a hairline above it and room below it`() {
+    fun `the place bar has a hairline above it and reaches the bottom of the page`() {
         screen.setContent {
             RedactedTheme { Box(Modifier.fillMaxSize().testTag("screen"), Alignment.BottomCenter) { PlaceBar("Description", 3) {} } }
         }
@@ -26,6 +26,6 @@ class PlaceBarTest : ScreenTest() {
         val bar = screen.onNodeWithTag("place-bar").getBoundsInRoot()
         assertTrue("the line at ${line.top}, the bar at ${bar.top}", line.top == bar.top && line.bottom - line.top <= 1.dp)
         assertTrue("words at ${words.top}, bar at ${bar.top}", words.top - bar.top >= 10.dp)
-        assertTrue("bar ends at ${bar.bottom}, screen at $bottom", bottom - bar.bottom >= 8.dp)
+        assertTrue("bar ends at ${bar.bottom}, screen at $bottom", bar.bottom == bottom)
     }
 }
