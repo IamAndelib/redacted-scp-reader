@@ -61,16 +61,26 @@ class HostilePageTest {
             "<div class=\"collapsible-block\"><div class=\"collapsible-block-content\">" to "</div></div>",
         ).forEach { (open, close) ->
             val page = onSmallStack { article(open.repeat(10_000) + "innermost" + close.repeat(10_000)) }
-            assertTrue(open, depth(page.blocks) <= 40)
+            assertTrue(open, depth(page.blocks) <= 128)
             assertTrue(open, "innermost" in page.blocks.toString())
         }
+    }
+
+    @Test
+    fun `a page nested as deep as real ones keeps its table cells whole`() {
+        // Some pages nest their parts over 100 levels deep, inside the wiki's own frame.
+        val table = "<table><tr><th><strong>Lamp</strong></th><th><strong>Wick</strong></th></tr><tr><td>Oil</td><td>Moth</td></tr></table>"
+        val page = onSmallStack { article("<div>".repeat(110) + table + "</div>".repeat(110)) }
+        val found = page.blocks.flatMap { generateSequence(listOf(it)) { b -> b.flatMap { (it as? Block.Quote)?.blocks.orEmpty() }.ifEmpty { null } }.flatten() }
+        val cells = found.filterIsInstance<Block.Table>().single().rows.first().map { cell -> cell.blocks.joinToString { "$it" } }
+        assertTrue("$cells", cells.size == 2 && "Lamp" in cells[0] && "Wick" in cells[1])
     }
 
     @Test
     fun `10,000 nested bold and italic words don't crash`() {
         val page = onSmallStack { article("<p>" + "<b><i>".repeat(5_000) + "innermost") }
         val spans = (page.blocks.single() as Block.Paragraph).spans
-        assertTrue("${spanDepth(spans)}", spanDepth(spans) <= 40)
+        assertTrue("${spanDepth(spans)}", spanDepth(spans) <= 128)
         assertTrue("innermost" in spans.toString())
     }
 

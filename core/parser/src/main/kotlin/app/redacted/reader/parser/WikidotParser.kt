@@ -11,8 +11,11 @@ import org.jsoup.nodes.Node
 import org.jsoup.nodes.TextNode
 import org.jsoup.parser.Parser
 
-/** Real pages are up to 20 levels deep. What lies deeper than this moves up, so no page can exhaust the memory. */
-private const val DEEPEST = 40
+/**
+ * Most pages are up to 30 levels deep, a few over 100, and the wiki's frame adds 8. What lies deeper than this moves
+ * up, so no page can exhaust the memory.
+ */
+private const val DEEPEST = 128
 
 /** Marks a clipping's head while its story is read. */
 private const val HEAD = "data-clipping-head"
