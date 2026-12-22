@@ -29,17 +29,21 @@ import app.redacted.reader.model.ObjectClass
 private val Strip = 8.dp
 private val Slope = 68.dp
 
-/** The top of the page: the edge of the folder it came from. [tab] lies on the class color, [end] on the folder's back. */
+/**
+ * The top of the page: the edge of the folder it came from. [tab] lies on the class color, [end] on the folder's back. [slim], it
+ * is no higher than a finger needs.
+ */
 @Composable
 fun FolderEdge(
     objectClass: ObjectClass?,
     modifier: Modifier = Modifier,
+    slim: Boolean = false,
     end: @Composable RowScope.() -> Unit = {},
     tab: @Composable RowScope.() -> Unit,
 ) {
     val color by folderColor(objectClass)
     val back by animateColorAsState(objectClass?.back ?: NoClassBack, label = "back")
-    Box(modifier.fillMaxWidth().heightIn(min = 58.dp).height(IntrinsicSize.Min).clipToBounds().background(back)) {
+    Box(modifier.fillMaxWidth().heightIn(min = if (slim) 48.dp else 58.dp).height(IntrinsicSize.Min).clipToBounds().background(back)) {
         Spacer(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(Strip).background(color))
         Row(Modifier.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
             CompositionLocalProvider(LocalContentColor provides OnClassColor) {
@@ -56,7 +60,8 @@ fun FolderEdge(
                 }
             }
             CompositionLocalProvider(LocalContentColor provides OnFolderBack) {
-                Row(Modifier.padding(bottom = Strip), verticalAlignment = Alignment.CenterVertically, content = end)
+                // A slim bar has no room to spare above the strip: a button's touch area covers it too.
+                Row(Modifier.padding(bottom = if (slim) 0.dp else Strip), verticalAlignment = Alignment.CenterVertically, content = end)
             }
         }
     }

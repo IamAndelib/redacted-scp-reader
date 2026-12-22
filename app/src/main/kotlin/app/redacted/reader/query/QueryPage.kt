@@ -12,9 +12,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridItemScope
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -56,9 +60,11 @@ import app.redacted.reader.archive.OpenFile
 import app.redacted.reader.archive.ShelfHeading
 import app.redacted.reader.archive.Side
 import app.redacted.reader.archive.StackFile
+import app.redacted.reader.archive.isInLastRow
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
+import app.redacted.reader.liesLow
 import app.redacted.reader.reader.TextAction
 import app.redacted.reader.reader.rowClick
 
@@ -98,21 +104,31 @@ internal fun QueryPage(state: QueryState, field: TextFieldState, actions: QueryA
         if (going == typed) state.first?.let { actions.onOpen(it.slug, null) }
         going = null
     }
+    val low = liesLow()
+    val columns = if (low) 2 else 1
     Column(Modifier.safeDrawingPadding()) {
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = Side, end = Side, top = 18.dp, bottom = 12.dp)) {
-            if (typed.isBlank()) state.last?.let { lastQueries(it, field, actions) } else found(state, typed, actions.onOpen)
-        }
         // Read from the field: a keyboard can send the last letter and Go together.
-        QueryField(field, actions.onBack) { going = field.text.toString() }
+        val go = { going = field.text.toString() }
+        // Above a low screen's keyboard there is little room: the field goes to the top, and two files beside each other.
+        if (low) QueryField(field, actions.onBack, Modifier.padding(top = 8.dp), go)
+        LazyVerticalGrid(
+            GridCells.Fixed(columns),
+            Modifier.weight(1f),
+            contentPadding = PaddingValues(start = Side, end = Side, top = if (low) 0.dp else 18.dp, bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            if (typed.isBlank()) state.last?.let { lastQueries(it, field, actions) } else found(state, typed, columns, actions.onOpen)
+        }
+        if (!low) QueryField(field, actions.onBack, Modifier.padding(bottom = 12.dp), go)
     }
 }
 
-private fun LazyListScope.lastQueries(queries: List<String>, field: TextFieldState, actions: QueryActions) {
+private fun LazyGridScope.lastQueries(queries: List<String>, field: TextFieldState, actions: QueryActions) {
     if (queries.isEmpty()) {
-        item { Stamp(stringResource(R.string.no_queries)) }
+        wide { Stamp(stringResource(R.string.no_queries)) }
         return
     }
-    item {
+    wide {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { ShelfHeading(stringResource(R.string.last_queries)) }
             TextAction(stringResource(R.string.clear_all), actions.onForgetAll)
@@ -139,28 +155,34 @@ private fun LastQuery(query: String, onAgain: () -> Unit, onForget: () -> Unit) 
     HorizontalDivider()
 }
 
-private fun LazyListScope.found(state: QueryState, typed: String, onOpen: OpenFile) {
+private fun LazyGridScope.found(state: QueryState, typed: String, columns: Int, onOpen: OpenFile) {
     val exact = state.exact
     when {
         exact != null -> {
-            item { Stamp(stringResource(R.string.query_exact)) }
-            item { FileRow(exact, onOpen, isLast = state.files.isEmpty()) }
+            wide { Stamp(stringResource(R.string.query_exact)) }
+            wide { FileRow(exact, onOpen, isLast = state.files.isEmpty()) }
             if (state.files.isNotEmpty()) {
-                item { Stamp(stringResource(R.string.query_begins, state.asked.filter(Char::isDigit))) }
+                wide { Stamp(stringResource(R.string.query_begins, state.asked.filter(Char::isDigit))) }
             }
         }
 
         // The answer to these words is still on its way.
         state.asked != typed && state.files.isEmpty() -> Unit
 
-        !state.hasTitles -> item { Stamp(stringResource(R.string.no_titles)) }
+        !state.hasTitles -> wide { Stamp(stringResource(R.string.no_titles)) }
 
-        state.files.isEmpty() -> item { Stamp(stringResource(R.string.stamp_not_found)) }
+        state.files.isEmpty() -> wide { Stamp(stringResource(R.string.stamp_not_found)) }
 
-        state.readAs != null -> item { Stamp(stringResource(R.string.query_read_as, state.readAs.uppercase())) }
+        state.readAs != null -> wide { Stamp(stringResource(R.string.query_read_as, state.readAs.uppercase())) }
     }
-    items(state.files, key = { it.slug }) { FileRow(it, onOpen, isLast = it == state.files.last()) }
+    itemsIndexed(state.files, { _, file -> file.slug }) { index, file ->
+        FileRow(file, onOpen, isLast = isInLastRow(index, state.files.size, columns))
+    }
 }
+
+/** As wide as the screen between the files. */
+private fun LazyGridScope.wide(content: @Composable LazyGridItemScope.() -> Unit) =
+    item(span = { GridItemSpan(maxLineSpan) }, content = content)
 
 /** What the archive has to say about a query. A screen reader says it as it changes. */
 @Composable
@@ -177,7 +199,7 @@ private fun Stamp(text: String) = Text(
 
 /** The normal keyboard, because titles are words and some numbers have letters, such as 1730-J. */
 @Composable
-private fun QueryField(field: TextFieldState, onBack: () -> Unit, onGo: () -> Unit) {
+private fun QueryField(field: TextFieldState, onBack: () -> Unit, modifier: Modifier, onGo: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val focus = remember { FocusRequester() }
     // Only when the screen opens: coming back from a file, the keyboard would hide what was found.
@@ -190,7 +212,7 @@ private fun QueryField(field: TextFieldState, onBack: () -> Unit, onGo: () -> Un
     val style = LocalTextStyle.current.copy(color = colors.onSurface, fontSize = 15.sp, lineHeight = 21.sp)
     BasicTextField(
         field,
-        Modifier.padding(start = Side, end = Side, bottom = 12.dp).fillMaxWidth().focusRequester(focus),
+        modifier.padding(horizontal = Side).fillMaxWidth().focusRequester(focus),
         textStyle = style,
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Go),
         onKeyboardAction = { onGo() },

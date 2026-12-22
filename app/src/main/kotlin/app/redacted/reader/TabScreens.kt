@@ -1,0 +1,148 @@
+package app.redacted.reader
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.navigation.NavController
+import androidx.navigation.NavDestination
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import app.redacted.reader.archive.ArchiveScreen
+import app.redacted.reader.archive.LastOpenedScreen
+import app.redacted.reader.archive.OpenFile
+import app.redacted.reader.archive.SeriesScreen
+import app.redacted.reader.designsystem.Glyph
+import app.redacted.reader.designsystem.Glyphs
+import app.redacted.reader.evidence.EvidenceScreen
+import app.redacted.reader.orientation.OrientationScreen
+import app.redacted.reader.site.SiteScreen
+
+private enum class TopTab(val route: Any, @param:StringRes val label: Int, val icon: String) {
+    SITE(Site, R.string.tab_site, Glyphs.SITE),
+    ARCHIVE(Archive, R.string.tab_archive, Glyphs.ARCHIVE),
+    ORIENTATION(Orientation, R.string.tab_orientation, Glyphs.ORIENTATION),
+    EVIDENCE(Evidence, R.string.tab_evidence, Glyphs.EVIDENCE),
+}
+
+/** The tabs and the screens behind them: a bar at the bottom on phones, a rail at the side on wide and on low screens. */
+@Composable
+internal fun TabScreens(onTab: (name: Int) -> Unit, onQuery: () -> Unit, onOpen: OpenFile) {
+    val navController = rememberNavController()
+    val entry by navController.currentBackStackEntryAsState()
+    val tab = TopTab.entries.find { entry?.destination?.isIn(it) == true }
+    LaunchedEffect(tab) { tab?.let { onTab(it.label) } }
+
+    val usual = NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(currentWindowAdaptiveInfoV2())
+    NavigationSuiteScaffold(
+        // The library keeps the bar on a phone lying sideways, where it takes a third of the height.
+        layoutType = if (liesLow()) NavigationSuiteType.NavigationRail else usual,
+        navigationSuiteItems = {
+            TopTab.entries.forEach { tab ->
+                val selected = entry?.destination?.isIn(tab) == true
+                item(
+                    selected = selected,
+                    // The tab the reader is in already goes back to its own first screen.
+                    onClick = { if (selected) navController.popBackStack(tab.route, inclusive = false) else navController.show(tab) },
+                    icon = { Glyph(tab.icon, null) },
+                    label = { TabLabel(stringResource(tab.label)) },
+                )
+            }
+        },
+    ) {
+        NavHost(
+            navController,
+            startDestination = Site,
+            modifier = Modifier.clearBelow(),
+            enterTransition = PageMotion.showTab,
+            exitTransition = PageMotion.hideTab,
+            predictivePopEnterTransition = { PageMotion.showTab(this) },
+            predictivePopExitTransition = { edge ->
+                if (initialState.destination.isInArchive()) PageMotion.closeByHand(this, edge) else PageMotion.hideTab(this)
+            },
+        ) {
+            composable<Site> { SiteScreen(onQuery) }
+            composable<Archive> { entry ->
+                ArchiveScreen(
+                    { if (entry.isOnScreen()) navController.navigate(SeriesFiles(it)) },
+                    { if (entry.isOnScreen()) navController.navigate(LastOpened) },
+                    onQuery,
+                    onOpen,
+                )
+            }
+            composable<SeriesFiles>(
+                enterTransition = PageMotion.open,
+                popExitTransition = PageMotion.close,
+            ) { entry ->
+                SeriesScreen(entry.toRoute<SeriesFiles>().series, { if (entry.isOnScreen()) navController.popBackStack() }, onQuery, onOpen)
+            }
+            composable<LastOpened>(
+                enterTransition = PageMotion.open,
+                popExitTransition = PageMotion.close,
+            ) { entry ->
+                LastOpenedScreen({ if (entry.isOnScreen()) navController.popBackStack() }, onQuery, onOpen)
+            }
+            composable<Orientation> { OrientationScreen() }
+            composable<Evidence> { EvidenceScreen() }
+        }
+    }
+}
+
+private fun NavDestination.isIn(tab: TopTab) = hierarchy.any { it.hasRoute(tab.route::class) } || (tab == TopTab.ARCHIVE && isInArchive())
+
+/** A page of its own within the archive. */
+private fun NavDestination.isInArchive() = hasRoute<SeriesFiles>() || hasRoute<LastOpened>()
+
+/** Each tab keeps what was open in it. */
+private fun NavController.show(tab: TopTab) = navigate(tab.route) {
+    popUpTo(graph.findStartDestination().id) { saveState = true }
+    launchSingleTop = true
+    restoreState = true
+}
+
+/** Shrinks a label that is too wide for its tab, so large text sizes don't break a word in two. */
+@Composable
+private fun TabLabel(text: String) {
+    val largest = LocalTextStyle.current.fontSize
+    Text(text, maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = largest))
+}
+
+/**
+ * Tells the insets inside that the window's bottom below this (the tab bar) is kept clear already, so a screen that pads
+ * for the keyboard pads only by what the keyboard covers of it.
+ */
+@Composable
+private fun Modifier.clearBelow(): Modifier {
+    var below by remember { mutableStateOf(0.dp) }
+    val density = LocalDensity.current
+    return onGloballyPositioned { place ->
+        val window = place.findRootCoordinates().size.height
+        below = with(density) { (window - place.boundsInRoot().bottom).coerceAtLeast(0f).toDp() }
+    }.consumeWindowInsets(PaddingValues(bottom = below))
+}

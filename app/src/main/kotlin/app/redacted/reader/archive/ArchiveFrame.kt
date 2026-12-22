@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -48,12 +49,15 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
 import app.redacted.reader.data.ArchiveView
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
+import app.redacted.reader.liesLow
 import app.redacted.reader.query.QueryBar
 
 /** What can be done on the archive's screens. */
@@ -63,11 +67,14 @@ class ArchiveActions(
     val onOpen: OpenFile = { _, _ -> },
     val onQuery: () -> Unit = {},
     val onBack: () -> Unit = {},
+    val onLast: () -> Unit = {},
+    val onClear: () -> Unit = {},
 )
 
 /**
  * What the archive's screens share: the title and the choice of view stay on top, with [pinned] and a line under them if
- * there is any, the query stays at the bottom, and the files slide between. Another [part] or view starts at its top.
+ * there is any, the query stays at the bottom, and the files slide between. On a low screen the query moves up beside the
+ * title. Another [part] or view starts at its top.
  */
 @Composable
 internal fun ArchiveFrame(
@@ -76,51 +83,73 @@ internal fun ArchiveFrame(
     actions: ArchiveActions,
     back: (() -> Unit)? = null,
     part: Int? = null,
+    /** How wide a folder of this screen is. */
+    folder: Dp = 92.dp,
     pinned: (@Composable ColumnScope.() -> Unit)? = null,
-    files: LazyGridScope.() -> Unit,
+    files: LazyGridScope.(room: Room) -> Unit,
 ) = Surface(Modifier.fillMaxSize()) {
     // Back from a part, the whole is where it was.
     val whole = key(view) { rememberLazyGridState() }
+    val low = liesLow()
     Column(Modifier.safeDrawingPadding()) {
-        Column(Modifier.padding(start = Side, end = Side, top = 18.dp, bottom = 6.dp)) {
-            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                if (back != null) {
-                    IconButton(back, Modifier.offset(x = (-14).dp).size(48.dp)) {
-                        Glyph(Glyphs.BACK, stringResource(R.string.back))
-                    }
-                }
-                ScreenTitle(title, Modifier.weight(1f).offset(x = if (back != null) (-20).dp else 0.dp))
-                ViewSwitch(view, actions.onView)
-            }
+        Column(Modifier.padding(start = Side, end = Side, top = if (low) 6.dp else 18.dp, bottom = 6.dp)) {
+            Head(title, view, actions, back, low)
             pinned?.invoke(this)
         }
-        if (pinned != null) HorizontalDivider(Modifier.padding(top = 10.dp))
-        Box(Modifier.weight(1f)) {
+        if (pinned != null) HorizontalDivider(Modifier.padding(top = if (low) 4.dp else 10.dp))
+        BoxWithConstraints(Modifier.weight(1f)) {
+            val gap = if (view == ArchiveView.LIST) 24.dp else Gap
+            val columns = columnsIn(maxWidth - Side * 2, gap, view, low, folder * folderScale())
             LazyVerticalGrid(
-                GridCells.Adaptive(if (view == ArchiveView.FOLDERS) 92.dp * folderScale() else 56.dp),
+                GridCells.Fixed(columns),
                 Modifier.fillMaxSize(),
                 if (part == null) whole else key(part, view) { rememberLazyGridState() },
-                PaddingValues(start = Side, end = Side, top = 6.dp, bottom = 100.dp),
-                verticalArrangement = Arrangement.spacedBy(if (view == ArchiveView.LIST) 0.dp else 7.dp),
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
-                content = files,
-            )
-            Box(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                    .background(Brush.verticalGradient(0f to Color.Transparent, 0.45f to MaterialTheme.colorScheme.surface))
-                    .padding(start = Side, end = Side, top = 24.dp, bottom = 12.dp),
-            ) { QueryBar(actions.onQuery) }
+                PaddingValues(start = Side, end = Side, top = 6.dp, bottom = if (low) 16.dp else 100.dp),
+                verticalArrangement = Arrangement.spacedBy(if (view == ArchiveView.LIST) 0.dp else Gap),
+                horizontalArrangement = Arrangement.spacedBy(gap),
+            ) { files(Room(columns, low)) }
+            if (!low) {
+                Box(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                        .background(Brush.verticalGradient(0f to Color.Transparent, 0.45f to MaterialTheme.colorScheme.surface))
+                        .padding(start = Side, end = Side, top = 24.dp, bottom = 12.dp),
+                ) { QueryBar(actions.onQuery) }
+            }
         }
     }
 }
 
+private val Gap = 7.dp
+
+/** Numbers stand closer on a low screen, which has width to spare; lines need half a tablet's width. */
+private fun columnsIn(width: Dp, gap: Dp, view: ArchiveView, low: Boolean, folder: Dp): Int {
+    val least = when (view) {
+        ArchiveView.FOLDERS -> folder
+        ArchiveView.TABLE -> if (low) 44.dp else 56.dp
+        ArchiveView.LIST -> 270.dp
+    }
+    return ((width + gap) / (least + gap)).toInt().coerceAtLeast(1)
+}
+
 @Composable
-private fun ScreenTitle(text: String, modifier: Modifier) = Text(
+private fun Head(title: String, view: ArchiveView, actions: ArchiveActions, back: (() -> Unit)?, low: Boolean) =
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        if (back != null) {
+            IconButton(back, Modifier.offset(x = (-14).dp).size(48.dp)) { Glyph(Glyphs.BACK, stringResource(R.string.back)) }
+        }
+        val place = Modifier.offset(x = if (back != null) (-20).dp else 0.dp)
+        ScreenTitle(title, if (low) place.padding(end = 10.dp) else place.weight(1f), if (low) 21.sp else 25.sp)
+        if (low) QueryBar(actions.onQuery, Modifier.weight(1f))
+        ViewSwitch(view, actions.onView)
+    }
+
+@Composable
+private fun ScreenTitle(text: String, modifier: Modifier, largest: TextUnit) = Text(
     text,
     modifier.semantics { heading() },
     fontWeight = FontWeight.Bold,
     maxLines = 1,
-    autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 25.sp),
+    autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = largest),
 )
 
 /** Something as wide as the screen between smaller things. */

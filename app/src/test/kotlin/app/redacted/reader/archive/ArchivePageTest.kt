@@ -6,18 +6,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -28,10 +32,12 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import app.redacted.reader.ScreenTest
 import app.redacted.reader.data.ArchiveView
 import app.redacted.reader.designsystem.RedactedTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -44,6 +50,7 @@ class ArchivePageTest : ScreenTest() {
         { slug, _ -> done += slug },
         { done += "query" },
         { done += "back" },
+        { done += "last" },
     )
 
     private fun archive(stacks: Stacks) = screen.setContent { RedactedTheme { ArchivePage(stacks, view, actions) } }
@@ -208,5 +215,63 @@ class ArchivePageTest : ScreenTest() {
         assertEquals(emptyList<String>(), done)
         screen.onNodeWithContentDescription("Back").performClick()
         assertEquals(listOf("back"), done)
+    }
+
+    @Test
+    fun `a shelf ends after ten folders in a link to all of them`() {
+        archive(madeUpStacks())
+        val shelf = screen.onAllNodes(isShelf())[1]
+        shelf.performScrollToNode(hasContentDescription("Show all, Series II"))
+        screen.onNodeWithContentDescription("SCP-1009,", substring = true).assertExists()
+        screen.onAllNodesWithContentDescription("SCP-1010,", substring = true).assertCountEquals(0)
+        screen.onNodeWithContentDescription("Show all, Series II").assertHeightIsAtLeast(48.dp).performClick()
+        assertEquals(listOf("series 1"), done)
+    }
+
+    private fun isShelf() = SemanticsMatcher.keyIsDefined(SemanticsProperties.HorizontalScrollAxisRange)
+
+    @Test
+    fun `the arrow of a heading leads where its name does`() {
+        archive(madeUpStacks("scp-006"))
+        screen.onAllNodesWithTag("shelf-arrow", useUnmergedTree = true).onFirst().performClick()
+        screen.onNodeWithText("Last opened").performClick()
+        assertEquals(listOf("last", "last"), done)
+        val arrow = screen.onAllNodesWithTag("shelf-arrow", useUnmergedTree = true).onFirst().fetchSemanticsNode()
+        assertFalse("a button without a name for a screen reader", SemanticsActions.OnClick in arrow.config)
+    }
+
+    @Test
+    fun `three rows of the table, the last place for all`() {
+        view = ArchiveView.TABLE
+        archive(madeUpStacks(*(10..40).map { "scp-0$it" }.toTypedArray()))
+        val all = screen.onNodeWithContentDescription("Show all, Last opened").getBoundsInRoot()
+        val cells = screen.onAllNodes(hasContentDescription(", opened", substring = true))
+        cells.assertCountEquals(14)
+        assertEquals(cells[13].getBoundsInRoot().top, all.top)
+        assertEquals(cells[4].getBoundsInRoot().right, all.right)
+        screen.onNodeWithContentDescription("Show all, Last opened").performClick()
+        assertEquals(listOf("last"), done)
+    }
+
+    @Test
+    fun `when they fit the three rows, all are there and nothing leads to more`() {
+        view = ArchiveView.TABLE
+        archive(madeUpStacks(*(10..24).map { "scp-0$it" }.toTypedArray()))
+        screen.onAllNodes(hasContentDescription(", opened", substring = true)).assertCountEquals(15)
+        screen.onAllNodesWithContentDescription("Show all, Last opened").assertCountEquals(0)
+    }
+
+    @Test
+    fun `a hundred begins with three rows or five lines, and opens whole`() {
+        view = ArchiveView.TABLE
+        series(1)
+        screen.onNodeWithContentDescription("SCP-1013,", substring = true).assertExists()
+        screen.onAllNodesWithContentDescription("SCP-1014,", substring = true).assertCountEquals(0)
+        screen.runOnUiThread { view = ArchiveView.LIST }
+        screen.onNodeWithContentDescription("SCP-1004,", substring = true).assertExists()
+        screen.onAllNodesWithContentDescription("SCP-1005,", substring = true).assertCountEquals(0)
+        screen.onNodeWithContentDescription("Show all, 1000–1099").performClick()
+        screen.onNodeWithText("1000").assertIsSelected()
+        screen.onNodeWithContentDescription("SCP-1005,", substring = true).assertExists()
     }
 }

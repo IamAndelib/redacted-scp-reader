@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import app.redacted.reader.data.ArchiveView
+import app.redacted.reader.liesLow
 import app.redacted.reader.model.hundredsIn
 import app.redacted.reader.model.numberText
 
@@ -35,7 +35,7 @@ internal fun SeriesPage(series: Int, stacks: Stacks, view: ArchiveView, actions:
     val pick = { index: Int -> picked = index.takeIf { it != picked } }
     val back = { if (picked != null) picked = null else actions.onBack() }
     BackHandler(enabled = picked != null, back)
-    ArchiveFrame(seriesName(series), view, actions, back = back, part = picked, pinned = { Hundreds(hundreds, picked, pick) }) {
+    ArchiveFrame(seriesName(series), view, actions, back = back, part = picked, pinned = { Hundreds(hundreds, picked, pick) }) { room ->
         val chosen = picked
         if (chosen != null) {
             files(hundreds[chosen], stacks, view, actions.onOpen)
@@ -43,9 +43,10 @@ internal fun SeriesPage(series: Int, stacks: Stacks, view: ArchiveView, actions:
             hundreds.forEachIndexed { index, numbers ->
                 wide("heading $index") { ShelfHeading(rangeText(numbers)) { pick(index) } }
                 if (view == ArchiveView.FOLDERS) {
-                    wide("shelf $index") { NumberShelf(numbers, stacks, actions.onOpen) }
+                    wide("shelf $index") { NumberShelf(numbers, stacks, actions.onOpen, rangeText(numbers)) { pick(index) } }
                 } else {
-                    files(numbers, stacks, view, actions.onOpen)
+                    val run = FileRun(numbers.count(), { numbers.first + it }) { stacks.file(numbers.first + it) }
+                    fewFiles(run, view, room, lines = 5, actions.onOpen, { pick(index) }) { rangeText(numbers) }
                 }
             }
         }
@@ -55,7 +56,6 @@ internal fun SeriesPage(series: Int, stacks: Stacks, view: ArchiveView, actions:
 private fun LazyGridScope.files(numbers: IntRange, stacks: Stacks, view: ArchiveView, onOpen: OpenFile) = items(
     numbers.count(),
     { numbers.first + it },
-    span = if (view == ArchiveView.LIST) ({ GridItemSpan(maxLineSpan) }) else null,
 ) {
     val file = stacks.file(numbers.first + it)
     when (view) {
@@ -65,7 +65,7 @@ private fun LazyGridScope.files(numbers: IntRange, stacks: Stacks, view: Archive
     }
 }
 
-/** Ten buttons in two rows. Tapped again, the picked one lets go and the whole series is back. */
+/** Ten buttons in two rows, or in one on a low screen. Tapped again, the picked one lets go and the whole series is back. */
 @Composable
 private fun Hundreds(hundreds: List<IntRange>, picked: Int?, onPick: (Int) -> Unit) = Column(
     Modifier.padding(top = 10.dp),
@@ -73,7 +73,7 @@ private fun Hundreds(hundreds: List<IntRange>, picked: Int?, onPick: (Int) -> Un
 ) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(4.dp)
-    hundreds.withIndex().chunked(5).forEach { row ->
+    hundreds.withIndex().chunked(if (liesLow()) hundreds.size else 5).forEach { row ->
         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             row.forEach { (index, numbers) ->
                 val chosen = index == picked

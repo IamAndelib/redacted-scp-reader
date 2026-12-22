@@ -48,6 +48,7 @@ import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.designsystem.Scrim
 import app.redacted.reader.designsystem.page
 import app.redacted.reader.designsystem.text
+import app.redacted.reader.liesLow
 import app.redacted.reader.model.ReaderTheme
 import app.redacted.reader.model.Section
 
@@ -56,7 +57,7 @@ enum class SheetTab(@param:StringRes internal val label: Int, internal val icon:
     LIGHT(R.string.light, Glyphs.LIGHT),
 }
 
-/** Comes up from below while reading: the sections of the file, and the color of the page. */
+/** Comes up from below while reading, or on a low screen from the side at full height: the sections of the file, and the color of the page. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ReadingSheet(
@@ -69,13 +70,18 @@ internal fun ReadingSheet(
     onTheme: (ReaderTheme?) -> Unit,
 ) = RedactedTheme {
     val colors = MaterialTheme.colorScheme
+    // The colors of the page have to be seen while picking one.
+    val scrim = if (tab == SheetTab.LIGHT) Color.Transparent else Scrim
+    if (liesLow()) {
+        SidePanel({ onTab(null) }, scrim) { SheetContent(tab, onTab, sections, current, onJump, theme, onTheme) }
+        return@RedactedTheme
+    }
     ModalBottomSheet(
         { onTab(null) },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
         containerColor = colors.surfaceContainerHigh,
-        // The colors of the page have to be seen while picking one.
-        scrimColor = if (tab == SheetTab.LIGHT) Color.Transparent else Scrim,
+        scrimColor = scrim,
         dragHandle = null,
     ) {
         SheetContent(tab, onTab, sections, current, onJump, theme, onTheme)

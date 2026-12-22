@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import app.redacted.reader.designsystem.Glyph
 import kotlin.math.max
 
@@ -56,7 +57,7 @@ internal fun TextAction(
             .clip(Pressed)
             .clickable(remember { MutableInteractionSource() }, ripple(color = color), role = Role.Button, onClick = onClick)
             .then(if (inLine) Modifier.wordsHigh(words) else Modifier)
-            .padding(horizontal = SIDE),
+            .padding(horizontal = TINT_SIDE),
         Arrangement.spacedBy(8.dp),
         Alignment.CenterVertically,
     ) {
@@ -67,7 +68,7 @@ internal fun TextAction(
 }
 
 /** The room round the words inside the tint. */
-private val SIDE = 6.dp
+internal val TINT_SIDE = 6.dp
 
 /** Measures how high the words are, before the touch area makes them a finger high; [words] keeps it. */
 private fun Modifier.wordsHigh(words: IntArray) = layout { measurable, constraints ->
@@ -79,8 +80,8 @@ private fun Modifier.wordsHigh(words: IntArray) = layout { measurable, constrain
 
 /** Takes the room of the words only, the touch area centred on them and reaching past, the words' left edge at its own. */
 private fun Modifier.wordsRoom(words: IntArray) = layout { measurable, constraints ->
-    val side = SIDE.roundToPx()
-    val touch = measurable.measure(constraints.copy(maxWidth = (constraints.maxWidth + 2 * side).coerceAtLeast(0)))
+    val side = TINT_SIDE.roundToPx()
+    val touch = measurable.measure(constraints.offset(horizontal = 2 * side))
     val high = words[0].coerceIn(0, touch.height)
     layout((touch.width - 2 * side).coerceAtLeast(0), high) { touch.place(-side, (high - touch.height) / 2) }
 }

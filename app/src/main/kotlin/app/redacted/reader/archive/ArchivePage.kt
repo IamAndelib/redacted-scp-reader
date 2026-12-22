@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.LazyGridScope
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -48,14 +47,14 @@ internal fun rangeText(numbers: IntRange): String =
 /** The files opened last, and the ten series. */
 @Composable
 internal fun ArchivePage(stacks: Stacks, view: ArchiveView, actions: ArchiveActions) =
-    ArchiveFrame(stringResource(R.string.tab_archive), view, actions) {
+    ArchiveFrame(stringResource(R.string.tab_archive), view, actions) { room ->
         // A cell has only room for a number.
         val last = if (view == ArchiveView.TABLE) stacks.last.filter { it.number != null } else stacks.last
-        if (last.isNotEmpty()) lastOpened(last, view, actions.onOpen)
+        if (last.isNotEmpty()) lastOpened(last, view, room, actions)
         when (view) {
             ArchiveView.FOLDERS -> repeat(Roman.size) { series -> wide("series $series") { SeriesShelf(series, stacks, actions) } }
 
-            ArchiveView.TABLE -> Roman.indices.chunked(2).forEach { pair ->
+            ArchiveView.TABLE -> Roman.indices.chunked(if (room.isLow) 5 else 2).forEach { pair ->
                 wide("series ${pair.first()}") {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         pair.forEach { SeriesTile(it, Modifier.weight(1f)) { actions.onSeries(it) } }
@@ -68,12 +67,17 @@ internal fun ArchivePage(stacks: Stacks, view: ArchiveView, actions: ArchiveActi
     }
 
 /** In the same view as the rest, and no more of it than leaves the series in sight. */
-private fun LazyGridScope.lastOpened(files: List<StackFile>, view: ArchiveView, onOpen: OpenFile) {
-    wide("last opened") { ShelfHeading(stringResource(R.string.last_opened), files.size.toString()) }
-    when (view) {
-        ArchiveView.FOLDERS -> wide("last shelf") { Shelf(files.size, { files[it].slug }, titled = true, onOpen) { files[it] } }
-        ArchiveView.TABLE -> items(files.take(5), { it.slug }) { NumberCell(it, onOpen) }
-        ArchiveView.LIST -> files.take(3).let { few -> few.forEach { wide(it.slug) { FileRow(it, onOpen, isLast = it == few.last()) } } }
+private fun LazyGridScope.lastOpened(files: List<StackFile>, view: ArchiveView, room: Room, actions: ArchiveActions) {
+    wide("last opened") { ShelfHeading(stringResource(R.string.last_opened), files.size.toString(), actions.onLast) }
+    if (view == ArchiveView.FOLDERS) {
+        wide("last shelf") {
+            Shelf(files.size, {
+                files[it].slug
+            }, titled = true, actions.onOpen, stringResource(R.string.last_opened), actions.onLast) { files[it] }
+        }
+    } else {
+        val run = FileRun(files.size, { files[it].slug }) { files[it] }
+        fewFiles(run, view, room, lines = 3, actions.onOpen, actions.onLast) { stringResource(R.string.last_opened) }
     }
     wide("line") { HorizontalDivider(Modifier.padding(top = 14.dp, bottom = 6.dp)) }
 }
@@ -81,13 +85,13 @@ private fun LazyGridScope.lastOpened(files: List<StackFile>, view: ArchiveView, 
 @Composable
 private fun SeriesShelf(series: Int, stacks: Stacks, actions: ArchiveActions) = Column {
     ShelfHeading(seriesName(series), rangeText(numbersIn(series))) { actions.onSeries(series) }
-    NumberShelf(numbersIn(series), stacks, actions.onOpen)
+    NumberShelf(numbersIn(series), stacks, actions.onOpen, seriesName(series)) { actions.onSeries(series) }
 }
 
-/** The folders of some numbers, each with nothing but its number. */
+/** The first folders of some numbers, each with nothing but its number, and the way to all of them. */
 @Composable
-internal fun NumberShelf(numbers: IntRange, stacks: Stacks, onOpen: OpenFile) =
-    Shelf(numbers.count(), { numbers.first + it }, titled = false, onOpen) { stacks.file(numbers.first + it) }
+internal fun NumberShelf(numbers: IntRange, stacks: Stacks, onOpen: OpenFile, name: String, onAll: () -> Unit) =
+    Shelf(numbers.count(), { numbers.first + it }, titled = false, onOpen, name, onAll) { stacks.file(numbers.first + it) }
 
 @Composable
 private fun SeriesTile(series: Int, modifier: Modifier, onOpen: () -> Unit) {

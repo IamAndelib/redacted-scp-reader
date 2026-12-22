@@ -7,6 +7,20 @@
     <string name="tab_evidence">Evidence</string>
     <string name="site_draft">Priority files arrive here. Query any file by number or title.</string>
     <string name="last_opened">Last opened</string>
+    <string name="show_whole">Show all</string>
+    <string name="show_whole_of">Show all, %1$s</string>
+    <string name="whole">All</string>
+    <plurals name="files">
+        <item quantity="one">%1$d file</item>
+        <item quantity="other">%1$d files</item>
+    </plurals>
+    <string name="clear_history">Clear history</string>
+    <string name="clear_history_ask">Clear history?</string>
+    <string name="clear_history_why">Every folder closes again. Your files stay.</string>
+    <string name="keep">Keep</string>
+    <string name="clear">Clear</string>
+    <string name="to_top">To the top</string>
+    <string name="to_end">To the end</string>
     <string name="series_name">Series %1$s</string>
     <string name="number_range" translatable="false">%1$s–%2$s</string>
     <string name="view_folders">Folders</string>

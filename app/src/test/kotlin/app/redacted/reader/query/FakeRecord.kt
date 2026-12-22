@@ -23,6 +23,10 @@ internal class FakeRecord : ReadingRecord {
         queries.value = emptyList()
     }
 
+    override suspend fun forgetOpened() {
+        opened.value = Opened()
+    }
+
     override suspend fun show(view: ArchiveView) {
         this.view.value = view
     }

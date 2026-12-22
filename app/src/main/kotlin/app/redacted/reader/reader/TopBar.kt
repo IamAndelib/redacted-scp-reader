@@ -25,12 +25,14 @@ import app.redacted.reader.designsystem.FolderEdge
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.designsystem.symbol
+import app.redacted.reader.liesLow
 import app.redacted.reader.model.ClassLabel
 
 /** The edge of the file's folder: the way back, its class and its name. */
 @Composable
 internal fun TopBar(name: String, label: ClassLabel?, onBack: () -> Unit, onSettings: (() -> Unit)? = null) = FolderEdge(
     label?.main,
+    slim = liesLow(),
     end = {
         if (onSettings != null) {
             val settings = stringResource(R.string.reading_settings)

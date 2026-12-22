@@ -39,6 +39,10 @@ object Glyphs {
     const val SOUND = "\uF028"
     const val TABLE = "\uF0CE"
 
+    /** The font's own arrows. */
+    const val UP = "\u2191"
+    const val DOWN = "\u2193"
+
     /** A phone turning to stand upright, and one turning to lie sideways (U+F0886, U+F0885). */
     const val TURN_UPRIGHT = "\uDB82\uDC86"
     const val TURN_SIDEWAYS = "\uDB82\uDC85"
@@ -49,7 +53,8 @@ object Glyphs {
         "SEARCH" to SEARCH, "PICTURE" to PICTURE, "EXPAND" to EXPAND, "LIST" to LIST, "LIGHT" to LIGHT, "RETURN" to RETURN,
         "SITE" to SITE, "ARCHIVE" to ARCHIVE, "ORIENTATION" to ORIENTATION, "EVIDENCE" to EVIDENCE, "LOCK" to LOCK,
         "FILE" to FILE, "NEWSPRINT" to NEWSPRINT, "WARNING" to WARNING, "GLOBE" to GLOBE, "AGAIN" to AGAIN, "PLAY" to PLAY,
-        "PAUSE" to PAUSE, "SOUND" to SOUND, "TABLE" to TABLE, "TURN_UPRIGHT" to TURN_UPRIGHT, "TURN_SIDEWAYS" to TURN_SIDEWAYS,
+        "PAUSE" to PAUSE, "SOUND" to SOUND, "TABLE" to TABLE, "UP" to UP, "DOWN" to DOWN, "TURN_UPRIGHT" to TURN_UPRIGHT,
+        "TURN_SIDEWAYS" to TURN_SIDEWAYS,
     )
 }
 

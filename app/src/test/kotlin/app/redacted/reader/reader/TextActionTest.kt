@@ -1,11 +1,16 @@
 package app.redacted.reader.reader
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -69,5 +74,14 @@ class TextActionTest : ScreenTest() {
         // Near the top of its touch area, beside the words above, a tap still counts.
         action.performTouchInput { click(Offset(centerX, 2f)) }
         assertEquals(1, taps)
+    }
+
+    @Test
+    fun `in line in a row that slides sideways, the words keep their width`() {
+        screen.setContent {
+            RedactedTheme { Row(Modifier.horizontalScroll(rememberScrollState())) { TextAction("Show all", {}, inLine = true) } }
+        }
+        val bounds = screen.onNodeWithText("Show all").getBoundsInRoot()
+        assertTrue("$bounds", bounds.right - bounds.left > 40.dp)
     }
 }

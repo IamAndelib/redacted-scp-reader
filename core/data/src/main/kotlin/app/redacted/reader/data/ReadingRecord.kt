@@ -36,6 +36,9 @@ interface ReadingRecord {
 
     suspend fun forgetQueries()
 
+    /** No file was ever opened, as far as the app knows. */
+    suspend fun forgetOpened()
+
     suspend fun show(view: ArchiveView)
 }
 
@@ -68,6 +71,8 @@ internal class SavedRecord(private val store: DataStore<Preferences>) : ReadingR
     override suspend fun forget(query: String) = change { it - query }
 
     override suspend fun forgetQueries() = change { emptyList() }
+
+    override suspend fun forgetOpened() = write { it -= OPENED }
 
     override suspend fun show(view: ArchiveView) {
         write { it[VIEW] = view.name }

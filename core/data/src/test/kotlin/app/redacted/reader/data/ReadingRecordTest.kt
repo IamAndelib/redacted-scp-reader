@@ -114,7 +114,20 @@ class ReadingRecordTest {
         record.asked("lamp")
         record.forget("lamp")
         record.forgetQueries()
+        record.forgetOpened()
         record.show(ArchiveView.LIST)
         assertEquals(Opened(), record.opened.first())
+    }
+
+    @Test
+    fun `the opened files are forgotten, the queries and the view stay`() = runTest {
+        val record = SavedRecord(store())
+        record.open("scp-002", ObjectClass.SAFE)
+        record.asked("lamp")
+        record.show(ArchiveView.TABLE)
+        record.forgetOpened()
+        assertEquals(Opened(), record.opened.first())
+        assertEquals(listOf("lamp"), record.queries.first())
+        assertEquals(ArchiveView.TABLE, record.view.first())
     }
 }

@@ -28,6 +28,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -362,5 +363,24 @@ class ReadingPageTest : ScreenTest() {
         val layouts = mutableListOf<TextLayoutResult>()
         name.config[SemanticsActions.GetTextLayoutResult].action!!(layouts)
         assertFalse(layouts.single().isLineEllipsized(0))
+    }
+
+    @Test
+    fun `to the end and to the top, and back from there`() {
+        open()
+        screen.onAllNodesWithContentDescription("To the end").assertCountEquals(0)
+        // The page's middle third brings the bars, and with them the buttons.
+        repeat(2) { screen.onNodeWithTag("article").performTouchInput { click(center) } }
+        screen.onAllNodesWithContentDescription("To the top").assertCountEquals(0)
+        screen.onNodeWithContentDescription("To the end").performClick()
+        screen.onNodeWithText("Archive").assertDoesNotExist()
+        val site = screen.onNodeWithContentDescription("Back to Site").assertIsDisplayed().getBoundsInRoot()
+        val bar = screen.onNodeWithTag("place-bar").getBoundsInRoot()
+        assertTrue("the way on ends at ${site.bottom}, the bar begins at ${bar.top}", site.bottom <= bar.top)
+        screen.onAllNodesWithContentDescription("To the end").assertCountEquals(0)
+        screen.onNodeWithContentDescription("To the top").performClick()
+        isAtTop("Special Containment Procedures")
+        screen.onNodeWithText("Backtrack").performClick()
+        screen.onNodeWithContentDescription("Back to Site").assertIsDisplayed()
     }
 }

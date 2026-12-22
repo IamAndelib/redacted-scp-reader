@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
+import app.redacted.reader.liesLow
 
 /**
  * Where in the file the reader is. It comes when they look back or jump, and goes when they read on. A hairline sets it
@@ -43,31 +44,46 @@ internal fun PlaceBar(section: String, minutesLeft: Int, onOutline: () -> Unit) 
 ) {
     Column {
         HorizontalDivider(Modifier.testTag("place-line"), 1.dp, MaterialTheme.colorScheme.outlineVariant)
+        val low = liesLow()
         Row(
-            Modifier.padding(start = 24.dp, end = 12.dp, top = 10.dp, bottom = 14.dp),
+            Modifier.padding(start = 24.dp, end = 12.dp, top = if (low) 0.dp else 10.dp, bottom = if (low) 0.dp else 14.dp),
             Arrangement.spacedBy(12.dp),
             Alignment.CenterVertically,
         ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    section,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    stringResource(R.string.minutes_left, minutesLeft),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp,
-                )
+            if (low) {
+                Row(Modifier.weight(1f), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                    SectionName(section, Modifier.weight(1f, fill = false))
+                    MinutesLeft(minutesLeft)
+                }
+            } else {
+                Column(Modifier.weight(1f)) {
+                    SectionName(section)
+                    MinutesLeft(minutesLeft)
+                }
             }
             TextAction(stringResource(R.string.outline), onOutline)
         }
     }
 }
+
+@Composable
+private fun SectionName(name: String, modifier: Modifier = Modifier) = Text(
+    name,
+    modifier,
+    fontSize = 14.sp,
+    lineHeight = 20.sp,
+    fontWeight = FontWeight.SemiBold,
+    maxLines = 1,
+    overflow = TextOverflow.Ellipsis,
+)
+
+@Composable
+private fun MinutesLeft(minutes: Int) = Text(
+    stringResource(R.string.minutes_left, minutes),
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    fontSize = 13.sp,
+    lineHeight = 18.sp,
+)
 
 /** Draws [color] on below, as far as the page keeps clear of Android's bar and the screen's corners. */
 @Composable
@@ -75,6 +91,9 @@ internal fun Modifier.reachesDown(color: Color): Modifier {
     val below = WindowInsets.safeDrawing.getBottom(LocalDensity.current).toFloat()
     return drawBehind { drawRect(color, Offset(0f, size.height), Size(size.width, below)) }
 }
+
+/** Room the bar takes, so nothing at the end stays under it. */
+internal val PlaceBarHeight = 72.dp
 
 /** Room the button takes, so nothing at the end stays under it. */
 internal val BacktrackHeight = 72.dp

@@ -61,7 +61,10 @@ import app.redacted.reader.model.ObjectClass
 import app.redacted.reader.model.numberText
 import app.redacted.reader.reader.title
 
-private val Corners = RoundedCornerShape(4.dp)
+internal val Corners = RoundedCornerShape(4.dp)
+
+/** How high a number's cell is at the normal text size. */
+internal val CellHeight = 46.dp
 private val FolderCorners = RoundedCornerShape(8.dp)
 
 /** SCP-002, or the name of a page without a number. */
@@ -123,7 +126,7 @@ private val NoLift = { 0f }
 /** A file as a number in a table: filled once it has been opened, outlined in its class color before. */
 @Composable
 internal fun NumberCell(file: StackFile, onOpen: OpenFile) = Box(Modifier.clip(Corners).opens(file, onOpen)) {
-    val shape = Modifier.fillMaxWidth().height(46.dp * folderScale())
+    val shape = Modifier.fillMaxWidth().height(CellHeight * folderScale())
     val number = file.number?.let(::numberText) ?: file.title
     if (!file.written) {
         Slot(number, shape)

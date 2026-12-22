@@ -47,4 +47,28 @@ class ArchivePictures : Screenshots() {
 
     @Test
     fun seriesLarge() = series("table-200", ArchiveView.TABLE, fontScale = 2f)
+
+    @Test
+    @Config(qualifiers = SIDEWAYS)
+    fun sideways() = ArchiveView.entries.forEach {
+        archive("sideways-${it.name.lowercase()}", it)
+        series("sideways-${it.name.lowercase()}", it)
+    }
+
+    @Test
+    fun lastOpened() = lastOpened("last-opened")
+
+    @Test
+    @Config(qualifiers = SIDEWAYS)
+    fun lastOpenedSideways() = lastOpened("last-opened-sideways")
+
+    private fun lastOpened(name: String) {
+        val many = madeUpStacks("a-quiet-tale", *(10..30).map { "scp-0$it" }.toTypedArray())
+        screenshot(name) { LastOpenedPage(many, ArchiveView.FOLDERS, ArchiveActions()) }
+        screenshot("archive-$name") { ArchivePage(many, ArchiveView.TABLE, ArchiveActions()) }
+    }
+
+    private companion object {
+        const val SIDEWAYS = "w891dp-h411dp-land-xhdpi"
+    }
 }

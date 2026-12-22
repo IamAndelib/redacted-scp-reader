@@ -29,6 +29,10 @@ class ArchiveViewModel @Inject constructor(private val source: StackSource, priv
         viewModelScope.launch { source.refresh(series) }
     }
 
+    fun forgetOpened() {
+        viewModelScope.launch { record.forgetOpened() }
+    }
+
     fun show(view: ArchiveView) {
         viewModelScope.launch { record.show(view) }
     }

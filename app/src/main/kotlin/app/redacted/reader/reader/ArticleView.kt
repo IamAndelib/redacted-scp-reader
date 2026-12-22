@@ -1,8 +1,6 @@
 package app.redacted.reader.reader
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -131,6 +129,11 @@ internal fun ArticleView(
         }
     }
 
+    fun leave(go: suspend () -> Unit) {
+        backtrack.jumped(place.here)
+        scope.launch { go() }
+    }
+
     suspend fun goBack(to: Place) {
         folds.close(to.opened)
         // The closed fold has its old height again after it was drawn.
@@ -187,12 +190,8 @@ internal fun ArticleView(
                     start = PageMargin,
                     end = PageMargin,
                     top = 24.dp - ItemGap,
-                    bottom = if (backtrack.canGoBack) {
-                        24.dp +
-                            BacktrackHeight
-                    } else {
-                        24.dp
-                    },
+                    bottom = 24.dp + (if (backtrack.canGoBack) BacktrackHeight else 0.dp) +
+                        (if (bars && placeBar) PlaceBarHeight else 0.dp),
                 ),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -237,9 +236,14 @@ internal fun ArticleView(
             )
         }
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            AnimatedVisibility(backtrack.canGoBack, enter = fadeIn(), exit = fadeOut()) {
-                BacktrackButton { backtrack.back()?.let { scope.launch { goBack(it) } } }
-            }
+            OverPage(
+                backtrack.canGoBack,
+                rememberEdges(place.list),
+                offersEdges = bars && placeBar && !place.list.isScrollInProgress,
+                onBacktrack = { backtrack.back()?.let { scope.launch { goBack(it) } } },
+                onTop = { leave { place.goTo(Place(0, 0f)) } },
+                onEnd = { leave { place.list.goToEnd() } },
+            )
             AnimatedVisibility(bars && placeBar, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
                 val left = remember(article) { minutesLeft(article.blocks) }
                 val now by remember(left, titles) {
