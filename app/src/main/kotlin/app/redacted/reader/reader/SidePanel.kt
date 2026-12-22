@@ -25,7 +25,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -35,41 +34,35 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
-import androidx.core.view.WindowCompat
 import app.redacted.reader.R
 
 /** What a sheet holds, at the side of a low screen and as high as it. A tap beside it closes it, as Back does. */
 @Composable
-internal fun SidePanel(onClose: () -> Unit, scrim: Color, content: @Composable ColumnScope.() -> Unit) = PageDialog(onClose) {
-    // The page behind keeps its colors: only [scrim] darkens it.
-    val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-    val view = LocalView.current
-    val light = MaterialTheme.colorScheme.surfaceContainerHigh.luminance() > 0.5f
-    SideEffect {
-        window?.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-        // The clock and the battery stand on the panel.
-        window?.let { WindowCompat.getInsetsController(it, view).isAppearanceLightStatusBars = light }
-    }
-    Box(Modifier.fillMaxSize()) {
-        val close = stringResource(R.string.close)
-        val beside = Modifier.testTag("beside-panel").semantics {
-            contentDescription = close
-            onClick {
-                onClose()
-                true
+internal fun SidePanel(onClose: () -> Unit, scrim: Color, content: @Composable ColumnScope.() -> Unit) =
+    PageDialog(onClose, MaterialTheme.colorScheme.surfaceContainerHigh) {
+        // The page behind keeps its colors: only [scrim] darkens it.
+        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        SideEffect { window?.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND) }
+        Box(Modifier.fillMaxSize()) {
+            val close = stringResource(R.string.close)
+            val beside = Modifier.testTag("beside-panel").semantics {
+                contentDescription = close
+                onClick {
+                    onClose()
+                    true
+                }
             }
-        }
-        Box(beside.fillMaxSize().background(scrim).pointerInput(onClose) { detectTapGestures { onClose() } })
-        val shown = remember { MutableTransitionState(false).apply { targetState = true } }
-        AnimatedVisibility(shown, Modifier.align(Alignment.CenterEnd), enter = slideInHorizontally { it }) {
-            Surface(
-                // Its own taps are not beside it.
-                Modifier.fillMaxHeight().widthIn(max = 380.dp).testTag("side-panel").pointerInput(Unit) { detectTapGestures {} },
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            ) {
-                val sides = WindowInsetsSides.Vertical + WindowInsetsSides.End
-                Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(sides)), content = content)
+            Box(beside.fillMaxSize().background(scrim).pointerInput(onClose) { detectTapGestures { onClose() } })
+            val shown = remember { MutableTransitionState(false).apply { targetState = true } }
+            AnimatedVisibility(shown, Modifier.align(Alignment.CenterEnd), enter = slideInHorizontally { it }) {
+                Surface(
+                    // Its own taps are not beside it.
+                    Modifier.fillMaxHeight().widthIn(max = 380.dp).testTag("side-panel").pointerInput(Unit) { detectTapGestures {} },
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                ) {
+                    val sides = WindowInsetsSides.Vertical + WindowInsetsSides.End
+                    Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(sides)), content = content)
+                }
             }
         }
     }
-}

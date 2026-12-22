@@ -36,6 +36,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import app.redacted.reader.ScreenTest
 import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.model.Block
@@ -44,9 +45,11 @@ import app.redacted.reader.model.Span
 import app.redacted.reader.model.TableCell
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
 
 class TableCardTest : ScreenTest() {
     private fun show(table: Block.Table) = screen.setContent {
@@ -297,5 +300,19 @@ class TableCardTest : ScreenTest() {
             assertEquals(before.top.value, now.top.value, 1f)
             assertEquals(before.left.value, now.left.value, 1f)
         }
+    }
+
+    @Test
+    fun `the clock over the full table can be read, on a light ground and on a dark one`() {
+        var dark by mutableStateOf(false)
+        screen.setContent { RedactedTheme(dark = dark) { Column(Modifier.width(360.dp)) { BlockView(wide, actions()) } } }
+        screen.onNodeWithText("Expand table · 7 rows").performClick()
+        screen.waitForIdle()
+        val window = ShadowDialog.getLatestDialog().window!!
+        val bars = WindowCompat.getInsetsController(window, window.decorView)
+        assertTrue("dark signs on light", bars.isAppearanceLightStatusBars && bars.isAppearanceLightNavigationBars)
+        dark = true
+        screen.waitForIdle()
+        assertFalse("light signs on dark", bars.isAppearanceLightStatusBars || bars.isAppearanceLightNavigationBars)
     }
 }

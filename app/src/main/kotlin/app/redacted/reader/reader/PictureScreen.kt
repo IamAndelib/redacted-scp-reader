@@ -75,7 +75,7 @@ private const val SHARPEST = 2400
  */
 @Composable
 internal fun PictureScreen(exhibits: Exhibits, start: Int, loader: ImageLoader, onLink: (LinkTarget) -> Unit, onClose: () -> Unit) =
-    PageDialog(onClose) {
+    PageDialog(onClose, ViewerGround) {
         val count = exhibits.pictures.size
         val pages = rememberPagerState(start.coerceIn(0, (count - 1).coerceAtLeast(0))) { count }
         var closer by remember { mutableStateOf(false) }

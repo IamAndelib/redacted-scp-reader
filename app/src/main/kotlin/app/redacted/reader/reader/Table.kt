@@ -212,7 +212,7 @@ private fun TableScreen(table: Block.Table, grid: Grid, actions: BlockActions, o
     var chosen by rememberSaveable { mutableStateOf<Boolean?>(null) }
     val sideways = chosen ?: (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE)
     chosen?.let { Landscape(it) }
-    PageDialog(onClose) {
+    PageDialog(onClose, MaterialTheme.colorScheme.surface) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.safeDrawingPadding()) {
                 Row(
