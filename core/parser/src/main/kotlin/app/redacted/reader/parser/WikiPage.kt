@@ -21,8 +21,7 @@ class WikiPage {
         val content = page.selectFirst("#page-content") ?: return null
         val information = page.selectFirst("#page-info") ?: return null
         val tags = page.select(".page-tags a").map { it.text() }.filterNot { it.startsWith("_") }
-        // The box can name pictures too, each with a license of its own.
-        val citation = content.select(".licensebox blockquote p").find { BY.containsMatchIn(it.beginning()) }
+        val citation = citation(content)
         val pictureCredits = pictureCredits(content)
         val title = page.selectFirst("#page-title")?.text().orEmpty().ifEmpty { slug }
         val led = neighbours(WikidotParser(pictureCredits, stylesOf(page)).parse(content), title)
@@ -37,7 +36,7 @@ class WikiPage {
             acs = acs,
             tags = tags,
             rating = rating(page),
-            credits = citation?.let(::credits).orEmpty().ifEmpty { boxNames(content) },
+            credits = credits(content, citation),
             pictureCredits = pictureCredits,
             license = citation?.let(::license) ?: WIKI_LICENSE,
             updatedAt = information.selectFirst(".odate")?.let(::time),
@@ -51,8 +50,16 @@ class WikiPage {
 
     private fun rating(page: Document) = page.selectFirst(".rate-points .number")?.text()?.removePrefix("+")?.toIntOrNull()
 
+    /** Who the page itself names, in [content]. Empty for many old pages, and for some that leave it out on purpose. */
+    internal fun credits(content: Element, citation: Element? = citation(content)): List<Credit> =
+        citation?.let(::cited).orEmpty().ifEmpty { boxNames(content) }
+
+    /** The box can name pictures too, each with a license of its own. */
+    private fun citation(content: Element): Element? =
+        content.select(".licensebox blockquote p").find { BY.containsMatchIn(it.beginning()) }
+
     /** The box cites the page as `"SCP-000" by A and B, rewritten by C, from the SCP Wiki`. */
-    private fun credits(citation: Element): List<Credit> {
+    private fun cited(citation: Element): List<Credit> {
         val by = BY.find(citation.beginning())?.groupValues?.get(1) ?: return emptyList()
         val authors = by.split(ROLE).first()
         val later = ROLE.findAll(by).map { it.groupValues[1] }.zip(by.split(ROLE).drop(1).asSequence())

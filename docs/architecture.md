@@ -38,6 +38,18 @@ the blocks. This is what lets the reader change fonts and colors, split text int
   is known by the way to it, through folds. `Folds` keeps which ones are open, so a jump can open them.
 - **Backtrack** remembers the last 20 jumps, until the reader has read on for two screens.
 
+## How a file is found
+
+- **The lists.** The wiki lists its numbered files in ten series. `ArchiveLists` fetches the ten pages one at a time when the
+  archive is first used, keeps them on the phone, and asks again after a day. `seriesList` reads them by the address of each
+  link, because many files hide their number in the list. A list that suddenly has far fewer numbers is not used.
+- **What comes with the app** (`core/data/src/main/resources/archive`, read by `ShippedFacts`). `classes.txt` has a letter for the
+  class of each number, from the tags of the wiki's pages, so folders have their color without fetching ten thousand pages.
+  `authors.tsv` names the authors of pages that don't: from the wiki's own list (`attribution-metadata`), else the account that
+  created the page, which is the wiki's rule. Titles and texts are never shipped.
+- **The search** (`FileSearch`) runs on the phone over numbers and titles, so nobody learns what is searched for.
+- **What was opened and searched for** (`ReadingRecord`) stays on the phone, outside Android's backup.
+
 ## How it looks
 
 Colors, fonts and class symbols live in `core:designsystem` only. `RedactedTheme` is the look of the app, `PageTheme` the

@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import coil3.ImageLoader
+import dagger.Lazy
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -32,11 +33,28 @@ internal object DataModule {
     @Provides
     fun settings(repository: ReaderSettingsRepository): SettingsSource = repository
 
+    /** One for everything that is read from the wiki, so after an error all of it waits. */
     @Provides
     @Singleton
-    fun articles(@ApplicationContext context: Context, base: WikiBase): ArticleSource = ArticleRepository {
+    fun wiki(@ApplicationContext context: Context, base: WikiBase): WikiClient =
         WikiClient(wikiHttp(context.version(), encryptedOnly = base.url.startsWith("https:")), base, SystemClock::elapsedRealtime)
-    }
+
+    @Provides
+    @Singleton
+    fun facts(): ShippedFacts = ShippedFacts()
+
+    @Provides
+    @Singleton
+    fun articles(facts: ShippedFacts, wiki: Lazy<WikiClient>): ArticleSource = ArticleRepository(facts, wiki::get)
+
+    @Provides
+    @Singleton
+    fun archive(@ApplicationContext context: Context, wiki: Lazy<WikiClient>): ArchiveSource =
+        ArchiveLists({ File(context.noBackupFilesDir, "archive") }, System::currentTimeMillis, wiki::get)
+
+    @Provides
+    @Singleton
+    fun record(@ApplicationContext context: Context): ReadingRecord = SavedRecord(settingsStore { recordFile(context.noBackupFilesDir) })
 
     @Provides
     @Singleton

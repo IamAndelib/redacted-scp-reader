@@ -1,5 +1,6 @@
 package app.redacted.reader.data
 
+import app.redacted.reader.model.Credit
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
@@ -15,8 +16,9 @@ import java.util.concurrent.atomic.AtomicInteger
 
 class ArticleRepositoryTest {
     private val wiki = MockWebServer()
+    private val facts = ShippedFacts { if (it == "authors.tsv") "scp-364\tMara Vale\tAUTHOR\nscp-365\tIno\tAUTHOR\n" else "" }
     private val repository by lazy {
-        ArticleRepository { WikiClient(wikiHttp("1", encryptedOnly = false), WikiBase(wiki.url("/").toString())) { 0L } }
+        ArticleRepository(facts) { WikiClient(wikiHttp("1", encryptedOnly = false), WikiBase(wiki.url("/").toString())) { 0L } }
     }
 
     @Before
@@ -58,6 +60,23 @@ class ArticleRepositoryTest {
     }
 
     @Test
+    fun `a page that names nobody gets the author the app knows`() = runBlocking {
+        wiki.answer(body = completePage("SCP-364"))
+        assertEquals(listOf(Credit("Mara Vale")), credits("scp-364"))
+        wiki.answer(body = completePage("SCP-366"))
+        assertEquals(emptyList<Credit>(), credits("scp-366"))
+    }
+
+    @Test
+    fun `a page's own author stands`() = runBlocking {
+        val box = """<div class="licensebox"><blockquote><p>“SCP-365” by Orla, from the SCP Wiki.</p></blockquote></div>"""
+        wiki.answer(body = completePage("SCP-365").replace("<p>It hums.</p>", "<p>It hums.</p>$box"))
+        assertEquals(listOf(Credit("Orla")), credits("scp-365"))
+    }
+
+    private suspend fun credits(slug: String) = (repository.open(slug) as ArticleResult.Ready).article.credits
+
+    @Test
     fun `never shows half a page, and asks again next time`() = runBlocking {
         wiki.answer(body = completePage("SCP-173").substringBefore("<div id=\"page-info\""))
         assertEquals(ArticleResult.Failed, repository.open("scp-173"))
@@ -71,7 +90,7 @@ class ArticleRepositoryTest {
         assertEquals(ArticleResult.NotFound, repository.open("scp-9999"))
         wiki.answer(500)
         assertEquals(ArticleResult.Failed, repository.open("scp-173"))
-        val offline = ArticleRepository {
+        val offline = ArticleRepository(facts) {
             WikiClient(wikiHttp("1", encryptedOnly = false), WikiBase("http://no-such-host.invalid/")) { 0L }
         }
         assertEquals(ArticleResult.Offline, offline.open("scp-173"))
