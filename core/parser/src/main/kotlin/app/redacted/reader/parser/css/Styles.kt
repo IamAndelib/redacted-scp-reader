@@ -32,7 +32,9 @@ private val NO_WORDS_INSIDE = setOf(
  * [REVEALED], [PLACED] and [COUNTED] marks; the words `::before` and `::after` write, put in their places; and text no
  * one can see (see-through, no size, hidden), taken out.
  */
-class Styles(private val sheets: List<StyleSheet>) {
+class Styles(pageSheets: List<StyleSheet>) {
+    private val sheets = listOf(COMPONENTS) + pageSheets
+
     /** Applies the styles to [content] and all inside it; selectors are matched on the whole page around it. */
     fun apply(content: Element) {
         if (content.hasAttr(APPLIED)) return

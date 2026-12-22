@@ -132,4 +132,21 @@ class HiddenTest {
         val offered = parse(nested, css).single() as Block.Unsupported
         assertTrue(offered.html, "Deeper inside." in offered.html)
     }
+
+    @Test
+    fun `keeps the narrow copy of a shared component's pair, as a phone shows it`() {
+        val blocks = parse("""<div class="desktop-aim"><blockquote><p>Lamp, the wide copy.</p></blockquote></div><blockquote class="mobile-aim"><p>Lamp.</p></blockquote>""")
+        assertEquals(listOf(Block.Quote(listOf(said("Lamp.")))), blocks)
+    }
+
+    @Test
+    fun `a picture's close button for full screen is no part of its caption`() {
+        val html = """<div class="scp-image-block block-center"><img src="https://example.org/lamp.jpg"><div class="scp-image-caption"><p>A lamp.</p></div><div class="mobile-exit">✖</div></div>"""
+        assertTrue("${parse(html)}", parse(html).single() is Block.Image)
+    }
+
+    @Test
+    fun `the page's own rules win over what a shared component hides`() {
+        assertEquals(listOf(Block.Quote(listOf(said("Shown.")))), parse("""<blockquote class="desktop-aim"><p>Shown.</p></blockquote>""", ".desktop-aim { display: block }"))
+    }
 }
