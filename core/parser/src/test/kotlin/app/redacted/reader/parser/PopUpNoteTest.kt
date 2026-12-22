@@ -63,4 +63,19 @@ class PopUpNoteTest {
     fun `a number with no note right after it is left as it is`() {
         assertEquals(listOf(Block.Paragraph(listOf(text("Lamp"), text("."), text(" Wick.")))), parse("""<p>Lamp<span class="fnnum">.</span> Wick.</p>"""))
     }
+
+    @Test
+    fun `they count on after the page's own footnotes even when the text has no marks for those`() {
+        val html = """<p>Lamp${pair("Third.")}.</p><div class="footnotes-footer">
+            <div class="footnote-footer" id="footnote-1"><a href="javascript:;">1</a>. One.</div>
+            <div class="footnote-footer" id="footnote-2"><a href="javascript:;">2</a>. Two.</div></div>"""
+        val blocks = parse(html)
+        assertEquals(listOf(3), (blocks.first() as Block.Paragraph).spans.filterIsInstance<Span.FootnoteRef>().map { it.number })
+        assertEquals(listOf(1, 2, 3), (blocks.last() as Block.Footnotes).notes.map { it.number })
+    }
+
+    @Test
+    fun `a note in a part the page hides is left out with it`() {
+        assertEquals(listOf(Block.Paragraph(listOf(text("Lamp.")))), parse("""<p>Lamp.</p><div class="box"><p>Wick${pair("Hidden.")}.</p></div>""", ".box { display: none }"))
+    }
 }

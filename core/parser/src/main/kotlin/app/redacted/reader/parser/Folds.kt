@@ -53,10 +53,13 @@ internal fun WikidotParser.creditView(view: Element): List<Block> {
     return blocks(box)
 }
 
+/** The number of the [index]th note in the page's footnote list: from its id, else its place. */
+internal fun Element.footnoteNumber(index: Int): Int = id().removePrefix("footnote-").toIntOrNull() ?: (index + 1)
+
 /** The notes at the foot of a page. The page's own heading ("Footnotes") is left to the app. */
 internal fun WikidotParser.footnotes(footer: Element): Block {
     val notes = footer.children().filter { it.hasClass("footnote-footer") }.mapIndexed { index, note ->
-        val number = note.id().removePrefix("footnote-").toIntOrNull() ?: (index + 1)
+        val number = note.footnoteNumber(index)
         val copy = note.clone()
         // Each note starts with its number, linked back to the text, and ". ".
         val first = copy.childNodes().firstOrNull { it !is TextNode || !it.isBlank }

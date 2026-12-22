@@ -13,7 +13,7 @@ import org.jsoup.nodes.TextNode
 internal fun WikidotParser.popUpNotes(content: Element): List<Footnote> {
     val pairs = content.select(".fnnum").mapNotNull { number -> noteAfter(number)?.let { number to it } }
     if (pairs.isEmpty()) return emptyList()
-    val before = content.select("sup.footnoteref").maxOfOrNull { it.text().trim().toIntOrNull() ?: 0 } ?: 0
+    val before = content.highestFootnote()
     return pairs.mapIndexed { index, (number, note) ->
         val figure = before + index + 1
         val parts = blocks(note)
@@ -23,8 +23,18 @@ internal fun WikidotParser.popUpNotes(content: Element): List<Footnote> {
     }
 }
 
-/** The note right after a number, with nothing but space between; none if the page hides it for good. */
+/** The highest number among the page's own footnotes, in the text or in its list (a list may have no marks in the text). */
+private fun Element.highestFootnote(): Int {
+    val marked = select("sup.footnoteref").mapNotNull { it.text().trim().toIntOrNull() }
+    val listed = select(".footnotes-footer").flatMap { list ->
+        list.children().filter { it.hasClass("footnote-footer") }.mapIndexed { index, note -> note.footnoteNumber(index) }
+    }
+    return (marked + listed).maxOrNull() ?: 0
+}
+
+/** The note right after a number, with nothing but space between; none if the page hides either for good. */
 private fun noteAfter(number: Element): Element? {
+    if (number.isHidden() || number.parents().any { it.isHidden() }) return null
     var next = number.nextSibling()
     while (next is TextNode && next.isBlank) next = next.nextSibling()
     return (next as? Element)?.takeIf { it.hasClass("fncon") && !it.isHidden() }
