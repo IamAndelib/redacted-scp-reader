@@ -13,6 +13,8 @@ import app.redacted.reader.data.ReadingRecord
 import app.redacted.reader.data.SettingsSource
 import app.redacted.reader.model.Article
 import app.redacted.reader.model.ReaderSettings
+import app.redacted.reader.model.fileNumber
+import app.redacted.reader.model.seriesOf
 import app.redacted.reader.model.tidied
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -53,7 +55,7 @@ class ReaderViewModel @AssistedInject constructor(
     private val articles: ArticleSource,
     private val settingsSource: SettingsSource,
     private val record: ReadingRecord,
-    source: StackSource,
+    private val source: StackSource,
     private val saved: SavedStateHandle,
     @Assisted private val slug: String,
 ) : ViewModel() {
@@ -84,6 +86,8 @@ class ReaderViewModel @AssistedInject constructor(
             val state = stateOf(slug)
             current.value = state
             if (state is ReaderState.Shown) record.open(slug, state.article.classes.firstOrNull()?.main)
+            // Only now, so that the file itself doesn't share the connection with ten lists; apart, so that it can be tried again.
+            viewModelScope.launch { source.refresh(fileNumber(slug)?.toIntOrNull()?.let(::seriesOf) ?: 0) }
         }
     }
 

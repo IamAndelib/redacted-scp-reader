@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelStore
 import app.redacted.reader.archive.NoLists
 import app.redacted.reader.archive.StackSource
+import app.redacted.reader.data.ArchiveSource
 import app.redacted.reader.data.ArticleResult
 import app.redacted.reader.data.ArticleSource
 import app.redacted.reader.data.Opened
@@ -54,6 +55,37 @@ class ReaderViewModelTest {
         viewModel.refer("scp-131")
         runCurrent()
         assertEquals(Opened(listOf("scp-173"), mapOf("scp-173" to ObjectClass.EUCLID)), record.opened.value)
+    }
+
+    @Test
+    fun `the archive's lists are read after the file, its own series first`() = runTest(main) {
+        val asked = mutableListOf<String>()
+        val lists = object : ArchiveSource by NoLists {
+            override suspend fun refresh(first: Int) {
+                asked += "lists from $first"
+            }
+        }
+        val source = ArticleSource {
+            asked += it
+            ArticleResult.Ready(article.copy(slug = it))
+        }
+        ReaderViewModel(source, settings, record, StackSource(lists, record, ShippedFacts()), SavedStateHandle(), "scp-6001")
+        runCurrent()
+        assertEquals(listOf("scp-6001", "lists from 6"), asked)
+    }
+
+    @Test
+    fun `trying again works while the lists are still on their way`() = runTest(main) {
+        val slow = object : ArchiveSource by NoLists {
+            override suspend fun refresh(first: Int) = awaitCancellation()
+        }
+        val answers = ArrayDeque(listOf(ArticleResult.Offline, ArticleResult.Ready(article)))
+        val source = StackSource(slow, record, ShippedFacts())
+        val viewModel = ReaderViewModel({ answers.removeFirst() }, settings, record, source, SavedStateHandle(), "scp-173")
+        runCurrent()
+        viewModel.load()
+        runCurrent()
+        assertEquals(ReaderState.Shown(article), viewModel.state.value)
     }
 
     private val settings = object : SettingsSource {
