@@ -27,6 +27,13 @@ internal class StyleReader(text: String) {
         return StyleSheet(slots.filterNotNull(), keyframes, skipped)
     }
 
+    /** Reads the text as one block's declarations, as an element's `style` attribute is read; nothing in it makes a rule. */
+    fun readOwnStyle(): List<Declaration> {
+        val declarations = mutableListOf<Declaration>()
+        do scan.skipSpace() while (blockStep(emptyList(), declarations, layered = false, depth = 1))
+        return declarations
+    }
+
     /** Reads rules up to the end of the text, or past the `}` that closes the block they are in. */
     private fun readRules(layered: Boolean, depth: Int) {
         do scan.skipSpace() while (ruleStep(layered, depth))

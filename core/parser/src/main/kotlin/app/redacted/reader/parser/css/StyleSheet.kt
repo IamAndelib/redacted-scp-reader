@@ -40,3 +40,6 @@ data class Specificity(val ids: Int, val classes: Int, val types: Int) : Compara
 
 /** Reads a page's style text as a browser does, as far as the parser needs it. Never fails; bad parts are skipped. */
 fun readStyles(text: String): StyleSheet = StyleReader(text).read()
+
+/** The declarations of an element's own `style` attribute. */
+internal fun readOwnStyle(text: String): List<Declaration> = StyleReader(text).readOwnStyle()

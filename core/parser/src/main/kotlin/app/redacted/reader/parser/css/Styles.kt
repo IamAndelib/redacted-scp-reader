@@ -1,0 +1,85 @@
+package app.redacted.reader.parser.css
+
+import org.jsoup.nodes.Element
+import org.jsoup.nodes.TextNode
+import java.util.IdentityHashMap
+
+/** On a part the page's CSS takes away with all inside it: how (`display`, `opacity`, …). */
+internal const val GONE = "data-css-gone"
+
+/** On a gone part that a touch, a focus or a check box shows on the wiki. */
+internal const val REVEALED = "data-css-revealed"
+
+/** On a part placed out of reading order: how (`position`, `order`, …). */
+internal const val PLACED = "data-css-placed"
+
+/** On a part whose `::before` or `::after` writes a counter, which the reader can't number. */
+internal const val COUNTED = "data-css-counted"
+
+/** On the content, once its styles are applied. */
+private const val APPLIED = "data-css-applied"
+
+/** Tags whose `::before` and `::after` add nothing: no box for them, or no place for words between their parts. */
+private val NO_WORDS_INSIDE = setOf(
+    "img", "br", "hr", "input", "textarea", "select", "iframe", "video", "audio", "object", "embed", "svg", "canvas",
+    "table", "thead", "tbody", "tfoot", "tr", "colgroup", "col", "script", "style",
+)
+
+/**
+ * A page's style rules, applied to its parts as a phone's browser shows them before anyone touches the page.
+ *
+ * [apply] writes its answers onto the page itself, so they travel with the parts wherever the parser takes them: [GONE],
+ * [REVEALED], [PLACED] and [COUNTED] marks; the words `::before` and `::after` write, put in their places; and text no
+ * one can see (see-through, no size, hidden), taken out.
+ */
+class Styles(private val sheets: List<StyleSheet>) {
+    /** Applies the styles to [content] and all inside it; selectors are matched on the whole page around it. */
+    fun apply(content: Element) {
+        if (content.hasAttr(APPLIED)) return
+        content.attr(APPLIED, "")
+        val root = generateSequence(content) { it.parent() }.last()
+        val inContent = IdentityHashMap<Element, Unit>().apply { content.select("*").forEach { put(it, Unit) } }
+        val matched = match(sheets, root)
+        val looks = Looks(Cascade(matched), sheets.flatMapTo(HashSet()) { it.keyframes })
+        val atRest = IdentityHashMap<Element, TextLook>()
+        val engaged = IdentityHashMap<Element, TextLook>()
+        for (element in root.select("*")) {
+            val rest = looks.text(element, element.parent()?.let(atRest::get) ?: TextLook(), engaged = false).also { atRest[element] = it }
+            val touched = if (matched.interactive) {
+                looks.text(element, element.parent()?.let(engaged::get) ?: TextLook(), engaged = true)
+            } else {
+                rest
+            }
+            engaged[element] = touched
+            if (element in inContent) mark(element, looks, matched.interactive, rest.hiddenBy != null && touched.hiddenBy != null, rest)
+        }
+    }
+
+    private fun mark(element: Element, looks: Looks, interactive: Boolean, unseen: Boolean, look: TextLook) {
+        looks.gone(element, engaged = false)?.let { way ->
+            element.attr(GONE, way)
+            if (interactive && looks.gone(element, engaged = true) == null) element.attr(REVEALED, "")
+        }
+        looks.placed(element)?.let { element.attr(PLACED, it) }
+        if (unseen) element.textNodes().filter { !it.isBlank }.forEach { it.remove() }
+        if (element.normalName() !in NO_WORDS_INSIDE) {
+            write(element, "before", looks, look)?.let { element.prependChild(TextNode(it)) }
+            write(element, "after", looks, look)?.let { element.appendChild(TextNode(it)) }
+        }
+    }
+
+    /** The words the element's [pseudo] part writes, if it shows and they hold a letter or digit (not a bare mark). */
+    private fun write(element: Element, pseudo: String, looks: Looks, look: TextLook): String? {
+        val content = looks.content(element, pseudo) ?: return null
+        val words = written(content, element) ?: return null
+        if (words.counts) element.attr(COUNTED, "")
+        val shown =
+            looks.gone(element, engaged = false, pseudo) == null && looks.text(element, look, engaged = false, pseudo).hiddenBy == null
+        return words.text.takeIf { shown && it.any(Char::isLetterOrDigit) }
+    }
+
+    companion object {
+        /** No rules of the page: only each part's own style counts. */
+        val NONE = Styles(emptyList())
+    }
+}

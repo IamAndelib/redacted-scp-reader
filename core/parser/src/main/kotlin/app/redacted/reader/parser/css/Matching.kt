@@ -1,0 +1,155 @@
+package app.redacted.reader.parser.css
+
+import org.jsoup.nodes.Element
+import java.util.IdentityHashMap
+
+/** Most element tests one page's selectors may cost (selectors times elements): past it, the rest isn't matched. */
+private const val MOST_CHECKS = 30_000_000L
+
+/** How strongly a declaration applies; the strongest wins. */
+internal data class Weight(val tier: Int, val specificity: Specificity, val order: Long) : Comparable<Weight> {
+    override fun compareTo(other: Weight) = compareValuesBy(this, other, { it.tier }, { it.specificity }, { it.order })
+
+    companion object {
+        /** The browser's own rule for the `hidden` attribute, under every rule of the page. */
+        const val BROWSER = 0
+
+        fun of(important: Boolean, layered: Boolean, own: Boolean): Int = when {
+            own -> if (important) OWN_IMPORTANT else OWN
+            important -> if (layered) LAYERED_IMPORTANT else IMPORTANT
+            else -> if (layered) LAYERED else PLAIN
+        }
+
+        private const val LAYERED = 1
+        private const val PLAIN = 2
+        private const val OWN = 3
+        private const val IMPORTANT = 4
+        private const val LAYERED_IMPORTANT = 5
+        private const val OWN_IMPORTANT = 6
+    }
+}
+
+/** One property set on one element (or its [pseudo] part) by a rule or its own style, at rest, when engaged, or both. */
+internal class Applied(
+    val property: String,
+    val value: String,
+    val weight: Weight,
+    val pseudo: String?,
+    val atRest: Boolean,
+    val engaged: Boolean,
+)
+
+/** What the page's rules and the elements' own styles set, per element. */
+internal class Matched(val byElement: IdentityHashMap<Element, MutableList<Applied>>, val interactive: Boolean)
+
+/** Matches every rule that sets an asked property against the page under [root]. */
+internal fun match(sheets: List<StyleSheet>, root: Element): Matched {
+    val matcher = Matcher(root)
+    sheets.forEachIndexed { index, sheet -> sheet.rules.forEach { matcher.rule(it, index.toLong() shl 32) } }
+    root.select("*").forEach(matcher::own)
+    return Matched(matcher.byElement, matcher.interactive)
+}
+
+private class Matcher(private val root: Element) {
+    val byElement = IdentityHashMap<Element, MutableList<Applied>>()
+    var interactive = false
+    private val present = Present(root)
+    private val size = root.select("*").size.toLong()
+    private var checks = 0L
+
+    fun rule(rule: Rule, sheetOrder: Long) {
+        val set = rule.declarations.flatMap { d -> longhands(d).map { (p, v) -> Triple(p, v, d.important) } }
+        if (set.isEmpty()) return
+        val translated = rule.selectors.map { it to translate(it.element) }
+        if (translated.any { it.second == Translated.Unknown }) return
+        for ((selector, query) in translated) {
+            if (query !is Translated.Query || !present.allows(selector.element) || checks > MOST_CHECKS) continue
+            val atRest = select(query.rest)
+            val engaged = if (query.engaged == query.rest) atRest else select(query.engaged).also { interactive = true }
+            for (element in atRest.keys + engaged.keys) {
+                for ((property, value, important) in set) {
+                    val weight = Weight(Weight.of(important, rule.layered, own = false), selector.specificity, sheetOrder + rule.order)
+                    add(element, Applied(property, value, weight, selector.pseudo, element in atRest, element in engaged))
+                }
+            }
+        }
+    }
+
+    /** The element's own style, and the browser's rule for `hidden`. */
+    fun own(element: Element) {
+        if (element.hasAttr(
+                "hidden",
+            )
+        ) {
+            add(element, Applied("display", "none", Weight(Weight.BROWSER, Specificity.NONE, 0), null, true, true))
+        }
+        if (!element.hasAttr("style")) return
+        for (declaration in readOwnStyle(element.attr("style"))) {
+            for ((property, value) in longhands(declaration)) {
+                if (property == "display" && left(element)) continue
+                val weight = Weight(Weight.of(declaration.important, layered = false, own = true), Specificity.NONE, Long.MAX_VALUE)
+                add(element, Applied(property, value, weight, null, true, true))
+            }
+        }
+    }
+
+    /** The wiki's own folds and tabs open and close by their own style: their fold and tabs read them. */
+    private fun left(element: Element) = element.hasClass("collapsible-block-unfolded") || element.id().startsWith("wiki-tab-")
+
+    private fun add(element: Element, applied: Applied) {
+        if (applied.property == "display" && left(element) && applied.weight.tier < Weight.of(true, false, false)) return
+        byElement.getOrPut(element) { mutableListOf() } += applied
+    }
+
+    private fun select(query: String): IdentityHashMap<Element, Unit> {
+        checks += size
+        val found = IdentityHashMap<Element, Unit>()
+        runCatching { root.select(query) }.getOrNull()?.forEach { found[it] = Unit }
+        return found
+    }
+}
+
+/** The tags, classes and ids on the page: a selector naming one that isn't there needs no matching. */
+private class Present(root: Element) {
+    private val tags = HashSet<String>()
+    private val classes = HashSet<String>()
+    private val ids = HashSet<String>()
+
+    init {
+        root.select("*").forEach { element ->
+            tags += element.normalName()
+            element.classNames().forEach { classes += it.lowercase() }
+            if (element.id().isNotEmpty()) ids += element.id().lowercase()
+        }
+    }
+
+    /**
+     * False when [selector] can't match here: its last compound names a tag the page lacks, or any compound names a class
+     * or id the page lacks (what `:not()` and other brackets name isn't needed).
+     */
+    fun allows(selector: String): Boolean {
+        if ('\\' in selector) return true
+        val tag = lastCompound(selector).takeWhile { it.isNameChar() }.lowercase()
+        val names = NAMED.findAll(selector.replace(BRACKETED, "")).toList()
+        return (tag.isEmpty() || tag in tags) &&
+            names.all { (if (it.groupValues[1] == ".") classes else ids).contains(it.groupValues[2].lowercase()) }
+    }
+
+    private fun lastCompound(selector: String): String {
+        var start = 0
+        var i = 0
+        while (i < selector.length) {
+            val c = selector[i]
+            when {
+                c == '(' || c == '[' -> i = selector.closingEnd(i)
+                c == '"' || c == '\'' -> i = selector.stringEnd(i)
+                c.isCssSpace() || c in COMBINATORS -> start = ++i
+                else -> i++
+            }
+        }
+        return selector.substring(minOf(start, selector.length))
+    }
+}
+
+private val NAMED = Regex("""([.#])([^.#:\[\]()\s>+~,]+)""")
+private val BRACKETED = Regex("""\[[^]]*]|\((?:[^()]|\([^()]*\))*\)""")
