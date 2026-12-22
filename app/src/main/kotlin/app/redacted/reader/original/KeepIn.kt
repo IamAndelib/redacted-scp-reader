@@ -9,7 +9,7 @@ package app.redacted.reader.original
  * 3. A box that can't fit slides sideways by itself, so nothing in it is lost.
  * 4. What lies wholly beyond the edge (a menu waiting there) no longer widens the page.
  *
- * It looks again whenever the page grows or shrinks (a fold opens, a picture arrives), and starts over from the author's
+ * It looks again whenever the page grows or shrinks (a fold opens, a picture arrives) and after a tap, and starts over from the author's
  * own styles when the screen turns.
  */
 internal const val KEEP_IN =
@@ -33,17 +33,24 @@ internal const val KEEP_IN =
         "function wrap(e){var space=getComputedStyle(e).whiteSpace;if(space==='nowrap')set(e,'white-space','normal');" +
         "if(space==='pre')set(e,'white-space','pre-wrap');" +
         // In a table a word that may break anywhere makes its column one letter wide.
-        "set(e,'overflow-wrap',e.closest('table')?'break-word':'anywhere');set(e,'min-width','0');set(e,'max-width','100%');" +
+        "set(e,'overflow-wrap','break-word');if(!e.closest('table'))set(e,'word-break','break-word');" +
+        "set(e,'min-width','0');set(e,'max-width','100%');" +
         "set(e,'box-sizing','border-box')}" +
         "function move(e){var b=box(e),by=Math.min(b.right-root.clientWidth,b.left);" +
-        "if(!inRow(e)&&b.width<=root.clientWidth&&by>0)set(e,'translate',-Math.ceil(by)+'px 0')}" +
+        "if(!inRow(e)&&b.width<=root.clientWidth&&by>0)" +
+        "set(e,'margin-left',(parseFloat(getComputedStyle(e).marginLeft)||0)-Math.ceil(by)+'px')}" +
         "function slide(e){while(inRow(e)&&e.parentElement!==document.body)e=e.parentElement;var b=box(e);if(held(e))return;" +
         "if(e.tagName==='TABLE')set(e,'display','block');set(e,'min-width','0');set(e,'overflow-x','auto');" +
         "if(out(b))set(e,'max-width',Math.floor(root.clientWidth-Math.max(b.left,0))+'px')}" +
-        "function cut(){set(root,'overflow-x','hidden');set(document.body,'position','relative');set(document.body,'overflow-x','clip')}" +
-        "function keep(){queued=false;if(wide())over().forEach(wrap);if(wide())over().forEach(move);" +
+        "var ends=[];function cut(){var from=done.length;set(root,'overflow-x','hidden');set(document.body,'position','relative');" +
+        "set(document.body,'overflow-x',CSS.supports('overflow-x','clip')?'clip':'hidden');ends=done.splice(from)}" +
+        "function undo(list){list.splice(0).reverse().forEach(function(d){d[0].style.setProperty(d[1],d[2],d[3])})}" +
+        // Cut off, the page would no longer say that something new is too wide.
+        "function keep(){queued=false;undo(ends);if(wide())over().forEach(wrap);if(wide())over().forEach(move);" +
         "if(wide())over().forEach(slide);if(wide())cut()}" +
         "function soon(){if(!queued){queued=true;requestAnimationFrame(keep)}}" +
         "var width=root.clientWidth;addEventListener('resize',function(){if(root.clientWidth===width)return;width=root.clientWidth;" +
-        "done.splice(0).reverse().forEach(function(d){d[0].style.setProperty(d[1],d[2],d[3])});soon()});" +
+        "undo(ends);undo(done);soon()});" +
+        // Another tab can be as high as the one before it.
+        "document.addEventListener('click',function(){soon();setTimeout(soon,300)},true);" +
         "addEventListener('load',soon);new ResizeObserver(soon).observe(document.body);keep()})()"
