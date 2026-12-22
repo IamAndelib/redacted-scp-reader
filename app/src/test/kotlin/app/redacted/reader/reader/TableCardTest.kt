@@ -5,6 +5,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -213,5 +214,44 @@ class TableCardTest : ScreenTest() {
         screen.waitForIdle()
         screen.onNodeWithText("Expand table · 7 rows").assertIsDisplayed()
         assertTrue(heights.toString(), heights.isNotEmpty() && heights.none { it == 0 })
+    }
+
+    @Test
+    fun `a flick on the table stops at its end, and the next one moves the page`() {
+        val page = ScrollState(0)
+        screen.setContent {
+            RedactedTheme {
+                Column(Modifier.size(360.dp, 500.dp).verticalScroll(page)) {
+                    BlockView(wide, actions())
+                    Box(Modifier.height(2000.dp))
+                }
+            }
+        }
+        screen.onNodeWithTag("table").performTouchInput { swipeUp(durationMillis = 60) }
+        screen.waitForIdle()
+        assertEquals("the page while the table moved", 0, page.value)
+        screen.onNodeWithTag("table").performTouchInput { swipeUp(durationMillis = 60) }
+        screen.waitForIdle()
+        assertTrue("the page once the table is at its end", page.value > 0)
+    }
+
+    @Test
+    fun `a second flick right after the first moves the page`() {
+        val page = ScrollState(0)
+        screen.setContent {
+            RedactedTheme {
+                Column(Modifier.size(360.dp, 500.dp).verticalScroll(page)) {
+                    BlockView(wide, actions())
+                    Box(Modifier.height(2000.dp))
+                }
+            }
+        }
+        screen.mainClock.autoAdvance = false
+        screen.onNodeWithTag("table").performTouchInput { swipeUp(durationMillis = 60) }
+        screen.mainClock.advanceTimeBy(150)
+        assertEquals("the page while the table moved", 0, page.value)
+        screen.onNodeWithTag("table").performTouchInput { swipeUp(durationMillis = 60) }
+        screen.mainClock.advanceTimeBy(500)
+        assertTrue("the page after the second flick", page.value > 0)
     }
 }

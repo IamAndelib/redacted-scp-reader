@@ -1,6 +1,8 @@
 package app.redacted.reader.reader
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,8 +37,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.layout.layout
@@ -45,6 +53,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -112,7 +121,7 @@ internal fun TableBlock(table: Block.Table, actions: BlockActions, modifier: Mod
 /**
  * A table too wide or too long for the page, as a card: what it holds, then a window [WINDOW_ROWS] rows high that the
  * table moves in both ways, its heading and row names staying; the edges fade where there is more. At the window's end
- * the page carries on. Expand table shows it whole.
+ * it stops; the next touch there moves the page. Expand table shows it whole.
  */
 @Composable
 private fun TableCard(table: Block.Table, grid: Grid, actions: BlockActions, onExpand: () -> Unit) {
@@ -124,7 +133,8 @@ private fun TableCard(table: Block.Table, grid: Grid, actions: BlockActions, onE
             Glyph(Glyphs.TABLE, null, size = 16.dp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(tableSize(grid), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
         }
-        Box(Modifier.padding(top = 4.dp)) {
+        val stops = remember { StopsAtEnd() }
+        Box(Modifier.padding(top = 4.dp).nestedScroll(stops).onTouch(stops::begin)) {
             TableView(table, actions, Modifier, scroll = across, fit = false, down = down, window = WINDOW_ROWS)
             val fade = 56.dp
             if (across.canScrollForward) {
@@ -154,6 +164,34 @@ private fun TableCard(table: Block.Table, grid: Grid, actions: BlockActions, onE
             glyph = Glyphs.EXPAND,
             color = MaterialTheme.colorScheme.primary,
         )
+    }
+}
+
+private fun Modifier.onTouch(begin: () -> Unit) = pointerInput(begin) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        begin()
+    }
+}
+
+/** Keeps the page still for the whole touch that moved the table, its flick included. */
+private class StopsAtEnd : NestedScrollConnection {
+    private var moved = false
+
+    /** A new touch, maybe while the last one's flick still runs. */
+    fun begin() {
+        moved = false
+    }
+
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        if (consumed.y != 0f) moved = true
+        return if (moved) Offset(0f, available.y) else Offset.Zero
+    }
+
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+        val stops = moved
+        moved = false
+        return if (stops) Velocity(0f, available.y) else Velocity.Zero
     }
 }
 
