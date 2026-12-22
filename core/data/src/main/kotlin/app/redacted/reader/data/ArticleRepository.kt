@@ -124,7 +124,7 @@ private class Recent {
     fun add(asked: String, ready: ArticleResult.Ready) {
         val slug = ready.article.slug
         articles[slug] = ready
-        if (asked != slug) forwards[asked] = slug
+        if (asked != slug) forwards[asked] = slug else forwards -= asked
     }
 
     private companion object {

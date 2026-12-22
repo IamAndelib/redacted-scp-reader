@@ -64,4 +64,13 @@ class KeptPagesTest {
         File(folder, "scp-3.to").writeText("../secret")
         assertNull(pages.read("scp-3"))
     }
+
+    @Test
+    fun `an address that no longer leads elsewhere gives its own page`() {
+        pages.write("scp-3", "taboo", "elsewhere")
+        assertEquals("elsewhere", pages.read("scp-3")?.html)
+        pages.write("scp-3", "scp-3", "its own")
+        assertEquals("its own", pages.read("scp-3")?.html)
+        assertEquals("elsewhere", pages.read("taboo")?.html)
+    }
 }

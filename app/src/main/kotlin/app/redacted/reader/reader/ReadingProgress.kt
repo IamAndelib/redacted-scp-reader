@@ -7,24 +7,17 @@ import app.redacted.reader.model.ArticleText
 import app.redacted.reader.model.ReadingMark
 import app.redacted.reader.model.minutesLeft
 import app.redacted.reader.model.outline
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
 
 /** Where a file that was started opens again: the way to a block or a tab, the part of it above, and what was open. */
 data class Resume(val path: List<Int>, val part: Float, val folds: List<String>, val minutesLeft: Int)
 
 /** What is at the top of the screen. An empty [path] is the file's head, above its text. */
 data class ReachedPlace(val path: List<Int>, val part: Float, val folds: List<String>, val isAtEnd: Boolean) {
+    /** Nothing of the text is above the screen. */
     val isAtStart get() = part == 0f && path.all { it == 0 }
-}
-
-/** Where work goes that would hold up the screen. Tests bring their own. */
-class Background(val dispatcher: CoroutineDispatcher) {
-    @Inject constructor() : this(Dispatchers.Default)
 }
 
 /** Puts on the record how far the reader is in the file [slug], and finds the place again in its text as it is now. */
@@ -41,8 +34,11 @@ internal class ReadingProgress(private val record: ReadingRecord, private val ba
     /** Put together when it is first needed: a file that is opened for the first time doesn't wait for it. */
     private var prepared: Text? = null
 
-    /** The end was on the screen. Someone who looks back a little afterwards has finished it all the same. */
-    private var isFinished = false
+    /**
+     * What share of the text was above the screen when its end was reached, null before that. Someone who looks back a
+     * little afterwards has finished it all the same.
+     */
+    private var endedAt: Float? = null
 
     /** Null for a file that wasn't started, or was finished. */
     suspend fun resume(article: Article): Resume? = lock.withLock {
@@ -60,6 +56,7 @@ internal class ReadingProgress(private val record: ReadingRecord, private val ba
 
     private suspend fun text(article: Article) = prepared ?: withContext(background.dispatcher) { Text(article) }.also { prepared = it }
 
+    /** Notes that the reader got to [place]; the very top isn't noted, so a look back there loses nothing. */
     suspend fun reached(place: ReachedPlace) {
         // Back at the top nothing is read again yet: the place from before stays.
         if (!place.isAtEnd && place.isAtStart) return
@@ -68,9 +65,10 @@ internal class ReadingProgress(private val record: ReadingRecord, private val ba
 
     private suspend fun note(place: ReachedPlace, text: Text) {
         val mark = withContext(background.dispatcher) { text.words.mark(place.path, place.part, place.folds) }
-        val percent = ((mark?.share ?: 0f) * 100).toInt()
-        isFinished = place.isAtEnd || (isFinished && percent >= NEARLY_ALL)
-        if (isFinished) {
+        val share = mark?.share ?: 0f
+        val percent = (share * 100).toInt()
+        endedAt = if (place.isAtEnd) share else endedAt?.takeIf { (it - share) * text.words.length <= LOOK_BACK }
+        if (endedAt != null) {
             record.read(slug, Progress.Finished, null)
         } else if (mark != null) {
             val block = place.path.first()
@@ -81,7 +79,8 @@ internal class ReadingProgress(private val record: ReadingRecord, private val ba
     }
 
     private companion object {
-        const val NEARLY_ALL = 90
+        /** About a screen of text, in letters. */
+        const val LOOK_BACK = 1200
         const val STEP = 5
     }
 }

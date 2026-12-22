@@ -46,6 +46,9 @@ class ArticleText(blocks: List<Block>) {
     private val pieces = mutableListOf<Piece>()
     private val whole = StringBuilder().apply { addAll(blocks, emptyList()) }.toString()
 
+    /** How many letters it has. */
+    val length: Int get() = whole.length
+
     /** The same for the same text in the same blocks, also after a restart. */
     private val print = pieces.joinToString("\n") { "${it.path} ${it.text}" }.hashCode()
 

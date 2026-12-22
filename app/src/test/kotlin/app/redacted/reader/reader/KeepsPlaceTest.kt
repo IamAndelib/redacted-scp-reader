@@ -161,4 +161,34 @@ class KeepsPlaceTest : ScreenTest() {
         assertEquals(false, record.log.value.single().progress?.isFinished)
         assertTrue(runBlocking { record.mark("scp-0000") } != null)
     }
+
+    @Test
+    fun `a page that only comes back on the screen doesn't undo what was read of the file since`() {
+        val blocks = lines("Shelf")
+        val tester = StateRestorationTester(screen)
+        progress = ReadingProgress(record, Background(), "scp-0000")
+        runBlocking {
+            record.open("scp-0000", null)
+            progress.resume(article(blocks))
+        }
+        tester.setContent {
+            RedactedTheme {
+                ReadingPage(
+                    "SCP-0000", ReaderState.Shown(article(blocks)), settings, {}, {}, {}, {}, {}, {},
+                    onReached = { runBlocking { progress.reached(it) } },
+                )
+            }
+        }
+        screen.onNodeWithTag("article").performScrollToNode(hasText("Shelf 14 hums.", substring = true))
+        screen.waitForIdle()
+        // Opened once more by a link, and read to its end there.
+        runBlocking { record.read("scp-0000", Progress.Finished, null) }
+        tester.emulateSavedInstanceStateRestore()
+        screen.waitForIdle()
+        assertEquals(Progress.Finished, record.log.value.single().progress)
+        // Read on here, this place counts again.
+        screen.onNodeWithTag("article").performTouchInput { swipeUp() }
+        screen.waitForIdle()
+        assertEquals(false, record.log.value.single().progress?.isFinished)
+    }
 }

@@ -9,10 +9,12 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import app.redacted.reader.model.ObjectClass
 import app.redacted.reader.model.ReadingMark
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -68,6 +70,8 @@ internal class SavedRecord(private val store: DataStore<Preferences>, private va
     private val saved = store.data.catch { if (it is IOException) emit(emptyPreferences()) else throw it }
 
     override val log: Flow<List<LogEntry>> = saved.map { it.lines(OPENED) }.distinctUntilChanged().map { it.map(::logEntry) }
+        // Every file ever opened is on it, and it changes while the reader scrolls.
+        .flowOn(Dispatchers.Default)
 
     /** The same while a file is only read on: the archive's screens look no different then. */
     override val opened: Flow<Opened> = log.map { files ->
@@ -89,7 +93,7 @@ internal class SavedRecord(private val store: DataStore<Preferences>, private va
 
     override suspend fun mark(slug: String): ReadingMark? = withContext(Dispatchers.IO) { marks.read(slug) }
 
-    override suspend fun read(slug: String, progress: Progress, mark: ReadingMark?) = places.withLock {
+    override suspend fun read(slug: String, progress: Progress, mark: ReadingMark?): Unit = places.withLock {
         // Not on the record any more: the reader cleared it while this was on its way.
         val entry = log.first().find { it.slug == slug } ?: return
         withContext(Dispatchers.IO) { marks.write(slug, mark) }
@@ -110,9 +114,11 @@ internal class SavedRecord(private val store: DataStore<Preferences>, private va
 
     override suspend fun forgetQueries() = change { emptyList() }
 
-    override suspend fun forgetOpened() = places.withLock {
-        write { it -= OPENED }
-        withContext(Dispatchers.IO) { marks.forgetAll() }
+    /** All of it or nothing, also when the reader leaves at once: a place alone would offer to go on in a forgotten file. */
+    override suspend fun forgetOpened() = withContext(NonCancellable) {
+        places.withLock {
+            if (write { it -= OPENED }) withContext(Dispatchers.IO) { marks.forgetAll() }
+        }
     }
 
     override suspend fun show(view: ArchiveView) {
@@ -123,13 +129,13 @@ internal class SavedRecord(private val store: DataStore<Preferences>, private va
         write { it[QUERIES] = queries(it.lines(QUERIES)).joinToString("\n") }
     }
 
-    /** On a full phone nothing is noted: what the reader is doing matters more. */
-    private suspend fun write(change: (MutablePreferences) -> Unit) {
-        try {
-            store.edit { change(it) }
-        } catch (_: IOException) {
-            // Tried again with the next file or query.
-        }
+    /** False on a full phone. Then nothing is noted: what the reader is doing matters more. */
+    private suspend fun write(change: (MutablePreferences) -> Unit): Boolean = try {
+        store.edit { change(it) }
+        true
+    } catch (_: IOException) {
+        // Tried again with the next file or query.
+        false
     }
 
     private companion object {

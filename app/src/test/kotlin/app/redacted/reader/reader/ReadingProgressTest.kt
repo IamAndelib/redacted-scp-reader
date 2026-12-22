@@ -83,4 +83,15 @@ class ReadingProgressTest {
         assertEquals(listOf(1, 30), resume(changed)?.path)
         assertEquals(foldsAround(listOf(1, 30)), resume(changed)?.folds)
     }
+
+    @Test
+    fun `a short file stays finished too for who looks back a little`() = runTest {
+        val short = blocks.take(16)
+        val reading = opened(short)
+        reading.reached(at(12, end = true))
+        reading.reached(at(8))
+        assertEquals(Progress.Finished, progress)
+        reading.reached(at(2))
+        assertEquals(listOf(2), resume(short)?.path)
+    }
 }

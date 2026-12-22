@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.redacted.reader.model.ObjectClass
 import app.redacted.reader.model.ReadingMark
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
@@ -230,5 +231,41 @@ class ReadingRecordTest {
         clearing!!.join()
         assertNull(record.mark("scp-002"))
         assertEquals(emptyList<LogEntry>(), record.log.first())
+    }
+
+    /** [real], with something in the place of what is written once [change] is set. */
+    private class Troubled(private val real: DataStore<Preferences>) : DataStore<Preferences> by real {
+        var change: (suspend () -> Unit)? = null
+
+        override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences {
+            change?.invoke()
+            return real.updateData(transform)
+        }
+    }
+
+    @Test
+    fun `leaving while the log is being cleared still clears it all`() = runTest {
+        val store = Troubled(store())
+        val record = record(store)
+        record.open("scp-002", null)
+        record.read("scp-002", Progress(30, 4), stopped)
+        val clearing = launch(start = CoroutineStart.LAZY) { record.forgetOpened() }
+        store.change = { clearing.cancel() }
+        clearing.join()
+        store.change = null
+        assertEquals(emptyList<LogEntry>(), record.log.first())
+        assertNull(record.mark("scp-002"))
+    }
+
+    @Test
+    fun `a log that can't be cleared on a full phone keeps its places too`() = runTest {
+        val store = Troubled(store())
+        val record = record(store)
+        record.open("scp-002", null)
+        record.read("scp-002", Progress(30, 4), stopped)
+        store.change = { throw IOException("full") }
+        record.forgetOpened()
+        assertEquals(1, record.log.first().size)
+        assertEquals(stopped, record.mark("scp-002"))
     }
 }

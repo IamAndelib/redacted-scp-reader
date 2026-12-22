@@ -4,7 +4,10 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -19,12 +22,20 @@ internal const val END = "end"
 @Composable
 internal fun KeepsPlace(place: ReadingPlace, titles: Int, folds: Folds, rows: List<PageRow>, onReached: (ReachedPlace) -> Unit) {
     val now by rememberUpdatedState(rows)
-    val tell by rememberUpdatedState(onReached)
+    val onReachedNow by rememberUpdatedState(onReached)
+    // A page that only comes back on the screen says nothing new: the file can have been read on elsewhere since.
+    var told by rememberSaveable { mutableStateOf("") }
+    val tell = { spot: ReachedPlace ->
+        if (told != "$spot") {
+            told = "$spot"
+            onReachedNow(spot)
+        }
+    }
     LaunchedEffect(place, folds) {
         snapshotFlow { if (place.list.isScrollInProgress) null else spotAt(place, titles, folds, now) }
-            .filterNotNull().distinctUntilChanged().collect { tell(it) }
+            .filterNotNull().distinctUntilChanged().collect(tell)
     }
-    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { spotAt(place, titles, folds, now)?.let { tell(it) } }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { spotAt(place, titles, folds, now)?.let(tell) }
 }
 
 /** Null until the page is laid out. */

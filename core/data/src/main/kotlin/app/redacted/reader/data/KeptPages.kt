@@ -39,7 +39,8 @@ internal class KeptPages(folder: () -> File, private val clock: () -> Long) {
         val small = ByteArrayOutputStream().apply { GZIPOutputStream(this).use { it.write(html.toByteArray()) } }
         val isKept = page(slug).replaceSafely { small.writeTo(it) }
         if (isKept) page(slug).setLastModified(clock())
-        if (asked != slug) forward(asked).replaceSafely { it.write(slug.toByteArray()) }
+        // An address that led elsewhere before can have a page of its own by now.
+        if (asked != slug) forward(asked).replaceSafely { it.write(slug.toByteArray()) } else forward(asked).delete()
         return isKept
     }
 
