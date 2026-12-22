@@ -9,6 +9,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import app.redacted.reader.R
+import app.redacted.reader.afterTouch
 import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.model.Block
 
@@ -48,8 +49,13 @@ internal fun ColumnTab(blocks: List<Block>, actions: BlockActions) {
     val long = count > FIRST_ENTRIES && !all
     CompositionLocalProvider(LocalInTable provides true) { TabContent(if (long) firstEntries(blocks, FIRST_ENTRIES) else blocks, actions) }
     if (long) {
-        TextAction(stringResource(R.string.show_all, count), {
-            all = true
-        }, glyph = Glyphs.EXPAND, color = MaterialTheme.colorScheme.primary)
+        TextAction(
+            stringResource(R.string.show_all, count),
+            afterTouch {
+                all = true
+            },
+            glyph = Glyphs.EXPAND,
+            color = MaterialTheme.colorScheme.primary,
+        )
     }
 }

@@ -1,6 +1,8 @@
 package app.redacted.reader.archive
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
@@ -12,11 +14,13 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
+import app.redacted.reader.afterTouch
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
@@ -53,19 +58,29 @@ internal fun ShelfHeading(name: String, detail: String = "", onOpen: (() -> Unit
         if (onOpen == null) {
             Text(name, Modifier.semantics { heading() }, style = style)
         } else {
-            TextAction(name, onOpen, Modifier.semantics { heading() }, style = style, inLine = true)
+            TextAction(name, afterTouch(onOpen), Modifier.semantics { heading() }, style = style, inLine = true)
         }
         if (detail.isNotEmpty()) Detail(detail)
     }
     if (onOpen != null) {
+        ToTheWhole(afterTouch(onOpen))
+    }
+}
+
+/** The arrow at the end of a heading. Its touch shows in a circle that keeps clear of what is around it. */
+@Composable
+private fun ToTheWhole(onOpen: () -> Unit) {
+    val touches = remember { MutableInteractionSource() }
+    Box(
+        // Its circle is less wide than what answers the finger: the arrow in it ends at the margin.
         // The same as the name, which a screen reader already offers.
-        Box(
-            Modifier.offset(x = 16.dp).clearAndSetSemantics {
-                testTag = "shelf-arrow"
-            }.clip(RoundedCornerShape(8.dp)).clickable(onClick = onOpen)
-                .size(48.dp),
-            Alignment.Center,
-        ) { Glyph(Glyphs.NEXT, null, size = 16.dp, color = MaterialTheme.colorScheme.primary) }
+        Modifier.offset(x = 16.dp).clearAndSetSemantics { testTag = "shelf-arrow" }
+            .clickable(touches, indication = null, onClick = onOpen).size(48.dp),
+        Alignment.Center,
+    ) {
+        Box(Modifier.size(30.dp).clip(CircleShape).indication(touches, ripple()), Alignment.Center) {
+            Glyph(Glyphs.NEXT, null, size = 16.dp, color = MaterialTheme.colorScheme.primary)
+        }
     }
 }
 
@@ -113,7 +128,7 @@ internal fun ShowAll(name: String, onAll: () -> Unit) {
     val said = stringResource(R.string.show_whole_of, name)
     TextAction(
         stringResource(R.string.show_whole),
-        onAll,
+        afterTouch(onAll),
         Modifier.semantics {
             contentDescription = said
         },

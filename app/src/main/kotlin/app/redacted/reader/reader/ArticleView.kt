@@ -116,6 +116,8 @@ internal fun ArticleView(
     val current by remember(sections, titles) { derivedStateOf { sections.at(blockAt(place.list.firstVisibleItemIndex)) } }
     val scope = rememberCoroutineScope()
 
+    val edges = rememberEdges(place.list)
+
     fun jump(section: Section) {
         val opened = folds.reveal(section.path) { place.list.dispatchRawDelta(it - top[0]) }
         backtrack.jumped(place.here.copy(opened = opened))
@@ -125,7 +127,9 @@ internal fun ArticleView(
         scope.launch {
             // The row of the section itself, now that its folds are open; through tabs, the row that holds them.
             val row = rows.indexOfLast { it is BlockRow && section.path.take(it.path.size) == it.path }
-            place.goTo(Place((if (row >= 0) row else section.path.first()) + titles, 0f))
+            val target = Place((if (row >= 0) row else section.path.first()) + titles, 0f)
+            // Folds that open on the way shift the page: then straight there.
+            if (opened.isEmpty()) edges.travel(place.list) { place.list.glideTo { place.goTo(target) } } else place.goTo(target)
         }
     }
 
@@ -134,18 +138,18 @@ internal fun ArticleView(
 
     fun leave(go: suspend () -> Unit) {
         backtrack.jumped(place.here)
-        scope.launch {
-            // The way back takes room below the page: only once it is there, the end is the end.
-            repeat(2) { withFrameNanos {} }
-            go()
-        }
+        scope.launch { edges.travel(place.list) { place.list.glideTo(go) } }
     }
 
     suspend fun goBack(to: Place) {
         folds.close(to.opened)
         // The closed fold has its old height again after it was drawn.
-        if (to.opened.isNotEmpty()) repeat(2) { withFrameNanos { } }
-        place.goTo(to)
+        if (to.opened.isNotEmpty()) {
+            repeat(2) { withFrameNanos { } }
+            place.goTo(to)
+        } else {
+            edges.travel(place.list) { place.list.glideTo { place.goTo(to) } }
+        }
     }
 
     var sound by rememberSaveable { mutableStateOf<String?>(null) }
@@ -245,8 +249,8 @@ internal fun ArticleView(
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             OverPage(
                 backtrack.canGoBack,
-                rememberEdges(place.list),
-                offersEdges = offersEdges && !place.list.isScrollInProgress,
+                edges,
+                offersEdges = offersEdges && (edges.travels || !place.list.isScrollInProgress),
                 onBacktrack = { backtrack.back()?.let { scope.launch { goBack(it) } } },
                 onTop = { leave { place.goTo(Place(0, 0f)) } },
                 onEnd = { leave { place.list.goToEnd() } },

@@ -1,13 +1,12 @@
 package app.redacted.reader.reader
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -35,6 +34,9 @@ import app.redacted.reader.designsystem.Glyphs
 /** This near to an end of the page, a button to it would hardly move anything. */
 private val NEAR = 120.dp
 
+/** The two ends of a page. */
+internal enum class Edge { TOP, END }
+
 /** Whether the page's top and its end are near, by how far they are from the screen in pixels. */
 internal class Edges(private val near: Int) {
     var top by mutableStateOf(true)
@@ -42,10 +44,29 @@ internal class Edges(private val near: Int) {
     var end by mutableStateOf(false)
         private set
 
+    /** The button at the lowest place. */
+    val lowest: Edge? get() = if (!end) Edge.END else Edge.TOP.takeIf { !top }
+
+    /** While the page moves by itself, the buttons stay as they were. */
+    var travels by mutableStateOf(false)
+        private set
+
+    /** Moves the page of [list] by [go]. */
+    suspend fun travel(list: LazyListState, go: suspend () -> Unit) {
+        travels = true
+        try {
+            go()
+        } finally {
+            travels = false
+            look(list.layoutInfo)
+        }
+    }
+
     /** The heights of the first items as last seen: the list only knows those on the screen. */
     private val heights = mutableMapOf<Int, Int>()
 
     fun look(page: LazyListLayoutInfo) {
+        if (travels) return
         val seen = page.visibleItemsInfo
         val first = seen.firstOrNull() ?: return
         seen.forEach { if (it.index < FEW) heights[it.index] = it.size }
@@ -88,33 +109,35 @@ internal fun OverPage(
     }
 }
 
-/** To the top and to the end of the page. One that would lead nowhere goes, and the other then has the lowest place. */
+/**
+ * To the top and to the end of the page. One that would lead nowhere goes, and the other then has the lowest place. They
+ * change over where they stand, so none of them moves.
+ */
 @Composable
 internal fun EdgeButtons(edges: Edges, onTop: () -> Unit, onEnd: () -> Unit, modifier: Modifier = Modifier) = Column(modifier) {
-    EdgeButton(!edges.top, Glyphs.UP, stringResource(R.string.to_top), onTop)
-    EdgeButton(!edges.end, Glyphs.DOWN, stringResource(R.string.to_end), onEnd)
+    val up = @Composable { EdgeButton(Glyphs.UP, stringResource(R.string.to_top), onTop) }
+    val down = @Composable { EdgeButton(Glyphs.DOWN, stringResource(R.string.to_end), onEnd) }
+    // Its room stays, so the lower one does too.
+    Crossfade(!edges.top && !edges.end, Modifier.size(48.dp), label = "upper") { if (it) up() }
+    Crossfade(edges.lowest, Modifier.padding(top = 12.dp).size(48.dp), label = "lowest") {
+        when (it) {
+            Edge.TOP -> up()
+            Edge.END -> down()
+            null -> Unit
+        }
+    }
 }
 
 @Composable
-private fun ColumnScope.EdgeButton(shown: Boolean, glyph: String, label: String, onClick: () -> Unit) =
-    AnimatedVisibility(shown, enter = fadeIn(), exit = fadeOut()) {
-        val colors = MaterialTheme.colorScheme
-        Surface(
-            onClick,
-            Modifier.padding(top = 12.dp).size(48.dp),
-            shape = CircleShape,
-            color = colors.surfaceContainer,
-            contentColor = colors.primary,
-            shadowElevation = 3.dp,
-            border = BorderStroke(1.dp, colors.outline),
-        ) { Box(contentAlignment = Alignment.Center) { Glyph(glyph, label, size = 26.dp) } }
-    }
-
-/** To the very end of the last item, which can be higher than the screen. */
-internal suspend fun LazyListState.goToEnd() {
-    scrollToItem((layoutInfo.totalItemsCount - 1).coerceAtLeast(0))
-    scrollBy(FAR)
+private fun EdgeButton(glyph: String, label: String, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick,
+        Modifier.size(48.dp),
+        shape = CircleShape,
+        color = colors.surfaceContainer,
+        contentColor = colors.primary,
+        shadowElevation = 3.dp,
+        border = BorderStroke(1.dp, colors.outline),
+    ) { Box(contentAlignment = Alignment.Center) { Glyph(glyph, label, size = 26.dp) } }
 }
-
-/** More than any end of a file is high. */
-private const val FAR = 100_000f

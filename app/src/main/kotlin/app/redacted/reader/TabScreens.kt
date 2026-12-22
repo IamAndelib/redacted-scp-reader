@@ -30,6 +30,7 @@ import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -77,41 +78,53 @@ internal fun TabScreens(onTab: (name: Int) -> Unit, onQuery: () -> Unit, onOpen:
             }
         },
     ) {
-        NavHost(
-            navController,
-            startDestination = Site,
-            modifier = Modifier.clearBelow(),
-            enterTransition = PageMotion.showTab,
-            exitTransition = PageMotion.hideTab,
-            predictivePopEnterTransition = { PageMotion.showTab(this) },
-            predictivePopExitTransition = { edge ->
-                if (initialState.destination.isInArchive()) PageMotion.closeByHand(this, edge) else PageMotion.hideTab(this)
-            },
-        ) {
-            composable<Site> { SiteScreen(onQuery) }
-            composable<Archive> { entry ->
-                ArchiveScreen(
-                    { if (entry.isOnScreen()) navController.navigate(SeriesFiles(it)) },
-                    { if (entry.isOnScreen()) navController.navigate(LastOpened) },
-                    onQuery,
-                    onOpen,
-                )
-            }
-            composable<SeriesFiles>(
-                enterTransition = PageMotion.open,
-                popExitTransition = PageMotion.close,
-            ) { entry ->
-                SeriesScreen(entry.toRoute<SeriesFiles>().series, { if (entry.isOnScreen()) navController.popBackStack() }, onQuery, onOpen)
-            }
-            composable<LastOpened>(
-                enterTransition = PageMotion.open,
-                popExitTransition = PageMotion.close,
-            ) { entry ->
-                LastOpenedScreen({ if (entry.isOnScreen()) navController.popBackStack() }, onQuery, onOpen)
-            }
-            composable<Orientation> { OrientationScreen() }
-            composable<Evidence> { EvidenceScreen() }
+        TabPages(navController, Modifier.clearBelow(), onQuery, onOpen)
+    }
+}
+
+/** What each tab shows, and what opens within the archive. */
+@Composable
+private fun TabPages(navController: NavHostController, modifier: Modifier, onQuery: () -> Unit, onOpen: OpenFile) {
+    NavHost(
+        navController,
+        startDestination = Site,
+        modifier = modifier,
+        enterTransition = PageMotion.showTab,
+        exitTransition = PageMotion.hideTab,
+        predictivePopEnterTransition = { edge ->
+            if (initialState.destination.isInArchive()) PageMotion.uncoverByHand(this, edge) else PageMotion.showTab(this)
+        },
+        predictivePopExitTransition = { edge ->
+            if (initialState.destination.isInArchive()) PageMotion.closeByHand(this, edge) else PageMotion.hideTab(this)
+        },
+    ) {
+        composable<Site> { SiteScreen(onQuery) }
+        // What opens within the archive slides over it: until then the page below stays, and with it the touch.
+        composable<Archive>(
+            exitTransition = { (if (targetState.destination.isInArchive()) PageMotion.cover else PageMotion.hideTab)(this) },
+            popEnterTransition = { (if (initialState.destination.isInArchive()) PageMotion.uncover else PageMotion.showTab)(this) },
+        ) { entry ->
+            ArchiveScreen(
+                { if (entry.isOnScreen()) navController.navigate(SeriesFiles(it)) },
+                { if (entry.isOnScreen()) navController.navigate(LastOpened) },
+                onQuery,
+                onOpen,
+            )
         }
+        composable<SeriesFiles>(
+            enterTransition = PageMotion.open,
+            popExitTransition = PageMotion.close,
+        ) { entry ->
+            SeriesScreen(entry.toRoute<SeriesFiles>().series, { if (entry.isOnScreen()) navController.popBackStack() }, onQuery, onOpen)
+        }
+        composable<LastOpened>(
+            enterTransition = PageMotion.open,
+            popExitTransition = PageMotion.close,
+        ) { entry ->
+            LastOpenedScreen({ if (entry.isOnScreen()) navController.popBackStack() }, onQuery, onOpen)
+        }
+        composable<Orientation> { OrientationScreen() }
+        composable<Evidence> { EvidenceScreen() }
     }
 }
 

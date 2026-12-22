@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
 import app.redacted.reader.designsystem.BookFont
 import app.redacted.reader.designsystem.FactFont
+import app.redacted.reader.designsystem.litLink
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.LinkTarget
 import app.redacted.reader.model.Span
@@ -172,7 +173,11 @@ internal fun SpanText(
 ) {
     val link = SpanStyle(MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline)
     val bar = SpanStyle(style.color.takeOrElse { LocalContentColor.current })
-    val drawn = remember(spans, link, bar, actions) { spans.toAnnotatedString(link, bar, actions.onFootnote, onLink = actions.onLink) }
+    val lit = litLink()
+    val tapped = rememberTappedLink()
+    val drawn = remember(spans, link, bar, actions, lit, tapped.number) {
+        spans.toAnnotatedString(link, bar, actions.onFootnote, touch = LinkTouch(lit, tapped.number, tapped::tap), onLink = actions.onLink)
+    }
     val redacted = stringResource(R.string.redacted)
     val footnote = stringResource(R.string.footnote_said)
     val said = remember(spans, aloud, redacted, footnote, actions) {

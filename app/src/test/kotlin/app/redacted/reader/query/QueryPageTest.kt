@@ -62,8 +62,10 @@ class QueryPageTest : ScreenTest() {
         screen.onNodeWithText("Last queries").assertExists()
         screen.onNodeWithContentDescription("Clear 17").performClick()
         screen.onNodeWithText("Clear all").performClick()
+        screen.waitForIdle()
         assertEquals(listOf("forget 17", "forget all"), done)
         screen.onNodeWithText("plague").performClick()
+        screen.waitForIdle()
         assertEquals("plague", field.text.toString())
     }
 
@@ -81,6 +83,7 @@ class QueryPageTest : ScreenTest() {
         screen.onNodeWithText("BEGINS WITH 17").assertExists()
         screen.onNodeWithContentDescription("SCP-1700, Kettle of Fog, Keter").performClick()
         go()
+        screen.waitForIdle()
         assertEquals(listOf("open scp-1700", "open scp-017"), done)
     }
 
@@ -88,6 +91,7 @@ class QueryPageTest : ScreenTest() {
     fun `Go opens the first title`() {
         page(QueryState(files = listOf(kettle, lamp)), "kettle")
         go()
+        screen.waitForIdle()
         assertEquals(listOf("open scp-1700"), done)
     }
 
@@ -96,6 +100,7 @@ class QueryPageTest : ScreenTest() {
         var state by mutableStateOf(QueryState(exact = lamp, asked = "17"))
         screen.setContent { RedactedTheme { QueryPage(state, TextFieldState("1700"), actions) } }
         go()
+        screen.waitForIdle()
         assertEquals(emptyList<String>(), done)
         state = QueryState(exact = kettle, asked = "1700")
         screen.waitForIdle()
@@ -114,6 +119,7 @@ class QueryPageTest : ScreenTest() {
         page(QueryState(), "zzz")
         screen.onNodeWithText("NO FILE ON RECORD").assertExists()
         go()
+        screen.waitForIdle()
         assertEquals(emptyList<String>(), done)
     }
 
@@ -129,6 +135,7 @@ class QueryPageTest : ScreenTest() {
         page(QueryState(exact = lamp.copy(written = false)), "17")
         screen.onNodeWithContentDescription("SCP-017, Unassigned").assertExists()
         go()
+        screen.waitForIdle()
         assertEquals(listOf("open scp-017"), done)
     }
 

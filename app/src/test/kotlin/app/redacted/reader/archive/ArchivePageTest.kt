@@ -70,6 +70,7 @@ class ArchivePageTest : ScreenTest() {
         screen.onNodeWithText("Last opened").assertExists()
         screen.onAllNodesWithContentDescription("SCP-006, Lamp, Keter, opened").onFirst().performClick()
         screen.onNodeWithContentDescription("A quiet tale, opened").performClick()
+        screen.waitForIdle()
         assertEquals(listOf("scp-006", "a-quiet-tale"), done)
     }
 
@@ -78,6 +79,7 @@ class ArchivePageTest : ScreenTest() {
         archive(madeUpStacks())
         screen.onNodeWithText("Series II").performClick()
         screen.onNodeWithContentDescription("SCP-1000, The Humming Shed, Safe").performClick()
+        screen.waitForIdle()
         assertEquals(listOf("series 1", "scp-1000"), done)
     }
 
@@ -85,10 +87,12 @@ class ArchivePageTest : ScreenTest() {
     fun `every series is there in each view`() {
         archive(madeUpStacks())
         ArchiveView.entries.forEach {
+            screen.waitForIdle()
             screen.runOnUiThread { view = it }
             screen.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToNode(heading("Series X"))
             screen.onNodeWithText("Series X").performClick()
         }
+        screen.waitForIdle()
         assertEquals(List(3) { "series 9" }, done)
     }
 
@@ -107,6 +111,7 @@ class ArchivePageTest : ScreenTest() {
     fun `without the wiki's lists every number is there with its class`() {
         archive(madeUpStacks(listed = false))
         screen.onNodeWithContentDescription("SCP-001, Explained").performClick()
+        screen.waitForIdle()
         assertEquals(listOf("scp-001"), done)
     }
 
@@ -115,6 +120,7 @@ class ArchivePageTest : ScreenTest() {
         series(0)
         screen.onNodeWithContentDescription("SCP-003, Unassigned").assertHasNoClickAction()
         listOf(ArchiveView.TABLE, ArchiveView.LIST).forEach {
+            screen.waitForIdle()
             screen.runOnUiThread { view = it }
             screen.onNodeWithContentDescription("SCP-003, Unassigned").assertHasNoClickAction()
         }
@@ -130,6 +136,7 @@ class ArchivePageTest : ScreenTest() {
         screen.onAllNodesWithText("6000–6099").assertCountEquals(0)
         screen.onNodeWithText("6200").performClick()
         screen.onNodeWithText("6000–6099").assertExists()
+        screen.waitForIdle()
         assertEquals(listOf("scp-6201"), done)
     }
 
@@ -148,6 +155,7 @@ class ArchivePageTest : ScreenTest() {
             SemanticsActions.OnClick in node.config && hasContentDescription("SCP-", substring = true).matches(node)
         }
         ArchiveView.entries.forEach {
+            screen.waitForIdle()
             screen.runOnUiThread { view = it }
             screen.waitForIdle()
             val made = screen.onAllNodes(files).fetchSemanticsNodes().size
@@ -160,6 +168,7 @@ class ArchivePageTest : ScreenTest() {
         series(0)
         screen.onNodeWithText("Query the archive").performClick()
         screen.onNodeWithContentDescription("Back").performClick()
+        screen.waitForIdle()
         assertEquals(listOf("query", "back"), done)
     }
 
@@ -212,8 +221,10 @@ class ArchivePageTest : ScreenTest() {
         screen.onNodeWithText("6500–6599").performClick()
         screen.onNodeWithContentDescription("Back").performClick()
         screen.onNodeWithText("6500–6599").assertIsDisplayed()
+        screen.waitForIdle()
         assertEquals(emptyList<String>(), done)
         screen.onNodeWithContentDescription("Back").performClick()
+        screen.waitForIdle()
         assertEquals(listOf("back"), done)
     }
 
@@ -225,6 +236,7 @@ class ArchivePageTest : ScreenTest() {
         screen.onNodeWithContentDescription("SCP-1009,", substring = true).assertExists()
         screen.onAllNodesWithContentDescription("SCP-1010,", substring = true).assertCountEquals(0)
         screen.onNodeWithContentDescription("Show all, Series II").assertHeightIsAtLeast(48.dp).performClick()
+        screen.waitForIdle()
         assertEquals(listOf("series 1"), done)
     }
 
@@ -235,6 +247,7 @@ class ArchivePageTest : ScreenTest() {
         archive(madeUpStacks("scp-006"))
         screen.onAllNodesWithTag("shelf-arrow", useUnmergedTree = true).onFirst().performClick()
         screen.onNodeWithText("Last opened").performClick()
+        screen.waitForIdle()
         assertEquals(listOf("last", "last"), done)
         val arrow = screen.onAllNodesWithTag("shelf-arrow", useUnmergedTree = true).onFirst().fetchSemanticsNode()
         assertFalse("a button without a name for a screen reader", SemanticsActions.OnClick in arrow.config)
@@ -250,6 +263,7 @@ class ArchivePageTest : ScreenTest() {
         assertEquals(cells[13].getBoundsInRoot().top, all.top)
         assertEquals(cells[4].getBoundsInRoot().right, all.right)
         screen.onNodeWithContentDescription("Show all, Last opened").performClick()
+        screen.waitForIdle()
         assertEquals(listOf("last"), done)
     }
 

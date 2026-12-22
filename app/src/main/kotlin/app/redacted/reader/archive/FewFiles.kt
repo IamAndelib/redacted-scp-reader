@@ -23,10 +23,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.dp
 import app.redacted.reader.R
+import app.redacted.reader.afterTouch
 import app.redacted.reader.data.ArchiveView
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
-import app.redacted.reader.reader.TINT_SIDE
+import app.redacted.reader.reader.LINK_SIDE
 
 /** How many files fit beside each other, and whether the screen lies low. */
 internal data class Room(val columns: Int, val isLow: Boolean)
@@ -55,7 +56,7 @@ internal fun LazyGridScope.fewFiles(
         val shown = minOf(run.count, places)
         val fits = run.count <= places
         items(shown, run.key) { FileRow(run.file(it), onOpen, isLast = fits && isInLastRow(it, shown, room.columns)) }
-        if (!fits) wide(all) { Row(Modifier.offset(x = -TINT_SIDE)) { ShowAll(name(), onAll) } }
+        if (!fits) wide(all) { Row(Modifier.offset(x = -LINK_SIDE)) { ShowAll(name(), onAll) } }
     }
 }
 
@@ -86,7 +87,7 @@ private fun AllCell(name: String, onAll: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val said = stringResource(R.string.show_whole_of, name)
     Row(
-        Modifier.clip(Corners).clickable(onClick = onAll).clearAndSetSemantics {
+        Modifier.clip(Corners).clickable(onClick = afterTouch(onAll)).clearAndSetSemantics {
             contentDescription = said
             role = Role.Button
         }.fillMaxWidth().height(CellHeight * folderScale()).border(1.dp, colors.outline, Corners),

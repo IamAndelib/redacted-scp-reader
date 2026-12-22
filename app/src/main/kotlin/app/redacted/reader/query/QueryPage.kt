@@ -55,6 +55,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
+import app.redacted.reader.afterTouch
 import app.redacted.reader.archive.FileRow
 import app.redacted.reader.archive.OpenFile
 import app.redacted.reader.archive.ShelfHeading
@@ -134,7 +135,7 @@ private fun LazyGridScope.lastQueries(queries: List<String>, field: TextFieldSta
     wide {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { ShelfHeading(stringResource(R.string.last_queries)) }
-            TextAction(stringResource(R.string.clear_all), actions.onForgetAll)
+            TextAction(stringResource(R.string.clear_all), afterTouch(actions.onForgetAll))
         }
     }
     items(queries, key = { it }) { query -> LastQuery(query, { field.setTextAndPlaceCursorAtEnd(query) }, { actions.onForget(query) }) }
@@ -144,14 +145,14 @@ private fun LazyGridScope.lastQueries(queries: List<String>, field: TextFieldSta
 private fun LastQuery(query: String, onAgain: () -> Unit, onForget: () -> Unit) = Column {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Row(
-            Modifier.weight(1f).rowClick(Role.Button, onAgain).heightIn(min = 54.dp),
+            Modifier.weight(1f).rowClick(Role.Button, afterTouch(onAgain)).heightIn(min = 54.dp),
             Arrangement.spacedBy(14.dp),
             Alignment.CenterVertically,
         ) {
             Icon(painterResource(R.drawable.asked_before), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(query, fontSize = 15.sp, lineHeight = 21.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        IconButton(onForget) {
+        IconButton(afterTouch(onForget)) {
             Glyph(Glyphs.CLOSE, stringResource(R.string.clear_query, query), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

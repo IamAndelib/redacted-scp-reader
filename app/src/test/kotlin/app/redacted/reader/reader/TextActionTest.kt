@@ -3,11 +3,14 @@ package app.redacted.reader.reader
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
@@ -17,16 +20,19 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import app.redacted.reader.ScreenTest
 import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.model.Article
 import app.redacted.reader.model.Block
+import app.redacted.reader.model.Span
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Every action written as words looks and answers the same: one underlined style, a rounded tint when pressed. */
+/** Every action written as words looks and answers the same: one underlined style that lights up when touched. */
 class TextActionTest : ScreenTest() {
     private fun actionsOnScreen() = screen.onAllNodesWithTag(TEXT_ACTION, useUnmergedTree = true).fetchSemanticsNodes()
         .map { node -> node.config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString(" ") }.sorted()
@@ -84,4 +90,36 @@ class TextActionTest : ScreenTest() {
         val bounds = screen.onNodeWithText("Show all").getBoundsInRoot()
         assertTrue("$bounds", bounds.right - bounds.left > 40.dp)
     }
+
+    @Test
+    fun `a quick tap lights the words up, long enough to be seen, and then they are as before`() {
+        screen.setContent { RedactedTheme { LazyColumn { item { TextAction("Show all", {}) } } } }
+        fun color() = layoutOf(screen.onNodeWithTag(TEXT_ACTION, useUnmergedTree = true)).layoutInput.style.color
+        val before = color()
+        screen.mainClock.autoAdvance = false
+        screen.onNodeWithTag(TEXT_ACTION, useUnmergedTree = true).performClick()
+        screen.mainClock.advanceTimeBy(100)
+        assertNotEquals(before, color())
+        screen.mainClock.advanceTimeBy(800)
+        assertEquals(before, color())
+    }
+
+    @Test
+    fun `so does a link in the text, and only that one`() {
+        val spans = listOf(Span.Link("/scp-002", listOf(Span.Text("one"))), Span.Text(" and "), Span.Link("/scp-003", listOf(Span.Text("two"))))
+        screen.setContent { RedactedTheme { LazyColumn { item { SpanText(spans, actions()) } } } }
+        fun colors() = layoutOf(screen.onNodeWithText("one and two")).layoutInput.text.getLinkAnnotations(0, 11).map { it.item.styles?.style?.color }
+        val before = colors()
+        screen.mainClock.autoAdvance = false
+        screen.onNodeWithText("one and two").performTouchInput { click(Offset(5f, centerY)) }
+        screen.mainClock.advanceTimeBy(100)
+        assertNotEquals(before[0], colors()[0])
+        assertEquals(before[1], colors()[1])
+        screen.mainClock.advanceTimeBy(800)
+        assertEquals(before, colors())
+    }
+
+    private fun layoutOf(node: SemanticsNodeInteraction): TextLayoutResult = mutableListOf<TextLayoutResult>().also { found ->
+        node.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(found)
+    }.first()
 }

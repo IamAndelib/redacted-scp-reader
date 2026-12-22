@@ -81,12 +81,12 @@ class SpanTextTest {
     }
 
     @Test
-    fun `a footnote number tints when pressed, as a link does, one press look`() {
+    fun `a footnote number lights up when pressed, as a link does, one press look`() {
         val text = listOf(Span.Text("Seen"), Span.FootnoteRef(1), Span.Link("/scp-096", listOf(Span.Text("file"))))
-            .toAnnotatedString(SpanStyle(Color.Blue), onFootnote = { _, _ -> }, onLink = {})
-        val pressed = text.links().map { (it.item as LinkAnnotation.Clickable).styles?.pressedStyle?.background }
+            .toAnnotatedString(SpanStyle(Color.Blue), onFootnote = { _, _ -> }, touch = LinkTouch(SpanStyle(Color.Cyan), null) {}, onLink = {})
+        val pressed = text.links().map { (it.item as LinkAnnotation.Clickable).styles?.pressedStyle?.color }
         assertEquals(2, pressed.size)
-        assertTrue("$pressed", pressed.all { it != null && it != Color.Unspecified && it.alpha < 1f })
+        assertTrue("$pressed", pressed.all { it == Color.Cyan })
         assertEquals(pressed[0], pressed[1])
     }
 }

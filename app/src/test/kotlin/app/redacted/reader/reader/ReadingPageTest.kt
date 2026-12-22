@@ -23,6 +23,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
@@ -41,6 +42,7 @@ import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import app.redacted.reader.ScreenTest
@@ -384,5 +386,23 @@ class ReadingPageTest : ScreenTest() {
         isAtTop("Special Containment Procedures")
         screen.onNodeWithText("Backtrack").performClick()
         screen.onNodeWithContentDescription("Back to Site").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a jump to the end or the top neither moves the buttons nor makes them blink`() {
+        open()
+        repeat(2) { screen.onNodeWithTag("article").performTouchInput { click(center) } }
+        val place = screen.onNodeWithContentDescription("To the end").getBoundsInRoot().top
+        screen.mainClock.autoAdvance = false
+        listOf("To the end", "To the top").forEach { said ->
+            screen.onNodeWithContentDescription(said).performClick()
+            repeat(60) { frame ->
+                screen.mainClock.advanceTimeByFrame()
+                val buttons = screen.onAllNodes(hasContentDescription("To the ", substring = true))
+                val tops = buttons.fetchSemanticsNodes().indices.map { buttons[it].getBoundsInRoot().top }
+                assertTrue("$said, frame $frame: no button", tops.isNotEmpty())
+                assertEquals("$said, frame $frame: a button elsewhere", emptyList<Dp>(), tops.filter { it != place })
+            }
+        }
     }
 }

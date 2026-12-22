@@ -21,24 +21,42 @@ private val Underlined = SpanStyle(textDecoration = TextDecoration.Underline)
 
 private val Bars = Regex("\u2588+")
 
-/** Words that are a link or a footnote's number: pressed, a soft tint of their color lies behind them, as in a browser. */
-private fun pressable(style: SpanStyle) =
-    TextLinkStyles(style, pressedStyle = style.merge(SpanStyle(background = style.color.copy(alpha = 0.2f))))
+/** How links answer a touch: [lit] is their look then, [tapped] the one that was tapped just now, and [onTap] gets its number. */
+class LinkTouch(val lit: SpanStyle, val tapped: Int?, val onTap: (Int) -> Unit)
 
 /**
  * The text as Compose draws it. Runs of █ are black bars on paper: they get the style [redaction], also inside a link.
  * [onLink] gets the target of a tapped link. A footnote's number is a link too when there is [onFootnote], which gets
- * the number and the words before it; [footnote] is what stands for the number.
+ * the number and the words before it; [footnote] is what stands for the number. With [touch], a touched link lights up.
  */
 fun List<Span>.toAnnotatedString(
     linkStyle: SpanStyle = Underlined,
     redaction: SpanStyle = SpanStyle(),
     onFootnote: ((number: Int, words: String) -> Unit)? = null,
     footnote: (Int) -> String = Int::toString,
+    touch: LinkTouch? = null,
     onLink: (LinkTarget) -> Unit,
-): AnnotatedString = buildAnnotatedString { add(this@toAnnotatedString, Looks(linkStyle, redaction, onFootnote, footnote), onLink) }
+): AnnotatedString = buildAnnotatedString { add(this@toAnnotatedString, Looks(linkStyle, redaction, onFootnote, footnote, touch), onLink) }
 
-private class Looks(val link: SpanStyle, val redaction: SpanStyle, val onFootnote: ((Int, String) -> Unit)?, val footnote: (Int) -> String)
+private class Looks(
+    val link: SpanStyle,
+    val redaction: SpanStyle,
+    val onFootnote: ((Int, String) -> Unit)?,
+    val footnote: (Int) -> String,
+    val touch: LinkTouch?,
+) {
+    private var links = 0
+
+    /** The next link of the text, a footnote's number too, in the look of [style]. */
+    fun link(tag: String, style: SpanStyle, onClick: () -> Unit): LinkAnnotation {
+        val number = links++
+        val lit = touch?.let { style.merge(it.lit) }
+        return LinkAnnotation.Clickable(tag, TextLinkStyles(lit?.takeIf { touch.tapped == number } ?: style, pressedStyle = lit)) {
+            touch?.onTap(number)
+            onClick()
+        }
+    }
+}
 
 /** Whether a footnote's number is somewhere in the text. */
 internal fun List<Span>.hasFootnote(): Boolean = any {
@@ -95,7 +113,7 @@ private fun AnnotatedString.Builder.add(spans: List<Span>, looks: Looks, onLink:
                 } else {
                     val words = footnoteWords(toAnnotatedString().text)
                     withLink(
-                        LinkAnnotation.Clickable("footnote:${span.number}", pressable(SpanStyle(looks.link.color))) {
+                        looks.link("footnote:${span.number}", SpanStyle(looks.link.color)) {
                             tapped(span.number, words)
                         },
                     ) { number() }
@@ -105,7 +123,7 @@ private fun AnnotatedString.Builder.add(spans: List<Span>, looks: Looks, onLink:
             is Span.Link -> when (val target = linkTarget(span.href)) {
                 LinkTarget.None -> add(span.spans, looks, onLink)
 
-                else -> withLink(LinkAnnotation.Clickable(span.href, pressable(looks.link)) { onLink(target) }) {
+                else -> withLink(looks.link(span.href, looks.link) { onLink(target) }) {
                     add(span.spans, looks, onLink)
                 }
             }
