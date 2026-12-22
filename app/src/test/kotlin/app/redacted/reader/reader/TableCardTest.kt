@@ -14,12 +14,19 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -253,5 +260,37 @@ class TableCardTest : ScreenTest() {
         screen.onNodeWithTag("table").performTouchInput { swipeUp(durationMillis = 60) }
         screen.mainClock.advanceTimeBy(500)
         assertTrue("the page after the second flick", page.value > 0)
+    }
+
+    @Test
+    fun `coming back from a link, the full table is where it was, down and across`() {
+        var away by mutableStateOf(false)
+        val long = wide.copy(
+            rows = wide.rows.take(1) + (1..60).map { r -> listOf(cell("Lamp $r")) + (1..8).map { cell("Row $r, a long cell, number $it") } },
+        )
+        screen.setContent {
+            val pages = rememberSaveableStateHolder()
+            RedactedTheme { if (away) Text("Elsewhere") else pages.SaveableStateProvider("page") { BlockView(long, actions()) } }
+        }
+        screen.onNodeWithText("Expand table · 61 rows").performClick()
+        val full = screen.onNode(hasTestTag("table") and hasAnyAncestor(isDialog()))
+        repeat(2) { full.performTouchInput { swipeUp() } }
+        repeat(2) { full.performTouchInput { swipeLeft() } }
+        screen.waitForIdle()
+        val cells = screen.onAllNodes(hasText("a long cell, number", substring = true) and hasAnyAncestor(isDialog()))
+        val words = cells.fetchSemanticsNodes().indices.first { cells[it].isDisplayed() }
+            .let { cells[it].fetchSemanticsNode().config[SemanticsProperties.Text].joinToString() }
+        assertTrue("moved both ways: $words", !words.startsWith("Row 1,") && !words.endsWith("number 1"))
+        val cell = screen.onNode(hasText(words) and hasAnyAncestor(isDialog()))
+        val before = cell.getBoundsInRoot()
+        repeat(2) {
+            away = true
+            screen.onNodeWithText("Elsewhere").assertIsDisplayed()
+            away = false
+            screen.waitForIdle()
+            val now = cell.assertIsDisplayed().getBoundsInRoot()
+            assertEquals(before.top.value, now.top.value, 1f)
+            assertEquals(before.left.value, now.left.value, 1f)
+        }
     }
 }

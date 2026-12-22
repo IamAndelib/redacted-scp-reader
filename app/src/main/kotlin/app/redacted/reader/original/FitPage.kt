@@ -40,3 +40,18 @@ internal const val CENTRE_BOXES =
         "centre();if(document.readyState!=='complete')addEventListener('load',again);" +
         "document.addEventListener('click',function(ev){" +
         "if(ev.target.closest&&ev.target.closest('.collapsible-block-link,.yui-nav a,.colmod-link-top a'))setTimeout(again,0)})})()"
+
+/**
+ * Another wiki's page shows only the file. Those wikis keep the layout of their frame on servers the app never asks (it
+ * loads nothing from outside the wiki's own), and without it their menus lie beside and over the text.
+ */
+internal const val OUTSIDE_CSS =
+    "#header,#side-bar,#top-bar,#login-status,#page-options-container,#page-options-bottom,#footer{display:none!important} " +
+        "#container-wrap,#container,#content-wrap,#main-content{position:static!important;float:none!important;width:auto!important;" +
+        "min-width:0!important;max-width:none!important;margin:0!important} #main-content{padding:16px!important} body{overflow-x:hidden!important}"
+
+/** Puts [OUTSIDE_CSS] into a page of Wikidot that isn't the English wiki's, once however often it runs. */
+internal const val OUTSIDE_PAGE =
+    "(function(){var h=location.hostname;if(!/\\.wikidot\\.com$/.test(h)||/(^|\\.)scp-wiki\\.wikidot\\.com$/.test(h)||" +
+        "document.getElementById('redacted-outside'))return;var s=document.createElement('style');s.id='redacted-outside';" +
+        "s.textContent='$OUTSIDE_CSS';document.documentElement.appendChild(s)})()"

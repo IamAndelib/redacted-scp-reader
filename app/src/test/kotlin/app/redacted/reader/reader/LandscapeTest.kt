@@ -5,12 +5,16 @@ import android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
 import android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
 import android.content.res.Configuration
 import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.redacted.reader.ScreenTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.robolectric.Robolectric
 
 class LandscapeTest : ScreenTest() {
     private var first by mutableStateOf(false)
@@ -100,5 +104,23 @@ class LandscapeTest : ScreenTest() {
         turned(Configuration.ORIENTATION_LANDSCAPE)
         set(a = false, b = false)
         assertEquals(SCREEN_ORIENTATION_UNSPECIFIED, asked)
+    }
+
+    /** Notes every way up it is asked for, also one that is taken back at once. */
+    class NotingActivity : ComponentActivity() {
+        val asked = mutableListOf<Int>()
+
+        override fun setRequestedOrientation(requestedOrientation: Int) {
+            asked += requestedOrientation
+            super.setRequestedOrientation(requestedOrientation)
+        }
+    }
+
+    @Test
+    fun `shown upright, as the reader left it, it never asks for landscape first`() {
+        val activity = Robolectric.buildActivity(NotingActivity::class.java).get()
+        screen.setContent { CompositionLocalProvider(LocalActivity provides activity) { Landscape(sideways = false) } }
+        screen.waitForIdle()
+        assertEquals(setOf(SCREEN_ORIENTATION_PORTRAIT), activity.asked.toSet())
     }
 }

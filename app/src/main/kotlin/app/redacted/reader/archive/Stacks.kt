@@ -8,7 +8,10 @@ import app.redacted.reader.model.fileName
 import app.redacted.reader.model.fileNumber
 import app.redacted.reader.model.slugOf
 
-/** A file as the archive's screens show it. [number] is null for a page that goes by a name. */
+/**
+ * A file as the archive's screens show it. [number] is null for a page that goes by a name. [site] is the other wiki it is
+ * on: its [slug] is its address there, and it opens as that wiki's page.
+ */
 data class StackFile(
     val slug: String,
     val number: Int?,
@@ -16,6 +19,7 @@ data class StackFile(
     val objectClass: ObjectClass?,
     val opened: Boolean = false,
     val written: Boolean = true,
+    val site: String? = null,
 )
 
 /** Every file of the archive, put together from the wiki's lists, what was opened, and the classes the app knows. */
@@ -28,8 +32,13 @@ class Stacks(private val listed: Map<Int, ListedFile>, private val opened: Opene
     /** The few numbers whose list leads to an address without it. */
     private val byAddress by lazy { listed.values.filter { it.slug != slugOf(it.number) }.associate { it.slug to it.number } }
 
-    /** Any page of the wiki, by its address. */
+    /** Any page of the wiki, by its address, or one of another wiki by its address there. */
     fun file(slug: String): StackFile {
+        if ('/' in
+            slug
+        ) {
+            return StackFile(slug, null, fileName(slug.substringAfter('/')), null, opened = true, site = slug.substringBefore('/'))
+        }
         val number = fileNumber(slug)?.toIntOrNull() ?: byAddress[slug]
         return number?.let { file(it).copy(slug = slug) }
             ?: StackFile(slug, null, fileName(slug), opened.classes[slug], opened = slug in opened.classes)

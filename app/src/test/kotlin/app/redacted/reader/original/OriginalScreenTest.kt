@@ -6,6 +6,7 @@ import android.view.ViewGroup
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.TestWebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient.ERROR_HOST_LOOKUP
@@ -33,13 +34,14 @@ import org.robolectric.Shadows.shadowOf
 class OriginalScreenTest : ScreenTest() {
     private var closed = 0
     private val opened = mutableListOf<String>()
+    private val shown = mutableListOf<String>()
 
     private fun show(
         url: String = "https://scpwiki.com/scp-0000",
         hints: List<String> = listOf("The lamp hums"),
         hint: String? = hints.firstOrNull(),
     ) = screen.setContent {
-        RedactedTheme { OriginalScreen(url, "Original · SCP-0000", hint, hints, onFile = { opened += it }, onClose = { closed++ }) }
+        RedactedTheme { OriginalScreen(url, "Original · SCP-0000", hint, hints, onFile = { opened += it }, onShown = { shown += it }, onClose = { closed++ }) }
     }
 
     private fun web(view: View = screen.activity.window.decorView): WebView? = view as? WebView
@@ -260,5 +262,20 @@ class OriginalScreenTest : ScreenTest() {
         return info.javaClass.getDeclaredField("mOnScrollChangeListener").apply {
             isAccessible = true
         }.get(info) as View.OnScrollChangeListener
+    }
+
+    @Test
+    fun `it tells which pages came up, not those that are missing or can't be reached`() {
+        val page = "https://scp-int.wikidot.com/scp-aa-000"
+        show(page, emptyList())
+        val guard = shadowOf(web()).webViewClient
+        val view = web()!!
+        guard.shouldInterceptRequest(view, request(page, page = true))
+        guard.onPageFinished(view, page)
+        assertEquals(listOf(page), shown)
+        guard.shouldInterceptRequest(view, request("$page-b", page = true))
+        guard.onReceivedHttpError(view, request("$page-b", page = true), WebResourceResponse("text/html", "utf-8", null))
+        guard.onPageFinished(view, "$page-b")
+        assertEquals(listOf(page), shown)
     }
 }

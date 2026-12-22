@@ -5,7 +5,7 @@ import app.redacted.reader.designsystem.ReadingRoomPaper
 import app.redacted.reader.designsystem.css
 import app.redacted.reader.model.LinkTarget
 import app.redacted.reader.model.linkTarget
-private val WikiServers = listOf("scpwiki.com", "wikidot.com", "wdfiles.com")
+private val WikiServers = listOf("scpwiki.com", "wikidot.com", "wdfiles.com", "scp-wiki.net")
 
 /** Wikidot's own scripts and styles: the wiki's page waits for them and never finishes without them. */
 private const val WIKIDOT_FILES = "d3g0gp89917ko0.cloudfront.net"

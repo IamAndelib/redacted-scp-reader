@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
@@ -18,7 +19,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import app.redacted.reader.model.pageName
 import app.redacted.reader.original.OriginalScreen
+import app.redacted.reader.original.OutsideViewModel
 import app.redacted.reader.query.QueryScreen
 import app.redacted.reader.reader.LocalBarIcons
 import app.redacted.reader.reader.ReaderScreen
@@ -53,6 +56,10 @@ import kotlinx.serialization.Serializable
  * and bottom of what was tapped, if that is known.
  */
 @Serializable data class ReadFile(val slug: String, val summary: Boolean = false, val from: List<Float> = emptyList())
+
+/** A file opened at its folder, from the place [from] on the screen; one of another wiki as that wiki's page. */
+private fun fileOf(slug: String, from: Rect?): Any =
+    if ('/' in slug) "https://$slug".let { WebPage(it, pageName(it)) } else folderOf(slug, from)
 
 /** A file opened at its folder, from the place [from] on the screen. */
 private fun folderOf(slug: String, from: Rect?) = ReadFile(slug, summary = true, from?.run { listOf(left, top, right, bottom) }.orEmpty())
@@ -97,7 +104,7 @@ fun ReaderApp() {
                     onTab = { home = it },
                     onQuery = { navController.go(entry, Query) },
                     onResume = { navController.go(entry, ReadFile(it)) },
-                    onOpen = { slug, from -> navController.go(entry, folderOf(slug, from)) },
+                    onOpen = { slug, from -> navController.go(entry, fileOf(slug, from)) },
                 )
             }
             composable<Query> { entry ->
@@ -149,12 +156,14 @@ fun ReaderApp() {
             }
             composable<WebPage> { entry ->
                 val page = entry.toRoute<WebPage>()
+                val outside = hiltViewModel<OutsideViewModel>()
                 OriginalScreen(
                     page.url,
                     page.title,
                     page.hint,
                     page.hints,
                     onFile = { navController.go(entry, ReadFile(it)) },
+                    onShown = outside::shown,
                     onClose = { if (entry.isOnScreen()) navController.popBackStack() },
                 )
             }

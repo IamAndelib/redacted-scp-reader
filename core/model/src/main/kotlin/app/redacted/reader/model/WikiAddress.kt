@@ -4,7 +4,13 @@ import java.net.URI
 import java.net.URISyntaxException
 
 private const val WIKI = "https://scp-wiki.wikidot.com"
-private val WikiHosts = setOf("scp-wiki.wikidot.com", "scpwiki.com", "www.scpwiki.com")
+
+/** The wiki's address, and those it had before: many older links still use them, and they lead to the same pages. */
+private val WikiHosts =
+    setOf("scp-wiki.wikidot.com", "scpwiki.com", "www.scpwiki.com", "www.scp-wiki.wikidot.com", "scp-wiki.net", "www.scp-wiki.net")
+
+/** Wikidot's own pages, about its users and itself. */
+private const val WIKIDOT = "www.wikidot.com"
 private val Number = Regex("""(?:scp[\s-]*)?0*(\d{1,4})((?:-[a-z0-9]+)*)""")
 private val Slug = Regex("[a-z0-9_-]{1,100}")
 private val Sound = Regex("""\.(mp3|ogg|oga|opus|wav|m4a|flac)$""", RegexOption.IGNORE_CASE)
@@ -44,7 +50,8 @@ sealed interface LinkTarget {
 }
 
 fun linkTarget(href: String): LinkTarget {
-    val link = href.trim()
+    // Some links have a sign too many at their end, left over from how the wiki writes them.
+    val link = href.trim().trimEnd('|')
     if (link.isEmpty() || link.startsWith("#")) return LinkTarget.None
     val address = try {
         URI("$WIKI/").resolve(URI(link))
@@ -54,7 +61,7 @@ fun linkTarget(href: String): LinkTarget {
     val host = address.host?.lowercase()
     val scheme = address.scheme?.lowercase()
     if (host == null || scheme !in setOf("http", "https")) return LinkTarget.None
-    val page = address.path.orEmpty().removePrefix("/").lowercase()
+    val page = address.path.orEmpty().trim('/').lowercase()
     return if (host in WikiHosts && address.query == null && isSlug(page)) {
         LinkTarget.File(page)
     } else if (Sound.containsMatchIn(address.path.orEmpty())) {
@@ -65,3 +72,22 @@ fun linkTarget(href: String): LinkTarget {
         LinkTarget.Web(scheme + address.toString().drop(address.scheme.length))
     }
 }
+
+/**
+ * A file on another wiki, such as a branch in another language, by its address without the scheme:
+ * `scp-int.wikidot.com/scp-es-090`. Null for this wiki's own files and for any other page.
+ */
+fun outsideFile(url: String): String? {
+    val address = try {
+        URI(url.trim())
+    } catch (_: URISyntaxException) {
+        return null
+    }
+    val host = address.host?.lowercase() ?: return null
+    val page = address.path.orEmpty().trim('/').lowercase()
+    val isWiki = (host.endsWith(".wikidot.com") && host != WIKIDOT) || host == "scpfoundation.net"
+    return "$host/$page".takeIf { isWiki && host !in WikiHosts && address.query == null && isSlug(page) }
+}
+
+/** What a page of the web is called before it is there: a file of another wiki by its name, any other page by its site's. */
+fun pageName(url: String): String = outsideFile(url)?.let { fileName(it.substringAfter('/')) } ?: siteOf(url).orEmpty()

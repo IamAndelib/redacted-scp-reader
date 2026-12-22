@@ -25,9 +25,16 @@ class FitPageTest {
 
     @Test
     fun `boxes narrowed to the screen are centred on load and when a fold or tab opens`() {
-        val waits = PAGE_TOUCHES.substringAfter(FIT_PAGE)
+        val waits = PAGE_TOUCHES.substringAfter(OUTSIDE_PAGE)
         assertTrue(waits, waits.contains(CENTRE_BOXES))
         assertTrue(CENTRE_BOXES, CENTRE_BOXES.contains("'margin-left','0','important'"))
         assertTrue(CENTRE_BOXES, CENTRE_BOXES.contains(".collapsible-block-link"))
+    }
+
+    @Test
+    fun `another wiki's page shows without its menus, the English wiki's keeps its own look`() {
+        assertTrue(OUTSIDE_CSS, OUTSIDE_CSS.startsWith("#header,#side-bar,"))
+        assertTrue(PAGE_TOUCHES, PAGE_TOUCHES.contains(OUTSIDE_PAGE))
+        assertTrue(OUTSIDE_PAGE, OUTSIDE_PAGE.contains("""/(^|\.)scp-wiki\.wikidot\.com$/.test(h)"""))
     }
 }

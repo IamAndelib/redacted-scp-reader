@@ -56,8 +56,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import app.redacted.reader.R
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
@@ -207,7 +205,7 @@ private fun tableSize(grid: Grid) = stringResource(
 private fun TableScreen(table: Block.Table, grid: Grid, actions: BlockActions, onClose: () -> Unit) {
     var sideways by rememberSaveable { mutableStateOf(true) }
     Landscape(sideways)
-    Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    PageDialog(onClose) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.safeDrawingPadding()) {
                 Row(

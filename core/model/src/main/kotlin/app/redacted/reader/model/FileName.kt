@@ -2,6 +2,9 @@ package app.redacted.reader.model
 
 private val Numbered = Regex("""scp-(\d{2,5}(?:-[a-z0-9]{1,4})*)""")
 
+/** A number of a branch in another language, such as scp-es-090. */
+private val Branch = Regex("""scp-[a-z]{2,3}(?:-[a-z]{2})?-\d{2,5}(?:-[a-z0-9]{1,4})*""")
+
 /** The number of a file by its address, such as 173 or 3000-J. Null for pages that go by a name. */
 fun fileNumber(slug: String): String? = Numbered.matchEntire(slug)?.run { groupValues[1].uppercase() }
 
@@ -12,7 +15,9 @@ fun steps(from: String, to: String): Int? {
 }
 
 /** What a file is called before its page is there. */
-fun fileName(slug: String): String = fileNumber(slug)?.let { "SCP-$it" } ?: slug.replace('-', ' ').replaceFirstChar { it.uppercase() }
+fun fileName(slug: String): String = fileNumber(slug)?.let { "SCP-$it" }
+    ?: Branch.matchEntire(slug)?.run { value.uppercase() }
+    ?: slug.replace('-', ' ').replaceFirstChar { it.uppercase() }
 
 /** The pictures of an article, also those inside quotes and folds. */
 fun pictures(blocks: List<Block>): List<Block.Image> = blocks.flatMap { if (it is Block.Image) listOf(it) else pictures(it.inside) }

@@ -37,7 +37,7 @@ internal fun Landscape(sideways: Boolean = true) {
     DisposableEffect(activity, phone) {
         if (!phone) return@DisposableEffect onDispose {}
         val hold = holds.getOrPut(activity) { Hold(activity) }
-        hold.take()
+        hold.take(sideways)
         onDispose {
             // Two may be shown at once (a table's feed opening over the table): the last to go gives the way up back.
             if (hold.release()) holds.remove(activity)
@@ -80,10 +80,11 @@ private class Hold(private val activity: Activity) {
         (activity as? ComponentActivity)?.addOnConfigurationChangedListener(turns)
     }
 
-    fun take() {
+    /** One more screen is shown, at once the way up the reader left it. */
+    fun take(sideways: Boolean) {
         turningBack = false
         count++
-        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        ask(sideways)
     }
 
     /**

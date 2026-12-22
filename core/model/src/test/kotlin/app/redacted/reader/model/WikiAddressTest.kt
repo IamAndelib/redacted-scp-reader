@@ -40,6 +40,22 @@ class WikiAddressTest {
     }
 
     @Test
+    fun `the wiki's older addresses, and links with a slip at their end, lead to its files too`() {
+        for (link in listOf(
+            "http://www.scp-wiki.net/scp-096",
+            "https://scp-wiki.net/scp-096",
+            "http://www.scp-wiki.wikidot.com/scp-096",
+            "https://scp-wiki.wikidot.com/scp-096/",
+            "https://scp-wiki.wikidot.com/scp-096|",
+        )) {
+            assertEquals(link, File("scp-096"), linkTarget(link))
+        }
+        // Another wiki of the archive has files of its own under the same names.
+        assertEquals(Web("http://scp-int.wikidot.com/scp-096"), linkTarget("http://scp-int.wikidot.com/scp-096"))
+        assertEquals(Web("https://scp-wiki.wikidot.com/a-log/offset/1"), linkTarget("/a-log/offset/1"))
+    }
+
+    @Test
     fun `ignores links that lead nowhere or could do harm`() {
         listOf(
             "", "#", "#toc0", " #toc0", "javascript:;", "JavaScript:alert(1)", "file:///etc/hosts", "intent://x",
@@ -74,5 +90,23 @@ class WikiAddressTest {
         assertNull(siteOf("not an address"))
         assertNull(siteOf("https://exa mple.org/"))
         assertNull(siteOf(null))
+    }
+
+    @Test
+    fun `knows the files of other wikis by their address`() {
+        assertEquals("scp-int.wikidot.com/scp-es-090", outsideFile("http://scp-int.wikidot.com/SCP-ES-090#toc"))
+        assertEquals("scpfoundation.net/scp-1390-ru", outsideFile("https://scpfoundation.net/scp-1390-ru"))
+        listOf(
+            "https://scp-wiki.wikidot.com/scp-096",
+            "http://www.scp-wiki.net/scp-096",
+            "https://www.wikidot.com/user",
+            "https://example.org/scp-096",
+            "https://scp-int.wikidot.com",
+            "https://scp-int.wikidot.com/forum/t-1",
+            "https://scp-int.wikidot.com/a?b=c",
+            "ht tp://x",
+        ).forEach { assertNull(it, outsideFile(it)) }
+        assertEquals("SCP-ES-090", fileName("scp-es-090"))
+        assertEquals("Scp a lamp", fileName("scp-a-lamp"))
     }
 }

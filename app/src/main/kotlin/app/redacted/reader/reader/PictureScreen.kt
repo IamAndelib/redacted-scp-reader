@@ -42,8 +42,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import app.redacted.reader.R
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Glyph
@@ -77,11 +75,11 @@ private const val SHARPEST = 2400
  */
 @Composable
 internal fun PictureScreen(exhibits: Exhibits, start: Int, loader: ImageLoader, onLink: (LinkTarget) -> Unit, onClose: () -> Unit) =
-    Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    PageDialog(onClose) {
         val count = exhibits.pictures.size
         val pages = rememberPagerState(start.coerceIn(0, (count - 1).coerceAtLeast(0))) { count }
         var closer by remember { mutableStateOf(false) }
-        val picture = exhibits.pictures.getOrNull(pages.currentPage) ?: return@Dialog
+        val picture = exhibits.pictures.getOrNull(pages.currentPage) ?: return@PageDialog
         Column(Modifier.fillMaxSize().background(ViewerGround).safeDrawingPadding()) {
             ExhibitBar(exhibits.file, pages.currentPage + 1, count, onClose)
             HorizontalPager(

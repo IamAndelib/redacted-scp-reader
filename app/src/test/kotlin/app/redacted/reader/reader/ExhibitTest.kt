@@ -3,7 +3,12 @@ package app.redacted.reader.reader
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -131,5 +136,28 @@ class ExhibitTest : ScreenTest() {
         screen.waitUntil(5000) { screen.onAllNodesWithContentDescription("Picture").fetchSemanticsNodes().isNotEmpty() }
         screen.waitForIdle()
         record("exhibit-viewer")
+    }
+
+    @Test
+    fun `coming back from a picture's source, the viewer is at the same exhibit`() {
+        var away by mutableStateOf(false)
+        screen.setContent {
+            val pages = rememberSaveableStateHolder()
+            RedactedTheme {
+                if (away) {
+                    Text("Elsewhere")
+                } else {
+                    pages.SaveableStateProvider("page") {
+                        WithPictures(pictures) { PictureScreen(Exhibits("SCP-0000", three), 0, pictures.loader, {}) {} }
+                    }
+                }
+            }
+        }
+        screen.onNodeWithTag("exhibits").performTouchInput { swipeLeft() }
+        screen.onNodeWithText("SCP-0000 · EXHIBIT 2 OF 3").assertExists()
+        away = true
+        screen.onNodeWithText("Elsewhere").assertExists()
+        away = false
+        screen.onNodeWithText("SCP-0000 · EXHIBIT 2 OF 3").assertExists()
     }
 }

@@ -25,7 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.redacted.reader.R
 import app.redacted.reader.archive.LocalStacks
 import app.redacted.reader.model.fileName
-import app.redacted.reader.model.siteOf
+import app.redacted.reader.model.pageName
 import app.redacted.reader.model.sourceUrl
 import app.redacted.reader.model.withheldParts
 
@@ -79,7 +79,7 @@ fun ReaderScreen(
                     onBack,
                     viewModel::load,
                     viewModel::refer,
-                    { url -> onWeb(url, siteOf(url).orEmpty(), null, emptyList()) },
+                    { url -> onWeb(url, pageName(url), null, emptyList()) },
                     onSite,
                     onOriginal = { hint ->
                         val parts = (state as? ReaderState.Shown)?.article?.blocks?.let(::withheldParts).orEmpty()

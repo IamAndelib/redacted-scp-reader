@@ -34,6 +34,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -87,10 +88,19 @@ private suspend fun WebView.ask(script: String): String = suspendCancellableCoro
  * A page of the web inside the app, so reading is never broken by a jump to the browser: the original of a file, or any
  * page a link leads to. Opened at a withheld part ([hint], one of the file's [hints]), it shows that part alone first
  * (Fragment), or the whole page at it (Source); ‹ › go through the file's withheld parts. A link to another file opens
- * it in the reader ([onFile]); ✕ and back return to where the reader was.
+ * it in the reader ([onFile]); [onShown] tells of every page that came up; ✕ and back return to where the reader was.
  */
 @Composable
-fun OriginalScreen(url: String, title: String, hint: String?, hints: List<String>, onFile: (String) -> Unit, onClose: () -> Unit) {
+fun OriginalScreen(
+    url: String,
+    title: String,
+    hint: String?,
+    hints: List<String>,
+    onFile: (String) -> Unit,
+    onShown: (url: String) -> Unit = {},
+    onClose: () -> Unit,
+) {
+    val shown by rememberUpdatedState(onShown)
     var failed by remember { mutableStateOf(false) }
     var progress by remember { mutableFloatStateOf(0f) }
     var web by remember { mutableStateOf<WebView?>(null) }
@@ -181,6 +191,7 @@ fun OriginalScreen(url: String, title: String, hint: String?, hints: List<String
                                         failed = true
                                     },
                                     onNote = { note = it },
+                                    onShown = { shown(it) },
                                 )
                                 webChromeClient = object : WebChromeClient() {
                                     override fun onProgressChanged(view: WebView, newProgress: Int) {
@@ -284,7 +295,11 @@ private class Guard(
     private val onFailed: () -> Unit,
     private val onGone: () -> Unit,
     private val onNote: (PageNote) -> Unit,
+    private val onShown: (url: String) -> Unit,
 ) : WebViewClient() {
+    // The wiki answered, but not with this page.
+    @Volatile private var isMissing = false
+
     // From the page's own request on, which comes before anything the page asks for; not from when it says it
     // started, which can come after.
     @Volatile private var onWiki = isWikiServer(start.toUri().host)
@@ -313,7 +328,10 @@ private class Guard(
     override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) = onPage(isStart(url), false)
 
     override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-        if (request.isForMainFrame) onWiki = isWikiServer(request.url.host)
+        if (request.isForMainFrame) {
+            onWiki = isWikiServer(request.url.host)
+            isMissing = false
+        }
         return if (onWiki && !request.isForMainFrame && !isWikiServer(request.url.host)) {
             WebResourceResponse("text/plain", "utf-8", 403, "Not from the wiki", emptyMap(), ByteArrayInputStream(ByteArray(0)))
         } else {
@@ -327,6 +345,7 @@ private class Guard(
     // Again, for anything the page added after it showed.
     override fun onPageFinished(view: WebView, url: String) {
         onPage(isStart(url) && onWiki, true)
+        if (!isMissing) onShown(url)
         view.evaluateJavascript(PAGE_TOUCHES, null)
     }
 
@@ -337,6 +356,13 @@ private class Guard(
     }
 
     override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-        if (request.isForMainFrame) onFailed()
+        if (request.isForMainFrame) {
+            isMissing = true
+            onFailed()
+        }
+    }
+
+    override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {
+        if (request.isForMainFrame) isMissing = true
     }
 }

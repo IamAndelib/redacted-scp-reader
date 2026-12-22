@@ -13,5 +13,5 @@ internal const val SAFE_PICTURES =
  * there.
  */
 internal const val PAGE_TOUCHES =
-    "$FIT_PAGE;(function(){function go(){$SAFE_PICTURES;$NOTE_LINKS;$CENTRE_BOXES}" +
+    "$FIT_PAGE;$OUTSIDE_PAGE;(function(){function go(){$SAFE_PICTURES;$NOTE_LINKS;$CENTRE_BOXES}" +
         "if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go()})()"

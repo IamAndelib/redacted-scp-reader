@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import app.redacted.reader.ScreenTest
+import app.redacted.reader.data.LogEntry
 import app.redacted.reader.data.Progress
 import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.site.SitePage
@@ -95,5 +96,16 @@ class RecordPagesTest : ScreenTest() {
         state = madeUpRecord(emptyList())
         screen.onNodeWithText("NOTHING ON RECORD").assertIsDisplayed()
         screen.onNodeWithText("Clear history").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a file of another wiki is on the shelf and on the log, with its site`() {
+        val outside = LogEntry("scp-int.wikidot.com/scp-aa-000", null, MadeUpLog[0].time)
+        log()
+        state = madeUpRecord(listOf(outside))
+        said("SCP-AA-000", "scp-int.wikidot.com").assertIsDisplayed().performClick()
+        assertEquals(listOf("open scp-int.wikidot.com/scp-aa-000"), taps)
+        assertEquals(listOf("SCP-AA-000"), state!!.stacks.last.map { it.title })
+        assertNull(state!!.unfinished)
     }
 }

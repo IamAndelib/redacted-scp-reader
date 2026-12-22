@@ -79,6 +79,7 @@ internal fun said(file: StackFile): String {
         file.name,
         file.title.takeIf { it.isNotEmpty() && file.number != null },
         file.objectClass?.let { stringResource(it.title) },
+        file.site,
         if (file.opened) stringResource(R.string.file_opened) else null,
     ).joinToString()
 }
@@ -185,7 +186,7 @@ internal fun FileRow(file: StackFile, onOpen: OpenFile, isLast: Boolean = false,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            val facts = listOfNotNull(stringResource(state(file)), progress).joinToString(" · ")
+            val facts = listOfNotNull(file.site ?: stringResource(state(file)), progress).joinToString(" · ")
             Text(facts, color = quiet, fontFamily = FactFont, fontSize = 12.sp, lineHeight = 18.sp)
         }
     }
