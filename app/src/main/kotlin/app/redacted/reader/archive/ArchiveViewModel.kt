@@ -29,8 +29,12 @@ class ArchiveViewModel @Inject constructor(private val source: StackSource, priv
         viewModelScope.launch { source.refresh(series) }
     }
 
-    fun forgetOpened() {
-        viewModelScope.launch { record.forgetOpened() }
+    /** [then] comes once it is saved: leaving the page ends this model and whatever it still does. */
+    fun forgetOpened(then: () -> Unit) {
+        viewModelScope.launch {
+            record.forgetOpened()
+            then()
+        }
     }
 
     fun show(view: ArchiveView) {

@@ -3,9 +3,9 @@ package app.redacted.reader.archive
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
@@ -48,14 +48,16 @@ internal fun ShelfHeading(name: String, detail: String = "", onOpen: (() -> Unit
     Alignment.CenterVertically,
 ) {
     val style = LocalTextStyle.current.copy(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold)
-    if (onOpen == null) {
-        Text(name, Modifier.semantics { heading() }, style = style)
-    } else {
-        TextAction(name, onOpen, Modifier.semantics { heading() }, style = style, inLine = true)
+    // With large text the numbers go below the name, and the arrow stays in the row.
+    FlowRow(Modifier.weight(1f), Arrangement.spacedBy(10.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+        if (onOpen == null) {
+            Text(name, Modifier.semantics { heading() }, style = style)
+        } else {
+            TextAction(name, onOpen, Modifier.semantics { heading() }, style = style, inLine = true)
+        }
+        if (detail.isNotEmpty()) Detail(detail)
     }
-    if (detail.isNotEmpty()) Detail(detail)
     if (onOpen != null) {
-        Spacer(Modifier.weight(1f))
         // The same as the name, which a screen reader already offers.
         Box(
             Modifier.offset(x = 16.dp).clearAndSetSemantics {

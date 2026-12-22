@@ -54,7 +54,7 @@ internal fun ArchivePage(stacks: Stacks, view: ArchiveView, actions: ArchiveActi
         when (view) {
             ArchiveView.FOLDERS -> repeat(Roman.size) { series -> wide("series $series") { SeriesShelf(series, stacks, actions) } }
 
-            ArchiveView.TABLE -> Roman.indices.chunked(if (room.isLow) 5 else 2).forEach { pair ->
+            ArchiveView.TABLE -> Roman.indices.chunked(tilesBeside(room)).forEach { pair ->
                 wide("series ${pair.first()}") {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         pair.forEach { SeriesTile(it, Modifier.weight(1f)) { actions.onSeries(it) } }
@@ -92,6 +92,9 @@ private fun SeriesShelf(series: Int, stacks: Stacks, actions: ArchiveActions) = 
 @Composable
 internal fun NumberShelf(numbers: IntRange, stacks: Stacks, onOpen: OpenFile, name: String, onAll: () -> Unit) =
     Shelf(numbers.count(), { numbers.first + it }, titled = false, onOpen, name, onAll) { stacks.file(numbers.first + it) }
+
+/** Five on a low screen with the width for it. A row then holds ten numbers and more. */
+private fun tilesBeside(room: Room) = if (room.isLow && room.columns > 10) 5 else 2
 
 @Composable
 private fun SeriesTile(series: Int, modifier: Modifier, onOpen: () -> Unit) {

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridItemScope
@@ -99,7 +100,7 @@ internal fun ArchiveFrame(
         if (pinned != null) HorizontalDivider(Modifier.padding(top = if (low) 4.dp else 10.dp))
         BoxWithConstraints(Modifier.weight(1f)) {
             val gap = if (view == ArchiveView.LIST) 24.dp else Gap
-            val columns = columnsIn(maxWidth - Side * 2, gap, view, low, folder * folderScale())
+            val columns = columnsIn(maxWidth - Side * 2, gap, view, low, folder, folderScale())
             LazyVerticalGrid(
                 GridCells.Fixed(columns),
                 Modifier.fillMaxSize(),
@@ -122,11 +123,11 @@ internal fun ArchiveFrame(
 private val Gap = 7.dp
 
 /** Numbers stand closer on a low screen, which has width to spare; lines need half a tablet's width. */
-private fun columnsIn(width: Dp, gap: Dp, view: ArchiveView, low: Boolean, folder: Dp): Int {
+private fun columnsIn(width: Dp, gap: Dp, view: ArchiveView, low: Boolean, folder: Dp, scale: Float): Int {
     val least = when (view) {
-        ArchiveView.FOLDERS -> folder
-        ArchiveView.TABLE -> if (low) 44.dp else 56.dp
-        ArchiveView.LIST -> 270.dp
+        ArchiveView.FOLDERS -> folder * scale
+        ArchiveView.TABLE -> if (low) 44.dp * scale else 56.dp
+        ArchiveView.LIST -> 270.dp * scale
     }
     return ((width + gap) / (least + gap)).toInt().coerceAtLeast(1)
 }
@@ -138,7 +139,7 @@ private fun Head(title: String, view: ArchiveView, actions: ArchiveActions, back
             IconButton(back, Modifier.offset(x = (-14).dp).size(48.dp)) { Glyph(Glyphs.BACK, stringResource(R.string.back)) }
         }
         val place = Modifier.offset(x = if (back != null) (-20).dp else 0.dp)
-        ScreenTitle(title, if (low) place.padding(end = 10.dp) else place.weight(1f), if (low) 21.sp else 25.sp)
+        ScreenTitle(title, if (low) place.widthIn(max = 240.dp).padding(end = 10.dp) else place.weight(1f), if (low) 21.sp else 25.sp)
         if (low) QueryBar(actions.onQuery, Modifier.weight(1f))
         ViewSwitch(view, actions.onView)
     }

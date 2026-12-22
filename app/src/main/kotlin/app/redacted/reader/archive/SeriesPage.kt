@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -38,32 +37,21 @@ internal fun SeriesPage(series: Int, stacks: Stacks, view: ArchiveView, actions:
     ArchiveFrame(seriesName(series), view, actions, back = back, part = picked, pinned = { Hundreds(hundreds, picked, pick) }) { room ->
         val chosen = picked
         if (chosen != null) {
-            files(hundreds[chosen], stacks, view, actions.onOpen)
+            allFiles(stacks.run(hundreds[chosen]), view, room, titled = false, actions.onOpen)
         } else {
             hundreds.forEachIndexed { index, numbers ->
                 wide("heading $index") { ShelfHeading(rangeText(numbers)) { pick(index) } }
                 if (view == ArchiveView.FOLDERS) {
                     wide("shelf $index") { NumberShelf(numbers, stacks, actions.onOpen, rangeText(numbers)) { pick(index) } }
                 } else {
-                    val run = FileRun(numbers.count(), { numbers.first + it }) { stacks.file(numbers.first + it) }
-                    fewFiles(run, view, room, lines = 5, actions.onOpen, { pick(index) }) { rangeText(numbers) }
+                    fewFiles(stacks.run(numbers), view, room, lines = 5, actions.onOpen, { pick(index) }) { rangeText(numbers) }
                 }
             }
         }
     }
 }
 
-private fun LazyGridScope.files(numbers: IntRange, stacks: Stacks, view: ArchiveView, onOpen: OpenFile) = items(
-    numbers.count(),
-    { numbers.first + it },
-) {
-    val file = stacks.file(numbers.first + it)
-    when (view) {
-        ArchiveView.FOLDERS -> Box(Modifier.padding(vertical = 5.dp), Alignment.Center) { StackFolder(file, titled = false, onOpen) }
-        ArchiveView.TABLE -> NumberCell(file, onOpen)
-        ArchiveView.LIST -> FileRow(file, onOpen)
-    }
-}
+private fun Stacks.run(numbers: IntRange) = FileRun(numbers.count(), { numbers.first + it }) { file(numbers.first + it) }
 
 /** Ten buttons in two rows, or in one on a low screen. Tapped again, the picked one lets go and the whole series is back. */
 @Composable

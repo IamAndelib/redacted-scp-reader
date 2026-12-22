@@ -3,6 +3,7 @@ package app.redacted.reader
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
@@ -130,7 +131,14 @@ private fun NavController.show(tab: TopTab) = navigate(tab.route) {
 @Composable
 private fun TabLabel(text: String) {
     val largest = LocalTextStyle.current.fontSize
-    Text(text, maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = largest))
+    // The rail gives its labels no margin.
+    val margin = if (liesLow()) 5.dp else 0.dp
+    Text(
+        text,
+        Modifier.padding(horizontal = margin),
+        maxLines = 1,
+        autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = largest),
+    )
 }
 
 /**

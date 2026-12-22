@@ -104,13 +104,16 @@ internal fun QueryPage(state: QueryState, field: TextFieldState, actions: QueryA
         if (going == typed) state.first?.let { actions.onOpen(it.slug, null) }
         going = null
     }
+    // Only when the screen opens: after a file or a turn of the phone, the keyboard would hide what was found.
+    var started by rememberSaveable { mutableStateOf(false) }
+    val starts = { !started.also { started = true } }
     val low = liesLow()
     val columns = if (low) 2 else 1
     Column(Modifier.safeDrawingPadding()) {
         // Read from the field: a keyboard can send the last letter and Go together.
         val go = { going = field.text.toString() }
         // Above a low screen's keyboard there is little room: the field goes to the top, and two files beside each other.
-        if (low) QueryField(field, actions.onBack, Modifier.padding(top = 8.dp), go)
+        if (low) QueryField(field, actions.onBack, Modifier.padding(top = 8.dp), starts, go)
         LazyVerticalGrid(
             GridCells.Fixed(columns),
             Modifier.weight(1f),
@@ -119,7 +122,7 @@ internal fun QueryPage(state: QueryState, field: TextFieldState, actions: QueryA
         ) {
             if (typed.isBlank()) state.last?.let { lastQueries(it, field, actions) } else found(state, typed, columns, actions.onOpen)
         }
-        if (!low) QueryField(field, actions.onBack, Modifier.padding(bottom = 12.dp), go)
+        if (!low) QueryField(field, actions.onBack, Modifier.padding(bottom = 12.dp), starts, go)
     }
 }
 
@@ -199,15 +202,10 @@ private fun Stamp(text: String) = Text(
 
 /** The normal keyboard, because titles are words and some numbers have letters, such as 1730-J. */
 @Composable
-private fun QueryField(field: TextFieldState, onBack: () -> Unit, modifier: Modifier, onGo: () -> Unit) {
+private fun QueryField(field: TextFieldState, onBack: () -> Unit, modifier: Modifier, starts: () -> Boolean, onGo: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val focus = remember { FocusRequester() }
-    // Only when the screen opens: coming back from a file, the keyboard would hide what was found.
-    var started by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        if (!started) focus.requestFocus()
-        started = true
-    }
+    LaunchedEffect(Unit) { if (starts()) focus.requestFocus() }
     val hint = stringResource(R.string.query_hint)
     val style = LocalTextStyle.current.copy(color = colors.onSurface, fontSize = 15.sp, lineHeight = 21.sp)
     BasicTextField(

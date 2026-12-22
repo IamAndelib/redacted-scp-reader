@@ -25,11 +25,12 @@ fun SeriesScreen(series: Int, onBack: () -> Unit, onQuery: () -> Unit, onOpen: O
 /** The files opened last. Once they are forgotten there is nothing left to show here. */
 @Composable
 fun LastOpenedScreen(onBack: () -> Unit, onQuery: () -> Unit, onOpen: OpenFile) = WithArchive { state, model ->
-    val clear = {
-        model.forgetOpened()
-        onBack()
-    }
-    LastOpenedPage(state.stacks, state.view, ArchiveActions(model::show, {}, onOpen, onQuery, onBack, onClear = clear))
+    LastOpenedPage(
+        state.stacks,
+        state.view,
+        ArchiveActions(model::show, {
+        }, onOpen, onQuery, onBack, onClear = { model.forgetOpened(onBack) }),
+    )
 }
 
 @Composable

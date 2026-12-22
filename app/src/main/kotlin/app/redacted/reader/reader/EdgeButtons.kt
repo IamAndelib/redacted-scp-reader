@@ -42,7 +42,7 @@ internal class Edges(private val near: Int) {
     var end by mutableStateOf(false)
         private set
 
-    /** The heights of the first items, kept once seen: the list only knows those on the screen. */
+    /** The heights of the first items as last seen: the list only knows those on the screen. */
     private val heights = mutableMapOf<Int, Int>()
 
     fun look(page: LazyListLayoutInfo) {

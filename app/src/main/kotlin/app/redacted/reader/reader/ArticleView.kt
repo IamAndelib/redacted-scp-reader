@@ -131,7 +131,11 @@ internal fun ArticleView(
 
     fun leave(go: suspend () -> Unit) {
         backtrack.jumped(place.here)
-        scope.launch { go() }
+        scope.launch {
+            // The way back takes room below the page: only once it is there, the end is the end.
+            repeat(2) { withFrameNanos {} }
+            go()
+        }
     }
 
     suspend fun goBack(to: Place) {

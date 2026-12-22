@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -23,11 +26,13 @@ class EdgeButtonsTest : ScreenTest() {
     private val list = LazyListState()
     private val done = mutableListOf<String>()
 
+    private var first by mutableStateOf(50.dp)
+
     /** Twenty short items and an end higher than the screen. */
     private fun page() = screen.setContent {
         RedactedTheme {
             LazyColumn(Modifier.size(360.dp, 500.dp), list, PaddingValues(bottom = 24.dp)) {
-                items(20) { Box(Modifier.fillMaxWidth().height(50.dp)) }
+                items(20) { Box(Modifier.fillMaxWidth().height(if (it == 0) first else 50.dp)) }
                 item { Box(Modifier.fillMaxWidth().height(900.dp)) }
             }
             EdgeButtons(rememberEdges(list), { done += "top" }, { done += "end" })
@@ -63,6 +68,20 @@ class EdgeButtonsTest : ScreenTest() {
         screen.waitForIdle()
         assertTrue(list.canScrollForward)
         assertEquals(listOf("To the top", "To the end"), shown())
+    }
+
+    @Test
+    fun `a page that got lower above still knows how near its top is`() {
+        page()
+        moveBy(200)
+        assertEquals(listOf("To the top", "To the end"), shown())
+        moveBy(-200)
+        first = 10.dp
+        screen.waitForIdle()
+        moveBy(125)
+        assertEquals("125 below the top, of which the first item gave 10", listOf("To the top", "To the end"), shown())
+        moveBy(-10)
+        assertEquals("a little below it", listOf("To the end"), shown())
     }
 
     @Test

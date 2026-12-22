@@ -1,5 +1,6 @@
 package app.redacted.reader.archive
 
+import app.redacted.reader.data.Opened
 import app.redacted.reader.data.ShippedFacts
 import app.redacted.reader.query.FakeRecord
 import kotlinx.coroutines.Dispatchers
@@ -37,5 +38,15 @@ class ArchiveViewModelTest {
         val end = System.nanoTime() + 5_000_000_000
         while (model.state.value?.stacks?.last?.isEmpty() == true && System.nanoTime() < end) Thread.sleep(5)
         assertEquals(listOf("scp-173"), model.state.value?.stacks?.last?.map { it.slug })
+    }
+
+    @Test
+    fun `the way back comes only once the opened files are forgotten`() = runBlocking {
+        val model = ArchiveViewModel(StackSource(NoLists, record, ShippedFacts()), record)
+        record.open("scp-173", null)
+        var left: Opened? = null
+        model.forgetOpened { left = record.opened.value }
+        time.advanceUntilIdle()
+        assertEquals(Opened(), left)
     }
 }
