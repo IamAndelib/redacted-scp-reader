@@ -70,4 +70,9 @@ class GeneralBoxTest {
     fun `a placed box with no class stays offered`() {
         assertTrue(parse("<div style=\"position: absolute\"><p>Lamp.</p></div>").single() is Block.Unsupported)
     }
+
+    @Test
+    fun `a box that numbers itself with a counter stays offered`() {
+        assertTrue(parse("<div class=\"odd\"><p>Lamp.</p></div>", ".odd::before { content: counter(step) }").single() is Block.Unsupported)
+    }
 }

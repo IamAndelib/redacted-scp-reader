@@ -173,12 +173,12 @@ class WikidotParser(credits: List<PictureCredit> = emptyList(), private val styl
 
         element.hasClass("authorlink-wrapper") -> {
             about += element.select(".authorbox").flatMap { box -> blocks(box.selectFirst(".authorcontent") ?: box) }
-            // What else the wrapper holds stays where it is; the link at its top is only the box's button.
-            blocks(
-                element.clone().apply {
-                    select(".authorbox").remove()
-                }.childNodes().filterNot { it is Element && it.normalName() == "a" },
-            )
+            // What else the wrapper holds stays where it is; its first link is only the box's button.
+            val rest = element.clone().apply {
+                select(".authorbox").remove()
+                children().firstOrNull { it.normalName() == "a" }?.remove()
+            }
+            blocks(rest.childNodes())
         }
 
         // A frame the wiki draws around a fold at the top of a page: what is in it stays where it is.

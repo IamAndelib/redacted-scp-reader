@@ -288,4 +288,12 @@ class StylesTest {
         assertEquals("display", page(".a .b { .c & { display: none } }", body).gone("x"))
         assertEquals("display", page(".a { p& { display: none } }", "<p id=x class=a>lamp</p>").gone("x"))
     }
+
+    @Test
+    fun `a line set back to its first display is still a line`() {
+        for (display in listOf("initial", "unset", "revert")) {
+            val page = page("", "<p><span id=x style=\"display: $display; height: 0; overflow: hidden\">lamp</span></p>")
+            assertEquals(display, "", page.gone("x"))
+        }
+    }
 }

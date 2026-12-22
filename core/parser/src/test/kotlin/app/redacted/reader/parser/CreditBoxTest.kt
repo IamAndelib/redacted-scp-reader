@@ -148,4 +148,13 @@ class CreditBoxTest {
         assertEquals(listOf("It hums.", "Contents: the lamp, the wick."), blocks.dropLast(1).map { it.text().trim() })
         assertTrue(about(blocks).words(), "Written by" in about(blocks).words())
     }
+
+    @Test
+    fun `only the author box's button is left out of its wrapper`() {
+        val wrapped = authorLink.replace(
+            "</div>\n        </div>",
+            "</div>\n          <a href=\"/lamp-works\">Other lamp works</a></div>",
+        )
+        assertTrue(parse(wrapped).dropLast(1).joinToString { it.text() }.contains("Other lamp works"))
+    }
 }

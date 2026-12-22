@@ -150,8 +150,15 @@ private fun insetCloses(clipPath: String): Boolean {
 
 private const val FULL = 100.0
 
-/** A part in the line of text: its height and width are its words', whatever the page sets. */
-private fun inline(element: Element, display: String?): Boolean = display == "inline" || (display == null && element.normalName() in INLINE)
+/**
+ * A part in the line of text: its height and width are its words', whatever the page sets. `initial` and `unset` make
+ * any part a line, `revert` gives it back its tag's own display.
+ */
+private fun inline(element: Element, display: String?): Boolean = when (display) {
+    "inline", "initial", "unset" -> true
+    null, "revert", "revert-layer" -> element.normalName() in INLINE
+    else -> false
+}
 
 /** A color with no alpha: `transparent`, `#0000`, `#rrggbb00`, `rgb(… / 0)`, `rgba(…, 0)` and the like. */
 internal fun clear(color: String): Boolean {
