@@ -51,6 +51,8 @@ the old one and then put in its place (`replaceSafely`), so a stop halfway or a 
   where they were, then for half of them, then goes as far into the text as before.
 - **The log** (`ReadingRecord`): which files were opened, when, and how far each was read. The Site page and the log show it.
   Clearing the history takes the places with it; the pages stay.
+- **Files of other wikis** (`outsideFile`), such as the branches in other languages, open as web pages. They are on the log by
+  their address, as `other-wiki.wikidot.com/scp-000`, once the page came up. No copy of them is kept.
 
 ## How a file is found
 
@@ -93,7 +95,8 @@ The app treats everything that arrives as if it could be hostile, also when it c
   in the folder that Android may empty. A picture of the wiki is never forwarded to another server. Pictures on other
   servers load only after the reader asks for them, because those servers learn who reads. No picture is loaded from an
   address in the reader's own network.
-- **No web view.** Pages are never run, only read: scripts have nothing to run in.
+- **Files are never run**, only read: scripts have nothing to run in. Only what the reader opens as a web page runs, in
+  `OriginalScreen`; on a page of the wiki it may load nothing from other servers.
 
 `WikiSecurityTest`, `PictureSecurityTest` and `HostilePageTest` try to break each of these.
 
