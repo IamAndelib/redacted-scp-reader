@@ -2,7 +2,11 @@ package app.redacted.reader.parser
 
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.outline
+import app.redacted.reader.parser.css.COMPONENTS
+import app.redacted.reader.parser.css.COUNTED
 import app.redacted.reader.parser.css.GONE
+import app.redacted.reader.parser.css.PLACED
+import app.redacted.reader.parser.css.REVEALED
 import app.redacted.reader.parser.css.Styles
 import app.redacted.reader.parser.css.readStyles
 import kotlinx.serialization.json.Json
@@ -29,6 +33,7 @@ class CorpusTest {
         assumeTrue("CORPUS is not set", files.isNotEmpty())
         val allLosses = mutableListOf<String>()
         val wholeByKind = mutableMapOf<String, Int>()
+        val layersByKind = mutableMapOf<String, MutableMap<String, Int>>()
         files.sortedBy { it.path }.forEach { file ->
             val kind = file.parentFile.name.takeIf { it in WHOLE_KINDS } ?: "items"
             val pages = Json.parseToJsonElement(file.readText()).jsonObject
@@ -50,7 +55,7 @@ class CorpusTest {
             var leading = 0
             var styled = 0
             var importing = 0
-            val ways = sortedMapOf<String, Int>()
+            val layers = sortedMapOf<String, Int>()
             pages.forEach { (slug, page) ->
                 val html = framed(page.jsonObject.getValue("raw_content").jsonPrimitive.content)
                 val css = moduleCss(page.jsonObject["raw_source"]?.jsonPrimitive?.content.orEmpty())
@@ -60,7 +65,7 @@ class CorpusTest {
                 val content = readHtml(html).getElementById("page-content")!!
                 val title = page.jsonObject["title"]?.jsonPrimitive?.content.orEmpty().removeSuffix(" - SCP Foundation").ifEmpty { slug }
                 val led = neighbours(WikidotParser(pictureCredits(content), styles).parse(content), title)
-                content.select("[$GONE]").forEach { ways.merge(it.attr(GONE).ifEmpty { "?" }, 1, Int::plus) }
+                layers(content).forEach { (layer, n) -> layers.merge(layer, n, Int::plus) }
                 val blocks = led.blocks
                 val neighbours = listOfNotNull(led.previous?.name, led.next?.name)
                 if (neighbours.isNotEmpty()) {
@@ -109,9 +114,10 @@ class CorpusTest {
             )
             allLosses += losses
             wholeByKind.merge(kind, whole, Int::plus)
+            layers.forEach { (layer, n) -> layersByKind.getOrPut(kind, ::sortedMapOf).merge(layer, n, Int::plus) }
             println("  $logs logs found, in $logPages pages; $leading pages lead to the file before or after")
             println("  $hidden words hidden on the wiki left out, in $hiddenPages pages; $styled pages with CSS of their own, $importing import more")
-            println("  Hidden parts by how: $ways")
+            println("  Parts by layer: $layers")
             println(
                 "  $outlined with two or more sections, $credited of $pictures pictures with a license, $barsRead of $bars class bars read",
             )
@@ -133,10 +139,12 @@ class CorpusTest {
             WHOLE[file.name]?.let { assertTrue("${file.name}: only $whole pages whole, were $it", whole >= it) }
         }
         println("Whole pages by kind: $wholeByKind")
+        layersByKind.forEach { (kind, layers) -> println("Parts by layer, $kind: $layers") }
         // Lost words first: they matter more than how many pages convert whole.
         assertEquals(allLosses.take(30).joinToString("\n"), 0, allLosses.size)
         // With the whole dump present, every kind of page holds its floor.
         if (wholeByKind.keys.containsAll(WHOLE_KINDS.keys)) {
+            assertTrue("only ${wholeByKind.values.sum()} pages whole", wholeByKind.values.sum() >= ENOUGH_WHOLE)
             WHOLE_KINDS.forEach { (kind, floor) ->
                 assertTrue(
                     "$kind: only ${wholeByKind[kind]} pages whole, were $floor",
@@ -154,10 +162,13 @@ class CorpusTest {
         val ENOUGH = mapOf("content_series-1.json" to (980 to 360), "content_series-7.0.json" to (432 to 330))
 
         /** Pages converted whole today: a change may add to these, never take away. */
-        val WHOLE = mapOf("content_series-1.json" to 937, "content_series-7.0.json" to 338)
+        val WHOLE = mapOf("content_series-1.json" to 969, "content_series-7.0.json" to 450)
 
         /** The same for each kind of page in the whole dump (SCP items, tales, Group of Interest formats). */
-        val WHOLE_KINDS = mapOf("items" to 7614, "tales" to 5113, "goi" to 356)
+        val WHOLE_KINDS = mapOf("items" to 9385, "tales" to 6624, "goi" to 789)
+
+        /** Milestone 1.3d is done when this many of the dump's 17,693 pages convert whole. */
+        const val ENOUGH_WHOLE = 16_000
     }
 }
 
@@ -181,3 +192,15 @@ internal fun framed(content: String): String {
     val page = Element("div").id("page-content").appendChildren(body.childNodes().toList())
     return body.appendChild(Element("div").id("main-content").appendChild(page)).outerHtml()
 }
+
+/** The parts of the page each layer of its CSS took: hidden by each way, shared components' narrow copies, and parts a
+ * touch shows, placed out of reading order or numbered by a counter (these are offered from the original). */
+private fun layers(content: Element): Map<String, Int> = buildMap {
+    content.select("[$GONE]").forEach { merge("hidden by ${it.attr(GONE)}", 1, Int::plus) }
+    put("narrow copy kept", content.select(COMPONENT_PARTS).count { it.hasAttr(GONE) })
+    put("shown on a touch", content.select("[$REVEALED]").size)
+    put("placed", content.select("[$PLACED]").size)
+    put("counted", content.select("[$COUNTED]").size)
+}
+
+private val COMPONENT_PARTS = COMPONENTS.rules.flatMap { rule -> rule.selectors.map { it.text } }.joinToString(", ")

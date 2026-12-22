@@ -18,6 +18,9 @@ the blocks. This is what lets the reader change fonts and colors, split text int
 
 - A part that can't be converted becomes `Block.Unsupported`. It is never dropped silently, and the reader offers the
   original page instead.
+- The page's own CSS (the `css` package of `core:parser`) is applied first, as a phone's browser shows the page before
+  anyone touches it: what it hides is left out, the words its `::before` and `::after` write are read, and what a touch
+  shows is offered from the original. A box of a kind the parser doesn't know shows what is in it.
 - Articles are stored as JSON (`ArticleJson`). An older app reads a block type it doesn't know as `Unsupported`, so new
   types can be added without breaking installed apps.
 - An article keeps its credits, source and license with it, because showing them is a condition of using it.
