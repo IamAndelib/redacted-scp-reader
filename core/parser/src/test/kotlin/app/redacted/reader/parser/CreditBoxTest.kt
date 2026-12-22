@@ -157,4 +157,19 @@ class CreditBoxTest {
         )
         assertTrue(parse(wrapped).dropLast(1).joinToString { it.text() }.contains("Other lamp works"))
     }
+
+    @Test
+    fun `a warning that only points up at the box opens at the top, without its arrow`() {
+        val blocks = parse("""$authorLink<div style="text-align: right"><p>⚠️ content warning ↑</p></div><p>It glows.</p>""")
+        val fold = blocks.first() as Block.Collapsible
+        assertEquals("+ ⚠️ content warning", fold.showLabel)
+        assertTrue(fold.blocks.toString(), "Written by" in fold.blocks.toString())
+        assertEquals(1, blocks.count { it is Block.Collapsible })
+        assertTrue(blocks.toString(), "↑" !in blocks.toString())
+    }
+
+    @Test
+    fun `an arrow in a sentence stays`() {
+        assertTrue("↑" in parse("<p>The content warning ↑ above was added by the lamp.</p>").toString())
+    }
 }

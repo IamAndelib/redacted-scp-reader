@@ -12,6 +12,9 @@ import org.jsoup.nodes.Node
 import org.jsoup.nodes.TextNode
 import org.jsoup.parser.Parser
 
+/** "⚠️ content warning ↑", which many pages have under their box about the file. */
+private val Pointer = Regex("""\W*(content|spoiler) warning\s*↑\W*""", RegexOption.IGNORE_CASE)
+
 /**
  * Most pages are up to 30 levels deep, a few over 100, and the wiki's frame adds 8. What lies deeper than this moves
  * up, so no page can exhaust the memory.
@@ -94,7 +97,13 @@ class WikidotParser(credits: List<PictureCredit> = emptyList(), private val styl
     }
 
     private fun block(element: Element): List<Block> = when (element.normalName()) {
-        "p" -> blocks(element)
+        "p" -> if (Pointer.matches(element.text().trim())) {
+            // The page's own words only point up at the box about the file, which holds the warning.
+            warning = warning ?: element.text().substringBefore('↑').trim()
+            emptyList()
+        } else {
+            blocks(element)
+        }
 
         "h1", "h2", "h3", "h4", "h5", "h6" ->
             if (element.holdsOnlyText()) {
