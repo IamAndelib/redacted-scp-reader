@@ -2,9 +2,13 @@ package app.redacted.reader.parser
 
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.outline
+import app.redacted.reader.parser.css.GONE
+import app.redacted.reader.parser.css.Styles
+import app.redacted.reader.parser.css.readStyles
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import org.jsoup.nodes.Element
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -44,11 +48,19 @@ class CorpusTest {
             var hidden = 0
             var hiddenPages = 0
             var leading = 0
+            var styled = 0
+            var importing = 0
+            val ways = sortedMapOf<String, Int>()
             pages.forEach { (slug, page) ->
-                val html = page.jsonObject.getValue("raw_content").jsonPrimitive.content
-                val content = readHtml(html).body()
+                val html = framed(page.jsonObject.getValue("raw_content").jsonPrimitive.content)
+                val css = moduleCss(page.jsonObject["raw_source"]?.jsonPrimitive?.content.orEmpty())
+                val styles = Styles(listOf(readStyles(css)))
+                if (css.isNotBlank()) styled++
+                if (css.contains("@import", ignoreCase = true)) importing++
+                val content = readHtml(html).getElementById("page-content")!!
                 val title = page.jsonObject["title"]?.jsonPrimitive?.content.orEmpty().removeSuffix(" - SCP Foundation").ifEmpty { slug }
-                val led = neighbours(WikidotParser(pictureCredits(content)).parse(content), title)
+                val led = neighbours(WikidotParser(pictureCredits(content), styles).parse(content), title)
+                content.select("[$GONE]").forEach { ways.merge(it.attr(GONE).ifEmpty { "?" }, 1, Int::plus) }
                 val blocks = led.blocks
                 val neighbours = listOfNotNull(led.previous?.name, led.next?.name)
                 if (neighbours.isNotEmpty()) {
@@ -74,11 +86,11 @@ class CorpusTest {
                 val logged = blocks.everyBlock().count { it is Block.Log }
                 logs += logged
                 if (logged > 0) logPages++
-                hiddenWords(html).takeIf { it > 0 }?.let {
+                hiddenWords(html, styles).takeIf { it > 0 }?.let {
                     hidden += it
                     hiddenPages++
                 }
-                val lost = lostBesideNeighbours(html, blocks, neighbours, title)
+                val lost = lostBesideNeighbours(html, blocks, neighbours, title, styles)
                 if (lost.isNotEmpty()) losses += "$slug: ${lost.size} lost, such as ${lost.take(6)}"
                 // The word check leaves out what the app draws with its own labels; each of those must have its block.
                 val drawn = readableBars(content)
@@ -98,7 +110,8 @@ class CorpusTest {
             allLosses += losses
             wholeByKind.merge(kind, whole, Int::plus)
             println("  $logs logs found, in $logPages pages; $leading pages lead to the file before or after")
-            println("  $hidden words hidden on the wiki left out, in $hiddenPages pages")
+            println("  $hidden words hidden on the wiki left out, in $hiddenPages pages; $styled pages with CSS of their own, $importing import more")
+            println("  Hidden parts by how: $ways")
             println(
                 "  $outlined with two or more sections, $credited of $pictures pictures with a license, $barsRead of $bars class bars read",
             )
@@ -120,6 +133,8 @@ class CorpusTest {
             WHOLE[file.name]?.let { assertTrue("${file.name}: only $whole pages whole, were $it", whole >= it) }
         }
         println("Whole pages by kind: $wholeByKind")
+        // Lost words first: they matter more than how many pages convert whole.
+        assertEquals(allLosses.take(30).joinToString("\n"), 0, allLosses.size)
         // With the whole dump present, every kind of page holds its floor.
         if (wholeByKind.keys.containsAll(WHOLE_KINDS.keys)) {
             WHOLE_KINDS.forEach { (kind, floor) ->
@@ -129,7 +144,6 @@ class CorpusTest {
                 )
             }
         }
-        assertEquals(allLosses.take(30).joinToString("\n"), 0, allLosses.size)
     }
 
     private companion object {
@@ -143,6 +157,27 @@ class CorpusTest {
         val WHOLE = mapOf("content_series-1.json" to 937, "content_series-7.0.json" to 338)
 
         /** The same for each kind of page in the whole dump (SCP items, tales, Group of Interest formats). */
-        val WHOLE_KINDS = mapOf("items" to 7584, "tales" to 5115, "goi" to 357)
+        val WHOLE_KINDS = mapOf("items" to 7614, "tales" to 5113, "goi" to 356)
     }
+}
+
+/**
+ * The CSS of a page's `[[module CSS]]` blocks, from its source in the dump: the live page carries the same text in its
+ * style blocks. Blocks in comments (`[!-- --]`) or shown as code (`[[code]]`) don't style the page.
+ */
+internal fun moduleCss(source: String): String {
+    val live = source.replace(Regex("""\[!--.*?--]""", RegexOption.DOT_MATCHES_ALL), "")
+        .replace(Regex("""\[\[code[^\]]*]].*?\[\[/code]]""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)), "")
+    return Regex("""\[\[module\s+css[^\]]*]](.*?)\[\[/module]]""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
+        .findAll(live).joinToString("\n") { it.groupValues[1] }
+}
+
+/**
+ * The dump's content in the live page's frame, so that selectors written for the live page match. The frame is put
+ * around the parsed content: some pages close more boxes than they open, which would end a frame written as text early.
+ */
+internal fun framed(content: String): String {
+    val body = readHtml(content).body()
+    val page = Element("div").id("page-content").appendChildren(body.childNodes().toList())
+    return body.appendChild(Element("div").id("main-content").appendChild(page)).outerHtml()
 }

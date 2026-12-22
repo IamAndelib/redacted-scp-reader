@@ -6,6 +6,7 @@ import app.redacted.reader.model.ClassLabel
 import app.redacted.reader.model.DisruptionClass
 import app.redacted.reader.model.ObjectClass
 import app.redacted.reader.model.RiskClass
+import app.redacted.reader.parser.css.Styles
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -152,7 +153,7 @@ class ClassBarTest {
                 "vlam",
                 "caution",
             )}</div>""",
-        ).body()
+        ).body().also(Styles.NONE::apply)
         assertEquals(0, readableBars(page))
     }
 }

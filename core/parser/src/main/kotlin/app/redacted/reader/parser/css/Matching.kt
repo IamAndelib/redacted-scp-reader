@@ -77,18 +77,15 @@ private class Matcher(private val root: Element) {
 
     /** The element's own style, and the browser's rule for `hidden`. */
     fun own(element: Element) {
-        if (element.hasAttr(
-                "hidden",
-            )
-        ) {
-            add(element, Applied("display", "none", Weight(Weight.BROWSER, Specificity.NONE, 0), null, true, true))
-        }
+        val hidden = Weight(Weight.BROWSER, Specificity.NONE, 0)
+        if (element.hasAttr("hidden")) add(element, Applied("display", "none", hidden, null, true, true))
         if (!element.hasAttr("style")) return
-        for (declaration in readOwnStyle(element.attr("style"))) {
+        // After every rule of the page, and the later of two declarations wins.
+        readOwnStyle(element.attr("style")).forEachIndexed { index, declaration ->
             for ((property, value) in longhands(declaration)) {
                 if (property == "display" && left(element)) continue
-                val weight = Weight(Weight.of(declaration.important, layered = false, own = true), Specificity.NONE, Long.MAX_VALUE)
-                add(element, Applied(property, value, weight, null, true, true))
+                val tier = Weight.of(declaration.important, layered = false, own = true)
+                add(element, Applied(property, value, Weight(tier, Specificity.NONE, OWN_ORDER + index), null, true, true))
             }
         }
     }
@@ -121,6 +118,8 @@ private class Present(root: Element) {
             element.classNames().forEach { classes += it.lowercase() }
             if (element.id().isNotEmpty()) ids += element.id().lowercase()
         }
+        // A touch opens a folded point of a foldable list (see [translate]).
+        if ("folded" in classes) classes += "unfolded"
     }
 
     /**
@@ -153,3 +152,6 @@ private class Present(root: Element) {
 
 private val NAMED = Regex("""([.#])([^.#:\[\]()\s>+~,]+)""")
 private val BRACKETED = Regex("""\[[^]]*]|\((?:[^()]|\([^()]*\))*\)""")
+
+/** Where an element's own style stands in the order of rules: after all of the page's. */
+private const val OWN_ORDER = Long.MAX_VALUE / 2

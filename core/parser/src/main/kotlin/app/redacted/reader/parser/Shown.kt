@@ -1,11 +1,15 @@
 package app.redacted.reader.parser
 
 import app.redacted.reader.model.Block
+import app.redacted.reader.parser.css.COUNTED
+import app.redacted.reader.parser.css.GONE
+import app.redacted.reader.parser.css.PLACED
+import app.redacted.reader.parser.css.REVEALED
 import org.jsoup.nodes.Element
 
 /** A part the reader can't draw, with a hint to find it in the original: its first words, or else its picture. */
 internal fun withheld(element: Element): Block.Unsupported {
-    val words = element.text().replace(Regex("\\s+"), " ").trim()
+    val words = element.shownText().replace(Regex("\\s+"), " ").trim()
     val picture = element.selectFirst("img[src]")?.attr("src")?.substringAfterLast('/')?.substringBefore('?')?.ifBlank { null }
         ?: element.takeIf { it.normalName() == "img" }?.attr("src")?.substringAfterLast('/')?.ifBlank { null }
     val hint = when {
@@ -13,8 +17,20 @@ internal fun withheld(element: Element): Block.Unsupported {
         picture != null -> picture
         else -> words.ifBlank { null }
     }
-    return Block.Unsupported(element.outerHtml(), hint)
+    return Block.Unsupported(handedOn(element), hint)
 }
+
+/** The part's HTML without what the page hides and without the marks the page's styles left (ruling 10). */
+private fun handedOn(element: Element): String = element.clone().apply {
+    // A hidden footnote list or credits window is still read, as everywhere else on the page.
+    select("*").filter { it != this && it.isHidden() }.forEach { hidden ->
+        hidden.select(".footnotes-footer, #u-credit-view").forEach(hidden::before)
+        hidden.remove()
+    }
+    (listOf(this) + select("*")).forEach { part -> MARKS.forEach(part::removeAttr) }
+}.outerHtml()
+
+private val MARKS = listOf(GONE, REVEALED, PLACED, COUNTED)
 
 /** A part to offer from the original, unless it shows nothing there either. */
 internal fun offered(element: Element): List<Block> = if (element.showsNothing()) emptyList() else listOf(withheld(element))
@@ -33,10 +49,23 @@ private const val FEW_WORDS = 12
 private const val HINT = 60
 
 /**
- * Hidden on the wiki too, by the page's own `display: none`: its theme's code, pictures for lists of pages, leftovers of
- * templates; also a hidden row, cell or point of a list. A fold's body and a tab's panel are hidden until chosen; their
- * fold and tabs read them.
+ * Hidden on the wiki too, by the page's CSS or the part's own style: its theme's code, pictures for lists of pages,
+ * leftovers of templates, a hidden row, cell or point of a list. What a touch or a check box shows on the wiki isn't
+ * hidden: the reader can't touch it here. A fold's body and a tab's panel are read by their fold and tabs.
  */
-internal fun Element.isHidden(): Boolean = // The last word on display counts, as in a browser.
-    style("display")?.substringBefore('!')?.trim().equals("none", ignoreCase = true) &&
-        !hasClass("collapsible-block-unfolded") && !id().startsWith("wiki-tab-")
+internal fun Element.isHidden(): Boolean = hasAttr(GONE) && !hasAttr(REVEALED)
+
+/** Hidden at rest, shown by a touch, a pointer or a check box on the wiki. */
+internal fun Element.isRevealed(): Boolean = hasAttr(REVEALED)
+
+/** The element or a part inside it is shown only by a touch. */
+internal fun Element.showsOnTouch(): Boolean = isRevealed() || selectFirst("[$REVEALED]") != null
+
+/** The element's words, without those of hidden parts inside it. */
+internal fun Element.shownText(): String = if (selectFirst("[$GONE]") ==
+    null
+) {
+    text()
+} else {
+    clone().apply { select("*").filter { it != this && it.isHidden() }.forEach { it.remove() } }.text()
+}

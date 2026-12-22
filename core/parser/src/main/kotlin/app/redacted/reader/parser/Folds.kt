@@ -36,7 +36,7 @@ internal fun WikidotParser.besidesCredits(box: Element): List<Block> {
         box.clone().apply {
             select("#u-credit-view, .rate-box-with-credit-button, .page-rate-widget-box, .creditButton").remove()
         }
-    return if (rest.text().any(Char::isLetterOrDigit)) blocks(rest) else emptyList()
+    return if (rest.shownText().any(Char::isLetterOrDigit)) blocks(rest) else emptyList()
 }
 
 /** The window that a page's credit button opens: what is in it, without its buttons, title and vote counts. */
@@ -101,7 +101,7 @@ internal fun WikidotParser.collapsible(element: Element): List<Block> {
 /** What a fold's label says besides its link, with the link's words kept as plain words or left out; nothing if it says only that. */
 internal fun WikidotParser.besidesLink(label: Element, keepLink: Boolean): List<Block> {
     val bare = label.clone().apply { select(".collapsible-block-link").remove() }
-    if (bare.text().none(Char::isLetterOrDigit)) return emptyList()
+    if (bare.shownText().none(Char::isLetterOrDigit)) return emptyList()
     val rest = label.clone()
     if (keepLink) rest.select(".collapsible-block-link").unwrap() else rest.select(".collapsible-block-link").remove()
     return blocks(rest)

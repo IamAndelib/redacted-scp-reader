@@ -5,6 +5,7 @@ import app.redacted.reader.model.PictureCredit
 import app.redacted.reader.model.Span
 import app.redacted.reader.model.plainText
 import app.redacted.reader.model.tidied
+import app.redacted.reader.parser.css.Styles
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
@@ -25,9 +26,10 @@ internal fun readHtml(html: String): Document = Parser.htmlParser().apply { setM
 /**
  * Turns the HTML of a Wikidot page (its `#page-content`) into [Block]s.
  *
- * What it can't turn into a block of its own becomes [Block.Unsupported], so nothing disappears without a trace.
+ * What it can't turn into a block of its own becomes [Block.Unsupported], so nothing disappears without a trace. The
+ * page's [styles] decide what is hidden and what CSS writes.
  */
-class WikidotParser(credits: List<PictureCredit> = emptyList()) {
+class WikidotParser(credits: List<PictureCredit> = emptyList(), private val styles: Styles = Styles.NONE) {
     private val pictures = PictureIndex(credits)
 
     fun parse(html: String): List<Block> {
@@ -36,6 +38,7 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
     }
 
     internal fun parse(content: Element): List<Block> {
+        styles.apply(content)
         about.clear()
         warning = null
         val story = findLogs(blocks(content))
@@ -66,7 +69,7 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         val result = mutableListOf<Block>()
         val inline = mutableListOf<Node>()
         fun flush() {
-            paragraph(spans(inline))?.let(result::add)
+            line(inline)?.let(result::add)
             inline.clear()
         }
         for (node in nodes) {
@@ -79,7 +82,8 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
                 node.select("#u-credit-view").forEach { about += creditView(it) }
             } else if (node is Element && !node.isInline()) {
                 flush()
-                result += block(node)
+                // What a touch shows on the wiki is offered from there: it can't be touched here.
+                result += if (node.isRevealed()) offered(node) else block(node)
             } else {
                 inline += node
             }
@@ -273,7 +277,7 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
         val caption = element.selectFirst(".scp-image-caption")
         val picture = element.select("img").singleOrNull()
         val src = picture?.attr("src").orEmpty()
-        val complete = element.text() == caption?.text().orEmpty() && caption?.holdsOnlyText(besides = "p") != false
+        val complete = element.shownText() == caption?.shownText().orEmpty() && caption?.holdsOnlyText(besides = "p") != false
         if (src.isBlank() || !complete) return withheld(element)
         val altText = picture?.attr("alt")?.let { pictures.description(it, src) }
         return Block.Image(
@@ -323,6 +327,13 @@ class WikidotParser(credits: List<PictureCredit> = emptyList()) {
 
             else -> inner()
         }
+    }
+
+    /** A run of inline nodes as a paragraph; a line with words a touch shows on the wiki is offered from there whole. */
+    private fun line(nodes: List<Node>): Block? = if (nodes.any { it is Element && it.showsOnTouch() }) {
+        withheld(Element("p").appendChildren(nodes.map(Node::clone)))
+    } else {
+        paragraph(spans(nodes))
     }
 
     private fun paragraph(spans: List<Span>): Block? {

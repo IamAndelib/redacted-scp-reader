@@ -6,18 +6,24 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
 
-/** Whole pages as the wiki sends them, saved as `$CORPUS/live/<slug>.html`. Skipped without them, see [CorpusTest]. */
+/**
+ * Whole pages as the wiki sends them, saved as `$CORPUS/live/<slug>.html`, and pages with CSS of their own in
+ * `$CORPUS/live-css/`. Skipped without them, see [CorpusTest].
+ */
 class LivePagesTest {
     @Test
     fun `saved pages become articles without losing a word`() {
-        val pages = System.getenv("CORPUS")?.let { File(it, "live").listFiles { f -> f.extension == "html" } }
+        val pages = System.getenv("CORPUS")?.let { corpus ->
+            listOf("live", "live-css").flatMap { File(corpus, it).listFiles { f -> f.extension == "html" }.orEmpty().toList() }
+        }
         assumeTrue("CORPUS has no live pages", !pages.isNullOrEmpty())
         pages!!.sorted().forEach { page ->
             val slug = page.nameWithoutExtension
             val article = WikiPage().article(page.readText(), slug)
             assertNotNull(slug, article)
             val neighbours = listOfNotNull(article!!.previous?.name, article.next?.name)
-            assertEquals(slug, emptyList<String>(), lostBesideNeighbours(page.readText(), article.blocks, neighbours, article.title))
+            val styles = stylesOf(readHtml(page.readText()))
+            assertEquals(slug, emptyList<String>(), lostBesideNeighbours(page.readText(), article.blocks, neighbours, article.title, styles))
             val open = article.blocks.count { it.hasUnsupported() }
             println("$slug: ${article.title}, by ${article.credits.map { it.name }}, $open parts not converted")
             CREDITS[slug]?.let { assertEquals(slug, it, article.credits.map { credit -> credit.name }) }

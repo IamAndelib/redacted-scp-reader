@@ -229,4 +229,14 @@ class StylesTest {
         assertEquals("display", page(".a:not(.b) { display: none }", "<p id=x class=a>lamp</p>").gone("x"))
         assertEquals("", page(".a.b { display: none }", "<p id=x class=a>lamp</p>").gone("x"))
     }
+
+    @Test
+    fun `a foldable list's point opens on a touch, by the wiki's own script`() {
+        val body = "<ul><li class=folded><a>Open</a><div id=x class=inside>lamp</div></li></ul>"
+        listOf("li.folded > .inside { display: none }", ".inside { display: none } li.unfolded > .inside { display: block }").forEach { css ->
+            val page = page(css, body)
+            assertEquals(css, "display", page.gone("x"))
+            assertTrue(css, page.getElementById("x")!!.hasAttr(REVEALED))
+        }
+    }
 }

@@ -4,7 +4,7 @@ import app.redacted.reader.model.Block
 import app.redacted.reader.model.Span
 import app.redacted.reader.model.headText
 import app.redacted.reader.model.plainText
-import org.jsoup.Jsoup
+import app.redacted.reader.parser.css.Styles
 import org.jsoup.nodes.Element
 
 /** The license box and credit button are page information; footnote numbers are kept as numbers, not words. */
@@ -15,10 +15,15 @@ private const val LEFT_OUT =
         // The app writes its own heading and numbers for footnotes.
         ".footnotes-footer > .title, .footnote-footer > a:first-child"
 
+/** The page's content (its `#page-content`, else its body), with the page's [styles] applied as the parser applies them. */
+internal fun styledContent(html: String, styles: Styles = Styles.NONE): Element {
+    val page = readHtml(html).body()
+    return (page.selectFirst("#page-content") ?: page).also(styles::apply)
+}
+
 /** The words of [html] that are in none of the [blocks]. */
-internal fun lostWords(html: String, blocks: List<Block>): List<String> {
-    val page = Jsoup.parse(html).body()
-    val before = (page.selectFirst("#page-content") ?: page).readable()
+internal fun lostWords(html: String, blocks: List<Block>, styles: Styles = Styles.NONE): List<String> {
+    val before = styledContent(html, styles).readable()
     return before.words().toMutableList().apply { blocks.flatMap { it.text().words() }.forEach(::remove) }
 }
 
@@ -26,16 +31,22 @@ internal fun lostWords(html: String, blocks: List<Block>): List<String> {
  * The words of [html] missing from [blocks], beside the line naming the files before and after: those names show on
  * their cards ([neighbours]) and the page's own [title] in the bar, which the line may write in other capitals.
  */
-internal fun lostBesideNeighbours(html: String, blocks: List<Block>, neighbours: List<String>, title: String): List<String> {
-    if (neighbours.isEmpty()) return lostWords(html, blocks)
+internal fun lostBesideNeighbours(
+    html: String,
+    blocks: List<Block>,
+    neighbours: List<String>,
+    title: String,
+    styles: Styles = Styles.NONE,
+): List<String> {
+    if (neighbours.isEmpty()) return lostWords(html, blocks, styles)
     val named = Block.Paragraph(listOf(Span.Text((neighbours + title).joinToString(" "))))
     val titleWords = title.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).toSet()
-    return lostWords(html, blocks + named).filterNot { it.lowercase() in titleWords }
+    return lostWords(html, blocks + named, styles).filterNot { it.lowercase() in titleWords }
 }
 
 /** The words of [html] that the wiki hides, which the reader leaves out on purpose; a hidden footnote list or credits window isn't one. */
-internal fun hiddenWords(html: String): Int {
-    val page = Jsoup.parse(html).body()
+internal fun hiddenWords(html: String, styles: Styles = Styles.NONE): Int {
+    val page = styledContent(html, styles)
     return page.select("*").filter { it.isHidden() && it.parents().none(Element::isHidden) }
         .sumOf { hidden -> hidden.clone().apply { select(".footnotes-footer, #u-credit-view").remove() }.text().words().size }
 }
@@ -137,7 +148,7 @@ internal fun Block.text(): String = when (this) {
     is Block.Heading -> spans.plainText()
     is Block.Paragraph -> spans.plainText()
     is Block.Image -> caption.plainText()
-    is Block.Unsupported -> Jsoup.parse(html).body().readable()
+    is Block.Unsupported -> readHtml(html).body().readable()
     is Block.Collapsible -> "$showLabel $hideLabel"
     is Block.Code -> text
     is Block.Tabs -> tabs.joinToString(" ") { it.title }

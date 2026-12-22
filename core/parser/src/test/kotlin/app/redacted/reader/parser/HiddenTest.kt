@@ -4,6 +4,8 @@ import app.redacted.reader.model.Block
 import app.redacted.reader.model.Footnote
 import app.redacted.reader.model.Span
 import app.redacted.reader.model.plainText
+import app.redacted.reader.parser.css.Styles
+import app.redacted.reader.parser.css.readStyles
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -11,7 +13,7 @@ import org.junit.Test
 
 /** What the wiki hides from its readers stays hidden. The HTML copies Wikidot's structure; the words are made up. */
 class HiddenTest {
-    private fun parse(html: String) = WikidotParser().parse("""<div id="page-content">$html</div>""")
+    private fun parse(html: String, css: String = "") = WikidotParser(styles = Styles(listOf(readStyles(css)))).parse("""<div id="page-content">$html</div>""")
 
     private fun said(value: String) = Block.Paragraph(listOf(Span.Text(value)))
 
@@ -88,5 +90,46 @@ class HiddenTest {
         val blocks = parse(html)
         assertEquals(listOf(said("Inside.")), (blocks[0] as Block.Collapsible).blocks)
         assertEquals(listOf(listOf(said("First.")), listOf(said("Second."))), (blocks[1] as Block.Tabs).tabs.map { it.blocks })
+    }
+
+    @Test
+    fun `leaves out what the page's own CSS hides, its rows and points too`() {
+        val css = ".hush, .wick, .moth { display: none }"
+        assertEquals(listOf(said("It hums.")), parse("""<p>It hums.</p><div class="hush"><p>Secret.</p></div>""", css))
+        val table = parse("""<table><tr><td>Lamp</td><td class="wick">Wick</td></tr></table><ul><li>Oil</li><li class="moth">Moth</li></ul>""", css)
+        assertFalse("$table", "Wick" in "$table" || "Moth" in "$table")
+    }
+
+    @Test
+    fun `leaves out what no one can see, by its own style or the page's`() {
+        assertEquals(emptyList<Block>(), parse("""<div style="opacity: 0"><p>Secret.</p></div><div class="x"><p>Secret.</p></div>""", ".x { height: 0; overflow: hidden }"))
+        val line = parse("""<p>It hums <span class="c">secret</span>here.</p>""", ".c { color: transparent }").single() as Block.Paragraph
+        assertEquals("It hums here.", line.spans.plainText())
+    }
+
+    @Test
+    fun `reads the words before and after write`() {
+        val line = parse("""<p class="n">the lamp hums</p>""", ".n::before { content: \"Note: \" }").single() as Block.Paragraph
+        assertEquals("Note: the lamp hums", line.spans.plainText())
+    }
+
+    @Test
+    fun `offers from the original what a touch or a check shows on the wiki, as it can't be touched here`() {
+        val css = ".paper .inside { display: none } .paper:hover .inside { display: block } .tip { display: none } .say:hover .tip { display: inline }"
+        val blocks = parse("""<div class="paper"><p class="inside">Shown on a touch.</p></div><p class="say">It hums<span class="tip"> loudly</span>.</p>""", css)
+        assertEquals(listOf("Shown on a touch.", "It hums loudly."), blocks.map { (it as? Block.Unsupported)?.hint ?: it.toString() })
+        assertFalse(blocks.toString(), "data-css" in blocks.toString())
+    }
+
+    @Test
+    fun `a list fold whose body the page's CSS closes still opens in the reader`() {
+        val html = """<div class="colmod-block"><ul><li class="folded"><div class="colmod-link-top"><a>+ Open</a><a>- Close</a></div>
+            <div class="colmod-content"><p>Inside.</p></div></li></ul></div>"""
+        val css = "li.folded > .colmod-content, li.folded > .colmod-link-top a + a { display: none }"
+        assertEquals(listOf(Block.Collapsible("+ Open", "- Close", listOf(said("Inside.")))), parse(html, css))
+        // A fold inside a fold is offered from the original whole, with what is inside the folds.
+        val nested = html.replace("<p>Inside.</p>", html.replace("Inside.", "Deeper inside."))
+        val offered = parse(nested, css).single() as Block.Unsupported
+        assertTrue(offered.html, "Deeper inside." in offered.html)
     }
 }

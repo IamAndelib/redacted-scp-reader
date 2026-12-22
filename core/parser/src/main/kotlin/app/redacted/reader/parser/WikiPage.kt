@@ -7,6 +7,8 @@ import app.redacted.reader.model.Credit
 import app.redacted.reader.model.CreditRole
 import app.redacted.reader.model.ObjectClass
 import app.redacted.reader.model.sourceUrl
+import app.redacted.reader.parser.css.Styles
+import app.redacted.reader.parser.css.readStyles
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 import java.time.Instant
@@ -23,7 +25,7 @@ class WikiPage {
         val citation = content.select(".licensebox blockquote p").find { BY.containsMatchIn(it.beginning()) }
         val pictureCredits = pictureCredits(content)
         val title = page.selectFirst("#page-title")?.text().orEmpty().ifEmpty { slug }
-        val led = neighbours(WikidotParser(pictureCredits).parse(content), title)
+        val led = neighbours(WikidotParser(pictureCredits, stylesOf(page)).parse(content), title)
         val acs = content.selectFirst(".anom-bar-container")?.let(::classBar) ?: content.selectFirst("div.scale")?.let(::classScale)
         return Article(
             slug = slug,
@@ -99,3 +101,6 @@ class WikiPage {
         )
     }
 }
+
+/** The page's style blocks, from its head and its content, in their order. Imported sheets aren't fetched. */
+internal fun stylesOf(page: Element): Styles = Styles(page.select("style").map { readStyles(it.data()) })

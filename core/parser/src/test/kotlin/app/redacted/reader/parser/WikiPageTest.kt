@@ -14,7 +14,9 @@ import app.redacted.reader.model.ObjectClass
 import app.redacted.reader.model.RiskClass
 import app.redacted.reader.model.Span
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** A license box citing the page as written [by]. */
@@ -136,5 +138,14 @@ class WikiPageTest {
         assertEquals(FileLink("scp-0099", "SCP-0099"), article.previous)
         assertEquals(FileLink("scp-0101", "SCP-0101"), article.next)
         assertEquals(listOf(Block.Paragraph(listOf(Span.Text("It hums.")))), article.blocks)
+    }
+
+    @Test
+    fun `the page's own style blocks hide its parts, from the head and from the content`() {
+        val styled = page().replace("<title>", "<style>#page-content .hush { display: none }</style><title>")
+            .replace("<p>It hums.</p>", "<style>.quiet { visibility: hidden }</style><p>It hums.</p><p class=\"hush\">Secret.</p><p class=\"quiet\">Also secret.</p>")
+        val words = read(styled)!!.blocks.toString()
+        assertTrue(words, "It hums." in words)
+        assertFalse(words, "Secret." in words || "Also secret." in words)
     }
 }

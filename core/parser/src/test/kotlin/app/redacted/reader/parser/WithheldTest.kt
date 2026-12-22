@@ -2,6 +2,7 @@ package app.redacted.reader.parser
 
 import app.redacted.reader.model.Block
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** What the reader can't draw keeps a hint, so the original can be opened at that place. The words are made up. */
@@ -51,5 +52,19 @@ class WithheldTest {
         }
         // A picture of something stays offered.
         assertEquals("lamp.png", hint("""<div class="odd-box"><a href="#x"><img src="https://example.org/lamp.png"/></a></div>"""))
+    }
+
+    @Test
+    fun `the hint holds no words the page hides`() {
+        val html = """<form><p style="display:none">Secret words of a part the page hides from everyone</p><p>The lamp hums in a dry room, and whoever enters</p></form>"""
+        assertEquals("The lamp hums in a dry room, and whoever enters", hint(html))
+    }
+
+    @Test
+    fun `an offered part keeps a footnote list the page hides, as the page does everywhere`() {
+        val html = """<form><p>The lamp hums in a dry room, and whoever enters</p><div style="display:none"><p>Secret.</p>
+            <div class="footnotes-footer"><div class="footnote-footer" id="footnote-1"><a>1</a>. At night.</div></div></div></form>"""
+        val part = parse(html).single() as Block.Unsupported
+        assertTrue(part.html, "At night." in part.html && "Secret." !in part.html && "data-css" !in part.html)
     }
 }

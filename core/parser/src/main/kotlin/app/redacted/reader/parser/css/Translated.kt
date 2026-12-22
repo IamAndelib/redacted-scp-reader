@@ -64,6 +64,8 @@ private class Translator(private val text: String) {
 
             ':' -> pseudoClass()
 
+            '.' -> className()
+
             else -> copy(i + 1)
         }
     }
@@ -95,6 +97,17 @@ private class Translator(private val text: String) {
             name in LISTS -> list(LISTS.getValue(name), inside)
             else -> notRead(name)
         }
+    }
+
+    /** A class; Wikidot's script opens a foldable list's point on a touch, trading its class `folded` for `unfolded`. */
+    private fun className() {
+        val end = text.nameEnd(i + 1)
+        when (text.substring(i + 1, end)) {
+            "folded" -> both(".folded", NEVER)
+            "unfolded" -> both(".unfolded", ":is(.unfolded, .folded)")
+            else -> both(text.substring(i, end))
+        }
+        i = end
     }
 
     /** A pseudo-class without brackets, judged in the page's resting state and when touched. */
