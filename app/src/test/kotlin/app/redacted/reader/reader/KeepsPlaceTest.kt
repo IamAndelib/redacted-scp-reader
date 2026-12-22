@@ -7,14 +7,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import app.redacted.reader.ScreenTest
+import app.redacted.reader.data.Progress
 import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.model.Article
+import app.redacted.reader.model.ArticleText
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.ReaderSettings
 import app.redacted.reader.model.Tab
@@ -118,5 +122,43 @@ class KeepsPlaceTest : ScreenTest() {
         assertNull(runBlocking { record.mark("scp-0000") })
         visit(blocks)
         topOf("Shelf 0 hums.")
+    }
+
+    @Test
+    fun `when Android closed the app and the text is a newer one by now, the words come back, not the row`() {
+        val blocks = lines("Shelf")
+        val mark = ArticleText(blocks).mark(listOf(14), 0f)
+        val tester = StateRestorationTester(screen)
+        var state by mutableStateOf<ReaderState>(ReaderState.Shown(article(blocks), version = 1))
+        tester.setContent {
+            RedactedTheme { ReadingPage("SCP-0000", state, settings, {}, {}, {}, {}, {}, {}) }
+        }
+        screen.onNodeWithTag("article").performScrollToNode(hasText("Shelf 14 hums.", substring = true))
+        screen.waitForIdle()
+        val changed = lines("New") + blocks
+        runBlocking {
+            record.open("scp-0000", null)
+            record.read("scp-0000", Progress(50, 3), mark)
+            val resume = ReadingProgress(record, Background(), "scp-0000").resume(article(changed))
+            state = ReaderState.Shown(article(changed), resume, version = 2)
+        }
+        tester.emulateSavedInstanceStateRestore()
+        topOf("Shelf 14 hums.")
+    }
+
+    @Test
+    fun `the end peeking in below the text finishes nothing`() {
+        start()
+        val blocks = lines("Shelf")
+        visit(blocks)
+        screen.onNodeWithTag("article").performScrollToNode(hasText("Shelf 25 hums.", substring = true))
+        screen.waitForIdle()
+        // Up to where the last lines are read and what closes the file only just shows.
+        while (screen.onAllNodesWithText("File closed").fetchSemanticsNodes().isEmpty()) {
+            screen.onNodeWithTag("article").performTouchInput { swipeUp(startY = 700f, endY = 600f, durationMillis = 400) }
+        }
+        screen.waitForIdle()
+        assertEquals(false, record.log.value.single().progress?.isFinished)
+        assertTrue(runBlocking { record.mark("scp-0000") } != null)
     }
 }

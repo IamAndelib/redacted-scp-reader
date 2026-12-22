@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -56,7 +57,8 @@ fun ReadingPage(
 
                     is ReaderState.Problem -> ReadingProblem(state.kind, onRetry)
 
-                    is ReaderState.Shown ->
+                    // Another version has other rows: what Android kept of the old one's place doesn't count for it.
+                    is ReaderState.Shown -> key(state.version) {
                         ArticleView(
                             state.article,
                             settings,
@@ -72,6 +74,7 @@ fun ReadingPage(
                             resume = if (fromStart) null else state.resume,
                             onReached = onReached,
                         ) { sheet = it }
+                    }
                 }
             }
         }

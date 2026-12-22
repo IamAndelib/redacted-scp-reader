@@ -12,7 +12,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -55,7 +54,8 @@ fun ReaderScreen(
     val stacks by viewModel.stacks.collectAsStateWithLifecycle()
     val original = stringResource(R.string.original_of)
     val copyFrom by viewModel.copyFrom.collectAsStateWithLifecycle()
-    var fromStart by rememberSaveable { mutableStateOf(false) }
+    // Not kept when Android closes the app: by then the place in the file is on the record.
+    var fromStart by remember { mutableStateOf(false) }
     var paper by remember { mutableStateOf(Rect.Zero) }
     val grown = animateFloatAsState(if (stage == Stage.READING) 1f else 0f, tween(GROW, easing = Arrive), label = "page")
     val opening by remember { derivedStateOf { grown.value < 1f } }

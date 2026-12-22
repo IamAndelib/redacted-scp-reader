@@ -34,8 +34,9 @@ import kotlinx.coroutines.withContext
 sealed interface ReaderState {
     data object Loading : ReaderState
 
-    /** [resume] is where the reader stopped, if they started it; [revised] says the text changed since they opened it. */
-    data class Shown(val article: Article, val resume: Resume? = null, val revised: Boolean = false) : ReaderState
+    /** [resume] is where the reader stopped, if they started it; [revised] says the text changed since they opened it.
+     * Another [version] is another page from the wiki: rows and pixels of one mean nothing in the other. */
+    data class Shown(val article: Article, val resume: Resume? = null, val revised: Boolean = false, val version: Int = 0) : ReaderState
 
     data class Problem(val kind: ProblemKind) : ReaderState
 }
@@ -116,7 +117,7 @@ class ReaderViewModel @AssistedInject constructor(
     private suspend fun stateOf(slug: String, progress: ReadingProgress): ReaderState = when (val result = articles.open(slug)) {
         is ArticleResult.Ready -> {
             val article = result.article.run { copy(blocks = blocks.tidied()) }
-            ReaderState.Shown(article, progress.resume(article), result.revised)
+            ReaderState.Shown(article, progress.resume(article), result.revised, result.version)
         }
 
         ArticleResult.NotFound -> ReaderState.Problem(ProblemKind.NOT_FOUND)

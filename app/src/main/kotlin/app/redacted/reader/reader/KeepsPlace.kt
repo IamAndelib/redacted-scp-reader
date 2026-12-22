@@ -48,7 +48,14 @@ private fun spotAt(place: ReadingPlace, titles: Int, folds: Folds, rows: List<Pa
     }
 }
 
-private fun LazyListState.showsEnd() = layoutInfo.visibleItemsInfo.lastOrNull()?.key == END
+/**
+ * Whether what closes the file has reached the middle of the screen, or can't come higher. While it only shows below the
+ * last lines, those are still being read.
+ */
+private fun LazyListState.showsEnd(): Boolean {
+    val end = layoutInfo.visibleItemsInfo.lastOrNull()?.takeIf { it.key == END } ?: return false
+    return !canScrollForward || end.offset < layoutInfo.viewportEndOffset / 2
+}
 
 /** The item of the list where the reader goes on, when [titles] items stand above the [rows]. */
 internal fun Resume.placeIn(rows: List<PageRow>, titles: Int): Place {

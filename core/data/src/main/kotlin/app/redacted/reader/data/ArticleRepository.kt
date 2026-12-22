@@ -3,13 +3,14 @@ package app.redacted.reader.data
 import app.redacted.reader.model.Article
 import app.redacted.reader.parser.WikiPage
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 sealed interface ArticleResult {
-    /** [revised] says that the text changed since the reader last opened it. */
-    data class Ready(val article: Article, val revised: Boolean = false) : ArticleResult
+    /** [revised] says that the text changed since the reader last opened it. [version] is another for every other page the wiki sent. */
+    data class Ready(val article: Article, val revised: Boolean = false, val version: Int = 0) : ArticleResult
 
     data object NotFound : ArticleResult
 
@@ -51,7 +52,7 @@ internal class ArticleRepository(
         onPhone(slug) ?: when (val page = ask(slug)) {
             is PageResult.Page -> converted(page.slug, page.html)?.let {
                 keep(slug, page, it)
-                ArticleResult.Ready(it)
+                it
             } ?: ArticleResult.Failed
 
             PageResult.NotFound -> ArticleResult.NotFound
@@ -69,27 +70,31 @@ internal class ArticleRepository(
         val page = ask(slug) as? PageResult.Page ?: return kept.time
         val new = converted(page.slug, page.html) ?: return kept.time
         val old = recent[slug] ?: converted(kept.slug, kept.html)
-        keep(slug, page, new)
-        if (old != null && !new.readsAs(old)) withContext(Dispatchers.IO) { pages.markRevised(page.slug, true) }
+        // Also when the reader leaves the file now: a text that is newer always says so.
+        withContext(NonCancellable) {
+            keep(slug, page, new)
+            if (old != null && !new.article.readsAs(old.article)) withContext(Dispatchers.IO) { pages.markRevised(page.slug, true) }
+        }
         null
     }
 
     private suspend fun onPhone(slug: String): ArticleResult.Ready? {
-        val article = recent[slug] ?: withContext(Dispatchers.IO) { pages.read(slug) }?.let { page ->
+        val ready = recent[slug] ?: withContext(Dispatchers.IO) { pages.read(slug) }?.let { page ->
             converted(page.slug, page.html)?.also { recent.add(slug, it) }
         } ?: return null
-        return ArticleResult.Ready(article, withContext(Dispatchers.IO) { pages.isRevised(article.slug) })
+        return ready.copy(revised = withContext(Dispatchers.IO) { pages.isRevised(ready.article.slug) })
     }
 
     private suspend fun ask(slug: String) = withContext(Dispatchers.IO) { wiki }.page(slug)
 
-    private suspend fun keep(asked: String, page: PageResult.Page, article: Article) {
-        recent.add(asked, article)
+    private suspend fun keep(asked: String, page: PageResult.Page, ready: ArticleResult.Ready) {
+        recent.add(asked, ready)
         withContext(Dispatchers.IO) { pages.write(asked, page.slug, page.html) }
     }
 
-    private suspend fun converted(slug: String, html: String): Article? =
-        withContext(Dispatchers.Default) { converter.article(html, slug)?.named() }
+    private suspend fun converted(slug: String, html: String): ArticleResult.Ready? = withContext(Dispatchers.Default) {
+        converter.article(html, slug)?.let { ArticleResult.Ready(it.named(), version = html.hashCode()) }
+    }
 
     /** Naming the author is a condition of using the text, also when the page forgets to. */
     private fun Article.named() = if (credits.isEmpty()) copy(credits = facts.authorsOf(slug)) else this
@@ -104,20 +109,21 @@ internal class ArticleRepository(
 
 /** The last articles, under every address they were asked for. */
 private class Recent {
-    private val articles = object : LinkedHashMap<String, Article>(16, 0.75f, true) {
-        override fun removeEldestEntry(eldest: Map.Entry<String, Article>) = size > KEPT
+    private val articles = object : LinkedHashMap<String, ArticleResult.Ready>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: Map.Entry<String, ArticleResult.Ready>) = size > KEPT
     }
 
     /** Where the wiki forwards to, such as `scp-4000` to `taboo`. */
     private val forwards = mutableMapOf<String, String>()
 
     @Synchronized
-    operator fun get(slug: String): Article? = articles[forwards[slug] ?: slug]
+    operator fun get(slug: String): ArticleResult.Ready? = articles[forwards[slug] ?: slug]
 
     @Synchronized
-    fun add(asked: String, article: Article) {
-        articles[article.slug] = article
-        if (asked != article.slug) forwards[asked] = article.slug
+    fun add(asked: String, ready: ArticleResult.Ready) {
+        val slug = ready.article.slug
+        articles[slug] = ready
+        if (asked != slug) forwards[asked] = slug
     }
 
     private companion object {
