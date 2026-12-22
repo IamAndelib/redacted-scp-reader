@@ -165,7 +165,7 @@ private val OPERATORS = listOf("~=", "|=", "^=", "$=", "*=", "=")
 private fun wordIn(name: String, word: String) =
     ":is([$name=${quoted(word)}],[$name^=${quoted("$word ")}],[$name$=${quoted(" $word")}],[$name*=${quoted(" $word ")}])"
 
-/** The value after the operator, quotes and a case flag (` i`, ` s`) taken off; null if it isn't one value. */
+/** The value after the operator, quotes, escapes and a case flag (` i`, ` s`) taken off; null if it isn't one value. */
 private fun attributeValue(text: String): String? {
     val value = text.trim()
     val unquoted = when {
@@ -181,7 +181,7 @@ private fun attributeValue(text: String): String? {
             }
         }
     }
-    return unquoted
+    return unquoted?.let(::unescaped)
 }
 
 private val CASE_FLAGS = setOf("", "i", "s")

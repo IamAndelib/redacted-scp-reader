@@ -296,4 +296,10 @@ class StylesTest {
             assertEquals(display, "", page.gone("x"))
         }
     }
+
+    @Test
+    fun `an escaped character in an attribute test's quotes stands for itself`() {
+        val css = """.box:is([data-title="\{\${'$'}gate\}"]) a { display: none }"""
+        assertEquals("display", page(css, "<div class=box data-title=\"{${'$'}gate}\"><a id=x href=/>lamp</a></div>").gone("x"))
+    }
 }
