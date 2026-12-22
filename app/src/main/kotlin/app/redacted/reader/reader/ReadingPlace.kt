@@ -36,7 +36,7 @@ class ReadingPlace(start: Place) {
     /** Keeps [here] up to date. [type] is what sets the text's lines anew when it changes, besides the page's width. */
     internal suspend fun follow(type: () -> Any) {
         snapshotFlow { list.layoutInfo.visibleItemsInfo }.first { it.isNotEmpty() }
-        goTo(here)
+        putBack(here)
         var lines = list.layoutInfo.viewportSize.width to type()
         // Right after a jump the new item has no height yet. It counts as soon as it has one.
         snapshotFlow {

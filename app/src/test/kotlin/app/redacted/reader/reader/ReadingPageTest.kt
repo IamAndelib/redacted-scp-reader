@@ -172,6 +172,7 @@ class ReadingPageTest : ScreenTest() {
             up()
         }
         readMostOf("Word 8.")
+        straddlesTop("Word 8.", "read on")
         restore.emulateSavedInstanceStateRestore()
         straddlesTop("Word 8.", "after the page was built again")
     }
