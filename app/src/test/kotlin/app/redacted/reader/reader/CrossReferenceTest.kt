@@ -107,4 +107,12 @@ class CrossReferenceTest : ScreenTest() {
         state = ReaderState.Shown(Lamp.copy(slug = "scp-003"))
         screen.onNodeWithText("Access file").assertIsDisplayed()
     }
+
+    @Test
+    fun `a file whose title is on the list isn't called never assigned when its page is missing`() {
+        state = ReaderState.Problem(ProblemKind.NOT_FOUND)
+        openListed("scp-131")
+        screen.onNodeWithText("NO FILE ON RECORD").assertIsDisplayed()
+        screen.onNodeWithText("This number was never assigned.").assertDoesNotExist()
+    }
 }

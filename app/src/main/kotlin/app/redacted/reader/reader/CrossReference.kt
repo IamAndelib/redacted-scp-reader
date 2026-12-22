@@ -125,7 +125,13 @@ private fun FileLine(reference: Reference, from: String) =
             if (known.number != null && known.title.isNotEmpty() && !unassigned) {
                 Text(known.title, fontFamily = BookFont, fontSize = 17.sp, lineHeight = 23.sp)
             }
-            val facts = if (unassigned) stringResource(R.string.unassigned) else facts(reference.state)
+            // A file with a title on the list was assigned, whatever became of its page.
+            val isGone = known.title.isNotEmpty() && (reference.state as? ReaderState.Problem)?.kind == ProblemKind.NOT_FOUND
+            val facts = when {
+                unassigned -> stringResource(R.string.unassigned)
+                known.number != null && isGone -> stringResource(R.string.stamp_not_found)
+                else -> facts(reference.state)
+            }
             Text(
                 facts,
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite },
