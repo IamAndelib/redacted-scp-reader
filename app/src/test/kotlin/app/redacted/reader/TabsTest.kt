@@ -7,6 +7,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /** Where the tabs lead, with a word in place of each page. */
@@ -58,5 +59,11 @@ class TabsTest : ScreenTest() {
         tap(TopTab.SITE, "site")
         tap(TopTab.ARCHIVE, "series")
         tap(TopTab.ARCHIVE, "archive")
+    }
+
+    @Test
+    fun `the tabs at the side share the height of a phone held sideways, and never need more than there is`() {
+        assertEquals(12.9f, railRoom(363, 1f).value, 0.1f)
+        assertEquals(0f, railRoom(320, 2f).value, 0f)
     }
 }

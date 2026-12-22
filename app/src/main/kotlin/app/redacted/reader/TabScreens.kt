@@ -24,8 +24,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavBackStackEntry
@@ -66,9 +68,13 @@ internal fun TabScreens(onTab: (name: Int) -> Unit, onQuery: () -> Unit, onResum
     LaunchedEffect(tab) { tab?.let { onTab(it.label) } }
 
     val usual = NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(currentWindowAdaptiveInfoV2())
+    val low = liesLow()
+    val room = Modifier.padding(
+        vertical = if (low) railRoom(LocalConfiguration.current.screenHeightDp, LocalDensity.current.fontScale) else 0.dp,
+    )
     NavigationSuiteScaffold(
         // The library keeps the bar on a phone lying sideways, where it takes a third of the height.
-        layoutType = if (liesLow()) NavigationSuiteType.NavigationRail else usual,
+        layoutType = if (low) NavigationSuiteType.NavigationRail else usual,
         navigationSuiteItems = {
             TopTab.entries.forEach { tab ->
                 val selected = entry?.destination?.isIn(tab) == true
@@ -77,6 +83,7 @@ internal fun TabScreens(onTab: (name: Int) -> Unit, onQuery: () -> Unit, onResum
                     // The tab the reader is in already goes back to its own first screen.
                     onClick = { navController.choose(tab) },
                     icon = { Glyph(tab.icon, null) },
+                    modifier = room,
                     label = { TabLabel(stringResource(tab.label)) },
                 )
             }
@@ -84,6 +91,17 @@ internal fun TabScreens(onTab: (name: Int) -> Unit, onQuery: () -> Unit, onResum
     ) {
         TabPages(navController, Modifier.clearBelow(), onQuery, onResume, onOpen)
     }
+}
+
+/**
+ * The room above and below each tab of the rail, so that they spread over a [height] in dp: by itself the rail crowds them
+ * at the top. A tab is an icon and one line of text that grows with [fontScale]; what they need comes first.
+ */
+internal fun railRoom(height: Int, fontScale: Float): Dp {
+    val tabs = TopTab.entries.size
+    val tab = 44 + 16 * fontScale
+    // The rail's own room: 4 dp at both ends and between the tabs.
+    return ((height - tabs * tab - (tabs + 1) * 4) / (2 * tabs)).coerceIn(0f, 16f).dp
 }
 
 private val Covered: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
