@@ -5,7 +5,6 @@ import org.jsoup.nodes.Element
 
 /** Past this far to the left, indented text is out of sight (the old way to put a picture in place of words). */
 private const val AWAY = -999.0
-private const val EM = 16.0
 
 /** What the inherited properties do to an element's own text. */
 internal data class TextLook(
@@ -83,7 +82,7 @@ internal class Looks(private val cascade: Cascade, private val keyframes: Set<St
     fun placed(element: Element): String? = when {
         element.get("position", null, false) in setOf("absolute", "fixed") -> "position"
         element.get("order", null, false)?.toDoubleOrNull()?.let { it != 0.0 } == true -> "order"
-        element.get("grid-placement", null, false)?.let { it != "auto" && it !in WIDE } == true -> "grid"
+        element.get("grid-placement", null, false)?.let { it != "auto" && it !in WIDE_KEYWORDS } == true -> "grid"
         element.get("flex-direction", null, false)?.contains("reverse") == true -> "reverse"
         else -> null
     }
@@ -95,8 +94,6 @@ internal class Looks(private val cascade: Cascade, private val keyframes: Set<St
     private fun animated(element: Element, engaged: Boolean, pseudo: String?): Boolean =
         cascade.value(element, "animation-name", pseudo, engaged)?.split(' ', ',')?.any { it.trim() in keyframes } == true
 }
-
-private val WIDE = setOf("initial", "inherit", "unset", "revert", "revert-layer")
 
 /** An inherited property: the parent's look unless the element sets its own. */
 private fun inherited(value: String?, parent: Boolean, own: (String) -> Boolean): Boolean = when (value) {

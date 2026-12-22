@@ -14,6 +14,7 @@ internal data class Weight(val tier: Int, val specificity: Specificity, val orde
         /** The browser's own rule for the `hidden` attribute, under every rule of the page. */
         const val BROWSER = 0
 
+        /** The tier of a declaration: own style above rules, `!important` above both; layered rules lose, unless important. */
         fun of(important: Boolean, layered: Boolean, own: Boolean): Int = when {
             own -> if (important) OWN_IMPORTANT else OWN
             important -> if (layered) LAYERED_IMPORTANT else IMPORTANT
@@ -88,7 +89,7 @@ private class Matcher(private val root: Element) {
         // After every rule of the page, and the later of two declarations wins.
         readOwnStyle(element.attr("style")).forEachIndexed { index, declaration ->
             for ((property, value) in longhands(declaration)) {
-                if (property == "display" && left(element)) continue
+                if (property == "display" && keepsOwnDisplay(element)) continue
                 val tier = Weight.of(declaration.important, layered = false, own = true)
                 add(element, Applied(property, value, Weight(tier, Specificity.NONE, OWN_ORDER + index), null, true, true))
             }
@@ -96,10 +97,10 @@ private class Matcher(private val root: Element) {
     }
 
     /** The wiki's own folds and tabs open and close by their own style: their fold and tabs read them. */
-    private fun left(element: Element) = element.hasClass("collapsible-block-unfolded") || element.id().startsWith("wiki-tab-")
+    private fun keepsOwnDisplay(element: Element) = element.hasClass("collapsible-block-unfolded") || element.id().startsWith("wiki-tab-")
 
     private fun add(element: Element, applied: Applied) {
-        if (applied.property == "display" && left(element) && applied.weight.tier < Weight.of(true, false, false)) return
+        if (applied.property == "display" && keepsOwnDisplay(element) && applied.weight.tier < Weight.of(true, false, false)) return
         byElement.getOrPut(element) { mutableListOf() } += applied
     }
 

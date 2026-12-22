@@ -18,7 +18,9 @@ private val GRID_PLACEMENT = setOf(
     "grid-column-start",
     "grid-column-end",
 )
-private val WIDE_KEYWORDS = setOf("initial", "inherit", "unset", "revert", "revert-layer")
+
+/** The words every property takes: `inherit`, `initial` and the like. */
+internal val WIDE_KEYWORDS = setOf("initial", "inherit", "unset", "revert", "revert-layer")
 private val SIZE_WORDS = setOf(
     "xx-small", "x-small", "small", "medium", "large", "x-large", "xx-large", "xxx-large", "smaller", "larger",
 )

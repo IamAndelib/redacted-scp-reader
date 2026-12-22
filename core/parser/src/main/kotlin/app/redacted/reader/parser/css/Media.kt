@@ -4,7 +4,6 @@ package app.redacted.reader.parser.css
 private const val WIDTH = 400.0
 private const val HEIGHT = 800.0
 private const val DOTS_PER_PIXEL = 2.75
-private const val EM = 16.0
 
 /**
  * Whether a media query list matches the phone. A query that names something unknown doesn't match, also under
@@ -122,11 +121,10 @@ private fun or(a: Boolean?, b: Boolean?) = if (a == true || b == true) {
 private fun feature(text: String): Boolean? {
     if (':' in text) {
         val (name, value) = text.split(':', limit = 2).map { it.trim() }
+        val plain = name.removePrefix("-webkit-")
         return when {
-            name.startsWith("min-") -> compare(name.removePrefix("min-"), value) { it >= 0 }
-            name.startsWith("max-") -> compare(name.removePrefix("max-"), value) { it <= 0 }
-            name.startsWith("-webkit-min-") -> compare(name.removePrefix("-webkit-min-"), value) { it >= 0 }
-            name.startsWith("-webkit-max-") -> compare(name.removePrefix("-webkit-max-"), value) { it <= 0 }
+            plain.startsWith("min-") -> compare(plain.removePrefix("min-"), value) { it >= 0 }
+            plain.startsWith("max-") -> compare(plain.removePrefix("max-"), value) { it <= 0 }
             else -> discrete(name, value) ?: compare(name, value) { it == 0 }
         }
     }
@@ -134,7 +132,7 @@ private fun feature(text: String): Boolean? {
     return when (text) {
         "width", "height", "device-width", "device-height", "aspect-ratio", "orientation", "color", "pointer",
         "any-pointer", "resolution", "scripting", "update", "prefers-reduced-motion", "prefers-color-scheme",
-        -> discrete(text, null) ?: true
+        -> true
 
         "hover", "any-hover", "monochrome", "grid", "forced-colors", "inverted-colors", "prefers-contrast" -> false
 
@@ -143,7 +141,7 @@ private fun feature(text: String): Boolean? {
 }
 
 /** Features with a word for a value; null when [name] is not one of them. */
-private fun discrete(name: String, value: String?): Boolean? {
+private fun discrete(name: String, value: String): Boolean? {
     val phone = mapOf(
         "orientation" to "portrait",
         "hover" to "none",
@@ -162,7 +160,7 @@ private fun discrete(name: String, value: String?): Boolean? {
         "dynamic-range" to "standard",
     )
     val has = phone[name] ?: return null
-    return value == null || value == has
+    return value == has
 }
 
 /** The phone's value of a feature with a size, a ratio or a number; null when it has none. */

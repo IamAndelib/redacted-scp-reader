@@ -1,11 +1,14 @@
 package app.redacted.reader.parser.css
 
-/**
- * Small readers of CSS text shared by the style, selector and media readers. Non-breaking spaces count as spaces: the
- * wiki turns them into spaces when it puts a page's CSS into the page.
- */
+// Small readers of CSS text shared by the style, selector and media readers.
+
+/** The pixels of one `em`, a browser's default font size. */
+internal const val EM = 16.0
+
+/** A space in CSS. Non-breaking spaces count: the wiki turns them into spaces when it puts a page's CSS into the page. */
 internal fun Char.isCssSpace() = this == ' ' || this == '\t' || this == '\n' || this == '\r' || this == '\u000C' || this == '\u00A0'
 
+/** A letter of a CSS name: letters, digits, `-`, `_` and anything past ASCII. */
 internal fun Char.isNameChar() = isLetterOrDigit() || this == '-' || this == '_' || code >= 0x80
 
 /** The index just past the name that starts at [from], escapes included. */

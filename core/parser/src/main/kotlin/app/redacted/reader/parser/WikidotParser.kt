@@ -218,8 +218,6 @@ class WikidotParser(credits: List<PictureCredit> = emptyList(), private val styl
 
         element.classNames().isEmpty() && clipping(element) != null -> listOf(clipping(element)!!)
 
-        element.classNames().isEmpty() || element.hasClass("footer-wikiwalk-nav") -> generalBox(element)
-
         else -> generalBox(element)
     }
 

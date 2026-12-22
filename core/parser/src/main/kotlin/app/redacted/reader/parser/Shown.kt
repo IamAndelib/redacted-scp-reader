@@ -10,8 +10,7 @@ import org.jsoup.nodes.Element
 /** A part the reader can't draw, with a hint to find it in the original: its first words, or else its picture. */
 internal fun withheld(element: Element): Block.Unsupported {
     val words = element.shownText().replace(Regex("\\s+"), " ").trim()
-    val picture = element.selectFirst("img[src]")?.attr("src")?.substringAfterLast('/')?.substringBefore('?')?.ifBlank { null }
-        ?: element.takeIf { it.normalName() == "img" }?.attr("src")?.substringAfterLast('/')?.ifBlank { null }
+    val picture = (element.selectFirst("img[src]") ?: element.takeIf { it.normalName() == "img" })?.fileName()?.ifBlank { null }
     val hint = when {
         words.length >= FEW_WORDS -> words.take(HINT).trimEnd()
         picture != null -> picture
@@ -39,8 +38,11 @@ internal fun offered(element: Element): List<Block> = if (element.showsNothing()
 internal fun Element.showsNothing(): Boolean {
     val pictures = select("img")
     return text().isBlank() && pictures.isNotEmpty() && select("iframe, video, audio, svg, canvas, object, embed").isEmpty() &&
-        pictures.all { SeeThrough.matches(it.attr("src").substringAfterLast('/').substringBefore('?')) }
+        pictures.all { SeeThrough.matches(it.fileName()) }
 }
+
+/** The name of the file a picture shows, without its folder and query. */
+private fun Element.fileName(): String = attr("src").substringAfterLast('/').substringBefore('?')
 
 private val SeeThrough = Regex("""(?:[\w.-]*[-_])?(?:blank|transparent|spacer|clear|pixel)\.(?:png|gif)""", RegexOption.IGNORE_CASE)
 

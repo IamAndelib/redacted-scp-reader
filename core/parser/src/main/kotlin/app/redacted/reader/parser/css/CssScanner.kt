@@ -66,6 +66,7 @@ internal class CssScanner(val text: String) {
         if (isNotEmpty() && last() != ' ') append(' ')
     }
 
+    /** Moves past spaces and comments. */
     fun skipSpace() {
         while (at < text.length) {
             when {

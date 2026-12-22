@@ -22,6 +22,7 @@ internal class StyleReader(text: String) {
     private var kept = 0
     private var skipped = if (text.length > LONGEST_TEXT) 1 else 0
 
+    /** The whole text as a style sheet: its rules in order, and how many were skipped. */
     fun read(): StyleSheet {
         readRules(layered = false, depth = 0)
         return StyleSheet(slots.filterNotNull(), keyframes, skipped)
@@ -167,8 +168,7 @@ internal class StyleReader(text: String) {
         }
         val inLayer = layered || name == "layer"
         when {
-            !applies -> scan.skipBlock()
-            depth >= DEEPEST_BLOCKS -> scan.skipBlock()
+            !applies || depth >= DEEPEST_BLOCKS -> scan.skipBlock()
             parents == null -> readRules(inLayer, depth + 1)
             else -> readDeclarations(parents, inLayer, depth + 1)
         }

@@ -50,22 +50,25 @@ private class Translator(private val text: String) {
         return outcome ?: Translated.Query(rest.toString(), engaged.toString())
     }
 
+    /** An attribute test, `[name op value]`; a test that isn't CSS makes the whole selector unknown. */
+    private fun bracket() {
+        val end = text.closingEnd(i)
+        val test = attribute(text.substring(i + 1, end - 1))
+        if (test == null) {
+            fail(Translated.Unknown)
+        } else {
+            both(test)
+            i = end
+        }
+    }
+
     private fun step() {
         when (text[i]) {
             '\\' -> copy(minOf(i + 2, text.length))
-
             '"', '\'' -> copy(text.stringEnd(i))
-
-            '[' -> text.closingEnd(i).let { end ->
-                both(attribute(text.substring(i + 1, end - 1)) ?: return fail(Translated.Unknown))
-                i =
-                    end
-            }
-
+            '[' -> bracket()
             ':' -> pseudoClass()
-
             '.' -> className()
-
             else -> copy(i + 1)
         }
     }
