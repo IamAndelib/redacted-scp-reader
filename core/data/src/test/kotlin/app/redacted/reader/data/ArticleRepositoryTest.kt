@@ -209,4 +209,19 @@ class ArticleRepositoryTest {
     private companion object {
         const val DAY = 24 * 60 * 60 * 1000L
     }
+
+    @Test
+    fun `a new text that doesn't fit on a full phone leaves the old one, which isn't called new`() = runBlocking {
+        wiki.answer(body = completePage("SCP-173"))
+        repository.ready()
+        now += DAY
+        // Nothing can be written beside the kept page.
+        File(phone.root, "pages/scp-173.html.gz.new/in the way").mkdirs()
+        wiki.answer(body = completePage("SCP-173").replace("It hums.", "It hums louder."))
+        repository.refresh("scp-173")
+        for (source in listOf(repository, offline())) {
+            assertFalse("$source", "louder" in source.ready().article.blocks.toString())
+            assertFalse("$source", source.ready().revised)
+        }
+    }
 }

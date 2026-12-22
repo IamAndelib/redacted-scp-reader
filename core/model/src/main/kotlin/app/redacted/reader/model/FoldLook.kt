@@ -4,7 +4,7 @@ private val Warnings = Regex(
     """\b(DO NOT|WARNING|RESTRICTED|CLASSIFIED|CLEARANCE|AUTHORI[SZ]ED|MEMETIC|""" +
         """COGNITO\w*|INFOHAZARD\w*|HAZARD\w*|DANGER\w*|CAUTION|LEVEL [0-9])\b""",
 )
-private val Bracketed = Regex("""^\s*[<\[].*\bACCESS\b.*[>\]]\s*$""")
+private val Bracketed = Regex("""^\s*[<\[].*(?<![\p{L}\p{N}_])ACCESS(?![\p{L}\p{N}_]).*[>\]]\s*$""")
 
 /** Whether a fold's label warns the reader off, so the fold should look like it. */
 fun isWarning(label: String): Boolean = label.uppercase().let { Warnings.containsMatchIn(it) || Bracketed.matches(it) }

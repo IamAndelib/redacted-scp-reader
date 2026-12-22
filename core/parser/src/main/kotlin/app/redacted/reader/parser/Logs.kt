@@ -202,7 +202,7 @@ private fun titleOf(block: Block): String? {
     return bold.spans.plainText().trim().takeIf { it.length <= 80 && Named.containsMatchIn(it) && !Markers.matches(it) }
 }
 
-private val Markers = Regex("""[\[<(«{\-\s]*(begin|end|start|stop|resume|pause)\b[^.]{0,40}""", RegexOption.IGNORE_CASE)
+private val Markers = Regex("""[\[<(«{\-\s]*(begin|end|start|stop|resume|pause)(?![\p{L}\p{N}_])[^.]{0,40}""", RegexOption.IGNORE_CASE)
 private val Ends = setOf("end", "stop", "pause")
 private val Named = Regex(
     """\b(log|interview|transcript|transcription|recording|audio|video|interrogation|conversation|exchange)\b""",

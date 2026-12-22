@@ -8,6 +8,7 @@ import app.redacted.reader.data.ArchiveSource
 import app.redacted.reader.data.ArticleResult
 import app.redacted.reader.data.ArticleSource
 import app.redacted.reader.data.Opened
+import app.redacted.reader.data.ReadingRecord
 import app.redacted.reader.data.SettingsSource
 import app.redacted.reader.data.ShippedFacts
 import app.redacted.reader.model.Article
@@ -284,5 +285,34 @@ class ReaderViewModelTest {
         runCurrent()
         assertEquals(listOf(9), (second.state.value as ReaderState.Shown).resume?.path)
         assertEquals("scp-173", refreshed.first())
+    }
+
+    @Test
+    fun `a file that is left while it goes on the record is there with how far it was read`() = runTest(main) {
+        val phone = CompletableDeferred<Unit>()
+        val slow = object : ReadingRecord by record {
+            override suspend fun open(slug: String, objectClass: ObjectClass?) {
+                phone.await()
+                record.open(slug, objectClass)
+            }
+        }
+        val long = article.copy(blocks = List(20) { Block.Paragraph(listOf(Span.Text("The lamp of shelf $it hums."))) })
+        val viewModel = ReaderViewModel(
+            { ArticleResult.Ready(long) },
+            settings,
+            slow,
+            stackSource,
+            SavedStateHandle(),
+            Background(main),
+            "scp-173",
+        )
+        val store = ViewModelStore().apply { put("reader", viewModel) }
+        runCurrent()
+        viewModel.reached(ReachedPlace(listOf(10), 0f, emptyList(), false))
+        runCurrent()
+        store.clear()
+        phone.complete(Unit)
+        runCurrent()
+        assertEquals(45, record.log.value.single().progress?.percent)
     }
 }

@@ -44,7 +44,7 @@ internal fun Element.showsNothing(): Boolean {
 /** The name of the file a picture shows, without its folder and query. */
 private fun Element.fileName(): String = attr("src").substringAfterLast('/').substringBefore('?')
 
-private val SeeThrough = Regex("""(?:[\w.-]*[-_])?(?:blank|transparent|spacer|clear|pixel)\.(?:png|gif)""", RegexOption.IGNORE_CASE)
+private val SeeThrough = Regex("""(?:[A-Za-z0-9_.-]*[-_])?(?:blank|transparent|spacer|clear|pixel)\.(?:png|gif)""", RegexOption.IGNORE_CASE)
 
 /** Shorter than this, a part's words may well stand elsewhere on the page too. */
 private const val FEW_WORDS = 12

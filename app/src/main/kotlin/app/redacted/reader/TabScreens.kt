@@ -50,7 +50,7 @@ import app.redacted.reader.orientation.OrientationScreen
 import app.redacted.reader.record.LogScreen
 import app.redacted.reader.site.SiteScreen
 
-private enum class TopTab(val route: Any, @param:StringRes val label: Int, val icon: String) {
+internal enum class TopTab(val route: Any, @param:StringRes val label: Int, val icon: String) {
     SITE(Site, R.string.tab_site, Glyphs.SITE),
     ARCHIVE(Archive, R.string.tab_archive, Glyphs.ARCHIVE),
     ORIENTATION(Orientation, R.string.tab_orientation, Glyphs.ORIENTATION),
@@ -75,10 +75,7 @@ internal fun TabScreens(onTab: (name: Int) -> Unit, onQuery: () -> Unit, onResum
                 item(
                     selected = selected,
                     // The tab the reader is in already goes back to its own first screen.
-                    onClick = {
-                        // From the Site page the last opened files are open without the archive below them.
-                        if (!selected || !navController.popBackStack(tab.route, inclusive = false)) navController.show(tab)
-                    },
+                    onClick = { navController.choose(tab) },
                     icon = { Glyph(tab.icon, null) },
                     label = { TabLabel(stringResource(tab.label)) },
                 )
@@ -152,6 +149,18 @@ private fun NavDestination.isIn(tab: TopTab) = hierarchy.any { it.hasRoute(tab.r
 
 /** A page of its own within the archive. */
 private fun NavDestination.isInArchive() = hasRoute<SeriesFiles>() || hasRoute<LastOpened>()
+
+/** What a tap on [tab] does. The tab the reader is in already goes back to its own first screen. */
+internal fun NavController.choose(tab: TopTab) {
+    // The Site page is always the lowest one. What lies on it belongs to other tabs, which find it again.
+    if (tab == TopTab.SITE) {
+        popBackStack(tab.route, inclusive = false, saveState = true)
+        return
+    }
+    val isHere = currentDestination?.isIn(tab) == true
+    // From the Site page the last opened files are open without the archive below them.
+    if (!isHere || !popBackStack(tab.route, inclusive = false)) show(tab)
+}
 
 /** Each tab keeps what was open in it. */
 private fun NavController.show(tab: TopTab) = navigate(tab.route) {

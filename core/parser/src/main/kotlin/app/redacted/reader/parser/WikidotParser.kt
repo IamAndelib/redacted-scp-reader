@@ -12,8 +12,11 @@ import org.jsoup.nodes.Node
 import org.jsoup.nodes.TextNode
 import org.jsoup.parser.Parser
 
-/** "⚠️ content warning ↑", which many pages have under their box about the file. */
-private val Pointer = Regex("""\W*(content|spoiler) warning\s*↑\W*""", RegexOption.IGNORE_CASE)
+/**
+ * "⚠️ content warning ↑", which many pages have under their box about the file. Not `\W`: Android counts the invisible
+ * character that makes ⚠ a colored picture as part of a word, Java on a PC doesn't.
+ */
+private val Pointer = Regex("""[^\p{L}\p{N}]*(content|spoiler) warning\s*↑[^\p{L}\p{N}]*""", RegexOption.IGNORE_CASE)
 
 /**
  * Most pages are up to 30 levels deep, a few over 100, and the wiki's frame adds 8. What lies deeper than this moves

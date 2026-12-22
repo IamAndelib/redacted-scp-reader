@@ -193,4 +193,13 @@ class ReadingRecordTest {
         assertEquals(emptyList<LogEntry>(), record.log.first())
         assertNull(record.mark("scp-002"))
     }
+
+    @Test
+    fun `a place that is noted after the log was cleared doesn't stay`() = runTest {
+        val record = record(store())
+        record.open("scp-002", null)
+        record.forgetOpened()
+        record.read("scp-002", Progress(30, 4), stopped)
+        assertNull(record.mark("scp-002"))
+    }
 }

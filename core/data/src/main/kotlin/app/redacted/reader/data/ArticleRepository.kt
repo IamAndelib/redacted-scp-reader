@@ -51,7 +51,8 @@ internal class ArticleRepository(
         // It can have come while this one waited.
         onPhone(slug) ?: when (val page = ask(slug)) {
             is PageResult.Page -> converted(page.slug, page.html)?.let {
-                keep(slug, page, it)
+                recent.add(slug, it)
+                keep(slug, page)
                 it
             } ?: ArticleResult.Failed
 
@@ -72,8 +73,10 @@ internal class ArticleRepository(
         val old = recent[slug] ?: converted(kept.slug, kept.html)
         // Also when the reader leaves the file now: a text that is newer always says so.
         withContext(NonCancellable) {
-            keep(slug, page, new)
+            // Without room for it the old text stays, here as after a restart, and is asked about again.
+            if (!keep(slug, page)) return@withContext
             if (old != null && !new.article.readsAs(old.article)) withContext(Dispatchers.IO) { pages.markRevised(page.slug, true) }
+            recent.add(slug, new)
         }
         null
     }
@@ -87,10 +90,8 @@ internal class ArticleRepository(
 
     private suspend fun ask(slug: String) = withContext(Dispatchers.IO) { wiki }.page(slug)
 
-    private suspend fun keep(asked: String, page: PageResult.Page, ready: ArticleResult.Ready) {
-        recent.add(asked, ready)
+    private suspend fun keep(asked: String, page: PageResult.Page): Boolean =
         withContext(Dispatchers.IO) { pages.write(asked, page.slug, page.html) }
-    }
 
     private suspend fun converted(slug: String, html: String): ArticleResult.Ready? = withContext(Dispatchers.Default) {
         converter.article(html, slug)?.let { ArticleResult.Ready(it.named(), version = html.hashCode()) }

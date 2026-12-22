@@ -51,7 +51,7 @@ fun Block.Paragraph.named(): NamedText? {
     return NamedText(name, listOf(Span.Text(start.text.trimStart(':', ' ', '\u00A0', '\n'))) + rest.drop(1), title)
 }
 
-private val FactName = Regex("""(?:item|object|scp)\s*(?:#|no\.|number|class(?:ification)?)\W*""", RegexOption.IGNORE_CASE)
+private val FactName = Regex("""(?:item|object|scp)\s*(?:#|no\.|number|class(?:ification)?)[^\p{L}\p{N}]*""", RegexOption.IGNORE_CASE)
 private const val LONGEST_FACT = 160
 
 /** Whether this is the line with the number or the class, as every file has. */

@@ -69,6 +69,9 @@ class ReaderViewModel @AssistedInject constructor(
     private val current = MutableStateFlow<ReaderState>(ReaderState.Loading)
     val state: StateFlow<ReaderState> = current.asStateFlow()
     private var loading: Job? = null
+
+    /** Done once the shown file is on the record. */
+    private val noted = Job()
     private val progress = ReadingProgress(record, background, slug)
 
     private val copy = MutableStateFlow<Long?>(null)
@@ -96,7 +99,11 @@ class ReaderViewModel @AssistedInject constructor(
         loading = viewModelScope.launch {
             val state = stateOf(slug, progress)
             current.value = state
-            if (state is ReaderState.Shown) record.open(slug, state.article.classes.firstOrNull()?.main)
+            // Also when the reader leaves at once: a file they saw is on the record.
+            if (state is ReaderState.Shown) {
+                withContext(NonCancellable) { record.open(slug, state.article.classes.firstOrNull()?.main) }
+                noted.complete()
+            }
             // Only now, so that the file itself doesn't share the connection with ten lists; apart, so that it can be tried again.
             viewModelScope.launch {
                 if (state is ReaderState.Shown) copy.value = articles.refresh(slug)
@@ -107,7 +114,13 @@ class ReaderViewModel @AssistedInject constructor(
 
     /** The page came to rest at [spot], or is being left: then this still ends what it began. */
     fun reached(spot: ReachedPlace) {
-        viewModelScope.launch { withContext(NonCancellable) { progress.reached(spot) } }
+        viewModelScope.launch {
+            withContext(NonCancellable) {
+                // How far they are is noted beside the file, which has to be on the record first.
+                noted.join()
+                progress.reached(spot)
+            }
+        }
     }
 
     fun change(settings: (ReaderSettings) -> ReaderSettings) {

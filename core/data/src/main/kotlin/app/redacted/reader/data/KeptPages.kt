@@ -1,6 +1,7 @@
 package app.redacted.reader.data
 
 import app.redacted.reader.model.isSlug
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.util.zip.GZIPInputStream
@@ -32,18 +33,14 @@ internal class KeptPages(folder: () -> File, private val clock: () -> Long) {
         }
     }
 
-    /** Keeps the page [slug], which the wiki also gives for the address [asked]. */
+    /** Keeps the page [slug], which the wiki also gives for the address [asked]. False when the phone has no room for it. */
     @Synchronized
-    fun write(asked: String, slug: String, html: String) {
-        val isKept = page(slug).replaceSafely { file ->
-            GZIPOutputStream(file).run {
-                write(html.toByteArray())
-                // Not closed here: the file still has to reach the disk.
-                finish()
-            }
-        }
+    fun write(asked: String, slug: String, html: String): Boolean {
+        val small = ByteArrayOutputStream().apply { GZIPOutputStream(this).use { it.write(html.toByteArray()) } }
+        val isKept = page(slug).replaceSafely { small.writeTo(it) }
         if (isKept) page(slug).setLastModified(clock())
         if (asked != slug) forward(asked).replaceSafely { it.write(slug.toByteArray()) }
+        return isKept
     }
 
     /** Whether the text changed since the reader last had it. */

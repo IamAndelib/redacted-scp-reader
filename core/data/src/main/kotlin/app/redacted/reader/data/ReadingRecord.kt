@@ -86,9 +86,11 @@ internal class SavedRecord(private val store: DataStore<Preferences>, private va
     override suspend fun mark(slug: String): ReadingMark? = withContext(Dispatchers.IO) { marks.read(slug) }
 
     override suspend fun read(slug: String, progress: Progress, mark: ReadingMark?) {
+        // Not on the record any more: the reader cleared it while this was on its way.
+        val entry = log.first().find { it.slug == slug } ?: return
         withContext(Dispatchers.IO) { marks.write(slug, mark) }
         // Every file ever opened is on this list: it is written again only when it says something else.
-        if (log.first().find { it.slug == slug }?.progress == progress) return
+        if (entry.progress == progress) return
         write { all ->
             all[OPENED] = all.lines(OPENED).joinToString("\n") { if (it.isOf(slug)) logEntry(it).copy(progress = progress).line() else it }
         }
@@ -105,8 +107,9 @@ internal class SavedRecord(private val store: DataStore<Preferences>, private va
     override suspend fun forgetQueries() = change { emptyList() }
 
     override suspend fun forgetOpened() {
-        withContext(Dispatchers.IO) { marks.forgetAll() }
+        // In this order: a place that is noted meanwhile finds its file gone.
         write { it -= OPENED }
+        withContext(Dispatchers.IO) { marks.forgetAll() }
     }
 
     override suspend fun show(view: ArchiveView) {
