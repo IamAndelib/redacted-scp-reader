@@ -53,6 +53,8 @@ the old one and then put in its place (`replaceSafely`), so a stop halfway or a 
   Clearing the history takes the places with it; the pages stay.
 - **Files of other wikis** (`outsideFile`), such as the branches in other languages, open as web pages. They are on the log by
   their address, as `other-wiki.wikidot.com/scp-000`, once the page came up. No copy of them is kept.
+- **Wiki pages in the web view** get the app's own touches (`PAGE_TOUCHES`): known causes of a page wider than the screen are
+  styled away (`FIT_CSS`), and whatever is still too wide is found by measuring (`KEEP_IN`), again after each change.
 
 ## How a file is found
 
