@@ -40,6 +40,7 @@ import app.redacted.reader.model.Block
 import app.redacted.reader.model.LogField
 import app.redacted.reader.model.LogLine
 import app.redacted.reader.model.Span
+import app.redacted.reader.model.mapText
 import app.redacted.reader.model.plainText
 
 private val LogText = TextStyle(fontFamily = FactFont, fontSize = 14.sp, lineHeight = 21.sp)
@@ -84,14 +85,18 @@ internal fun LogView(log: Block.Log, actions: BlockActions, modifier: Modifier =
                                 ),
                             )
                         }
-                        val label = @Composable { m: Modifier -> Text(field.label, m, style = LogLabel, color = who ?: accent) }
+                        val label = @Composable { m: Modifier ->
+                            LogName(field.label, field.written, actions, LogLabel.copy(color = who ?: accent), m)
+                        }
+                        // Read out as one, unless the label has a link or a footnote of its own to open.
+                        val read = if (field.written.isEmpty()) Modifier.semantics(mergeDescendants = true) {} else Modifier
                         if (tall) {
-                            Column(Modifier.padding(vertical = 5.dp).semantics(mergeDescendants = true) {}) {
+                            Column(Modifier.padding(vertical = 5.dp).then(read)) {
                                 label(Modifier)
                                 value(Modifier)
                             }
                         } else {
-                            Row(Modifier.padding(vertical = 5.dp).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.padding(vertical = 5.dp).then(read), Arrangement.spacedBy(8.dp)) {
                                 label(Modifier.width(104.dp))
                                 value(Modifier.weight(1f))
                             }
@@ -102,7 +107,7 @@ internal fun LogView(log: Block.Log, actions: BlockActions, modifier: Modifier =
             }
             log.lines.forEach { line ->
                 when (line) {
-                    is LogLine.Marker -> Marker(line.text, accent)
+                    is LogLine.Marker -> Marker(line, accent, actions)
 
                     is LogLine.Said -> Said(line, speakerColor(speakers.indexOf(line.speaker)), actions)
 
@@ -125,26 +130,48 @@ private fun Said(line: LogLine.Said, color: Color, actions: BlockActions) {
         Modifier.fillMaxWidth().drawBehind { drawRect(color, size = Size(5.dp.toPx(), size.height)) }.padding(start = 17.dp),
         Arrangement.spacedBy(2.dp),
     ) {
-        if (!line.continued) Text(line.speaker.uppercase(), Modifier.clearAndSetSemantics {}, style = LogLabel, color = color)
-        // A screen reader hears who speaks with the words.
-        val aloud = if (line.continued) line.spans else listOf(Span.Text("${line.speaker}: ")) + line.spans
+        // A screen reader hears who speaks with the words; a name with a link or a footnote on its own, to be opened.
+        val alone = line.written.isNotEmpty()
+        val heard = if (alone) Modifier else Modifier.clearAndSetSemantics {}
+        if (!line.continued) LogName(line.speaker, line.written, actions, LogLabel.copy(color = color), heard, capitals = true)
+        val aloud = if (line.continued || alone) line.spans else listOf(Span.Text("${line.speaker}: ")) + line.spans
         SpanText(line.spans, actions, style = LogText, aloud = aloud)
+    }
+}
+
+/** A name in the log: [plain], or as the page has it [written], with its links and footnote numbers. */
+@Composable
+private fun LogName(
+    plain: String,
+    written: List<Span>,
+    actions: BlockActions,
+    style: TextStyle,
+    modifier: Modifier = Modifier,
+    capitals: Boolean = false,
+) {
+    val look = { text: String -> if (capitals) text.uppercase() else text }
+    if (written.isEmpty()) {
+        Text(look(plain), modifier, style = style)
+    } else {
+        SpanText(remember(written, capitals) { written.mapText(look) }, actions, modifier, style, aloud = written)
     }
 }
 
 /** BEGIN LOG and END LOG, in the page's own words, between two dashed rules. */
 @Composable
-private fun Marker(text: String, color: Color) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-    val dashes = PathEffect.dashPathEffect(floatArrayOf(12f, 8f))
-    val rule = @Composable { m: Modifier ->
-        Canvas(m.height(2.dp)) {
-            drawLine(color, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), size.height, pathEffect = dashes)
+private fun Marker(line: LogLine.Marker, color: Color, actions: BlockActions) =
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        val dashes = PathEffect.dashPathEffect(floatArrayOf(12f, 8f))
+        val rule = @Composable { m: Modifier ->
+            Canvas(m.height(2.dp)) {
+                drawLine(color, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), size.height, pathEffect = dashes)
+            }
         }
+        rule(Modifier.weight(1f))
+        val heard = if (line.written.isEmpty()) Modifier.semantics { contentDescription = line.text } else Modifier
+        LogName(line.text, line.written, actions, LogLabel.copy(color = color, letterSpacing = 1.sp), heard)
+        rule(Modifier.weight(1f))
     }
-    rule(Modifier.weight(1f))
-    Text(text, Modifier.semantics { contentDescription = text }, style = LogLabel.copy(letterSpacing = 1.sp), color = color)
-    rule(Modifier.weight(1f))
-}
 
 /**
  * The speaker that a role in the log's head names (Interviewer, Subject…), by a word of their name; null for other

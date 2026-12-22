@@ -233,6 +233,22 @@ class ReadingPictures : Screenshots() {
         screenshot("log-${if (dark) "dark" else "light"}", dark = dark) { Page(listOf(bold("Addendum:"), log)) }
     }
 
+    /** Footnote numbers and links in the log's names and markers, beside plain ones. */
+    @Test
+    fun interviewLogWithNotes() = listOf(true, false).forEach { dark ->
+        val noted = Block.Log(
+            fields = listOf(LogField("Foreword", words("Held at night."), listOf(Span.Text("Foreword"), Span.FootnoteRef(1)))),
+            lines = listOf(
+                LogLine.Marker("<Begin Log>", listOf(Span.Text("<Begin Log>"), Span.FootnoteRef(2))),
+                LogLine.Said("Dr. Vale", words("What did you hear?"), written = listOf(Span.Text("Dr. Vale"), Span.FootnoteRef(3))),
+                LogLine.Said("SCP-0001", words("Rain."), written = listOf(Span.Link("/scp-0001", words("SCP-0001")))),
+                LogLine.Said("Agent Moss", words("The tape ran out here.")),
+                LogLine.Marker("<End Log>"),
+            ),
+        )
+        screenshot("log-notes-${if (dark) "dark" else "light"}", dark = dark) { Page(listOf(noted)) }
+    }
+
     @Test
     fun interviewLogLargeText() = screenshot("log-200", fontScale = 2f) { Page(listOf(log)) }
 

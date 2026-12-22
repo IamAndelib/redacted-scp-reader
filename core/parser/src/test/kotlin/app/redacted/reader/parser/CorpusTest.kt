@@ -97,6 +97,8 @@ class CorpusTest {
                 }
                 val lost = lostBesideNeighbours(html, blocks, neighbours, title, styles)
                 if (lost.isNotEmpty()) losses += "$slug: ${lost.size} lost, such as ${lost.take(6)}"
+                val marks = lostMarks(content, blocks)
+                if (marks.isNotEmpty()) losses += "$slug: footnote numbers $marks lost"
                 // The word check leaves out what the app draws with its own labels; each of those must have its block.
                 val drawn = readableBars(content)
                 // A bar inside a part that isn't converted yet is behind "open the original", not lost.

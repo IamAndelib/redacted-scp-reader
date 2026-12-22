@@ -65,9 +65,9 @@ private class Found(val log: Block.Log, val end: Int, val title: String?)
 
 /** One paragraph, read as a line of a log. */
 private sealed interface Candidate {
-    class Said(val speaker: String, val spans: List<Span>) : Candidate
+    class Said(val speaker: String, val spans: List<Span>, val written: List<Span>) : Candidate
     class Action(val spans: List<Span>) : Candidate
-    class Marker(val text: String, val begins: Boolean) : Candidate
+    class Marker(val text: String, val begins: Boolean, val written: List<Span>) : Candidate
     class Plain(val spans: List<Span>) : Candidate
 
     /** A paragraph that names a part of the file; in a log's head it is a field, "Foreword:". */
@@ -126,9 +126,9 @@ private fun logAt(blocks: List<Block>, start: Int, framed: Boolean, titled: Bool
         val line = lines[at]
         when {
             line is Candidate.Said && counts[line.speaker] == 1 && line.speaker !in people ->
-                fields += LogField(line.speaker, line.spans)
+                fields += line.asField()
 
-            line is Candidate.Section -> fields += LogField(line.said.speaker, line.said.spans)
+            line is Candidate.Section -> fields += line.said.asField()
 
             line is Candidate.Plain && fields.isNotEmpty() ->
                 fields[fields.lastIndex] = fields.last().let { it.copy(spans = it.spans + Span.Text(" ") + line.spans) }
@@ -142,13 +142,13 @@ private fun logAt(blocks: List<Block>, start: Int, framed: Boolean, titled: Bool
     var speaker: String? = null
     val logLines = lines.drop(at).map { line ->
         when (line) {
-            is Candidate.Said -> LogLine.Said(line.speaker, line.spans).also { speaker = line.speaker }
+            is Candidate.Said -> LogLine.Said(line.speaker, line.spans, written = line.written).also { speaker = line.speaker }
 
             is Candidate.Action -> LogLine.Action(line.spans)
 
             is Candidate.Aside -> LogLine.Action(line.spans)
 
-            is Candidate.Marker -> LogLine.Marker(line.text)
+            is Candidate.Marker -> LogLine.Marker(line.text, line.written)
 
             is Candidate.Section -> error("checked above")
 
@@ -167,7 +167,7 @@ private fun candidate(block: Block): Candidate? {
     if (block.named() != null || block.isFact()) return said(block.spans)?.let { Candidate.Section(it) }
     val text = block.spans.plainText().trim()
     if (text.isEmpty()) return null
-    Markers.matchEntire(text)?.let { return Candidate.Marker(text, it.groupValues[1].lowercase() !in Ends) }
+    Markers.matchEntire(text)?.let { return Candidate.Marker(text, it.groupValues[1].lowercase() !in Ends, block.spans.asWritten()) }
     if (text.length > 2 && text.startsWith('[') && text.endsWith(']')) return Candidate.Action(block.spans)
     // All in italics or in round brackets, without a name: what happens, said by nobody.
     val aside = block.spans.singleOrNull() is Span.Italic || (text.length > 2 && text.startsWith('(') && text.endsWith(')'))
@@ -175,27 +175,30 @@ private fun candidate(block: Block): Candidate? {
     return said(block.spans) ?: Candidate.Plain(block.spans)
 }
 
-/** "Name: words", with the name in bold and the colon inside or just after it. */
+private fun Candidate.Said.asField() = LogField(speaker, spans, written)
+
+/** "Name: words", with the name in bold and the colon inside or just after it, maybe after a footnote's number. */
 private fun said(spans: List<Span>): Candidate.Said? {
     val bold = spans.firstOrNull() as? Span.Bold ?: return null
     val label = bold.spans.plainText().trim()
+    val marks = spans.drop(1).takeWhile { it is Span.FootnoteRef }
+    val after = spans.drop(1 + marks.size)
+    val next = (after.firstOrNull() as? Span.Text)?.text?.trimStart().orEmpty()
     val (name, rest) = when {
-        label.endsWith(':') -> label.dropLast(1).trim() to spans.drop(1)
-
-        (spans.getOrNull(1) as? Span.Text)?.text?.trimStart()?.startsWith(':') == true ->
-            label to listOf(Span.Text((spans[1] as Span.Text).text.trimStart().drop(1))) + spans.drop(2)
-
+        label.endsWith(':') -> label.dropLast(1).trim() to after
+        next.startsWith(':') -> label to listOf(Span.Text(next.drop(1))) + after.drop(1)
         else -> return null
     }
     if (name.isEmpty() || name.length > 40 || name.split(' ').size > 6 || name.first() in "[<(") return null
     val words = rest.toMutableList()
     (words.firstOrNull() as? Span.Text)?.let { words[0] = Span.Text(it.text.trimStart()) }
-    return Candidate.Said(name, words)
+    return Candidate.Said(name, words, (bold.spans + marks).nameAsWritten())
 }
 
-/** A bold line that names the log just above it: "Interview Log 0000-2". */
+/** A bold line that names the log just above it: "Interview Log 0000-2". One with a link or a footnote stays a line. */
 private fun titleOf(block: Block): String? {
     val bold = (block as? Block.Paragraph)?.spans?.singleOrNull() as? Span.Bold ?: return null
+    if (bold.spans.asWritten().isNotEmpty()) return null
     return bold.spans.plainText().trim().takeIf { it.length <= 80 && Named.containsMatchIn(it) && !Markers.matches(it) }
 }
 

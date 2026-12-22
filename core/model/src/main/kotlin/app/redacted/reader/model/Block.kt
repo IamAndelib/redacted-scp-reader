@@ -109,26 +109,36 @@ sealed interface Block {
     ) : Block
 }
 
-/** A "Label: value" line at the head of a log, such as who was interviewed. */
+/**
+ * A "Label: value" line at the head of a log, such as who was interviewed. [written] is the label as the page writes it
+ * when it holds a link or a footnote's number, else empty.
+ */
 @Serializable
-data class LogField(val label: String, val spans: List<Span>)
+data class LogField(val label: String, val spans: List<Span>, val written: List<Span> = emptyList())
 
 @Serializable
 sealed interface LogLine {
-    /** Words of one speaker; [continued] when the same speaker goes on in a new paragraph. */
+    /**
+     * Words of one speaker; [continued] when the same speaker goes on in a new paragraph. [written] is the speaker's name
+     * as the page writes it when it holds a link or a footnote's number, else empty.
+     */
     @Serializable
     @SerialName("said")
-    data class Said(val speaker: String, val spans: List<Span>, val continued: Boolean = false) : LogLine
+    data class Said(val speaker: String, val spans: List<Span>, val continued: Boolean = false, val written: List<Span> = emptyList()) :
+        LogLine
 
     /** What happens, in brackets: "[Subject sits down.]" */
     @Serializable
     @SerialName("action")
     data class Action(val spans: List<Span>) : LogLine
 
-    /** Where the recording begins or ends, in the page's own words. */
+    /**
+     * Where the recording begins or ends, in the page's own words. [written] is the same with its links and footnote
+     * numbers when it holds any, else empty.
+     */
     @Serializable
     @SerialName("marker")
-    data class Marker(val text: String) : LogLine
+    data class Marker(val text: String, val written: List<Span> = emptyList()) : LogLine
 }
 
 @Serializable

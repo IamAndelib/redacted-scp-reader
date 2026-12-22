@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithText
@@ -22,6 +23,8 @@ import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.model.Article
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.Footnote
+import app.redacted.reader.model.LogField
+import app.redacted.reader.model.LogLine
 import app.redacted.reader.model.ReaderSettings
 import app.redacted.reader.model.Span
 import org.junit.Assert.assertEquals
@@ -116,5 +119,36 @@ class FootnoteTest : ScreenTest() {
     fun `a screen reader says that it is a footnote`() {
         open(hums, notes)
         screen.onNodeWithText("the lamp hums (footnote 1).", substring = true).assertExists()
+    }
+
+    private val markedLog = Block.Log(
+        fields = listOf(LogField("Foreword", words("Held at night."), listOf(Span.Text("Foreword"), Span.FootnoteRef(1)))),
+        lines = listOf(
+            LogLine.Marker("<Begin Log>", listOf(Span.Text("<Begin Log>"), Span.FootnoteRef(2))),
+            LogLine.Said("Dr. Vale", words("What did you hear?"), written = listOf(Span.Text("Dr. Vale"), Span.FootnoteRef(3))),
+            LogLine.Said("D-1001", words("Rain.")),
+        ),
+    )
+
+    @Test
+    fun `the numbers at a log's label, marker and speaker open their notes`() {
+        open(markedLog, Block.Footnotes((1..3).map { Footnote(it, words("Note number $it.")) }))
+        listOf("Foreword (footnote 1)" to 1, "<Begin Log> (footnote 2)" to 2, "Dr. Vale (footnote 3)" to 3).forEach { (name, number) ->
+            // Each stands on its own for a screen reader, so its link can be reached.
+            screen.onNodeWithText(name).assertTextEquals(name).performFirstLinkClick()
+            screen.onNodeWithText("FOOTNOTE $number").assertIsDisplayed()
+            screen.onNodeWithText("Note number $number.").assertIsDisplayed()
+            screen.onNodeWithContentDescription("Close").performClick()
+            screen.waitForIdle()
+        }
+    }
+
+    @Test
+    fun `a speaker with a footnote is read out once, before the words`() {
+        open(markedLog)
+        screen.onNodeWithText("Dr. Vale (footnote 3)").assertExists()
+        screen.onNodeWithText("What did you hear?").assertExists()
+        // Without a footnote the name is read with the words, as before.
+        screen.onNodeWithText("D-1001: Rain.").assertExists()
     }
 }
