@@ -32,6 +32,7 @@ class RecordViewModel @Inject constructor(private val source: StackSource, priva
         viewModelScope.launch { source.refresh() }
     }
 
+    /** Clears the log, and with it every place that was kept. */
     fun forget() {
         viewModelScope.launch { record.forgetOpened() }
     }

@@ -40,11 +40,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -176,10 +173,7 @@ internal fun FileRow(file: StackFile, onOpen: OpenFile, isLast: Boolean = false,
         Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
             val quiet = MaterialTheme.colorScheme.onSurfaceVariant
             Text(
-                buildAnnotatedString {
-                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(file.name) }
-                    if (file.number != null && file.title.isNotEmpty()) append(" ${file.title}")
-                },
+                file.heading(),
                 color = if (file.written) MaterialTheme.colorScheme.onSurface else quiet,
                 fontSize = 15.sp,
                 lineHeight = 21.sp,

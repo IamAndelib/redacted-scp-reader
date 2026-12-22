@@ -26,7 +26,7 @@ private const val TABLET_DP = 600
 
 /**
  * While this is shown on a phone, the window is landscape and follows the phone between its two sides, also with
- * auto-rotate off; on leaving, it gets back the way up it had. The system's swipes then lie where the reader sees the
+ * auto-rotate off, or upright when not [sideways]; on leaving, it gets back the way up it had. The system's swipes then lie where the reader sees the
  * sides, which a picture drawn turned in an upright window can't give. A tablet keeps its way up: there is room
  * already, and Android 16 ignores the request there.
  */
@@ -65,7 +65,7 @@ internal fun TurnMark(sideways: Boolean, onTurn: () -> Unit, color: Color = Colo
     }
 }
 
-/** How many ask for landscape on one screen, and the way up it had before the first. */
+/** How many hold one screen to a way up, and the way up it had before the first. */
 private class Hold(private val activity: Activity) {
     private val before = activity.requestedOrientation
     private val upright = activity.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
@@ -80,7 +80,7 @@ private class Hold(private val activity: Activity) {
         (activity as? ComponentActivity)?.addOnConfigurationChangedListener(turns)
     }
 
-    /** One more screen is shown, at once the way up the reader left it. */
+    /** One more page holds the screen, at once [sideways] or upright. */
     fun take(sideways: Boolean) {
         turningBack = false
         count++

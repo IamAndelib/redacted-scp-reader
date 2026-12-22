@@ -52,6 +52,7 @@ import app.redacted.reader.orientation.OrientationScreen
 import app.redacted.reader.record.LogScreen
 import app.redacted.reader.site.SiteScreen
 
+/** The app's tabs, in their order. */
 internal enum class TopTab(val route: Any, @param:StringRes val label: Int, val icon: String) {
     SITE(Site, R.string.tab_site, Glyphs.SITE),
     ARCHIVE(Archive, R.string.tab_archive, Glyphs.ARCHIVE),
@@ -80,7 +81,6 @@ internal fun TabScreens(onTab: (name: Int) -> Unit, onQuery: () -> Unit, onResum
                 val selected = entry?.destination?.isIn(tab) == true
                 item(
                     selected = selected,
-                    // The tab the reader is in already goes back to its own first screen.
                     onClick = { navController.choose(tab) },
                     icon = { Glyph(tab.icon, null) },
                     modifier = room,
@@ -104,6 +104,7 @@ internal fun railRoom(height: Int, fontScale: Float): Dp {
     return ((height - tabs * tab - (tabs + 1) * 4) / (2 * tabs)).coerceIn(0f, 16f).dp
 }
 
+// What opens within the archive slides over the page it came from: that one stays below, and with it the touch.
 private val Covered: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
     (if (targetState.destination.isInArchive()) PageMotion.cover else PageMotion.hideTab)(this)
 }
@@ -134,14 +135,13 @@ private fun TabPages(
             if (initialState.destination.isInArchive()) PageMotion.closeByHand(this, edge) else PageMotion.hideTab(this)
         },
     ) {
-        // What opens within the archive slides over it: until then the page below stays, and with it the touch.
         composable<Site>(exitTransition = Covered, popEnterTransition = Uncovered) { entry ->
-            SiteScreen({ if (entry.isOnScreen()) navController.navigate(LastOpened) }, onQuery, onResume, onOpen)
+            SiteScreen({ navController.go(entry, LastOpened) }, onQuery, onResume, onOpen)
         }
         composable<Archive>(exitTransition = Covered, popEnterTransition = Uncovered) { entry ->
             ArchiveScreen(
-                { if (entry.isOnScreen()) navController.navigate(SeriesFiles(it)) },
-                { if (entry.isOnScreen()) navController.navigate(LastOpened) },
+                { navController.go(entry, SeriesFiles(it)) },
+                { navController.go(entry, LastOpened) },
                 onQuery,
                 onOpen,
             )
@@ -150,13 +150,13 @@ private fun TabPages(
             enterTransition = PageMotion.open,
             popExitTransition = PageMotion.close,
         ) { entry ->
-            SeriesScreen(entry.toRoute<SeriesFiles>().series, { if (entry.isOnScreen()) navController.popBackStack() }, onQuery, onOpen)
+            SeriesScreen(entry.toRoute<SeriesFiles>().series, { navController.back(entry) }, onQuery, onOpen)
         }
         composable<LastOpened>(
             enterTransition = PageMotion.open,
             popExitTransition = PageMotion.close,
         ) { entry ->
-            LastOpenedScreen({ if (entry.isOnScreen()) navController.popBackStack() }, onQuery, onOpen)
+            LastOpenedScreen({ navController.back(entry) }, onQuery, onOpen)
         }
         composable<Orientation> { OrientationScreen() }
         composable<Evidence> { LogScreen(onOpen) }

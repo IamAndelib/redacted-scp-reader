@@ -144,6 +144,7 @@ private fun Head(title: String, view: ArchiveView, actions: ArchiveActions, back
         ViewSwitch(view, actions.onView)
     }
 
+/** The name at the top of a screen, up to [largest] and smaller where it wouldn't fit. */
 @Composable
 internal fun ScreenTitle(text: String, modifier: Modifier, largest: TextUnit) = Text(
     text,

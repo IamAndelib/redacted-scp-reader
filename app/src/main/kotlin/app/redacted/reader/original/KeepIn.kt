@@ -26,7 +26,6 @@ internal const val KEEP_IN =
         "function runs(e){return[].some.call(e.childNodes,function(t){if(t.nodeType!==3||!t.data.trim())return false;" +
         "var line=document.createRange();line.selectNodeContents(t);return out(box(line))})}" +
         "function over(){return[].filter.call(document.body.querySelectorAll('*'),function(e){return(out(box(e))||runs(e))&&!held(e)})}" +
-        "function inline(e){return getComputedStyle(e).display==='inline'}" +
         // One of a row (a cell, a card beside others): moved by itself it would cover the one before it.
         "function inRow(e){return/^(table-|inline)/.test(getComputedStyle(e).display)||" +
         "/flex|grid/.test(getComputedStyle(e.parentElement).display)}" +

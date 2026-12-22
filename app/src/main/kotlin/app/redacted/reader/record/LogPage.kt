@@ -118,6 +118,7 @@ private fun dayName(day: LocalDate?, today: LocalDate): String {
     }
 }
 
+/** "Finished", or how long is left. */
 @Composable
 internal fun howFar(progress: Progress): String =
     if (progress.isFinished) stringResource(R.string.finished) else stringResource(R.string.minutes_left, progress.minutesLeft)

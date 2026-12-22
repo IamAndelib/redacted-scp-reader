@@ -21,11 +21,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -33,7 +29,7 @@ import app.redacted.reader.R
 import app.redacted.reader.afterTouch
 import app.redacted.reader.archive.Detail
 import app.redacted.reader.archive.StackFile
-import app.redacted.reader.archive.name
+import app.redacted.reader.archive.heading
 import app.redacted.reader.data.LogEntry
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
@@ -58,10 +54,7 @@ internal fun ResumeCard(file: StackFile, entry: LogEntry, modifier: Modifier = M
         Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
             Detail(stringResource(R.string.resume_file))
             Text(
-                buildAnnotatedString {
-                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(file.name) }
-                    if (file.number != null && file.title.isNotEmpty()) append(" ${file.title}")
-                },
+                file.heading(),
                 fontSize = 16.sp,
                 lineHeight = 22.sp,
                 maxLines = 1,

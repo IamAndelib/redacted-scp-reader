@@ -110,7 +110,7 @@ fun ReaderApp() {
             composable<Query> { entry ->
                 QueryScreen(
                     onOpen = { slug, from -> navController.go(entry, folderOf(slug, from)) },
-                    onBack = { if (entry.isOnScreen()) navController.popBackStack() },
+                    onBack = { navController.back(entry) },
                 )
             }
             composable<ReadFile> { entry ->
@@ -123,7 +123,7 @@ fun ReaderApp() {
                             shown = transition,
                             from = entry.toRoute<ReadFile>().place(),
                             onRead = { entry.savedStateHandle[STAGE] = Stage.READING },
-                            onBack = { if (entry.isOnScreen()) navController.popBackStack() },
+                            onBack = { navController.back(entry) },
                             onOpen = { slug, summary -> navController.go(entry, ReadFile(slug, summary)) },
                             onSite = { if (entry.isOnScreen()) navController.popBackStack(Tabs, inclusive = false) },
                             onWeb = { url, title, hint, hints ->
@@ -150,7 +150,7 @@ fun ReaderApp() {
                         footage.id,
                         footage.name,
                         onOriginal = { navController.go(entry, WebPage(footage.original, footage.title)) },
-                        onClose = { if (entry.isOnScreen()) navController.popBackStack() },
+                        onClose = { navController.back(entry) },
                     )
                 }
             }
@@ -164,7 +164,7 @@ fun ReaderApp() {
                     page.hints,
                     onFile = { navController.go(entry, ReadFile(it)) },
                     onShown = outside::shown,
-                    onClose = { if (entry.isOnScreen()) navController.popBackStack() },
+                    onClose = { navController.back(entry) },
                 )
             }
         }
@@ -172,8 +172,13 @@ fun ReaderApp() {
 }
 
 /** Opens [route] from the screen [entry], if that isn't leaving already. */
-private fun NavController.go(entry: NavBackStackEntry, route: Any) {
+internal fun NavController.go(entry: NavBackStackEntry, route: Any) {
     if (entry.isOnScreen()) navigate(route)
+}
+
+/** Leaves the screen [entry], once however often it is asked. */
+internal fun NavController.back(entry: NavBackStackEntry) {
+    if (entry.isOnScreen()) popBackStack()
 }
 
 /** False while this screen is leaving, so a second quick tap does nothing. */

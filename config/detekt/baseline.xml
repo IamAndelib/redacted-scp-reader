@@ -46,7 +46,7 @@
     <ID>ReturnCount:Logs.kt:private fun candidate: Candidate?</ID>
     <ID>ReturnCount:Logs.kt:private fun logAt: Found?</ID>
     <ID>ReturnCount:Logs.kt:private fun said: Candidate.Said?</ID>
-    <ID>ReturnCount:OriginalScreen.kt:Guard$override fun shouldOverrideUrlLoading: Boolean</ID>
+    <ID>ReturnCount:PageGuard.kt:PageGuard$override fun shouldOverrideUrlLoading: Boolean</ID>
     <ID>ThrowsCount:PictureLoader.kt:PictureRules$override fun intercept: Response</ID>
     <ID>TooManyFunctions:Deck.kt:Deck</ID>
     <ID>TooManyFunctions:EndOfFile.kt:app.redacted.reader.reader.EndOfFile.kt</ID>

@@ -66,7 +66,7 @@ class Folds(open: List<String> = emptyList(), tabs: Map<String, Int> = emptyMap(
     }
 
     /** What is open and chosen, to be kept. */
-    internal fun saved(): List<String> = open.toList() + tabs.map { (key, tab) -> "$TAB$key=$tab" }
+    internal fun saved(): List<String> = open.toList() + tabs.map { (key, tab) -> tabWord(key, tab) }
 
     companion object {
         val Saver = listSaver<Folds, String>(
@@ -84,11 +84,14 @@ class Folds(open: List<String> = emptyList(), tabs: Map<String, Int> = emptyMap(
 
 private const val TAB = "tab:"
 
+/** The row of tabs [key] showing [tab], as it is kept; [Folds.of] reads it. */
+private fun tabWord(key: String, tab: Int) = "$TAB$key=$tab"
+
 private fun List<Int>.key() = joinToString(".")
 
 /** The folds and tabs that have to be open to see the block at [path], as [Folds.saved] names them. */
 internal fun foldsAround(path: List<Int>): List<String> =
-    (1 until path.size).flatMap { listOf(path.take(it).key(), "$TAB${path.take(it).key()}=${path[it]}") }
+    (1 until path.size).flatMap { listOf(path.take(it).key(), tabWord(path.take(it).key(), path[it])) }
 
 /** The article's folds. Null outside an article: each fold and row of tabs there keeps its own, see [currentFolds]. */
 val LocalFolds = compositionLocalOf<Folds?> { null }
