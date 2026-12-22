@@ -38,6 +38,20 @@ the blocks. This is what lets the reader change fonts and colors, split text int
   is known by the way to it, through folds. `Folds` keeps which ones are open, so a jump can open them.
 - **Backtrack** remembers the last 20 jumps, until the reader has read on for two screens.
 
+## What stays on the phone
+
+Everything here lies outside Android's backup (`noBackupFilesDir`) and never leaves the phone. Every file is written beside
+the old one and then put in its place (`replaceSafely`), so a stop halfway or a full phone leaves the old one whole.
+
+- **The pages** (`KeptPages`): each opened page as the wiki sent it, compressed. It is parsed again on opening, so a newer
+  app reads old pages better. A kept page opens at once; when it is more than an hour old the wiki is asked quietly, and what
+  comes is for the next opening. The page being read never changes.
+- **The place** (`KeptMarks`, `ReadingMark`): a small file for each file that was started and isn't finished. In the same text
+  the block and the part of it are exact. In a changed text `ArticleText` looks for the words that were at the top, nearest to
+  where they were, then for half of them, then goes as far into the text as before.
+- **The log** (`ReadingRecord`): which files were opened, when, and how far each was read. The Site page and the log show it.
+  Clearing the history takes the places with it; the pages stay.
+
 ## How a file is found
 
 - **The lists.** The wiki lists its numbered files in ten series. `ArchiveLists` fetches the ten pages one at a time when the

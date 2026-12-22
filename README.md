@@ -3,8 +3,8 @@
 An open-source Android reader for the [SCP Wiki](https://scpwiki.com): calm to read, usable offline, and friendly to
 people who are new to it.
 
-**Status: early draft.** You can browse the ten series, search by number or title, and read articles. Two of the four tabs,
-Orientation and Evidence, are still empty. Nothing is released yet.
+**Status: early draft.** You can browse the ten series, search by number or title, and read articles. What you open stays on
+the phone, and the app remembers where you stopped. The Orientation tab is still empty. Nothing is released yet.
 
 This is an unofficial fan project. It is not affiliated with or endorsed by the SCP Wiki.
 
