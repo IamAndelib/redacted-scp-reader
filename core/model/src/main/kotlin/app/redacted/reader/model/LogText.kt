@@ -1,7 +1,7 @@
 package app.redacted.reader.model
 
 /** Every word of a log, as the page has it: its title, fields, speakers, lines and markers. */
-fun Block.Log.plainText(): String = buildList {
+internal fun Block.Log.words(): String = buildList {
     title?.let(::add)
     fields.forEach {
         add(it.label)

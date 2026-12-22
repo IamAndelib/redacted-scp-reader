@@ -57,7 +57,11 @@ internal object DataModule {
 
     @Provides
     @Singleton
-    fun record(@ApplicationContext context: Context): ReadingRecord = SavedRecord(settingsStore { recordFile(context.noBackupFilesDir) })
+    fun record(@ApplicationContext context: Context): ReadingRecord = SavedRecord(
+        settingsStore { recordFile(context.noBackupFilesDir) },
+        KeptMarks { File(context.noBackupFilesDir, "places") },
+        System::currentTimeMillis,
+    )
 
     @Provides
     @Singleton

@@ -90,16 +90,10 @@ internal class ArchiveLists(folder: () -> File, private val clock: () -> Long, c
         known.update { it + files.associateBy(ListedFile::number) }
     }
 
-    /** Written beside the old one first, so that a phone that goes off halfway leaves a whole list. */
+    /** On a full phone the lists are there until the app closes, and are fetched again next time. */
     private fun keep(series: Int, files: List<ListedFile>) {
-        val new = File(folder, "$series.new")
-        try {
-            new.writeText(listToJson(files))
-            if (new.renameTo(file(series))) file(series).setLastModified(clock()) else new.delete()
-        } catch (_: IOException) {
-            // A full phone: the lists are there until the app closes, and are fetched again next time.
-            new.delete()
-        }
+        val file = file(series)
+        if (file.replaceSafely { it.write(listToJson(files).toByteArray()) }) file.setLastModified(clock())
     }
 
     private fun file(series: Int) = File(folder, "$series.json")

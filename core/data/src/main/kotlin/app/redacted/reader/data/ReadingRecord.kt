@@ -7,10 +7,14 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.redacted.reader.model.ObjectClass
+import app.redacted.reader.model.ReadingMark
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 
@@ -28,6 +32,9 @@ interface ReadingRecord {
     val queries: Flow<List<String>>
     val view: Flow<ArchiveView>
 
+    /** Every opened file with its time and how far it was read, newest first. It changes while a file is read. */
+    val log: Flow<List<LogEntry>>
+
     suspend fun open(slug: String, objectClass: ObjectClass?)
 
     suspend fun asked(query: String)
@@ -36,7 +43,13 @@ interface ReadingRecord {
 
     suspend fun forgetQueries()
 
-    /** No file was ever opened, as far as the app knows. */
+    /** Where the reader stopped in a file. Null before they read in it, and once they finished it. */
+    suspend fun mark(slug: String): ReadingMark?
+
+    /** The reader is this far in a file that is on the record, at [mark]; null when they finished it. */
+    suspend fun read(slug: String, progress: Progress, mark: ReadingMark?)
+
+    /** No file was ever opened, as far as the app knows, and no place in one is left. */
     suspend fun forgetOpened()
 
     suspend fun show(view: ArchiveView)
@@ -45,10 +58,17 @@ interface ReadingRecord {
 /** Outside what Android copies to other phones and to the reader's account. */
 internal fun recordFile(noBackup: File): File = File(noBackup, "reading_record.preferences_pb")
 
-internal class SavedRecord(private val store: DataStore<Preferences>) : ReadingRecord {
+/** [clock] is the time of day in milliseconds. */
+internal class SavedRecord(private val store: DataStore<Preferences>, private val marks: KeptMarks, private val clock: () -> Long) :
+    ReadingRecord {
     private val saved = store.data.catch { if (it is IOException) emit(emptyPreferences()) else throw it }
 
-    override val opened: Flow<Opened> = saved.map { it[OPENED].orEmpty() }.distinctUntilChanged().map(::readOpened)
+    override val log: Flow<List<LogEntry>> = saved.map { it.lines(OPENED) }.distinctUntilChanged().map { it.map(::logEntry) }
+
+    /** The same while a file is only read on: the archive's screens look no different then. */
+    override val opened: Flow<Opened> = log.map { files ->
+        Opened(files.take(LAST).map { it.slug }, files.associate { it.slug to it.objectClass })
+    }.distinctUntilChanged()
     override val queries: Flow<List<String>> = saved.map { it.lines(QUERIES) }.distinctUntilChanged()
 
     /** A view this version doesn't know falls back to the folders. */
@@ -57,8 +77,20 @@ internal class SavedRecord(private val store: DataStore<Preferences>) : ReadingR
 
     override suspend fun open(slug: String, objectClass: ObjectClass?) {
         write { all ->
-            val others = all.lines(OPENED).filterNot { it.substringBefore('\t') == slug }
-            all[OPENED] = (listOf("$slug\t${objectClass?.name.orEmpty()}") + others).joinToString("\n")
+            val (before, others) = all.lines(OPENED).partition { it.isOf(slug) }
+            val entry = LogEntry(slug, objectClass, clock(), before.firstOrNull()?.let { logEntry(it).progress })
+            all[OPENED] = (listOf(entry.line()) + others).joinToString("\n")
+        }
+    }
+
+    override suspend fun mark(slug: String): ReadingMark? = withContext(Dispatchers.IO) { marks.read(slug) }
+
+    override suspend fun read(slug: String, progress: Progress, mark: ReadingMark?) {
+        withContext(Dispatchers.IO) { marks.write(slug, mark) }
+        // Every file ever opened is on this list: it is written again only when it says something else.
+        if (log.first().find { it.slug == slug }?.progress == progress) return
+        write { all ->
+            all[OPENED] = all.lines(OPENED).joinToString("\n") { if (it.isOf(slug)) logEntry(it).copy(progress = progress).line() else it }
         }
     }
 
@@ -72,7 +104,10 @@ internal class SavedRecord(private val store: DataStore<Preferences>) : ReadingR
 
     override suspend fun forgetQueries() = change { emptyList() }
 
-    override suspend fun forgetOpened() = write { it -= OPENED }
+    override suspend fun forgetOpened() {
+        withContext(Dispatchers.IO) { marks.forgetAll() }
+        write { it -= OPENED }
+    }
 
     override suspend fun show(view: ArchiveView) {
         write { it[VIEW] = view.name }
@@ -91,25 +126,16 @@ internal class SavedRecord(private val store: DataStore<Preferences>) : ReadingR
         }
     }
 
-    private fun Preferences.lines(key: Preferences.Key<String>) = this[key].orEmpty().lines().filter { it.isNotBlank() }
-
-    private fun readOpened(text: String): Opened {
-        val files = text.lines().filter { it.isNotBlank() }.map { it.substringBefore('\t') to it.substringAfter('\t', "") }
-        return Opened(
-            files.take(LAST).map { it.first },
-            files.associate { (slug, name) ->
-                slug to
-                    ObjectClass.entries.find { it.name == name }
-            },
-        )
-    }
-
     private companion object {
         val OPENED = stringPreferencesKey("opened")
         val QUERIES = stringPreferencesKey("queries")
         val VIEW = stringPreferencesKey("view")
-        val Spaces = Regex("""\s+""")
         const val LAST = 40
         const val MOST_QUERIES = 10
     }
 }
+
+private fun Preferences.lines(key: Preferences.Key<String>) = this[key].orEmpty().lines().filter { it.isNotBlank() }
+
+/** Whether this line of the log is about [slug]. */
+private fun String.isOf(slug: String) = substringBefore('\t') == slug

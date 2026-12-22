@@ -18,23 +18,7 @@ fun wordsBefore(blocks: List<Block>): List<Int> = blocks.runningFold(0) { sum, b
 @JvmName("minutesForWords")
 private fun minutes(words: Int) = (words / WORDS_PER_MINUTE).roundToInt().coerceAtLeast(1)
 
-private fun words(blocks: List<Block>): Int = blocks.sumOf { block ->
-    when (block) {
-        is Block.Heading -> words(block.spans.plainText())
-        is Block.Paragraph -> words(block.spans.plainText())
-        is Block.Image -> words(block.caption.plainText())
-        is Block.Quote -> words(block.blocks)
-        is Block.ListBlock -> block.items.sumOf(::words)
-        is Block.Table -> block.rows.sumOf { row -> row.sumOf { words(it.blocks) } }
-        is Block.Collapsible -> words(block.blocks)
-        is Block.Tabs -> block.tabs.sumOf { words(it.blocks) }
-        is Block.Code -> words(block.text)
-        is Block.Footnotes -> block.notes.sumOf { words(it.spans.plainText()) }
-        is Block.Log -> words(block.plainText())
-        is Block.Clipping -> words(block.headText()) + words(block.body)
-        Block.Divider, is Block.Unsupported, is Block.ClassBar, is Block.Video -> 0
-    }
-}
+private fun words(blocks: List<Block>): Int = blocks.sumOf { words(it.plainText()) }
 
 @JvmName("wordsOfText")
 private fun words(text: String): Int = text.split(Blank).count { it.isNotEmpty() }

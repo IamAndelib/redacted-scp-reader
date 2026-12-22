@@ -6,26 +6,36 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.redacted.reader.model.ObjectClass
+import app.redacted.reader.model.ReadingMark
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.File
 import java.io.IOException
 
 class ReadingRecordTest {
     @get:Rule
     val folder = TemporaryFolder()
 
+    private var now = 1_000L
+    private val marks by lazy { KeptMarks { File(folder.root, "places") } }
+
+    private fun record(store: DataStore<Preferences>) = SavedRecord(store, marks) { now }
+
     private fun TestScope.store() = settingsStore(backgroundScope) { recordFile(folder.root) }
 
     @Test
     fun `starts empty, with folders`() = runTest {
-        val record = SavedRecord(store())
+        val record = record(store())
         assertEquals(Opened(), record.opened.first())
         assertEquals(emptyList<String>(), record.queries.first())
         assertEquals(ArchiveView.FOLDERS, record.view.first())
@@ -33,7 +43,7 @@ class ReadingRecordTest {
 
     @Test
     fun `the newest opened is first, and no file is there twice`() = runTest {
-        val record = SavedRecord(store())
+        val record = record(store())
         record.open("scp-002", ObjectClass.EUCLID)
         record.open("a-tale", null)
         record.open("scp-003", ObjectClass.SAFE)
@@ -45,7 +55,7 @@ class ReadingRecordTest {
 
     @Test
     fun `forty in order, every one with its class`() = runTest {
-        val record = SavedRecord(store())
+        val record = record(store())
         (1..50).forEach { record.open("scp-$it", ObjectClass.SAFE) }
         val opened = record.opened.first()
         assertEquals((50 downTo 11).map { "scp-$it" }, opened.last)
@@ -54,7 +64,7 @@ class ReadingRecordTest {
 
     @Test
     fun `ten queries at most, the newest first, each once`() = runTest {
-        val record = SavedRecord(store())
+        val record = record(store())
         (1..12).forEach { record.asked("word $it") }
         record.asked("  Word 5 ")
         assertEquals(listOf("Word 5") + listOf(12, 11, 10, 9, 8, 7, 6, 4, 3).map { "word $it" }, record.queries.first())
@@ -62,7 +72,7 @@ class ReadingRecordTest {
 
     @Test
     fun `queries are forgotten one by one or all`() = runTest {
-        val record = SavedRecord(store())
+        val record = record(store())
         listOf("lamp", "two\nlines", "", "boat").forEach { record.asked(it) }
         assertEquals(listOf("boat", "two lines", "lamp"), record.queries.first())
         record.forget("two lines")
@@ -73,7 +83,7 @@ class ReadingRecordTest {
 
     @Test
     fun `the chosen view is kept`() = runTest {
-        val record = SavedRecord(store())
+        val record = record(store())
         record.show(ArchiveView.TABLE)
         assertEquals(ArchiveView.TABLE, record.view.first())
     }
@@ -85,7 +95,7 @@ class ReadingRecordTest {
             it[stringPreferencesKey("view")] = "HOLOGRAM"
             it[stringPreferencesKey("opened")] = "scp-002\tGLOWING\n\nscp-003"
         }
-        val record = SavedRecord(store)
+        val record = record(store)
         assertEquals(ArchiveView.FOLDERS, record.view.first())
         assertEquals(Opened(listOf("scp-002", "scp-003"), mapOf("scp-002" to null, "scp-003" to null)), record.opened.first())
     }
@@ -93,7 +103,7 @@ class ReadingRecordTest {
     @Test
     fun `starts over when the file is damaged`() = runTest {
         recordFile(folder.root).writeBytes(ByteArray(64) { 0xFF.toByte() })
-        val record = SavedRecord(store())
+        val record = record(store())
         assertEquals(Opened(), record.opened.first())
         record.open("scp-002", null)
         assertEquals(listOf("scp-002"), record.opened.first().last)
@@ -109,7 +119,7 @@ class ReadingRecordTest {
 
             override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences = throw IOException("No space left")
         }
-        val record = SavedRecord(full)
+        val record = record(full)
         record.open("scp-002", null)
         record.asked("lamp")
         record.forget("lamp")
@@ -121,7 +131,7 @@ class ReadingRecordTest {
 
     @Test
     fun `the opened files are forgotten, the queries and the view stay`() = runTest {
-        val record = SavedRecord(store())
+        val record = record(store())
         record.open("scp-002", ObjectClass.SAFE)
         record.asked("lamp")
         record.show(ArchiveView.TABLE)
@@ -129,5 +139,58 @@ class ReadingRecordTest {
         assertEquals(Opened(), record.opened.first())
         assertEquals(listOf("lamp"), record.queries.first())
         assertEquals(ArchiveView.TABLE, record.view.first())
+    }
+
+    private val stopped = ReadingMark(listOf(4), 0.5f, "the lamp burned until morning", 0.3f, 7)
+
+    @Test
+    fun `the log says when a file was opened and how far it was read`() = runTest {
+        val record = record(store())
+        record.open("scp-002", ObjectClass.EUCLID)
+        record.read("scp-002", Progress(30, 4, "Log\tof\nthe lamp"), stopped)
+        now = 2_000
+        record.open("a-tale", null)
+        val first = LogEntry("scp-002", ObjectClass.EUCLID, 1_000, Progress(30, 4, "Log of the lamp"))
+        assertEquals(listOf(LogEntry("a-tale", null, 2_000), first), record.log.first())
+        assertEquals(stopped, record.mark("scp-002"))
+        assertNull(record.mark("a-tale"))
+        now = 3_000
+        // Opened again: a newer time, and still as far as before.
+        record.open("scp-002", ObjectClass.EUCLID)
+        assertEquals(first.copy(time = 3_000), record.log.first().first())
+    }
+
+    @Test
+    fun `a finished file has no place to go on at`() = runTest {
+        val record = record(store())
+        record.open("scp-002", null)
+        record.read("scp-002", Progress(30, 4), stopped)
+        record.read("scp-002", Progress.Finished, null)
+        assertNull(record.mark("scp-002"))
+        assertEquals(true, record.log.first().single().progress?.isFinished)
+    }
+
+    @Test
+    fun `reading on doesn't trouble who only asks what was opened`() = runTest {
+        val record = record(store())
+        record.open("scp-002", null)
+        val seen = mutableListOf<Opened>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { record.opened.collect { seen += it } }
+        record.opened.first()
+        (1..5).forEach { record.read("scp-002", Progress(it * 10, 9 - it), stopped) }
+        assertEquals(50, record.log.first().single().progress?.percent)
+        assertEquals(1, seen.size)
+    }
+
+    @Test
+    fun `clearing takes the places with it, and what was noted before the app knew times stays`() = runTest {
+        val store = store()
+        store.edit { it[stringPreferencesKey("opened")] = "scp-002\tEUCLID\na-tale\t" }
+        val record = record(store)
+        assertEquals(listOf(LogEntry("scp-002", ObjectClass.EUCLID), LogEntry("a-tale", null)), record.log.first())
+        record.read("scp-002", Progress(30, 4), stopped)
+        record.forgetOpened()
+        assertEquals(emptyList<LogEntry>(), record.log.first())
+        assertNull(record.mark("scp-002"))
     }
 }

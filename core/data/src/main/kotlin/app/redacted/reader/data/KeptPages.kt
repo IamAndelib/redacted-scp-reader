@@ -2,9 +2,7 @@ package app.redacted.reader.data
 
 import app.redacted.reader.model.isSlug
 import java.io.File
-import java.io.FileOutputStream
 import java.io.IOException
-import java.io.OutputStream
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 
@@ -37,14 +35,15 @@ internal class KeptPages(folder: () -> File, private val clock: () -> Long) {
     /** Keeps the page [slug], which the wiki also gives for the address [asked]. */
     @Synchronized
     fun write(asked: String, slug: String, html: String) {
-        replace(page(slug)) { file ->
+        val isKept = page(slug).replaceSafely { file ->
             GZIPOutputStream(file).run {
                 write(html.toByteArray())
                 // Not closed here: the file still has to reach the disk.
                 finish()
             }
         }
-        if (asked != slug) replace(forward(asked)) { it.write(slug.toByteArray()) }
+        if (isKept) page(slug).setLastModified(clock())
+        if (asked != slug) forward(asked).replaceSafely { it.write(slug.toByteArray()) }
     }
 
     /** Whether the text changed since the reader last had it. */
@@ -62,20 +61,6 @@ internal class KeptPages(folder: () -> File, private val clock: () -> Long) {
         forward(asked).takeIf { it.exists() }?.readText()?.takeIf(::isSlug) ?: asked
     } catch (_: IOException) {
         asked
-    }
-
-    /** Written beside the old file first: a phone that is full or goes off halfway still has the old one, whole. */
-    private fun replace(file: File, write: (OutputStream) -> Unit) {
-        val new = File(folder, "${file.name}.new")
-        try {
-            FileOutputStream(new).use {
-                write(it)
-                it.fd.sync()
-            }
-            if (new.renameTo(file)) file.setLastModified(clock()) else new.delete()
-        } catch (_: IOException) {
-            new.delete()
-        }
     }
 
     private fun page(slug: String) = File(folder, "$slug.html.gz")
