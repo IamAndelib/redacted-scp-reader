@@ -40,7 +40,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -61,6 +60,7 @@ import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
+import app.redacted.reader.designsystem.fadeInto
 import app.redacted.reader.model.Block
 
 /** A longer table is a card: a window this many rows high that the table moves in. */
@@ -136,14 +136,14 @@ private fun TableCard(table: Block.Table, grid: Grid, actions: BlockActions, onE
         val stops = remember { StopsAtEnd() }
         Box(Modifier.padding(top = 4.dp).nestedScroll(stops).onTouch(stops::begin)) {
             TableView(table, actions, Modifier, scroll = across, fit = false, down = down, window = WINDOW_ROWS)
-            val fade = 56.dp
+            val fade = 40.dp
             if (across.canScrollForward) {
                 Box(
                     Modifier.testTag(
                         "fade-end",
                     ).matchParentSize().wrapContentWidth(
                         Alignment.End,
-                    ).width(fade).background(Brush.horizontalGradient(listOf(Color.Transparent, ground))),
+                    ).width(fade).background(Brush.horizontalGradient(*fadeInto(ground))),
                 )
             }
             if (down.canScrollForward) {
@@ -152,7 +152,7 @@ private fun TableCard(table: Block.Table, grid: Grid, actions: BlockActions, onE
                         "fade-bottom",
                     ).matchParentSize().wrapContentHeight(
                         Alignment.Bottom,
-                    ).height(fade / 2).background(Brush.verticalGradient(listOf(Color.Transparent, ground))),
+                    ).height(fade / 2).background(Brush.verticalGradient(*fadeInto(ground))),
                 )
             }
         }

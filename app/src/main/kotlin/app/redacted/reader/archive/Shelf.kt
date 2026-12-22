@@ -111,7 +111,7 @@ internal fun Shelf(
 ) {
     val state = rememberLazyListState()
     LazyRow(
-        Modifier.reachesEdge().fillMaxWidth().fadeWhereMore(state, 48.dp),
+        Modifier.reachesEdge().fillMaxWidth().fadeWhereMore(state),
         state,
         PaddingValues(end = Side),
         horizontalArrangement = Arrangement.spacedBy(10.dp),

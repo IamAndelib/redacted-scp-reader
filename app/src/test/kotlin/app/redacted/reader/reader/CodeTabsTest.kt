@@ -46,7 +46,7 @@ class CodeTabsTest : ScreenTest() {
     }
 
     @Test
-    fun `a row of tabs wider than the page fades out at the side with more`() {
+    fun `a row of tabs wider than the page fades a little at the side with more, without going away`() {
         show(Block.Tabs((1..8).map { Tab("Section $it", listOf(text("Part $it."))) }))
         val picture = screen.onRoot().captureToImage().asAndroidBitmap()
         val tab = screen.onAllNodesWithTag(FILE_TAB, useUnmergedTree = true)[0].fetchSemanticsNode().boundsInRoot
@@ -54,8 +54,11 @@ class CodeTabsTest : ScreenTest() {
         // What lies under the tabs there: their strip.
         val ground = picture.getPixel(x, tab.top.toInt() - 2)
         val edge = picture.getPixel(x, tab.center.y.toInt())
-        val apart = listOf(16, 8, 0).maxOf { kotlin.math.abs((ground shr it and 255) - (edge shr it and 255)) }
-        assertTrue("the edge is ${Integer.toHexString(edge)}, the ground ${Integer.toHexString(ground)}", apart <= 8)
+        // Another tab that isn't chosen either, where nothing fades: left of its name.
+        val second = screen.onAllNodesWithTag(FILE_TAB, useUnmergedTree = true)[1].fetchSemanticsNode().boundsInRoot
+        val full = picture.getPixel(second.left.toInt() + 6, second.center.y.toInt())
+        fun apart(color: Int) = listOf(16, 8, 0).maxOf { kotlin.math.abs((ground shr it and 255) - (color shr it and 255)) }
+        assertTrue("edge ${Integer.toHexString(edge)}, full ${Integer.toHexString(full)}", apart(edge) in 4..<apart(full) * 3 / 4)
     }
 
     @Test

@@ -182,7 +182,7 @@ internal fun TableView(
                     val x = scroll.value + lines.pinnedWidth.toFloat()
                     val soft = 8.dp.toPx()
                     drawRect(
-                        Brush.horizontalGradient(listOf(shadow.copy(alpha = 0.25f), Color.Transparent), x, x + soft),
+                        Brush.horizontalGradient(listOf(shadow.copy(alpha = 0.1f), Color.Transparent), x, x + soft),
                         Offset(x, 0f),
                         Size(soft, size.height),
                     )
