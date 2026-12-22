@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -33,6 +34,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
@@ -72,20 +74,22 @@ internal fun ArchiveFrame(
     title: String,
     view: ArchiveView,
     actions: ArchiveActions,
-    back: Boolean = false,
+    back: (() -> Unit)? = null,
     part: Int? = null,
     pinned: (@Composable ColumnScope.() -> Unit)? = null,
     files: LazyGridScope.() -> Unit,
 ) = Surface(Modifier.fillMaxSize()) {
+    // Back from a part, the whole is where it was.
+    val whole = key(view) { rememberLazyGridState() }
     Column(Modifier.safeDrawingPadding()) {
         Column(Modifier.padding(start = Side, end = Side, top = 18.dp, bottom = 6.dp)) {
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                if (back) {
-                    IconButton(actions.onBack, Modifier.offset(x = (-14).dp).size(48.dp)) {
+                if (back != null) {
+                    IconButton(back, Modifier.offset(x = (-14).dp).size(48.dp)) {
                         Glyph(Glyphs.BACK, stringResource(R.string.back))
                     }
                 }
-                ScreenTitle(title, Modifier.weight(1f).offset(x = if (back) (-20).dp else 0.dp))
+                ScreenTitle(title, Modifier.weight(1f).offset(x = if (back != null) (-20).dp else 0.dp))
                 ViewSwitch(view, actions.onView)
             }
             pinned?.invoke(this)
@@ -95,7 +99,7 @@ internal fun ArchiveFrame(
             LazyVerticalGrid(
                 GridCells.Adaptive(if (view == ArchiveView.FOLDERS) 92.dp * folderScale() else 56.dp),
                 Modifier.fillMaxSize(),
-                key(part, view) { rememberLazyGridState() },
+                if (part == null) whole else key(part, view) { rememberLazyGridState() },
                 PaddingValues(start = Side, end = Side, top = 6.dp, bottom = 100.dp),
                 verticalArrangement = Arrangement.spacedBy(if (view == ArchiveView.LIST) 0.dp else 7.dp),
                 horizontalArrangement = Arrangement.spacedBy(7.dp),
@@ -146,6 +150,7 @@ private fun ViewSwitch(view: ArchiveView, onView: (ArchiveView) -> Unit) {
     Row(Modifier.clip(shape).border(1.dp, colors.outline, shape).selectableGroup()) {
         ArchiveView.entries.forEach {
             val chosen = it == view
+            if (it.ordinal > 0) VerticalDivider(Modifier.height(44.dp), color = colors.outline)
             Box(
                 Modifier.background(if (chosen) colors.primary else Color.Transparent)
                     .selectable(chosen, role = Role.RadioButton) { onView(it) }.size(44.dp),

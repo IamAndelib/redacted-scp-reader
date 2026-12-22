@@ -1,5 +1,6 @@
 package app.redacted.reader.archive
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -32,7 +33,9 @@ internal fun SeriesPage(series: Int, stacks: Stacks, view: ArchiveView, actions:
     val hundreds = hundredsIn(series)
     var picked by rememberSaveable { mutableStateOf<Int?>(null) }
     val pick = { index: Int -> picked = index.takeIf { it != picked } }
-    ArchiveFrame(seriesName(series), view, actions, back = true, part = picked, pinned = { Hundreds(hundreds, picked, pick) }) {
+    val back = { if (picked != null) picked = null else actions.onBack() }
+    BackHandler(enabled = picked != null, back)
+    ArchiveFrame(seriesName(series), view, actions, back = back, part = picked, pinned = { Hundreds(hundreds, picked, pick) }) {
         val chosen = picked
         if (chosen != null) {
             files(hundreds[chosen], stacks, view, actions.onOpen)

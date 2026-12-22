@@ -10,6 +10,8 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -188,5 +190,23 @@ class ArchivePageTest : ScreenTest() {
         val last = screen.onNode(hasContentDescription("SCP-1999", substring = true)).fetchSemanticsNode().boundsInRoot
         val query = screen.onNodeWithText("Query the archive").fetchSemanticsNode().boundsInRoot
         assertTrue("$last, $query", last.bottom <= query.top)
+    }
+
+    @Test
+    fun `back from a hundred leads to the whole series at its place, then out of it`() {
+        series(6)
+        // Its heading at the top: each hundred before it is a heading and a shelf.
+        screen.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToIndex(10)
+        screen.onNodeWithText("6500–6599").performClick()
+        screen.onNodeWithText("6500").assertIsSelected()
+        screen.runOnUiThread { screen.activity.onBackPressedDispatcher.onBackPressed() }
+        screen.onNodeWithText("6500").assertIsNotSelected()
+        screen.onNodeWithText("6500–6599").assertIsDisplayed()
+        screen.onNodeWithText("6500–6599").performClick()
+        screen.onNodeWithContentDescription("Back").performClick()
+        screen.onNodeWithText("6500–6599").assertIsDisplayed()
+        assertEquals(emptyList<String>(), done)
+        screen.onNodeWithContentDescription("Back").performClick()
+        assertEquals(listOf("back"), done)
     }
 }
