@@ -110,6 +110,10 @@
     <string name="footnotes_title">Footnotes</string>
     <string name="footnote_missing">NOTE NOT ON FILE</string>
     <string name="previous_file">PREVIOUS FILE</string>
+    <string name="previous">Previous</string>
+    <string name="next">Next</string>
+    <string name="previous_said">Previous file, %1$s</string>
+    <string name="next_said">Next file, %1$s</string>
     <string name="retrieving">Retrieving…</string>
     <string name="access_file">Access file</string>
     <!-- The bar of the full-screen picture: the file, which picture of the file, of how many. -->

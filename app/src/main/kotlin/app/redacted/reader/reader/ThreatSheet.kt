@@ -95,17 +95,15 @@ internal fun ThreatContent(acs: Acs, onClose: () -> Unit) = Box(Modifier.fillMax
         val disruption = stringResource(R.string.disruption)
         val risk = stringResource(R.string.risk)
         val level = acs.disruption
-        if (level !=
-            null
-        ) {
+        if (level != null || acs.disruptionName != null) SheetLine()
+        if (level != null) {
             Ladder(disruption, DisruptionClass.entries.map { it.title to it.meaning }, level.ordinal + 1)
         } else {
             acs.disruptionName?.let { OwnScale(disruption, it) }
         }
         val harm = acs.risk
-        if (harm !=
-            null
-        ) {
+        if (harm != null || acs.riskName != null) SheetLine()
+        if (harm != null) {
             Ladder(risk, RiskClass.entries.map { it.title to it.meaning }, harm.ordinal + 1)
         } else {
             acs.riskName?.let { OwnScale(risk, it) }

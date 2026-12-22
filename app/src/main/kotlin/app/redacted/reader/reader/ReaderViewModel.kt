@@ -5,8 +5,11 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.redacted.reader.R
+import app.redacted.reader.archive.StackSource
+import app.redacted.reader.archive.Stacks
 import app.redacted.reader.data.ArticleResult
 import app.redacted.reader.data.ArticleSource
+import app.redacted.reader.data.ReadingRecord
 import app.redacted.reader.data.SettingsSource
 import app.redacted.reader.model.Article
 import app.redacted.reader.model.ReaderSettings
@@ -49,6 +52,8 @@ data class Reference(val slug: String, val state: ReaderState)
 class ReaderViewModel @AssistedInject constructor(
     private val articles: ArticleSource,
     private val settingsSource: SettingsSource,
+    private val record: ReadingRecord,
+    source: StackSource,
     private val saved: SavedStateHandle,
     @Assisted private val slug: String,
 ) : ViewModel() {
@@ -57,6 +62,9 @@ class ReaderViewModel @AssistedInject constructor(
     private val current = MutableStateFlow<ReaderState>(ReaderState.Loading)
     val state: StateFlow<ReaderState> = current.asStateFlow()
     private var loading: Job? = null
+
+    /** What the archive knows of the files this one names. Null until it is read. */
+    val stacks: StateFlow<Stacks?> = source.stacks.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STAYS), null)
     private val card = MutableStateFlow<Reference?>(null)
 
     /** What the card about a link shows, null when there is no card. */
@@ -73,7 +81,9 @@ class ReaderViewModel @AssistedInject constructor(
         if (loading?.isActive == true) return
         current.value = ReaderState.Loading
         loading = viewModelScope.launch {
-            current.value = stateOf(slug)
+            val state = stateOf(slug)
+            current.value = state
+            if (state is ReaderState.Shown) record.open(slug, state.article.classes.firstOrNull()?.main)
         }
     }
 
@@ -117,5 +127,6 @@ class ReaderViewModel @AssistedInject constructor(
 
     private companion object {
         const val REFERENCE = "reference"
+        const val STAYS = 5_000L
     }
 }

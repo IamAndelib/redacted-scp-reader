@@ -319,7 +319,7 @@ class ReadingPageTest : ScreenTest() {
         outline()
         screen.onNode(hasText("Addendum") and hasClickAction()).performClick()
         repeat(2) { screen.onNodeWithTag("article").performTouchInput { swipeUp(startY = centerY) } }
-        val button = screen.onNodeWithText("Back to Site").assertIsDisplayed().getBoundsInRoot()
+        val button = screen.onNodeWithContentDescription("Back to Site").assertIsDisplayed().getBoundsInRoot()
         assertTrue(screen.onNodeWithText("Backtrack").getBoundsInRoot().top >= button.bottom)
     }
 

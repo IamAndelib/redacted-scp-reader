@@ -43,6 +43,7 @@ internal fun TextAction(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     glyph: String? = null,
+    glyphAfter: String? = null,
     color: Color = MaterialTheme.colorScheme.primary,
     style: TextStyle = MaterialTheme.typography.bodyMedium,
     inLine: Boolean = false,
@@ -61,6 +62,7 @@ internal fun TextAction(
     ) {
         if (glyph != null) Glyph(glyph, null, size = 14.dp, color = color)
         Text(text, Modifier.testTag(TEXT_ACTION), color = color, textDecoration = TextDecoration.Underline, style = style)
+        if (glyphAfter != null) Glyph(glyphAfter, null, size = 14.dp, color = color)
     }
 }
 

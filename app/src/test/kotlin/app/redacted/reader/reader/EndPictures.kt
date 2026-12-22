@@ -2,8 +2,11 @@ package app.redacted.reader.reader
 
 import android.app.Application
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.redacted.reader.archive.LocalStacks
+import app.redacted.reader.archive.madeUpStacks
 import app.redacted.reader.model.Article
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.ClassLabel
@@ -47,6 +50,16 @@ class EndPictures : Screenshots() {
             {},
             Modifier.padding(24.dp),
         )
+    }
+
+    @Test
+    fun listed() = listOf(1f, 2f).forEach { size ->
+        screenshot("end-listed-${(size * 100).toInt()}", fontScale = size) {
+            CompositionLocalProvider(LocalStacks provides madeUpStacks()) {
+                val cited = listOf("/scp-006", "/scp-010", "/scp-003", "/a-quiet-tale").map { Span.Link(it, words("one")) }
+                EndOfFile(article.copy(slug = "scp-1000", credits = emptyList(), pictureCredits = emptyList(), blocks = listOf(Block.Paragraph(cited))), {}, {}, {}, Modifier.padding(24.dp))
+            }
+        }
     }
 
     @Test

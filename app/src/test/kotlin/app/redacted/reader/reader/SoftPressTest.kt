@@ -9,6 +9,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import app.redacted.reader.ScreenTest
@@ -30,7 +32,7 @@ class SoftPressTest : ScreenTest() {
     }
 
     /** The tint reaches the row's middle, not its corner. */
-    private fun assertSoft(words: String) = assertEquals("corner tinted, middle tinted", false to true, screen.pressReaches(screen.onNodeWithText(words).performScrollTo()))
+    private fun assertSoft(words: String, row: SemanticsNodeInteraction = screen.onNodeWithText(words)) = assertEquals("corner tinted, middle tinted", false to true, screen.pressReaches(row.performScrollTo()))
 
     private val sections = listOf(Section("Description", listOf(0)), Section("Addendum", listOf(1)))
 
@@ -63,6 +65,6 @@ class SoftPressTest : ScreenTest() {
                 Modifier,
             )
         }
-        assertSoft("SCP-096")
+        assertSoft("SCP-096", screen.onNodeWithContentDescription("SCP-096"))
     }
 }

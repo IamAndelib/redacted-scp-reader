@@ -1,5 +1,8 @@
 package app.redacted.reader.designsystem
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
@@ -43,6 +46,20 @@ fun ReaderTheme.colors(scheme: Scheme): ReaderColors {
         link = readable(scheme.colors(isDark).primary),
         card,
     )
+}
+
+/** The color of paper as ink on [page], darker where the page is light until it can be read. */
+internal fun paperOn(page: Color): Color =
+    generateSequence(0f) { it + 0.05f }.map { lerp(SmallPaper, PaperInk, it.coerceAtMost(1f)) }.first {
+        it == PaperInk ||
+            contrast(it, page) >= 4.5
+    }
+
+/** The color of paper for words on the page around them. */
+@Composable
+fun paperOnPage(): Color {
+    val page = MaterialTheme.colorScheme.background
+    return remember(page) { paperOn(page) }
 }
 
 /** Contrast as WCAG defines it: 1 is none, 21 is black on white. */

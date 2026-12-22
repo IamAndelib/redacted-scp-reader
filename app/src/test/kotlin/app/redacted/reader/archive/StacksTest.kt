@@ -49,4 +49,12 @@ class StacksTest {
         ),
         stacks("a-quiet-tale" to null, "scp-003" to SAFE, "scp-003-j" to null).last,
     )
+
+    @Test
+    fun `the file before and after skip unwritten numbers and stop at the ends`() {
+        assertEquals("scp-006", stacks().near(4, 1)?.slug)
+        assertEquals("902-warning", stacks().near(903, -1)?.slug)
+        assertEquals(null, stacks().near(1, -1))
+        assertEquals(null, stacks().near(9999, 1))
+    }
 }

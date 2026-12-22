@@ -3,14 +3,10 @@ package app.redacted.reader.reader
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -20,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,32 +28,40 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onVisibilityChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
+import app.redacted.reader.archive.LocalStacks
+import app.redacted.reader.archive.Slot
+import app.redacted.reader.archive.StackFile
+import app.redacted.reader.archive.said
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Folder
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.designsystem.PaperOut
+import app.redacted.reader.designsystem.classInk
+import app.redacted.reader.designsystem.paperOnPage
 import app.redacted.reader.model.Article
 import app.redacted.reader.model.FileLink
 import app.redacted.reader.model.ObjectClass
 import app.redacted.reader.model.fileName
 import app.redacted.reader.model.fileNumber
 import app.redacted.reader.model.namedFiles
+import app.redacted.reader.model.slugOf
 
 /** After the last word: who wrote it and its license, the folder closing, and where to go from here. */
 @Composable
@@ -80,12 +85,9 @@ internal fun EndOfFile(
     )
     Provenance(article, onWeb)
     ClosedFolder(article.slug, objectClass)
-    if (article.previous != null || article.next != null) Neighbours(article.previous, article.next, onRefer)
+    WayOn(article, onRefer, onSite)
     val named = remember(article) { namedFiles(article) }
     if (named.isNotEmpty()) CrossReferences(named, onRefer)
-    Button(onSite, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(6.dp)) {
-        Text(stringResource(R.string.back_to_site))
-    }
 }
 
 /** The same plain mark for every file: a class mark here would read as one more thing to tap. */
@@ -123,59 +125,50 @@ private fun ClosedFolder(slug: String, objectClass: ObjectClass?) {
 
 private const val CLOSE = 450
 
-/** The files before and after this one, as the page's own line named them; each card opens its file. */
+/**
+ * One line to the file before, to Site and to the file after. The page's own line names them; without one the archive's
+ * list does. A name without a number would not fit, so only a screen reader says it.
+ */
 @Composable
-private fun Neighbours(previous: FileLink?, next: FileLink?, onRefer: (slug: String) -> Unit) =
-    // As high as each other, whichever name is longer.
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp)) {
-        val half = Modifier.weight(1f).fillMaxHeight()
-        if (previous !=
-            null
-        ) {
-            Neighbour(previous, stringResource(R.string.previous_file), Glyphs.BACK, before = true, half, onRefer)
-        } else {
-            Spacer(half)
-        }
-        if (next != null) Neighbour(next, stringResource(R.string.next_file), Glyphs.NEXT, before = false, half, onRefer) else Spacer(half)
-    }
-
-@Composable
-private fun Neighbour(file: FileLink, label: String, arrow: String, before: Boolean, modifier: Modifier, onRefer: (slug: String) -> Unit) {
-    val shape = RoundedCornerShape(8.dp)
-    val side = if (before) Alignment.Start else Alignment.End
-    Column(
-        modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceContainer).clickable(role = Role.Button) { onRefer(file.slug) }
-            .heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 10.dp),
-        Arrangement.spacedBy(2.dp),
-        side,
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            val glyph = @Composable { Glyph(arrow, null, size = 11.dp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            if (before) glyph()
-            Text(
-                label,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontFamily = FactFont,
-                fontSize = 11.sp,
-                lineHeight = 16.sp,
-                letterSpacing = 1.sp,
-            )
-            if (!before) glyph()
-        }
-        Text(
-            file.name,
-            fontFamily = FactFont,
-            fontSize = 15.sp,
-            lineHeight = 20.sp,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = if (before) TextAlign.Start else TextAlign.End,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
+private fun WayOn(article: Article, onRefer: (slug: String) -> Unit, onSite: () -> Unit) = Column {
+    val stacks = LocalStacks.current
+    val number = fileNumber(article.slug)?.toIntOrNull()
+    fun near(step: Int) = number?.let { stacks.near(it, step) }?.let { FileLink(it.slug, fileName(slugOf(it.number ?: number))) }
+    val site = stringResource(R.string.back_to_site)
+    HorizontalDivider()
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) { (article.previous ?: near(-1))?.let { Neighbor(it, before = true, onRefer) } }
+        TextAction(
+            stringResource(R.string.tab_site),
+            onSite,
+            Modifier.semantics { contentDescription = site },
+            color = paperOnPage(),
+            style = LocalTextStyle.current.copy(fontSize = noLargerThan(19.sp, 28.dp), fontWeight = FontWeight.Bold),
         )
+        Box(Modifier.weight(1f), Alignment.CenterEnd) { (article.next ?: near(1))?.let { Neighbor(it, before = false, onRefer) } }
     }
+    HorizontalDivider()
 }
 
-/** The files this one names, each with a neutral strip before its name. */
+@Composable
+private fun Neighbor(file: FileLink, before: Boolean, onRefer: (slug: String) -> Unit) {
+    val number = fileNumber(file.slug)
+    val said = stringResource(if (before) R.string.previous_said else R.string.next_said, file.name)
+    TextAction(
+        number ?: stringResource(if (before) R.string.previous else R.string.next),
+        { onRefer(file.slug) },
+        Modifier.semantics { contentDescription = said },
+        glyph = Glyphs.BACK.takeIf { before },
+        glyphAfter = Glyphs.NEXT.takeIf { !before },
+        style = LocalTextStyle.current.copy(fontFamily = FactFont, fontSize = noLargerThan(15.sp, if (number != null) 24.dp else 18.dp)),
+    )
+}
+
+/** The three share one line, whatever the text size. */
+@Composable
+private fun noLargerThan(size: TextUnit, most: Dp): TextUnit = with(LocalDensity.current) { minOf(size.toPx(), most.toPx()).toSp() }
+
+/** The files this one names, each with a strip in its class color, its number and its title. */
 @Composable
 private fun CrossReferences(slugs: List<String>, onRefer: (slug: String) -> Unit) = Column {
     Text(
@@ -191,23 +184,37 @@ private fun CrossReferences(slugs: List<String>, onRefer: (slug: String) -> Unit
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodyMedium,
     )
+    val stacks = LocalStacks.current
     slugs.forEachIndexed { index, slug ->
         if (index > 0) HorizontalDivider()
-        Row(
-            Modifier.fillMaxWidth().rowClick(Role.Button) { onRefer(slug) }.heightIn(min = 52.dp),
-            Arrangement.spacedBy(12.dp),
-            Alignment.CenterVertically,
-        ) {
-            Box(Modifier.size(width = 5.dp, height = 28.dp).background(MaterialTheme.colorScheme.outline, RoundedCornerShape(2.dp)))
+        CitedFile(stacks.file(slug), fileName(slug), onRefer)
+    }
+}
+
+@Composable
+private fun CitedFile(file: StackFile, name: String, onRefer: (slug: String) -> Unit) {
+    val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+    val words = said(file)
+    Row(
+        Modifier.fillMaxWidth().then(if (file.written) Modifier.rowClick(Role.Button) { onRefer(file.slug) } else Modifier)
+            .clearAndSetSemantics { contentDescription = words }.heightIn(min = 52.dp),
+        Arrangement.spacedBy(12.dp),
+        Alignment.CenterVertically,
+    ) {
+        val strip = Modifier.size(width = 5.dp, height = 28.dp)
+        if (file.written) Box(strip.background(classInk(file.objectClass), RoundedCornerShape(2.dp))) else Slot("", strip)
+        Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
             Text(
-                fileName(slug),
-                Modifier.weight(1f),
+                name,
+                color = if (file.written) MaterialTheme.colorScheme.onSurface else quiet,
                 fontFamily = FactFont,
                 fontSize = 15.sp,
                 lineHeight = 22.sp,
                 fontWeight = FontWeight.SemiBold,
             )
-            Glyph(Glyphs.NEXT, null, size = 16.dp, color = MaterialTheme.colorScheme.primary)
+            val title = if (file.written) file.title.takeIf { file.number != null }.orEmpty() else stringResource(R.string.unassigned)
+            if (title.isNotEmpty()) Text(title, color = quiet, fontSize = 13.sp, lineHeight = 18.sp)
         }
+        if (file.written) Glyph(Glyphs.NEXT, null, size = 16.dp, color = MaterialTheme.colorScheme.primary)
     }
 }

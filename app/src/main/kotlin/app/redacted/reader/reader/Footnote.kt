@@ -127,6 +127,7 @@ internal fun FootnoteContent(number: Int, words: String, note: Footnote?, action
                     lineHeight = 30.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
+                SheetLine()
             }
             if (note == null) {
                 Stamp(stringResource(R.string.footnote_missing), MaterialTheme.colorScheme.error, small = true)

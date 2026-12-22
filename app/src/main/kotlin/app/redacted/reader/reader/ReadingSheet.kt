@@ -188,6 +188,7 @@ private fun Light(theme: ReaderTheme?, onTheme: (ReaderTheme?) -> Unit) = Column
             }
         }
     }
+    SheetLine(Modifier.padding(top = 4.dp))
     Row(
         Modifier.fillMaxWidth().rowChoice(theme == null, Role.RadioButton) { onTheme(null) }.heightIn(min = 52.dp),
         Arrangement.spacedBy(14.dp),

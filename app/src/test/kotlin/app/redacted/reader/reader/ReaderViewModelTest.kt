@@ -2,13 +2,20 @@ package app.redacted.reader.reader
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelStore
+import app.redacted.reader.archive.NoLists
+import app.redacted.reader.archive.StackSource
 import app.redacted.reader.data.ArticleResult
 import app.redacted.reader.data.ArticleSource
+import app.redacted.reader.data.Opened
 import app.redacted.reader.data.SettingsSource
+import app.redacted.reader.data.ShippedFacts
 import app.redacted.reader.model.Article
 import app.redacted.reader.model.Block
+import app.redacted.reader.model.ClassLabel
+import app.redacted.reader.model.ObjectClass
 import app.redacted.reader.model.ReaderSettings
 import app.redacted.reader.model.Span
+import app.redacted.reader.query.FakeRecord
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -34,6 +41,21 @@ class ReaderViewModelTest {
     private val main = StandardTestDispatcher()
     private val article = Article("scp-173", "SCP-173", "https://scpwiki.com/scp-173")
 
+    private val record = FakeRecord()
+    private val stackSource = StackSource(NoLists, record, ShippedFacts())
+
+    @Test
+    fun `an opened file goes on the record with its class, one that can't be read doesn't`() = runTest(main) {
+        val euclid = article.copy(classes = listOf(ClassLabel(ObjectClass.EUCLID)))
+        reader { ArticleResult.Offline }
+        runCurrent()
+        assertEquals(emptyList<String>(), record.opened.value.last)
+        val viewModel = reader { ArticleResult.Ready(euclid) }
+        viewModel.refer("scp-131")
+        runCurrent()
+        assertEquals(Opened(listOf("scp-173"), mapOf("scp-173" to ObjectClass.EUCLID)), record.opened.value)
+    }
+
     private val settings = object : SettingsSource {
         override val settings = MutableStateFlow(ReaderSettings())
         override suspend fun update(change: (ReaderSettings) -> ReaderSettings) = settings.update(change)
@@ -45,10 +67,10 @@ class ReaderViewModelTest {
             override val settings = emptyFlow<ReaderSettings>()
             override suspend fun update(change: (ReaderSettings) -> ReaderSettings) = Unit
         }
-        assertNull(ReaderViewModel({ ArticleResult.NotFound }, late, SavedStateHandle(), "scp-173").settings.value)
+        assertNull(ReaderViewModel({ ArticleResult.NotFound }, late, record, stackSource, SavedStateHandle(), "scp-173").settings.value)
     }
 
-    private fun reader(saved: SavedStateHandle = SavedStateHandle(), source: ArticleSource) = ReaderViewModel(source, settings, saved, "scp-173")
+    private fun reader(saved: SavedStateHandle = SavedStateHandle(), source: ArticleSource) = ReaderViewModel(source, settings, record, stackSource, saved, "scp-173")
 
     @Before
     fun start() = Dispatchers.setMain(main)

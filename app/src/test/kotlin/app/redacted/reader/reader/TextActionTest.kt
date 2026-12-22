@@ -39,7 +39,7 @@ class TextActionTest : ScreenTest() {
                 }
             }
         }
-        assertEquals(listOf("Access original", "CC BY-SA 3.0", "Outline", "scpwiki.com/scp-0000"), actionsOnScreen())
+        assertEquals(listOf("001", "Access original", "CC BY-SA 3.0", "Outline", "Site", "scpwiki.com/scp-0000"), actionsOnScreen())
         listOf("Access original", "Outline").forEach {
             screen.onNodeWithText(it).performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
         }

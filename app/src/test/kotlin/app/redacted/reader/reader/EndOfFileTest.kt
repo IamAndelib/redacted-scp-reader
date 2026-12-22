@@ -3,16 +3,22 @@ package app.redacted.reader.reader
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import app.redacted.reader.ScreenTest
+import app.redacted.reader.archive.LocalStacks
+import app.redacted.reader.archive.madeUpStacks
 import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.model.Article
 import app.redacted.reader.model.Block
@@ -38,8 +44,10 @@ class EndOfFileTest : ScreenTest() {
 
     private fun show(article: Article) = screen.setContent {
         RedactedTheme {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                EndOfFile(article, { done += it }, { done += it }, { done += "site" }, Modifier)
+            CompositionLocalProvider(LocalStacks provides madeUpStacks()) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    EndOfFile(article, { done += it }, { done += it }, { done += "site" }, Modifier)
+                }
             }
         }
     }
@@ -57,8 +65,8 @@ class EndOfFileTest : ScreenTest() {
         screen.onNodeWithText("File closed").performScrollTo().assertIsDisplayed()
         screen.onNodeWithText("Cross-references").performScrollTo().assertIsDisplayed()
         screen.onNodeWithText("1 file cited in this document").performScrollTo().assertIsDisplayed()
-        tap("SCP-096")
-        tap("Back to Site")
+        tapSaid("SCP-096, Lamp, Keter")
+        tapSaid("Back to Site")
         assertEquals(
             listOf("https://creativecommons.org/licenses/by-sa/3.0/", "https://scpwiki.com/scp-0000", "scp-096", "site"),
             done,
@@ -72,26 +80,43 @@ class EndOfFileTest : ScreenTest() {
         screen.onNodeWithText("END OF FILE").assertExists()
     }
 
+    private fun tapSaid(said: String) = screen.onNodeWithContentDescription(said).performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
+
     @Test
-    fun `the files before and after are two cards that open them`() {
+    fun `the files before and after stand on one line with the way to Site`() {
         show(article.copy(previous = FileLink("scp-0099", "SCP-0099"), next = FileLink("lamp-part-two", "Continued in part two")))
-        screen.onNode(hasText("PREVIOUS FILE") and hasText("SCP-0099")).performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
-        screen.onNode(hasText("NEXT FILE") and hasText("Continued in part two")).performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
-        assertEquals(listOf("scp-0099", "lamp-part-two"), done)
+        screen.onNodeWithText("0099").assertExists()
+        screen.onNodeWithText("Next").assertExists()
+        tapSaid("Previous file, SCP-0099")
+        tapSaid("Next file, Continued in part two")
+        tapSaid("Back to Site")
+        assertEquals(listOf("scp-0099", "lamp-part-two", "site"), done)
     }
 
     @Test
-    fun `a file that leads only on has only the next card`() {
-        show(article.copy(next = FileLink("scp-0101", "SCP-0101")))
-        screen.onNodeWithText("NEXT FILE").assertExists()
-        screen.onNodeWithText("PREVIOUS FILE").assertDoesNotExist()
+    fun `a numbered file whose page names no others gets its neighbors from the list`() {
+        show(article.copy(slug = "scp-004"))
+        tapSaid("Previous file, SCP-002")
+        tapSaid("Next file, SCP-005")
+        assertEquals(listOf("scp-002", "scp-005"), done)
     }
 
     @Test
-    fun `a file that leads nowhere has no cards`() {
-        show(article)
-        screen.onNodeWithText("NEXT FILE").assertDoesNotExist()
-        screen.onNodeWithText("PREVIOUS FILE").assertDoesNotExist()
+    fun `a page without a number that names no others leads only to Site`() {
+        show(article.copy(slug = "a-quiet-tale"))
+        screen.onNodeWithContentDescription("Back to Site").assertExists()
+        screen.onAllNodesWithContentDescription("Next file", substring = true).assertCountEquals(0)
+        screen.onAllNodesWithContentDescription("Previous file", substring = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun `a cited file has its title and class, an unassigned one leads nowhere`() {
+        val cited = listOf("/scp-006", "/scp-003").map { Span.Link(it, words("one")) }
+        show(article.copy(blocks = listOf(Block.Paragraph(cited))))
+        screen.onNodeWithContentDescription("SCP-006, Lamp, Keter").performScrollTo().performClick()
+        screen.onNodeWithText("Unassigned", useUnmergedTree = true).assertExists()
+        screen.onNodeWithContentDescription("SCP-003, Unassigned").assertHasNoClickAction()
+        assertEquals(listOf("scp-006"), done)
     }
 
     @Test

@@ -64,7 +64,7 @@ private val StackFile.name get() = number?.let { "SCP-${numberText(it)}" } ?: ti
 
 /** What a screen reader says: the parts that are known, in the order they are looked for. */
 @Composable
-private fun said(file: StackFile): String {
+internal fun said(file: StackFile): String {
     if (!file.written) return "${file.name}, ${stringResource(R.string.unassigned)}"
     return listOfNotNull(
         file.name,
@@ -181,7 +181,7 @@ private fun Modifier.marked(file: StackFile): Modifier =
 
 /** Where a file could be, and none is. */
 @Composable
-private fun Slot(number: String, modifier: Modifier) {
+internal fun Slot(number: String, modifier: Modifier) {
     val line = MaterialTheme.colorScheme.outline
     Box(
         modifier.drawBehind {

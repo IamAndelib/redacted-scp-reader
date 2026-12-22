@@ -3,6 +3,7 @@ package app.redacted.reader.archive
 import app.redacted.reader.data.Opened
 import app.redacted.reader.model.ListedFile
 import app.redacted.reader.model.ObjectClass
+import app.redacted.reader.model.SERIES
 import app.redacted.reader.model.fileName
 import app.redacted.reader.model.fileNumber
 import app.redacted.reader.model.slugOf
@@ -30,6 +31,10 @@ class Stacks(private val listed: Map<Int, ListedFile>, private val opened: Opene
         return number?.let { file(it).copy(slug = slug) }
             ?: StackFile(slug, null, fileName(slug), opened.classes[slug], opened = slug in opened.classes)
     }
+
+    /** The nearest written file [step] numbers on, or null at the end of the archive. */
+    fun near(number: Int, step: Int): StackFile? =
+        generateSequence(number + step) { it + step }.takeWhile { it in 1 until SERIES * 1000 }.map(::file).firstOrNull { it.written }
 
     fun file(number: Int): StackFile {
         val file = listed[number]

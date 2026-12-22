@@ -1,5 +1,6 @@
 package app.redacted.reader.reader
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -11,6 +12,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import app.redacted.reader.ScreenTest
+import app.redacted.reader.archive.LocalStacks
+import app.redacted.reader.archive.madeUpStacks
 import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.model.ArticleType
 import org.junit.Assert.assertEquals
@@ -82,5 +85,26 @@ class CrossReferenceTest : ScreenTest() {
         open()
         state = ReaderState.Shown(Lamp.copy(title = "SCP-131 - Some Other Name"))
         screen.onNodeWithText("SCP-131").assertIsDisplayed()
+    }
+
+    private fun openListed(slug: String) = screen.setContent {
+        CompositionLocalProvider(LocalStacks provides madeUpStacks()) {
+            RedactedTheme { CrossReference(Reference(slug, state), "scp-173", {}, {}, {}) }
+        }
+    }
+
+    @Test
+    fun `the title from the list is there while the file is fetched`() {
+        openListed("scp-131")
+        listOf("SCP-131", "Lamp", "Retrieving…").forEach { screen.onNodeWithText(it).assertIsDisplayed() }
+    }
+
+    @Test
+    fun `an unassigned number says so and can't be opened, unless its page is there after all`() {
+        openListed("scp-003")
+        screen.onNodeWithText("Unassigned").assertIsDisplayed()
+        screen.onNodeWithText("Access file").assertDoesNotExist()
+        state = ReaderState.Shown(Lamp.copy(slug = "scp-003"))
+        screen.onNodeWithText("Access file").assertIsDisplayed()
     }
 }

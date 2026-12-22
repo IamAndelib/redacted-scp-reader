@@ -2,10 +2,9 @@ package app.redacted.reader.query
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.redacted.reader.archive.Stacks
+import app.redacted.reader.archive.StackSource
 import app.redacted.reader.data.ArchiveSource
 import app.redacted.reader.data.ReadingRecord
-import app.redacted.reader.data.ShippedFacts
 import app.redacted.reader.model.FileSearch
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -21,15 +20,14 @@ import javax.inject.Inject
 
 /** Looks files up as the reader types, on the phone. */
 @HiltViewModel
-class QueryViewModel @Inject constructor(private val archive: ArchiveSource, private val record: ReadingRecord, facts: ShippedFacts) :
+class QueryViewModel @Inject constructor(private val archive: ArchiveSource, private val record: ReadingRecord, source: StackSource) :
     ViewModel() {
     private val typed = MutableStateFlow("")
 
     /** Words the wiki's lists changed under are looked up again. */
     private val search = archive.files.map { FileSearch(it.values) to it.isNotEmpty() }
-    private val stacks = combine(archive.files, record.opened) { files, opened -> Stacks(files, opened, facts::classOf) }
 
-    val state: StateFlow<QueryState?> = combine(typed, search, stacks, record.queries) {
+    val state: StateFlow<QueryState?> = combine(typed, search, source.stacks, record.queries) {
             typed,
             (search, hasTitles),
             stacks,

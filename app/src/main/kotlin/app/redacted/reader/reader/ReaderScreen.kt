@@ -7,6 +7,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.redacted.reader.R
+import app.redacted.reader.archive.LocalStacks
 import app.redacted.reader.model.fileName
 import app.redacted.reader.model.siteOf
 import app.redacted.reader.model.sourceUrl
@@ -46,45 +48,48 @@ fun ReaderScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val reference by viewModel.reference.collectAsStateWithLifecycle()
+    val stacks by viewModel.stacks.collectAsStateWithLifecycle()
     val original = stringResource(R.string.original_of)
     var paper by remember { mutableStateOf(Rect.Zero) }
     val grown = animateFloatAsState(if (stage == Stage.READING) 1f else 0f, tween(GROW, easing = Arrive), label = "page")
     val opening by remember { derivedStateOf { grown.value < 1f } }
     val reading by remember { derivedStateOf { grown.value > 0f } }
-    if (opening) OpeningScreen(slug, state, shown, onRead, onBack, viewModel::load) { paper = it }
-    // Without the settings the page would show up in the wrong color first.
-    val known = settings
-    if (reading && known != null) {
-        Box(Modifier.fillMaxSize().growFrom({ paper }, { grown.value })) {
-            ReadingPage(
-                fileName(slug),
-                state,
-                known,
-                viewModel::change,
-                onBack,
-                viewModel::load,
-                viewModel::refer,
-                { url -> onWeb(url, siteOf(url).orEmpty(), null, emptyList()) },
-                onSite,
-                onOriginal = { hint ->
-                    val parts = (state as? ReaderState.Shown)?.article?.blocks?.let(::withheldParts).orEmpty()
-                    onWeb(sourceUrl(slug), original.format(fileName(slug)), hint, parts)
+    CompositionLocalProvider(LocalStacks provides (stacks ?: LocalStacks.current)) {
+        if (opening) OpeningScreen(slug, state, shown, onRead, onBack, viewModel::load) { paper = it }
+        // Without the settings the page would show up in the wrong color first.
+        val known = settings
+        if (reading && known != null) {
+            Box(Modifier.fillMaxSize().growFrom({ paper }, { grown.value })) {
+                ReadingPage(
+                    fileName(slug),
+                    state,
+                    known,
+                    viewModel::change,
+                    onBack,
+                    viewModel::load,
+                    viewModel::refer,
+                    { url -> onWeb(url, siteOf(url).orEmpty(), null, emptyList()) },
+                    onSite,
+                    onOriginal = { hint ->
+                        val parts = (state as? ReaderState.Shown)?.article?.blocks?.let(::withheldParts).orEmpty()
+                        onWeb(sourceUrl(slug), original.format(fileName(slug)), hint, parts)
+                    },
+                    onVideo = { video, name -> onFootage(video.site, video.id, name, sourceUrl(slug), original.format(fileName(slug))) },
+                )
+            }
+        }
+        reference?.let {
+            CrossReference(
+                it,
+                from = slug,
+                onAccess = {
+                    viewModel.followReference()
+                    onOpen(it.slug)
                 },
-                onVideo = { video, name -> onFootage(video.site, video.id, name, sourceUrl(slug), original.format(fileName(slug))) },
+                onRetry = { viewModel.refer(it.slug) },
+                onClose = viewModel::closeReference,
             )
         }
-    }
-    reference?.let {
-        CrossReference(
-            it,
-            from = slug,
-            onAccess = {
-                viewModel.followReference()
-                onOpen(it.slug)
-            },
-            onRetry = { viewModel.refer(it.slug) },
-            onClose = viewModel::closeReference,
-        )
     }
 }
 

@@ -33,12 +33,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
+import app.redacted.reader.archive.LocalStacks
+import app.redacted.reader.archive.Slot
 import app.redacted.reader.designsystem.BookFont
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Folder
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.model.ArticleType
+import app.redacted.reader.model.ObjectClass
 import app.redacted.reader.model.fileName
 import app.redacted.reader.model.fileNumber
 import app.redacted.reader.model.minutes
@@ -62,7 +65,10 @@ fun CrossReference(reference: Reference, from: String, onAccess: () -> Unit, onR
             Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp), Arrangement.spacedBy(20.dp)) {
                 FileLine(reference, from)
                 val problem = (reference.state as? ReaderState.Problem)?.kind
+                // The list can be older than the page: once the page is there, it counts.
+                val unassigned = !LocalStacks.current.file(reference.slug).written && reference.state !is ReaderState.Shown
                 val action = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                if (unassigned) return@Column
                 if (problem == null) {
                     Button(onAccess, action, shape = RoundedCornerShape(6.dp)) { Text(stringResource(R.string.access_file)) }
                 } else if (problem != ProblemKind.NOT_FOUND) {
@@ -85,7 +91,9 @@ private fun FileLine(reference: Reference, from: String) =
         val label = article?.classes?.firstOrNull()
         // A page without a number goes by its address until it comes: then by its own title.
         val name = article?.title?.takeIf { fileNumber(reference.slug) == null } ?: fileName(reference.slug)
-        Folder(fileNumber(reference.slug), label?.main)
+        val known = LocalStacks.current.file(reference.slug)
+        val unassigned = !known.written && article == null
+        CardFolder(reference.slug, label?.main ?: known.objectClass, known.opened, unassigned)
         Column {
             Text(
                 stringResource(
@@ -114,16 +122,10 @@ private fun FileLine(reference: Reference, from: String) =
                 lineHeight = 33.sp,
                 fontWeight = FontWeight.SemiBold,
             )
-            val facts = when (val state = reference.state) {
-                ReaderState.Loading -> stringResource(R.string.retrieving)
-
-                is ReaderState.Problem -> stringResource(state.kind.message)
-
-                is ReaderState.Shown -> listOfNotNull(
-                    label?.let { className(it) } ?: kind(state.article.type),
-                    stringResource(R.string.minutes, minutes(state.article.blocks)),
-                ).joinToString(" · ")
+            if (known.number != null && known.title.isNotEmpty() && !unassigned) {
+                Text(known.title, fontFamily = BookFont, fontSize = 17.sp, lineHeight = 23.sp)
             }
+            val facts = if (unassigned) stringResource(R.string.unassigned) else facts(reference.state)
             Text(
                 facts,
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -134,6 +136,26 @@ private fun FileLine(reference: Reference, from: String) =
             )
         }
     }
+
+@Composable
+private fun CardFolder(slug: String, objectClass: ObjectClass?, opened: Boolean, unassigned: Boolean) = if (unassigned) {
+    Slot(fileNumber(slug).orEmpty(), Modifier.size(84.dp, 66.dp))
+} else {
+    Folder(fileNumber(slug), objectClass, paper = if (opened) ({ 0f }) else null)
+}
+
+/** The class and length of a file, or how far it has come. */
+@Composable
+private fun facts(state: ReaderState): String = when (state) {
+    ReaderState.Loading -> stringResource(R.string.retrieving)
+
+    is ReaderState.Problem -> stringResource(state.kind.message)
+
+    is ReaderState.Shown -> listOfNotNull(
+        state.article.classes.firstOrNull()?.let { className(it) } ?: kind(state.article.type),
+        stringResource(R.string.minutes, minutes(state.article.blocks)),
+    ).joinToString(" · ")
+}
 
 /** What a page is when it isn't a numbered file with a class: a tale, a hub. Null for files and the rest. */
 @Composable

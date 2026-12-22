@@ -32,4 +32,11 @@ class ReaderColorsTest {
         assertEquals(accent, ReaderTheme.DARK.colors(Scheme.NIGHT_SHIFT).link)
         assertEquals(Color(0xFF7CF29A), ReaderTheme.TERMINAL.colors(Scheme.NIGHT_SHIFT).text)
     }
+
+    @Test
+    fun `paper can be read on every page`() {
+        everyLook { look, colors -> assertReadable("paper, $look", paperOn(colors.background), colors.background) }
+        ReaderTheme.entries.forEach { assertReadable("paper, $it", paperOn(it.page), it.page) }
+        assertEquals(SmallPaper, paperOn(ReaderTheme.BLACK.page))
+    }
 }
