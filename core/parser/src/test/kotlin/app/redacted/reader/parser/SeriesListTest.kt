@@ -1,12 +1,16 @@
 package app.redacted.reader.parser
 
+import app.redacted.reader.model.FileSearch
+import app.redacted.reader.model.Found
 import app.redacted.reader.model.ListedFile
 import app.redacted.reader.model.SERIES
 import app.redacted.reader.model.numbersIn
+import app.redacted.reader.model.slugOf
 import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
+import kotlin.time.measureTime
 
 /** The titles are made up, their forms are the wiki's. */
 class SeriesListTest {
@@ -89,16 +93,35 @@ class SeriesListTest {
     @Test
     fun `a page that isn't a list has no files`() = assertEquals(emptyList<ListedFile>(), seriesList("<html>Sorry</html>", 0))
 
-    /** The ten lists as the wiki sends them, in `$CORPUS/lists/`. Skipped without them, see [CorpusTest]. */
-    @Test
-    fun `the wiki's own lists have every number`() {
+    /** The ten lists as the wiki sends them, in `$CORPUS/lists/`. Tests of them are skipped without them, see [CorpusTest]. */
+    private fun wikisLists(): List<ListedFile> {
         val lists = List(SERIES) { File("${System.getenv("CORPUS")}/lists/scp-series${if (it == 0) "" else "-${it + 1}"}.html") }
         assumeTrue("CORPUS has no lists", lists.all { it.isFile })
-        val files = lists.flatMapIndexed { series, file -> seriesList(file.readText(), series) }
+        return lists.flatMapIndexed { series, file -> seriesList(file.readText(), series) }
+    }
+
+    @Test
+    fun `the wiki's own lists have every number`() {
+        val files = wikisLists()
         val every = (0 until SERIES).flatMap { numbersIn(it) }
         assertEquals("missing", emptyList<Int>(), every - files.map { it.number }.toSet())
         assertEquals(every.size, files.size)
         assertEquals(27, files.count { !it.written })
         println("Without a title: ${files.filter { it.written && it.title.isEmpty() }.map { it.number }}")
+    }
+
+    /** `$CORPUS/lists/searches.txt` has lines such as `typed words=173`. */
+    @Test
+    fun `searches for real titles put the right file first`() {
+        val search = FileSearch(wikisLists())
+        val lines = File("${System.getenv("CORPUS")}/lists/searches.txt").also { assumeTrue("no searches", it.isFile) }.readLines()
+        val missed = lines.filter { line ->
+            val (query, right) = line.split("=")
+            var found = Found()
+            val took = measureTime { found = search.find(query) }
+            println("$query: $took, ${found.exact ?: found.files.take(3)}, read as ${found.readAs}")
+            slugOf(right.takeWhile(Char::isDigit).toInt()) != (found.exact ?: found.files.firstOrNull()?.slug)
+        }
+        assertEquals("not first, of ${lines.size}", emptyList<String>(), missed)
     }
 }

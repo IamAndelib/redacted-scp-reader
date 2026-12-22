@@ -1,6 +1,8 @@
 package app.redacted.reader.model
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.builtins.ListSerializer
 
 /** How many series of a thousand numbers the wiki has. */
 const val SERIES = 10
@@ -28,3 +30,15 @@ fun numberText(number: Int): String = number.toString().padStart(3, '0')
 
 /** The address of a numbered file, such as `scp-002`. */
 fun slugOf(number: Int): String = "scp-${numberText(number)}"
+
+private val Files = ListSerializer(ListedFile.serializer())
+
+/** A list as it is kept on the phone. */
+fun listToJson(files: List<ListedFile>): String = ArticleJson.encodeToString(Files, files)
+
+/** A kept list, null when it is damaged. */
+fun listFromJson(json: String): List<ListedFile>? = try {
+    ArticleJson.decodeFromString(Files, json)
+} catch (_: SerializationException) {
+    null
+}

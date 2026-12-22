@@ -1,0 +1,115 @@
+package app.redacted.reader.model
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.time.measureTime
+
+/** The titles are made up. */
+class FileSearchTest {
+    private val search = FileSearch(
+        listOf(
+            ListedFile(17, "The Lantern Keeper's Boat"),
+            ListedFile(40, "Boat"),
+            ListedFile(41, "A Boat of Glass"),
+            ListedFile(52, "The Glass Boat"),
+            ListedFile(171, "Ticket Collector"),
+            ListedFile(172, "The Tickle Beast"),
+            ListedFile(173, "The Orchard - Reissued"),
+            ListedFile(174, "Old Orchard"),
+            ListedFile(175, "Orchardist"),
+            ListedFile(1730, "Ice Fair"),
+            ListedFile(1731, "", written = false),
+            ListedFile(2001, "Café \"Zero\""),
+        ),
+    )
+
+    private fun numbers(query: String) = search.find(query).files.map { it.number }
+
+    @Test
+    fun `a number opens its file, however it is typed`() {
+        listOf("173", "scp 173", "SCP-173", " 0173 ").forEach { assertEquals(it, "scp-173", search.find(it).exact) }
+        assertEquals("scp-002", search.find("2").exact)
+        assertEquals("scp-1730-j", search.find("1730-J").exact)
+    }
+
+    @Test
+    fun `a number opens where the wiki's list leads`() {
+        val search = FileSearch(listOf(ListedFile(902, "Well", slug = "902-warning")))
+        assertEquals("902-warning", search.find("902").exact)
+    }
+
+    @Test
+    fun `a number lists the written files that begin with it`() {
+        assertEquals(listOf(1730), numbers("173"))
+        assertEquals(listOf(171, 172, 173, 174, 175, 1730), numbers("17"))
+        assertEquals(emptyList<Int>(), numbers("1730-J"))
+    }
+
+    @Test
+    fun `whole titles, then titles that begin so, then the others by number`() = assertEquals(listOf(40, 41, 17, 52), numbers("boat"))
+
+    @Test
+    fun `articles don't count for the beginning`() = assertEquals(listOf(173, 174), numbers("orchard").take(2))
+
+    @Test
+    fun `the last word may be unfinished, whole words first`() {
+        assertEquals(listOf(173, 174, 175), numbers("orchard"))
+        assertEquals(listOf(173, 175, 174), numbers("orch"))
+        assertEquals(emptyList<Int>(), numbers("orch old"))
+    }
+
+    @Test
+    fun `every word must be in the title, in any order`() {
+        assertEquals(listOf(52, 41), numbers("glass boat"))
+        assertEquals(listOf(41, 52), numbers("boat glass"))
+    }
+
+    @Test
+    fun `accents, case and apostrophes don't matter`() {
+        assertEquals(listOf(2001), numbers("cafe zero"))
+        assertEquals(listOf(17), numbers("LANTERN keepers"))
+        assertEquals(listOf(17), numbers("keeper’s boat"))
+    }
+
+    @Test
+    fun `a typing mistake is corrected and said`() {
+        assertEquals(Found(files = listOf(ListedFile(17, "The Lantern Keeper's Boat")), readAs = "lantern"), search.find("lanturn"))
+        assertNull(search.find("lantern").readAs)
+        assertEquals(listOf(173, 174, 175), numbers("orhcard"))
+    }
+
+    @Test
+    fun `the likeliest correction that finds something wins`() {
+        // "ticket" is as near as "tickle", but no title has it beside "beast".
+        assertEquals(listOf(172), numbers("tickel beast"))
+        assertEquals("tickle beast", search.find("tickel beast").readAs)
+    }
+
+    @Test
+    fun `short words are taken as they are`() {
+        assertEquals(emptyList<Int>(), numbers("icy"))
+        assertEquals("one mistake under six letters", listOf(40, 41, 17, 52), numbers("boet"))
+        assertEquals("not two", emptyList<Int>(), numbers("boett"))
+    }
+
+    @Test
+    fun `odd queries find nothing and break nothing`() {
+        listOf("", "   ", "!?", "\"", "\u202Eabc", "重", "a".repeat(200), "x ".repeat(200), "99999999999999999999").forEach {
+            assertEquals(it.take(20), emptyList<ListedFile>(), search.find(it).files)
+        }
+        assertEquals(Found(), FileSearch(emptyList()).find("boat"))
+    }
+
+    @Test
+    fun `ten thousand titles are searched within a blink`() {
+        val words = (0 until 10_000).map { n -> (0..4).map { 'a' + (n * 7 + n / 26 * it + it * 11) % 26 }.joinToString("") }
+        val large = FileSearch((1..9999).map { ListedFile(it, "The ${words[it]} of ${words[(it * 31) % 10_000]} ${words[it / 3]}") })
+        large.find("warm up")
+        listOf("the", "qwertz asdfgh yxcvbn", "a", "${words[5000]}x ${words[70]}", "z".repeat(200)).forEach { query ->
+            val took = measureTime { assertTrue(large.find(query).files.size <= 50) }
+            assertTrue("$query took $took", took.inWholeMilliseconds < 300)
+        }
+    }
+}
