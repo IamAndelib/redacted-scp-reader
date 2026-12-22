@@ -10,7 +10,7 @@ data class NamedText(val name: String, val rest: List<Span>, val title: List<Spa
 private val KnownName = Regex(
     """(?:(?:special|updated|revised|former|original|additional|supplementary) )*(?:containment procedures?|description|""" +
         "addend(?:um|a)|appendix|history|discovery|recovery|background|incident|interview|experiment|test|exploration|" +
-        "document|note|update|summary|foreword|afterword|origin|acquisition)s?\\b.*",
+        """document|note|update|summary|foreword|afterword|origin|acquisition)s?(?![\p{L}\p{N}_]).*""",
     RegexOption.IGNORE_CASE,
 )
 private const val LONGEST_NAME = 80

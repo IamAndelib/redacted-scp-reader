@@ -1,8 +1,8 @@
 package app.redacted.reader.model
 
 private val Warnings = Regex(
-    """\b(DO NOT|WARNING|RESTRICTED|CLASSIFIED|CLEARANCE|AUTHORI[SZ]ED|MEMETIC|""" +
-        """COGNITO\w*|INFOHAZARD\w*|HAZARD\w*|DANGER\w*|CAUTION|LEVEL [0-9])\b""",
+    """(?<![\p{L}\p{N}_])(DO NOT|WARNING|RESTRICTED|CLASSIFIED|CLEARANCE|AUTHORI[SZ]ED|MEMETIC|""" +
+        """(COGNITO|INFOHAZARD|HAZARD|DANGER)[\p{L}\p{N}_]*|CAUTION|LEVEL [0-9])(?![\p{L}\p{N}_])""",
 )
 private val Bracketed = Regex("""^\s*[<\[].*(?<![\p{L}\p{N}_])ACCESS(?![\p{L}\p{N}_]).*[>\]]\s*$""")
 

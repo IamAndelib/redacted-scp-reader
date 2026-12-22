@@ -205,7 +205,8 @@ private fun titleOf(block: Block): String? {
 private val Markers = Regex("""[\[<(«{\-\s]*(begin|end|start|stop|resume|pause)(?![\p{L}\p{N}_])[^.]{0,40}""", RegexOption.IGNORE_CASE)
 private val Ends = setOf("end", "stop", "pause")
 private val Named = Regex(
-    """\b(log|interview|transcript|transcription|recording|audio|video|interrogation|conversation|exchange)\b""",
+    """(?<![\p{L}\p{N}_])(log|interview|transcript|transcription|recording|audio|video|interrogation|conversation|exchange)""" +
+        """(?![\p{L}\p{N}_])""",
     RegexOption.IGNORE_CASE,
 )
 
