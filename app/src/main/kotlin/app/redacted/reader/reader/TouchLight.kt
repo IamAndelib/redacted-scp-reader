@@ -16,6 +16,7 @@ import androidx.compose.runtime.withFrameMillis
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.launch
 
 /** How long a link stays lit after a tap. In a list a quick tap is known only as the finger lifts, so it needs a while of its own. */
@@ -27,7 +28,7 @@ private const val FADE_MILLIS = 250
 internal fun InteractionSource.light(): Float {
     val light = remember(this) { Animatable(0f) }
     LaunchedEffect(this) {
-        interactions.collectLatest {
+        interactions.filterIsInstance<PressInteraction>().collectLatest {
             if (it is PressInteraction.Press) {
                 light.snapTo(1f)
             } else if (light.value >

@@ -405,4 +405,21 @@ class ReadingPageTest : ScreenTest() {
             }
         }
     }
+
+    @Test
+    fun `a second tap during a jump, or Backtrack, leaves the buttons steady too`() {
+        open()
+        repeat(2) { screen.onNodeWithTag("article").performTouchInput { click(center) } }
+        screen.onNodeWithContentDescription("To the end").assertExists()
+        screen.mainClock.autoAdvance = false
+        listOf("To the end" to "To the end", "To the top" to "Backtrack").forEach { (first, second) ->
+            screen.onNodeWithContentDescription(first).performClick()
+            repeat(80) { frame ->
+                if (frame == 10) screen.onNode(hasContentDescription(second) or hasText(second)).performClick()
+                screen.mainClock.advanceTimeByFrame()
+                val shown = screen.onAllNodes(hasContentDescription("To the ", substring = true)).fetchSemanticsNodes().size
+                assertTrue("$first, then $second, frame $frame: no button", shown > 0)
+            }
+        }
+    }
 }

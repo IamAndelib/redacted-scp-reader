@@ -52,19 +52,19 @@ internal fun ShelfHeading(name: String, detail: String = "", onOpen: (() -> Unit
     Arrangement.spacedBy(10.dp),
     Alignment.CenterVertically,
 ) {
+    // One for both: tapped together they open it once.
+    val open = onOpen?.let { afterTouch(it) }
     val style = LocalTextStyle.current.copy(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold)
     // With large text the numbers go below the name, and the arrow stays in the row.
     FlowRow(Modifier.weight(1f), Arrangement.spacedBy(10.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-        if (onOpen == null) {
+        if (open == null) {
             Text(name, Modifier.semantics { heading() }, style = style)
         } else {
-            TextAction(name, afterTouch(onOpen), Modifier.semantics { heading() }, style = style, inLine = true)
+            TextAction(name, open, Modifier.semantics { heading() }, style = style, inLine = true)
         }
         if (detail.isNotEmpty()) Detail(detail)
     }
-    if (onOpen != null) {
-        ToTheWhole(afterTouch(onOpen))
-    }
+    if (open != null) ToTheWhole(open)
 }
 
 /** The arrow at the end of a heading. Its touch shows in a circle that keeps clear of what is around it. */

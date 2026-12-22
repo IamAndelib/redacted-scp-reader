@@ -47,18 +47,22 @@ internal class Edges(private val near: Int) {
     /** The button at the lowest place. */
     val lowest: Edge? get() = if (!end) Edge.END else Edge.TOP.takeIf { !top }
 
-    /** While the page moves by itself, the buttons stay as they were. */
-    var travels by mutableStateOf(false)
-        private set
+    private var travel by mutableStateOf<Any?>(null)
 
-    /** Moves the page of [list] by [go]. */
+    /** While the page moves by itself, the buttons stay as they were. */
+    val travels: Boolean get() = travel != null
+
+    /** Moves the page of [list] by [go]. It can take over from one that is still on its way. */
     suspend fun travel(list: LazyListState, go: suspend () -> Unit) {
-        travels = true
+        val mine = Any()
+        travel = mine
         try {
             go()
         } finally {
-            travels = false
-            look(list.layoutInfo)
+            if (travel === mine) {
+                travel = null
+                look(list.layoutInfo)
+            }
         }
     }
 

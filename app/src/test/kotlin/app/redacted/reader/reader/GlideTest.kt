@@ -80,4 +80,25 @@ class GlideTest : ScreenTest() {
         assertFalse(list.isScrollInProgress)
         assertEquals(0, spot())
     }
+
+    @Test
+    fun `a high last item near by is no long way`() {
+        screen.setContent {
+            scope = rememberCoroutineScope()
+            LazyColumn(Modifier.size(360.dp, 500.dp), list) {
+                items(8) { Box(Modifier.fillMaxWidth().height(40.dp)) }
+                item { Box(Modifier.fillMaxWidth().height(900.dp)) }
+            }
+        }
+        screen.mainClock.autoAdvance = false
+        fun top() = list.layoutInfo.visibleItemsInfo.first().let { if (it.index == 8) 320 * screen.density.density - it.offset else it.index * 40 * screen.density.density - it.offset }
+        screen.runOnUiThread { scope.launch { list.glideTo { list.goToEnd() } } }
+        val seen = mutableListOf(top())
+        do {
+            screen.mainClock.advanceTimeByFrame()
+            seen += top()
+        } while (list.isScrollInProgress || seen.size < 4)
+        assertEquals("never back", seen.sorted(), seen)
+        assertEquals(720f, seen.last() / screen.density.density, 1f)
+    }
 }

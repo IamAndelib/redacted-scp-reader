@@ -137,6 +137,8 @@ internal fun ArticleView(
     val offersEdges = bars && placeBar
 
     fun leave(go: suspend () -> Unit) {
+        // A second tap on the way: the page is going there already.
+        if (edges.travels) return
         backtrack.jumped(place.here)
         scope.launch { edges.travel(place.list) { place.list.glideTo(go) } }
     }

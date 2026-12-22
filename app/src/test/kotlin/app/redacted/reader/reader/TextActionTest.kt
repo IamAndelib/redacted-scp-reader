@@ -3,10 +3,13 @@ package app.redacted.reader.reader
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
@@ -27,6 +30,8 @@ import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.model.Article
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.Span
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -122,4 +127,35 @@ class TextActionTest : ScreenTest() {
     private fun layoutOf(node: SemanticsNodeInteraction): TextLayoutResult = mutableListOf<TextLayoutResult>().also { found ->
         node.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(found)
     }.first()
+
+    @Test
+    fun `a link that leaves the screen while lit is not lit when it is back`() {
+        val list = LazyListState()
+        lateinit var scope: CoroutineScope
+        screen.setContent {
+            scope = rememberCoroutineScope()
+            RedactedTheme {
+                LazyColumn(Modifier.size(300.dp, 200.dp), list) {
+                    items(40) { item ->
+                        Column {
+                            SpanText(listOf(Span.Link("/scp-$item", listOf(Span.Text("link $item")))), actions())
+                            TextAction("action $item", {})
+                        }
+                    }
+                }
+            }
+        }
+        fun lit(item: Int): Pair<Any?, Any?> = layoutOf(screen.onNodeWithText("link $item")).layoutInput.text.getLinkAnnotations(0, 4)
+            .single().item.styles?.style?.color to layoutOf(screen.onNodeWithText("action $item", useUnmergedTree = true)).layoutInput.style.color
+        val before = lit(0)
+        screen.mainClock.autoAdvance = false
+        screen.onNodeWithText("link 0").performTouchInput { click(Offset(5f, centerY)) }
+        screen.onNodeWithText("action 0").performClick()
+        screen.mainClock.advanceTimeBy(64)
+        screen.runOnUiThread { scope.launch { list.scrollToItem(20) } }
+        screen.mainClock.advanceTimeBy(64)
+        screen.runOnUiThread { scope.launch { list.scrollToItem(0) } }
+        screen.mainClock.advanceTimeBy(1000)
+        assertEquals(listOf(before, before), listOf(lit(0), lit(1)))
+    }
 }

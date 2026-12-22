@@ -25,6 +25,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
@@ -287,5 +288,16 @@ class ArchivePageTest : ScreenTest() {
         screen.onNodeWithContentDescription("Show all, 1000–1099").performClick()
         screen.onNodeWithText("1000").assertIsSelected()
         screen.onNodeWithContentDescription("SCP-1005,", substring = true).assertExists()
+    }
+
+    @Test
+    fun `the name of a heading and its arrow tapped together open it once`() {
+        var opened = 0
+        screen.setContent { RedactedTheme { ShelfHeading("Series I", onOpen = { opened++ }) } }
+        screen.mainClock.autoAdvance = false
+        screen.onNodeWithText("Series I").performClick()
+        screen.onNodeWithTag("shelf-arrow", useUnmergedTree = true).performClick()
+        screen.mainClock.advanceTimeBy(400)
+        assertEquals(1, opened)
     }
 }

@@ -15,8 +15,8 @@ private const val SHORT_MILLIS = 420
 /** How many screens of a long way are seen at its beginning, and again at its end. */
 private const val SEEN_SCREENS = 1.5f
 
-/** By the look of it so many screens away, a place needs no measuring to count as far. */
-private const val SURELY_FAR = 8
+/** So many items away, a place needs no measuring to count as far. */
+private const val SURELY_FAR = 80
 
 /** A step of the measuring, in screens, and the most of them: together a little more than what a long way shows. */
 private const val STEP = 0.9f
@@ -69,8 +69,7 @@ private data class Spot(val item: Int, val offset: Int) : Comparable<Spot> {
 /** How far it is [from] a place [to] where the list is now, in pixels; null when that is far. Leaves the list somewhere between. */
 private suspend fun LazyListState.wayFrom(from: Spot, to: Spot, way: Int): Float? {
     val screen = layoutInfo.viewportSize.height
-    val usual = layoutInfo.visibleItemsInfo.map { it.size }.average()
-    if (abs(to.item - from.item) * usual > SURELY_FAR * screen) return null
+    if (abs(to.item - from.item) > SURELY_FAR) return null
     var back = 0f
     repeat(STEPS) {
         layoutInfo.visibleItemsInfo.find { it.index == from.item }?.let { return back - (it.offset + from.offset) }
