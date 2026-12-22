@@ -83,6 +83,9 @@ private fun Element.readable(): String {
     // A picture splits the words around it, as the page shows them; the parser makes it a block of its own. A user's
     // small picture belongs to their name.
     select("img").filter { img -> img.parents().none { it.hasClass("printuser") } }.forEach { it.before(" ").after(" ") }
+    // An inline tag that holds a block or a picture is a block of its own in the parser: its words don't run into the
+    // words beside it.
+    select("*").filter { it.holdsBlock() }.forEach { it.before(" ").after(" ") }
     // What the wiki hides is left out on purpose (counted by [hiddenWords]); a hidden footnote list or credits window still counts.
     select("*").filter { it.isHidden() }.forEach { hidden ->
         hidden.select(".footnotes-footer, #u-credit-view").forEach(hidden::before)
@@ -130,6 +133,15 @@ private fun app.redacted.reader.model.Acs.keeps(word: String): Boolean {
     }
     return w in shown || w.isEmpty() || w.startsWith("{$") || w in setOf("none", "null", "n/a", "na", "-", "—")
 }
+
+/** The parser's inline tags: one of these that holds any other tag is read as a block. A user's name stays inline. */
+private val INLINE_TAGS = setOf(
+    "a", "abbr", "b", "big", "br", "cite", "code", "del", "em", "font", "i", "ins", "kbd", "mark", "q", "s", "small", "span",
+    "strong", "sub", "sup", "tt", "u", "wbr",
+)
+
+private fun Element.holdsBlock(): Boolean = normalName() in INLINE_TAGS && !isUserName() &&
+    select("*").any { it.normalName() !in INLINE_TAGS && it.parents().none(Element::isUserName) }
 
 private fun String.words() = split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
 

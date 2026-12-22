@@ -137,4 +137,15 @@ class CreditBoxTest {
         val blocks = parse("""<div class="readtime creditRate"><p><span style="font-size:80%;">About ten minutes to read</span></p></div>""")
         assertEquals("About ten minutes to read", blocks.last().text().trim())
     }
+
+    @Test
+    fun `what the author box's wrapper holds besides the box stays where it is`() {
+        val wrapped = authorLink.replace(
+            "</div>\n        </div>",
+            "</div>\n          <div class=\"blockquote\"><p>Contents: the lamp, the wick.</p></div></div>",
+        )
+        val blocks = parse(wrapped)
+        assertEquals(listOf("It hums.", "Contents: the lamp, the wick."), blocks.dropLast(1).map { it.text().trim() })
+        assertTrue(about(blocks).words(), "Written by" in about(blocks).words())
+    }
 }

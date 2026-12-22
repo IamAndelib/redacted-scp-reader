@@ -15,23 +15,23 @@ class WithheldTest {
     fun `the hint is the start of the part's text`() {
         assertEquals(
             "The lamp hums in a dry room, and whoever enters writes down",
-            hint("""<div class="odd-box"><p>The lamp   hums in a dry room,</p><p>and whoever enters writes down the time.</p></div>"""),
+            hint("""<form><p>The lamp   hums in a dry room,</p><p>and whoever enters writes down the time.</p></form>"""),
         )
     }
 
     @Test
     fun `a part with few words is found by its picture`() {
-        assertEquals("lamp-photo.jpg", hint("""<div class="odd-box"><img src="https://scp-wiki.wdfiles.com/local--files/scp-0000/lamp-photo.jpg"/><p>Lamp</p></div>"""))
+        assertEquals("lamp-photo.jpg", hint("""<form><img src="https://scp-wiki.wdfiles.com/local--files/scp-0000/lamp-photo.jpg"/><p>Lamp</p></form>"""))
     }
 
     @Test
     fun `a part with few words and no picture is found by its words`() {
-        assertEquals("Lamp", hint("""<div class="odd-box"><p>Lamp</p></div>"""))
+        assertEquals("Lamp", hint("""<form><p>Lamp</p></form>"""))
     }
 
     @Test
     fun `a part without words or pictures has no hint`() {
-        assertEquals(null, hint("""<div class="odd-box"></div>"""))
+        assertEquals(null, hint("""<form></form>"""))
     }
 
     @Test
@@ -45,13 +45,13 @@ class WithheldTest {
     @Test
     fun `a part with no words and only see-through pictures is never offered`() {
         for (part in listOf(
-            """<div class="odd-box"><a href="#u-credit-view"><img src="https://example.org/blank.png"/></a></div>""",
-            """<div class="odd-box"><img src="https://example.org/files/site-transparent.png"/></div>""",
+            """<form><a href="#u-credit-view"><img src="https://example.org/blank.png"/></a></form>""",
+            """<form><img src="https://example.org/files/site-transparent.png"/></form>""",
         )) {
             assertEquals(part, emptyList<Block>(), parse(part))
         }
         // A picture of something stays offered.
-        assertEquals("lamp.png", hint("""<div class="odd-box"><a href="#x"><img src="https://example.org/lamp.png"/></a></div>"""))
+        assertEquals("lamp.png", hint("""<form><a href="#x"><img src="https://example.org/lamp.png"/></a></form>"""))
     }
 
     @Test

@@ -125,6 +125,8 @@ class WikidotParser(credits: List<PictureCredit> = emptyList(), private val styl
 
         "iframe" -> listOf(video(element.attr("src")) ?: withheld(element))
 
+        in GENERAL_BOXES -> generalBox(element)
+
         else -> offered(element)
     }
 
@@ -171,7 +173,12 @@ class WikidotParser(credits: List<PictureCredit> = emptyList(), private val styl
 
         element.hasClass("authorlink-wrapper") -> {
             about += element.select(".authorbox").flatMap { box -> blocks(box.selectFirst(".authorcontent") ?: box) }
-            emptyList()
+            // What else the wrapper holds stays where it is; the link at its top is only the box's button.
+            blocks(
+                element.clone().apply {
+                    select(".authorbox").remove()
+                }.childNodes().filterNot { it is Element && it.normalName() == "a" },
+            )
         }
 
         // A frame the wiki draws around a fold at the top of a page: what is in it stays where it is.
@@ -199,9 +206,10 @@ class WikidotParser(credits: List<PictureCredit> = emptyList(), private val styl
         element.hasClass("list-pages-box") || element.hasClass("list-pages-item") -> blocks(element)
 
         // The class bar's words are labels the app writes itself.
-        element.hasClass("anom-bar-container") && classBar(element) != null -> listOf(Block.ClassBar(classBar(element)!!))
+        // A bar it can't read is offered whole: its labels alone would say nothing.
+        element.hasClass("anom-bar-container") -> classBar(element)?.let { listOf(Block.ClassBar(it)) } ?: offered(element)
 
-        element.hasClass("scale") && classScale(element) != null -> listOf(Block.ClassBar(classScale(element)!!))
+        element.hasClass("scale") -> classScale(element)?.let { listOf(Block.ClassBar(it)) } ?: offered(element)
 
         element.hasClass("colmod-block") -> listOf(listFold(element))
 
@@ -212,7 +220,7 @@ class WikidotParser(credits: List<PictureCredit> = emptyList(), private val styl
 
         element.classNames().isEmpty() || element.hasClass("footer-wikiwalk-nav") -> blocks(element)
 
-        else -> offered(element)
+        else -> generalBox(element)
     }
 
     /**
