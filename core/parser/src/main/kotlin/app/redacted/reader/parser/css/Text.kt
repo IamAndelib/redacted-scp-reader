@@ -105,3 +105,33 @@ internal fun String.bracketsClose(): Boolean {
     }
     return depth == 0
 }
+
+/** A CSS string's escapes: `\2014 ` is a code point, `\` before a line break joins lines, `\"` is the character. */
+internal fun unescaped(text: String): String {
+    val out = StringBuilder()
+    var i = 0
+    while (i < text.length) {
+        val c = text[i]
+        if (c != '\\' || i + 1 >= text.length) {
+            out.append(c)
+            i++
+            continue
+        }
+        val hex = text.substring(i + 1).takeWhile { it.isLetterOrDigit() && it.lowercaseChar() in "0123456789abcdef" }.take(6)
+        when {
+            hex.isNotEmpty() -> {
+                hex.toInt(16).takeIf { it in 1..0x10FFFF && it !in 0xD800..0xDFFF }?.let { out.appendCodePoint(it) } ?: out.append('\uFFFD')
+                i += 1 + hex.length
+                if (text.getOrNull(i)?.isCssSpace() == true) i++
+            }
+
+            text[i + 1] == '\n' -> i += 2
+
+            else -> {
+                out.append(text[i + 1])
+                i += 2
+            }
+        }
+    }
+    return out.toString()
+}
