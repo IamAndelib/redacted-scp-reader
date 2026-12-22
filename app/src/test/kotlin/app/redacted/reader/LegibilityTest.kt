@@ -43,7 +43,11 @@ import app.redacted.reader.reader.OpeningScreen
 import app.redacted.reader.reader.ProblemKind
 import app.redacted.reader.reader.ReaderState
 import app.redacted.reader.reader.ReadingPage
-import app.redacted.reader.site.SiteScreen
+import app.redacted.reader.reader.Resume
+import app.redacted.reader.record.LogPage
+import app.redacted.reader.record.Today
+import app.redacted.reader.record.madeUpRecord
+import app.redacted.reader.site.SitePage
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -129,10 +133,12 @@ class LegibilityTest : ScreenTest() {
         *listOf(true, false).flatMap { dark ->
             val mode = if (dark) "dark" else "light"
             listOf<Pair<String, @Composable () -> Unit>>(
-                "site, $mode" to { RedactedTheme(dark = dark) { SiteScreen {} } },
+                "site, $mode" to { RedactedTheme(dark = dark) { SitePage(madeUpRecord(), {}, {}, {}, { _, _ -> }) } },
+                "log, $mode" to { RedactedTheme(dark = dark) { LogPage(madeUpRecord(), Today, { _, _ -> }, {}) } },
                 "archive, $mode" to { RedactedTheme(dark = dark) { ArchivePage(madeUpStacks("scp-006"), ArchiveView.FOLDERS, ArchiveActions()) } },
                 "series, $mode" to { RedactedTheme(dark = dark) { SeriesPage(0, madeUpStacks("scp-006"), ArchiveView.LIST, ArchiveActions()) } },
                 "summary, $mode" to { RedactedTheme(dark = dark) { Opening(ReaderState.Shown(page)) } },
+                "started, $mode" to { RedactedTheme(dark = dark) { Opening(ReaderState.Shown(page, Resume(listOf(1), 0f, emptyList(), 4), revised = true)) } },
                 "no internet, $mode" to { RedactedTheme(dark = dark) { Opening(ReaderState.Problem(ProblemKind.OFFLINE)) } },
                 "not found, $mode" to { RedactedTheme(dark = dark) { Opening(ReaderState.Problem(ProblemKind.NOT_FOUND)) } },
             )

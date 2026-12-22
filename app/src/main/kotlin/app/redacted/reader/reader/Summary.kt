@@ -87,16 +87,7 @@ internal fun Summary(article: Article, revised: Boolean, copyFrom: Long?, modifi
                 style = TextStyle(StampInk, 13.sp, FontWeight.SemiBold, fontFamily = FactFont, lineHeight = 20.sp, letterSpacing = 0.6.sp),
             )
         }
-        val sections = remember(article) { outline(article.blocks).size }
-        val pictures = remember(article) { pictures(article.blocks).size }
-        if (sections > 0 || pictures > 0) {
-            DashedLine()
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Quiet(stringResource(R.string.in_this_file))
-                if (sections > 0) Fact(pluralStringResource(R.plurals.sections, sections, sections))
-                if (pictures > 0) Fact(pluralStringResource(R.plurals.pictures, pictures, pictures))
-            }
-        }
+        InThisFile(article)
         DashedLine()
         // Facts, not links: the links are in Document provenance at the end of the file.
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -105,6 +96,20 @@ internal fun Summary(article: Article, revised: Boolean, copyFrom: Long?, modifi
             Labelled(stringResource(R.string.fact_license), article.license)
             Labelled(stringResource(R.string.fact_source), siteOf(article.sourceUrl) ?: article.sourceUrl)
             copyFrom?.let { Labelled(stringResource(R.string.fact_copy), DateFormat.getDateInstance().format(Date(it))) }
+        }
+    }
+}
+
+@Composable
+private fun InThisFile(article: Article) {
+    val sections = remember(article) { outline(article.blocks).size }
+    val pictures = remember(article) { pictures(article.blocks).size }
+    if (sections > 0 || pictures > 0) {
+        DashedLine()
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Quiet(stringResource(R.string.in_this_file))
+            if (sections > 0) Fact(pluralStringResource(R.plurals.sections, sections, sections))
+            if (pictures > 0) Fact(pluralStringResource(R.plurals.pictures, pictures, pictures))
         }
     }
 }

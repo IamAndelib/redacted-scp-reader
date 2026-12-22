@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -146,13 +147,14 @@ private fun ReadButtons(article: Article, resume: Resume?, onRead: () -> Unit, o
     FolderButton(onRead) { Text(stringResource(R.string.read, minutes(article.blocks))) }
 } else {
     FolderButton(onRead) { Text(stringResource(R.string.resume, resume.minutesLeft)) }
-    TextAction(
-        stringResource(R.string.from_the_start),
-        onStart,
-        Modifier.fillMaxWidth(),
-        color = OnClassColor,
-        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-    )
+    Box(Modifier.fillMaxWidth(), Alignment.Center) {
+        TextAction(
+            stringResource(R.string.from_the_start),
+            onStart,
+            color = OnClassColor,
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+        )
+    }
 }
 
 @Composable

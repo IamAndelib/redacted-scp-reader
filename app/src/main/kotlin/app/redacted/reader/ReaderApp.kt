@@ -12,6 +12,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -94,13 +95,14 @@ fun ReaderApp() {
             composable<Tabs> { entry ->
                 TabScreens(
                     onTab = { home = it },
-                    onQuery = { if (entry.isOnScreen()) navController.navigate(Query) },
-                    onOpen = { slug, from -> if (entry.isOnScreen()) navController.navigate(folderOf(slug, from)) },
+                    onQuery = { navController.go(entry, Query) },
+                    onResume = { navController.go(entry, ReadFile(it)) },
+                    onOpen = { slug, from -> navController.go(entry, folderOf(slug, from)) },
                 )
             }
             composable<Query> { entry ->
                 QueryScreen(
-                    onOpen = { slug, from -> if (entry.isOnScreen()) navController.navigate(folderOf(slug, from)) },
+                    onOpen = { slug, from -> navController.go(entry, folderOf(slug, from)) },
                     onBack = { if (entry.isOnScreen()) navController.popBackStack() },
                 )
             }
@@ -115,13 +117,13 @@ fun ReaderApp() {
                             from = entry.toRoute<ReadFile>().place(),
                             onRead = { entry.savedStateHandle[STAGE] = Stage.READING },
                             onBack = { if (entry.isOnScreen()) navController.popBackStack() },
-                            onOpen = { slug, summary -> if (entry.isOnScreen()) navController.navigate(ReadFile(slug, summary)) },
+                            onOpen = { slug, summary -> navController.go(entry, ReadFile(slug, summary)) },
                             onSite = { if (entry.isOnScreen()) navController.popBackStack(Tabs, inclusive = false) },
                             onWeb = { url, title, hint, hints ->
-                                if (entry.isOnScreen()) navController.navigate(WebPage(url, title, hint, hints))
+                                navController.go(entry, WebPage(url, title, hint, hints))
                             },
                             onFootage = { site, id, name, original, title ->
-                                if (entry.isOnScreen()) navController.navigate(Footage(site, id, name, original, title))
+                                navController.go(entry, Footage(site, id, name, original, title))
                             },
                         )
                     }
@@ -140,7 +142,7 @@ fun ReaderApp() {
                         footage.site,
                         footage.id,
                         footage.name,
-                        onOriginal = { if (entry.isOnScreen()) navController.navigate(WebPage(footage.original, footage.title)) },
+                        onOriginal = { navController.go(entry, WebPage(footage.original, footage.title)) },
                         onClose = { if (entry.isOnScreen()) navController.popBackStack() },
                     )
                 }
@@ -152,12 +154,17 @@ fun ReaderApp() {
                     page.title,
                     page.hint,
                     page.hints,
-                    onFile = { if (entry.isOnScreen()) navController.navigate(ReadFile(it)) },
+                    onFile = { navController.go(entry, ReadFile(it)) },
                     onClose = { if (entry.isOnScreen()) navController.popBackStack() },
                 )
             }
         }
     }
+}
+
+/** Opens [route] from the screen [entry], if that isn't leaving already. */
+private fun NavController.go(entry: NavBackStackEntry, route: Any) {
+    if (entry.isOnScreen()) navigate(route)
 }
 
 /** False while this screen is leaving, so a second quick tap does nothing. */

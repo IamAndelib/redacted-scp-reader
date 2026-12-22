@@ -17,6 +17,23 @@ class OpeningPictures : Screenshots() {
     @Composable
     private fun Opening(state: ReaderState, slug: String = "scp-173") = AnimatedVisibility(true) { OpeningScreen(slug, state, transition, {}, {}, {}) }
 
+    /** Started before, changed since, and no connection now. */
+    @Composable
+    private fun Started() = AnimatedVisibility(true) {
+        val state = ReaderState.Shown(Lamp, Resume(listOf(1), 0f, emptyList(), 4), revised = true)
+        OpeningScreen("scp-173", state, transition, {}, {}, {}, copyFrom = 1_797_940_800_000)
+    }
+
+    @Test
+    fun started() {
+        screenshot("opening-started") { Started() }
+        screenshot("opening-started-200", fontScale = 2f) { Started() }
+    }
+
+    @Test
+    @Config(qualifiers = "w740dp-h360dp-land-xhdpi")
+    fun startedSideways() = screenshot("opening-started-sideways") { Started() }
+
     private val lamp = ReaderState.Shown(Lamp)
 
     @Test

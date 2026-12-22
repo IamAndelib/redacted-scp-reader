@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.HorizontalDivider
@@ -68,7 +69,7 @@ internal val CellHeight = 46.dp
 private val FolderCorners = RoundedCornerShape(8.dp)
 
 /** SCP-002, or the name of a page without a number. */
-private val StackFile.name get() = number?.let { "SCP-${numberText(it)}" } ?: title
+internal val StackFile.name get() = number?.let { "SCP-${numberText(it)}" } ?: title
 
 /** What a screen reader says: the parts that are known, in the order they are looked for. */
 @Composable
@@ -87,8 +88,8 @@ typealias OpenFile = (slug: String, from: Rect?) -> Unit
 
 /** Tapped, the file opens. An unassigned number has nothing to open. */
 @Composable
-private fun Modifier.opens(file: StackFile, onOpen: OpenFile): Modifier {
-    val words = said(file)
+private fun Modifier.opens(file: StackFile, onOpen: OpenFile, more: List<String> = emptyList()): Modifier {
+    val words = (listOf(said(file)) + more).joinToString()
     val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
     return onPlaced { place[0] = it }
         .then(
@@ -149,14 +150,27 @@ internal fun CellText(text: String, color: Color) = Text(
     autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = 13.sp),
 )
 
-/** A file as a line: a square in its class color, its number and title, and what is known of its class. */
+/**
+ * A file as a line: a square in its class color, its number and title, and what is known of its class. The log puts the
+ * [time] it was opened before it, empty when nobody knows, and how far it was read behind its class.
+ */
 @Composable
-internal fun FileRow(file: StackFile, onOpen: OpenFile, isLast: Boolean = false) = Column {
+internal fun FileRow(file: StackFile, onOpen: OpenFile, isLast: Boolean = false, time: String? = null, progress: String? = null) = Column {
     Row(
-        Modifier.clip(FolderCorners).opens(file, onOpen).fillMaxWidth().heightIn(min = 68.dp),
+        Modifier.clip(FolderCorners).opens(
+            file,
+            onOpen,
+            listOfNotNull(
+                progress,
+                time?.ifEmpty {
+                    null
+                },
+            ),
+        ).fillMaxWidth().heightIn(min = 68.dp),
         Arrangement.spacedBy(14.dp),
         Alignment.CenterVertically,
     ) {
+        if (time != null) Detail(time, Modifier.width(TimeWidth * LocalDensity.current.fontScale))
         if (file.written) Marker(file) else Slot("", Modifier.size(MarkerSize))
         Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
             val quiet = MaterialTheme.colorScheme.onSurfaceVariant
@@ -171,7 +185,8 @@ internal fun FileRow(file: StackFile, onOpen: OpenFile, isLast: Boolean = false)
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(stringResource(state(file)), color = quiet, fontFamily = FactFont, fontSize = 12.sp, lineHeight = 18.sp)
+            val facts = listOfNotNull(stringResource(state(file)), progress).joinToString(" · ")
+            Text(facts, color = quiet, fontFamily = FactFont, fontSize = 12.sp, lineHeight = 18.sp)
         }
     }
     if (!isLast) HorizontalDivider()
@@ -186,6 +201,9 @@ private fun state(file: StackFile): Int = when {
 }
 
 private val MarkerSize = 42.dp
+
+/** Room for "22:31"; a time with AM or PM takes two lines. */
+private val TimeWidth = 40.dp
 
 @Composable
 private fun Marker(file: StackFile) = Box(Modifier.size(MarkerSize).marked(file), Alignment.Center) {

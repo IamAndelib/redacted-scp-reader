@@ -5,7 +5,9 @@
     <string name="tab_archive">Archive</string>
     <string name="tab_orientation">Orientation</string>
     <string name="tab_evidence">Evidence</string>
-    <string name="site_draft">Priority files arrive here. Query any file by number or title.</string>
+    <string name="resume_file">RESUME FILE</string>
+    <string name="no_file_open">NO FILE OPEN</string>
+    <string name="no_file_open_why">What you read waits here.</string>
     <string name="last_opened">Last opened</string>
     <string name="show_whole">Show all</string>
     <string name="show_whole_of">Show all, %1$s</string>
@@ -16,7 +18,7 @@
     </plurals>
     <string name="clear_history">Clear history</string>
     <string name="clear_history_ask">Clear history?</string>
-    <string name="clear_history_why">Every folder closes again. Your files stay.</string>
+    <string name="clear_history_why">Folders close and your places are lost. Your files stay.</string>
     <string name="keep">Keep</string>
     <string name="clear">Clear</string>
     <string name="to_top">To the top</string>
@@ -31,7 +33,12 @@
     <string name="unclassed">Unclassed</string>
     <string name="sealed">Sealed</string>
     <string name="orientation_draft">The beginner guide and the glossary will be here.</string>
-    <string name="evidence_draft">Your lists, bookmarks, notes and secured files will be here.</string>
+    <string name="log">Log</string>
+    <string name="log_empty">NOTHING ON RECORD</string>
+    <string name="today">TODAY</string>
+    <string name="yesterday">YESTERDAY</string>
+    <string name="earlier">EARLIER</string>
+    <string name="finished">finished</string>
     <string name="query">Query the archive</string>
     <string name="query_hint">Number or title</string>
     <string name="query_exact">EXACT</string>

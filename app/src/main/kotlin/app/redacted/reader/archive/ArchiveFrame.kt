@@ -145,7 +145,7 @@ private fun Head(title: String, view: ArchiveView, actions: ArchiveActions, back
     }
 
 @Composable
-private fun ScreenTitle(text: String, modifier: Modifier, largest: TextUnit) = Text(
+internal fun ScreenTitle(text: String, modifier: Modifier, largest: TextUnit) = Text(
     text,
     modifier.semantics { heading() },
     fontWeight = FontWeight.Bold,

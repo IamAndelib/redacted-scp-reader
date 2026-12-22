@@ -1,6 +1,9 @@
 package app.redacted.reader
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
@@ -25,6 +28,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -42,8 +46,8 @@ import app.redacted.reader.archive.OpenFile
 import app.redacted.reader.archive.SeriesScreen
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
-import app.redacted.reader.evidence.EvidenceScreen
 import app.redacted.reader.orientation.OrientationScreen
+import app.redacted.reader.record.LogScreen
 import app.redacted.reader.site.SiteScreen
 
 private enum class TopTab(val route: Any, @param:StringRes val label: Int, val icon: String) {
@@ -55,7 +59,7 @@ private enum class TopTab(val route: Any, @param:StringRes val label: Int, val i
 
 /** The tabs and the screens behind them: a bar at the bottom on phones, a rail at the side on wide and on low screens. */
 @Composable
-internal fun TabScreens(onTab: (name: Int) -> Unit, onQuery: () -> Unit, onOpen: OpenFile) {
+internal fun TabScreens(onTab: (name: Int) -> Unit, onQuery: () -> Unit, onResume: (slug: String) -> Unit, onOpen: OpenFile) {
     val navController = rememberNavController()
     val entry by navController.currentBackStackEntryAsState()
     val tab = TopTab.entries.find { entry?.destination?.isIn(it) == true }
@@ -71,20 +75,37 @@ internal fun TabScreens(onTab: (name: Int) -> Unit, onQuery: () -> Unit, onOpen:
                 item(
                     selected = selected,
                     // The tab the reader is in already goes back to its own first screen.
-                    onClick = { if (selected) navController.popBackStack(tab.route, inclusive = false) else navController.show(tab) },
+                    onClick = {
+                        // From the Site page the last opened files are open without the archive below them.
+                        if (!selected || !navController.popBackStack(tab.route, inclusive = false)) navController.show(tab)
+                    },
                     icon = { Glyph(tab.icon, null) },
                     label = { TabLabel(stringResource(tab.label)) },
                 )
             }
         },
     ) {
-        TabPages(navController, Modifier.clearBelow(), onQuery, onOpen)
+        TabPages(navController, Modifier.clearBelow(), onQuery, onResume, onOpen)
     }
+}
+
+private val Covered: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
+    (if (targetState.destination.isInArchive()) PageMotion.cover else PageMotion.hideTab)(this)
+}
+
+private val Uncovered: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
+    (if (initialState.destination.isInArchive()) PageMotion.uncover else PageMotion.showTab)(this)
 }
 
 /** What each tab shows, and what opens within the archive. */
 @Composable
-private fun TabPages(navController: NavHostController, modifier: Modifier, onQuery: () -> Unit, onOpen: OpenFile) {
+private fun TabPages(
+    navController: NavHostController,
+    modifier: Modifier,
+    onQuery: () -> Unit,
+    onResume: (slug: String) -> Unit,
+    onOpen: OpenFile,
+) {
     NavHost(
         navController,
         startDestination = Site,
@@ -98,12 +119,11 @@ private fun TabPages(navController: NavHostController, modifier: Modifier, onQue
             if (initialState.destination.isInArchive()) PageMotion.closeByHand(this, edge) else PageMotion.hideTab(this)
         },
     ) {
-        composable<Site> { SiteScreen(onQuery) }
         // What opens within the archive slides over it: until then the page below stays, and with it the touch.
-        composable<Archive>(
-            exitTransition = { (if (targetState.destination.isInArchive()) PageMotion.cover else PageMotion.hideTab)(this) },
-            popEnterTransition = { (if (initialState.destination.isInArchive()) PageMotion.uncover else PageMotion.showTab)(this) },
-        ) { entry ->
+        composable<Site>(exitTransition = Covered, popEnterTransition = Uncovered) { entry ->
+            SiteScreen({ if (entry.isOnScreen()) navController.navigate(LastOpened) }, onQuery, onResume, onOpen)
+        }
+        composable<Archive>(exitTransition = Covered, popEnterTransition = Uncovered) { entry ->
             ArchiveScreen(
                 { if (entry.isOnScreen()) navController.navigate(SeriesFiles(it)) },
                 { if (entry.isOnScreen()) navController.navigate(LastOpened) },
@@ -124,7 +144,7 @@ private fun TabPages(navController: NavHostController, modifier: Modifier, onQue
             LastOpenedScreen({ if (entry.isOnScreen()) navController.popBackStack() }, onQuery, onOpen)
         }
         composable<Orientation> { OrientationScreen() }
-        composable<Evidence> { EvidenceScreen() }
+        composable<Evidence> { LogScreen(onOpen) }
     }
 }
 
