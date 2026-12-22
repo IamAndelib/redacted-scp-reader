@@ -1,0 +1,104 @@
+package app.redacted.reader.parser.css
+
+/**
+ * Small readers of CSS text shared by the style, selector and media readers. Non-breaking spaces count as spaces: the
+ * wiki turns them into spaces when it puts a page's CSS into the page.
+ */
+internal fun Char.isCssSpace() = this == ' ' || this == '\t' || this == '\n' || this == '\r' || this == '\u000C' || this == '\u00A0'
+
+internal fun Char.isNameChar() = isLetterOrDigit() || this == '-' || this == '_' || code >= 0x80
+
+/** The index just past the name that starts at [from], escapes included. */
+internal fun String.nameEnd(from: Int): Int {
+    var i = from
+    while (i < length) {
+        when {
+            this[i] == '\\' -> i += 2
+            this[i].isNameChar() && !this[i].isCssSpace() -> i++
+            else -> break
+        }
+    }
+    return minOf(i, length)
+}
+
+/** The index just past the string whose quote is at [from]. A string also ends at a line break, as in CSS. */
+internal fun String.stringEnd(from: Int): Int {
+    val quote = this[from]
+    var i = from + 1
+    while (i < length && this[i] != quote && this[i] != '\n') i += if (this[i] == '\\') 2 else 1
+    return when {
+        i >= length -> length
+        this[i] == quote -> i + 1
+        else -> i
+    }
+}
+
+/** The index just past the bracket that closes the one at [from], strings and escapes skipped. */
+internal fun String.closingEnd(from: Int): Int {
+    var depth = 0
+    var i = from
+    while (i < length) {
+        when (this[i]) {
+            '\\' -> i += 2
+
+            '"', '\'' -> i = stringEnd(i)
+
+            '(', '[' -> {
+                depth++
+                i++
+            }
+
+            ')', ']' -> {
+                depth--
+                i++
+                if (depth == 0) return i
+            }
+
+            else -> i++
+        }
+    }
+    return length
+}
+
+/** Splits at [separator] where it stands outside brackets and strings. */
+internal fun String.splitOutside(separator: Char): List<String> {
+    val parts = mutableListOf<String>()
+    var start = 0
+    var i = 0
+    while (i < length) {
+        when (this[i]) {
+            '\\' -> i += 2
+
+            '"', '\'' -> i = stringEnd(i)
+
+            '(', '[' -> i = closingEnd(i)
+
+            separator -> {
+                parts += substring(start, i)
+                start = ++i
+            }
+
+            else -> i++
+        }
+    }
+    parts += substring(minOf(start, length))
+    return parts
+}
+
+/** Whether every bracket opened in the text is closed, in order, strings and escapes aside. */
+internal fun String.bracketsClose(): Boolean {
+    var depth = 0
+    var i = 0
+    while (i < length && depth >= 0) {
+        when (this[i]) {
+            '(', '[' -> depth++
+            ')', ']' -> depth--
+        }
+        i = when (this[i]) {
+            '\\' -> i + 2
+            '"', '\'' -> stringEnd(i)
+            else -> i + 1
+        }
+    }
+    return depth == 0
+}
