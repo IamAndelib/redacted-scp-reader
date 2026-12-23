@@ -3,8 +3,10 @@ package app.redacted.reader.parser
 import app.redacted.reader.model.Block
 import app.redacted.reader.parser.css.COUNTED
 import app.redacted.reader.parser.css.GONE
+import app.redacted.reader.parser.css.LEFT
 import app.redacted.reader.parser.css.PLACED
 import app.redacted.reader.parser.css.REVEALED
+import app.redacted.reader.parser.css.TARGET
 import org.jsoup.nodes.Element
 
 /** A part the reader can't draw, with a hint to find it in the original: its first words, else its picture, else its address. */
@@ -29,7 +31,7 @@ private fun handedOn(element: Element): String = element.clone().apply {
     (listOf(this) + select("*")).forEach { part -> MARKS.forEach(part::removeAttr) }
 }.outerHtml()
 
-private val MARKS = listOf(GONE, REVEALED, PLACED, COUNTED)
+private val MARKS = listOf(GONE, REVEALED, PLACED, COUNTED, TARGET, LEFT)
 
 /** A part to offer from the original, unless it shows nothing there either. */
 internal fun offered(element: Element): List<Block> = if (element.showsNothing()) emptyList() else listOf(withheld(element))

@@ -97,6 +97,8 @@ internal fun List<Block>.depth(): Int = maxOfOrNull { if (it.children().isEmpty(
 private fun Element.dropWordsOfTheSite() {
     // The app's bar leads to the top of the page.
     select("*").filter { it.leadsToTop() }.forEach { it.remove() }
+    // So does its way back to the start of a part behind a link.
+    waysToOwnStart().forEach { it.remove() }
     // What a player says to a browser that can't play it.
     select("video, audio").filter { player(it) != null }.forEach { it.empty() }
     // A row of pictures without a caption keeps the name of what was never filled in.

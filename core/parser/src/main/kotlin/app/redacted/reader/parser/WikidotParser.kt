@@ -56,6 +56,7 @@ class WikidotParser(
 
     internal fun parse(content: Element): List<Block> {
         styles.apply(content)
+        placeLinkedParts(content)
         about.clear()
         warning = null
         content.countNotesFrom(notesBefore)
@@ -185,7 +186,7 @@ class WikidotParser(
         return result
     }
 
-    private fun div(element: Element): List<Block> = when {
+    private fun div(element: Element): List<Block> = linkedPart(element) ?: when {
         // Page information, not part of the story: [WikiPage] reads it.
         PAGE_INFORMATION.any(element::hasClass) -> emptyList()
 

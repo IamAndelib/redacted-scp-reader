@@ -44,18 +44,27 @@ internal class Applied(
 )
 
 /** What the page's rules and the elements' own styles set, per element. */
-internal class Matched(val byElement: IdentityHashMap<Element, MutableList<Applied>>, val interactive: Boolean)
+internal class Matched(
+    val byElement: IdentityHashMap<Element, MutableList<Applied>>,
+    val interactive: Boolean,
+    /** Parts that show once a link leads to a mark on the page (`:target`), with the mark's id. */
+    val shownBy: IdentityHashMap<Element, String>,
+    /** Parts that go once such a link is touched. */
+    val left: IdentityHashMap<Element, Unit>,
+)
 
 /** Matches every rule that sets an asked property against the page under [root]. */
 internal fun match(sheets: List<StyleSheet>, root: Element): Matched {
     val matcher = Matcher(root)
     sheets.forEachIndexed { index, sheet -> sheet.rules.forEach { matcher.rule(it, index.toLong() shl 32) } }
     root.select("*").forEach(matcher::own)
-    return Matched(matcher.byElement, matcher.interactive)
+    return Matched(matcher.byElement, matcher.interactive, matcher.shownBy, matcher.left)
 }
 
 private class Matcher(private val root: Element) {
     val byElement = IdentityHashMap<Element, MutableList<Applied>>()
+    val shownBy = IdentityHashMap<Element, String>()
+    val left = IdentityHashMap<Element, Unit>()
     var interactive = false
     private val present = Present(root)
     private val size = root.select("*").size.toLong()
@@ -71,12 +80,26 @@ private class Matcher(private val root: Element) {
             if (query !is Translated.Query || !present.allows(selector.element) || checks > MOST_CHECKS) continue
             val atRest = select(query.rest)
             val engaged = if (query.engaged == query.rest) atRest else select(query.engaged).also { interactive = true }
+            if (TARGETED in selector.element) linked(selector.element, engaged.keys - atRest.keys, set)
             for (element in atRest.keys + engaged.keys) {
                 for ((property, value, important, place) in set) {
                     val weight =
                         Weight(Weight.of(important, rule.layered, own = false), selector.specificity, sheetOrder + rule.order, place)
                     add(element, Applied(property, value, weight, selector.pseudo, element in atRest, element in engaged))
                 }
+            }
+        }
+    }
+
+    /** Keeps what a rule for a touched link does to [parts]: it shows them or takes them away. */
+    private fun linked(selector: String, parts: Set<Element>, set: List<Setting>) {
+        val display = set.lastOrNull { it.property == "display" }?.value?.trim()?.lowercase() ?: return
+        val mark = TargetMark.find(selector)?.groupValues?.get(1)
+        parts.forEach {
+            if (display == "none") {
+                left[it] = Unit
+            } else if (mark != null) {
+                shownBy.putIfAbsent(it, mark)
             }
         }
     }
@@ -155,6 +178,9 @@ private class Present(root: Element) {
         return selector.substring(minOf(start, selector.length))
     }
 }
+
+private const val TARGETED = ":target"
+private val TargetMark = Regex("""#([\w-]+):target(?![\w-])""")
 
 private val NAMED = Regex("""([.#])([^.#:\[\]()\s>+~,]+)""")
 private val BRACKETED = Regex("""\[[^]]*]|\((?:[^()]|\([^()]*\))*\)""")

@@ -11,6 +11,12 @@ internal const val GONE = "data-css-gone"
 /** On a gone part that a touch, a focus or a check box shows on the wiki. */
 internal const val REVEALED = "data-css-revealed"
 
+/** On a revealed part that a link on the page shows (`:target`): the id of the mark the link leads to. */
+internal const val TARGET = "data-css-target"
+
+/** On a part that shows until such a link is touched, which puts another in its place. */
+internal const val LEFT = "data-css-left"
+
 /** On a part placed out of reading order: how (`position`, `order`, …). */
 internal const val PLACED = "data-css-placed"
 
@@ -54,7 +60,10 @@ class Styles(pageSheets: List<StyleSheet>) {
                 rest
             }
             engaged[element] = touched
-            if (element in inContent) mark(element, looks, matched.interactive, rest, touched)
+            if (element in inContent) {
+                mark(element, looks, matched.interactive, rest, touched)
+                markLinked(element, matched)
+            }
         }
     }
 
@@ -75,6 +84,12 @@ class Styles(pageSheets: List<StyleSheet>) {
             write(element, "before", looks, rest)?.let { element.prependChild(TextNode(it)) }
             write(element, "after", looks, rest)?.let { element.appendChild(TextNode(it)) }
         }
+    }
+
+    /** What a link on the page does to the part: shows it, or puts another in its place. */
+    private fun markLinked(element: Element, matched: Matched) {
+        if (element.hasAttr(REVEALED) && element.attr(GONE) == "display") matched.shownBy[element]?.let { element.attr(TARGET, it) }
+        if (element in matched.left && !element.hasAttr(GONE)) element.attr(LEFT, "")
     }
 
     /** Own words no one sees are taken out; words a touch shows make their part one to offer. */
