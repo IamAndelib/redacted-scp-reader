@@ -72,4 +72,12 @@ class SwapTextTest : ScreenTest() {
         screen.mainClock.advanceTimeBy(1000)
         screen.onRoot().captureRoboImage("${System.getProperty("screenshots")}/swaps-swapped.png")
     }
+
+    @Test
+    fun `a swap inside another shows whole and doesn't take the place of the next`() {
+        val link = Span.Link("/scp-0001", words("a note"))
+        show(Span.Text("Lamp "), Span.Swap(words("wick"), listOf(link, Span.Text(" "), Span.Swap(words("oil"), words("smoke")))), Span.Text(" and "), name)
+        tapLink()
+        assertEquals("Lamp wick a note oil smoke and O5-0", shown())
+    }
 }

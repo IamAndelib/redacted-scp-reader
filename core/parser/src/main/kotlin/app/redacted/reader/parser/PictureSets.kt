@@ -22,11 +22,16 @@ internal fun WikidotParser.pictureSet(box: Element): Block? = when {
 
 /** Two pictures, the upper one first. Either can be in a frame of the author's own, once that was looked into. */
 private fun WikidotParser.compare(box: Element): Block {
-    val pictures = box.select("img, iframe").map { part ->
+    val parts = box.select("img, iframe").map { part ->
         if (part.normalName() == "img") picture(part) else framed(part).singleOrNull()
-    }.filterIsInstance<Block.Image>()
+    }
+    val pictures = parts.filterIsInstance<Block.Image>()
     val captions = box.select(".scp-image-caption").filterNot { it.isHidden() }
-    if (pictures.size != 2 || box.shownText() != captions.joinToString(" ") { it.shownText() }.trim()) return withheld(box)
+    if (parts.size != 2 || pictures.size != 2 ||
+        box.shownText() != captions.joinToString(" ") { it.shownText() }.trim()
+    ) {
+        return withheld(box)
+    }
     return Block.Compare(pictures[0], pictures[1], captionSpans(captions))
 }
 
@@ -40,22 +45,29 @@ internal fun isCarousel(frame: Element) = Carousel.containsMatchIn(frame.attr("s
 internal fun WikidotParser.carouselBox(box: Element): List<Block> {
     val frame: Element = box.select("iframe").singleOrNull()?.takeIf(::isCarousel) ?: return blocks(box)
     val captions = box.select(".carousel-caption").filterNot { it.isHidden() || it.text().startsWith("{$") }
-    val complete = box.shownText() == box.select(".carousel-caption").joinToString(" ") { it.shownText() }.trim()
+    val alone = box.select("img, video, audio").isEmpty()
+    val complete = alone && box.shownText() == box.select(".carousel-caption").joinToString(" ") { it.shownText() }.trim()
     return listOf(if (complete) carousel(frame, captions) else withheld(box))
 }
+
+/** Signs that a page may write in code where they part one name from the next. */
+private fun String.withPlainSigns() =
+    replace("%2C", ",", ignoreCase = true).replace("%3A", ":", ignoreCase = true).replace("%2F", "/", ignoreCase = true)
 
 /** The pictures that the [frame] shows in turns, as a row. One with links stays offered: they would be lost. */
 internal fun WikidotParser.carousel(frame: Element, captions: List<Element> = emptyList()): Block {
     val asked = Carousel.find(frame.attr("src"))?.groupValues?.get(1).orEmpty().split('&')
         .associate { it.substringBefore('=') to it.substringAfter('=', "") }.filterValues { it.isNotBlank() && !it.startsWith("{$") }
     val folder = "https://${asked["wiki"] ?: "scp-wiki"}.wdfiles.com/local--files/${asked["page"].orEmpty().lowercase()}/"
-    val pictures = asked["images"].orEmpty().split(',').filter { it.isNotBlank() }.map { name ->
+    val names = asked["images"].orEmpty().withPlainSigns().split(',').filter { it.isNotBlank() }
+    val placeless = "page" !in asked && names.any { "://" !in it }
+    val pictures = names.map { name ->
         val src = if ("://" in name) name else folder + name
         Block.Image(src, credit = pictures.find(src))
     }
     val caption = captionSpans(captions)
     return when {
-        pictures.isEmpty() || "links" in asked -> withheld(frame)
+        pictures.isEmpty() || placeless || "links" in asked -> withheld(frame)
         pictures.size == 1 -> pictures.single().copy(caption = caption)
         else -> Block.PictureRow(pictures, caption)
     }

@@ -51,4 +51,11 @@ class PasscodeTest {
         val blocks = WikidotParser().parse(withFound(alone, mapOf(frame to foundIn(lock("\"moth\"")))))
         assertTrue("$blocks", blocks.single() is Block.Unsupported)
     }
+
+    @Test
+    fun `words beside the lock are kept`() {
+        val hinted = page.replace("<div class=\"pass-wrapper\">", "<div class=\"pass-wrapper\">Hint: wings.")
+        val blocks = WikidotParser(styles = Styles(listOf(readStyles(css)))).parse(hinted)
+        assertTrue("$blocks", "Hint: wings." in blocks.toString() && "The lamp is a moth." in blocks.toString())
+    }
 }

@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -38,7 +39,7 @@ internal fun Obscured(hides: Boolean, content: @Composable () -> Unit) {
     if (!hides || revealed) return content()
     Box(Modifier.fillMaxWidth().heightIn(min = 120.dp).clipToBounds(), Alignment.Center) {
         // Nothing of it is said or can be opened before it is revealed.
-        Box(Modifier.clearAndSetSemantics {}.blur(24.dp)) { content() }
+        Box(Modifier.focusProperties { canFocus = false }.clearAndSetSemantics {}.blur(24.dp)) { content() }
         val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
         Column(
             Modifier.matchParentSize().background(if (canBlur) ViewerGround.copy(alpha = OVER_BLUR) else ViewerGround)

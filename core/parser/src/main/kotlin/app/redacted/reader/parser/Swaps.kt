@@ -24,7 +24,7 @@ internal fun Element.swapBeside(): Swapped? {
     var next: Node? = nextSibling()
     while (next is TextNode && next.isBlank) next = next.nextSibling()
     // First what most parts fail at once: this is asked of every part of every page.
-    val under = (next as? Element)?.takeIf { it.isUnder() && it.isInText() }
+    val under = (next as? Element)?.takeIf { it.isUnder() && it.isInText() && listOf(it).haveWords() }
     if (under == null || isUnder()) return null
     val canBeTouched = (normalName() == "span" || className().isNotBlank()) && isInText() && listOf(this).haveWords()
     return if (canBeTouched) Swapped(listOf(this), under) else null

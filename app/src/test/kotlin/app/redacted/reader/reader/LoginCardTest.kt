@@ -1,6 +1,10 @@
 package app.redacted.reader.reader
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
@@ -9,8 +13,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.dp
 import app.redacted.reader.ScreenTest
 import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.model.Block
@@ -80,5 +86,22 @@ class LoginCardTest : ScreenTest() {
         screen.onNodeWithText("Override").performClick()
         screen.onNodeWithText("ACCESS OVERRIDDEN").assertIsDisplayed()
         screen.onNodeWithText("The lamp was never lit.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `with the keyboard up, the whole lock comes into view, the refusal too`() {
+        screen.setContent {
+            RedactedTheme {
+                // What a keyboard leaves of the screen.
+                Column(Modifier.height(230.dp).verticalScroll(rememberScrollState())) {
+                    BlockColumn(listOf(text("The room stays shut. ".repeat(12)), locked), actions())
+                }
+            }
+        }
+        screen.onNodeWithContentDescription("Passcode").performScrollTo().performClick()
+        screen.onNodeWithText("Override").assertIsDisplayed()
+        screen.onNodeWithContentDescription("Passcode").performTextInput("moth")
+        screen.onNodeWithContentDescription("Passcode").performImeAction()
+        screen.onNodeWithText("ACCESS DENIED").assertIsDisplayed()
     }
 }

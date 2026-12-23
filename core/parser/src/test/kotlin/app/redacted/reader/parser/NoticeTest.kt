@@ -33,4 +33,11 @@ class NoticeTest {
     }
 
     private fun words(text: String) = listOf(Span.Text(text))
+
+    @Test
+    fun `words that stand in the order itself stay one line`() {
+        val order = parse("""<div class="orderwrapper">$title See <strong>lamp</strong> 1</div>""").single() as Block.Notice
+        assertEquals(1, order.blocks.size)
+        assertTrue("$order", "lamp" in order.toString())
+    }
 }

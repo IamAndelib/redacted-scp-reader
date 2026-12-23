@@ -57,6 +57,9 @@ private class Looks(
     /** Among words that swap at a tap, where a link of theirs can't be followed. */
     var inSwap = false
 
+    /** On either side of a swap, tapped as a whole or not: only the outermost ones are counted. */
+    var withinSwap = false
+
     fun nextSwap(): Int = swapped++
 
     /** The next link of the text, a footnote's number too, in the look of [style]. */
@@ -73,7 +76,7 @@ private class Looks(
 /** The side that shows now, to be tapped for the other. Once swapped, both show when one holds a link: that one is followed, the other taps back. */
 private fun AnnotatedString.Builder.addSwap(swap: Span.Swap, looks: Looks, onLink: (LinkTarget) -> Unit) {
     // One inside another has nothing of its own to tap: it shows both its sides.
-    if (looks.inSwap) return add(swap.shown + Span.Text(" ") + swap.under, looks, onLink)
+    if (looks.withinSwap) return add(swap.shown + Span.Text(" ") + swap.under, looks, onLink)
     val number = looks.nextSwap()
     val swapped = number in looks.swaps.swapped
     val color = looks.link.color
@@ -83,6 +86,7 @@ private fun AnnotatedString.Builder.addSwap(swap: Span.Swap, looks: Looks, onLin
         add(spans, looks, onLink)
         looks.inSwap = false
     }
+    looks.withinSwap = true
     when {
         !swapped -> withAnnotation(DOTTED, "") { side(swap.shown) }
 
@@ -98,6 +102,7 @@ private fun AnnotatedString.Builder.addSwap(swap: Span.Swap, looks: Looks, onLin
 
         else -> side(swap.under)
     }
+    looks.withinSwap = false
 }
 
 /** Whether a footnote's number is somewhere in the text. */

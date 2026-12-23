@@ -69,4 +69,21 @@ class SwapTest {
         val beside = "<p class=say>It hums<span class=tip> loudly</span>, <span class=note><span>was never lit</span>out</span>.</p>"
         assertTrue(parse(beside, css + inside).single() is Block.Unsupported)
     }
+
+    @Test
+    fun `a link or bold words that are the other side themselves stay so`() {
+        val css = ".pop { visibility: hidden } .word:hover + .pop { visibility: visible } .note .in { display: none } .note:hover .in { display: inline }"
+        val link = Span.Link("/scp-0001", listOf(Span.Text("lamp")))
+        val beside = line("<p><span class=word>lampe</span><a class=pop href=/scp-0001>lamp</a></p>", css)
+        assertEquals(listOf(Span.Swap(listOf(Span.Text("lampe")), listOf(link))), beside.spans)
+        val inside = line("<p><span class=note>Lampe<strong class=in>lamp</strong></span></p>", css)
+        assertEquals(listOf(Span.Swap(listOf(Span.Text("Lampe")), listOf(Span.Bold(listOf(Span.Text("lamp")))))), inside.spans)
+    }
+
+    @Test
+    fun `an other side without a word to show is none`() {
+        val css = ".pop { visibility: hidden } .word:hover + .pop { visibility: visible }"
+        val line = line("<p><span class=word>Lamp</span><span class=pop><span style=\"display:none\">moth</span></span></p>", css)
+        assertTrue("${line.spans}", line.spans.none { it is Span.Swap } && line.spans.plainText() == "Lamp")
+    }
 }

@@ -44,9 +44,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
@@ -90,7 +92,14 @@ internal fun CompareView(compare: Block.Compare, actions: BlockActions, modifier
                     },
                 AbsoluteAlignment.CenterLeft,
             ) {
-                SharedPicture(compare.second, loader, Modifier.fillMaxSize())
+                SharedPicture(
+                    compare.second,
+                    loader,
+                    Modifier.fillMaxSize().semantics {
+                        isTraversalGroup = true
+                        traversalIndex = 1f
+                    },
+                )
                 SharedPicture(
                     compare.first,
                     loader,
@@ -125,21 +134,20 @@ internal fun PictureRowView(row: Block.PictureRow, actions: BlockActions, modifi
     PictureFrame(row.caption, listOf(row.pictures[pages.currentPage].credit), actions, modifier) {
         TogetherHere(row.pictures, actions) { loader ->
             val room = rememberRoom(actions)
-            var enlarged by remember { mutableStateOf<Block.Image?>(null) }
+            var enlarged by rememberSaveable { mutableStateOf<Int?>(null) }
             HorizontalPager(pages, room.modifier.testTag("row"), beyondViewportPageCount = 1) { page ->
                 val picture = row.pictures[page]
                 SharedPicture(
                     picture,
                     loader,
                     Modifier.fillMaxSize().clickable(onClickLabel = stringResource(R.string.enlarge), role = Role.Image) {
-                        enlarged =
-                            picture
+                        enlarged = page
                     },
                     if (page == 0) room::fit else null,
                 )
             }
             RowBar(pages.currentPage, row.pictures.size, pages::animateScrollToPage)
-            enlarged?.let { Enlarged(it, actions, loader) { enlarged = null } }
+            enlarged?.let { Enlarged(row.pictures[it], actions, loader) { enlarged = null } }
         }
     }
 }
@@ -168,12 +176,12 @@ private fun RowBar(at: Int, count: Int, onTurn: suspend (Int) -> Unit) {
 @Composable
 private fun TogetherHere(pictures: List<Block.Image>, actions: BlockActions, content: @Composable (ImageLoader) -> Unit) {
     var wanted by rememberSaveable { mutableStateOf(false) }
-    val far = remember(pictures) { pictures.mapNotNull { pictureAddress(it.src) }.firstOrNull { !it.onWiki }?.host }
+    val far = remember(pictures) { pictures.mapNotNull { pictureAddress(it.src) }.filterNot { it.onWiki }.map { it.host }.distinct() }
     val loader = LocalPictures.current
     when {
         loader == null -> CannotShow(onRetry = null)
-        far == null || wanted || actions.showOthers -> content(loader)
-        else -> Elsewhere(far, { wanted = true }, actions.onShowOthers)
+        far.isEmpty() || wanted || actions.showOthers -> content(loader)
+        else -> Elsewhere(far.joinToString(), { wanted = true }, actions.onShowOthers)
     }
 }
 

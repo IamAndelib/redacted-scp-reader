@@ -1,5 +1,6 @@
 package app.redacted.reader.parser.css
 
+import app.redacted.reader.parser.isHidden
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.TextNode
 import java.util.IdentityHashMap
@@ -68,7 +69,8 @@ class Styles(pageSheets: List<StyleSheet>) {
             if (!touched.invisible) element.attr(REVEALED, "")
         }
         looks.placed(element)?.let { element.attr(PLACED, it) }
-        markText(element, rest, touched)
+        // What is gone for good stays gone, whatever a touch does to the words around it.
+        if (!element.isHidden()) markText(element, rest, touched)
         if (element.normalName() !in NO_WORDS_INSIDE) {
             write(element, "before", looks, rest)?.let { element.prependChild(TextNode(it)) }
             write(element, "after", looks, rest)?.let { element.appendChild(TextNode(it)) }

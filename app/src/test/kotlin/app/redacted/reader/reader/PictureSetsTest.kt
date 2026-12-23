@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -92,5 +93,34 @@ class PictureSetsTest : ScreenTest() {
         screen.onNodeWithText("Show picture").performClick()
         screen.onNodeWithText("1 OF 3").assertIsDisplayed()
         assertEquals(0, screen.onAllNodesWithTag("compare").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun `every server that pictures of a set come from is named`() {
+        page(Block.Compare(picture("wide.jpg", server = "one.example.org"), picture("huge.jpg", server = "two.example.org")))
+        screen.onNodeWithText("EXTERNAL EXHIBIT · ONE.EXAMPLE.ORG, TWO.EXAMPLE.ORG").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an enlarged picture of a row stays open when the screen is made again`() {
+        val again = StateRestorationTester(screen)
+        again.setContent {
+            RedactedTheme { WithPictures(pictures) { BlockColumn(listOf(Block.PictureRow(listOf(picture("wide.jpg"), picture("huge.jpg")))), actions()) } }
+        }
+        loaded()
+        screen.onAllNodesWithContentDescription("Picture")[0].performClick()
+        screen.onNodeWithTag("exhibits").assertIsDisplayed()
+        again.emulateSavedInstanceStateRestore()
+        screen.onNodeWithTag("exhibits").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a screen reader meets the first of two pictures first`() {
+        page(Block.Compare(picture("wide.jpg").copy(altText = "Before"), picture("huge.jpg").copy(altText = "After")))
+        loaded(0)
+        val order = listOf("Before", "After").map { name ->
+            generateSequence(screen.onNodeWithContentDescription(name).fetchSemanticsNode()) { it.parent }.take(2).sumOf { it.config.getOrElse(SemanticsProperties.TraversalIndex) { 0f }.toDouble() }
+        }
+        assertTrue("$order", order[0] < order[1])
     }
 }

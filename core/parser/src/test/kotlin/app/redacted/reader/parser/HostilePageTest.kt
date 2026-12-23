@@ -121,4 +121,12 @@ class HostilePageTest {
         val page = article("<p>a<sup class=\"footnoteref\">99999999999999999999</sup></p>")
         assertEquals(Span.FootnoteRef(0), (page.blocks.single() as Block.Paragraph).spans.last())
     }
+
+    @Test
+    fun `parts shown at a touch inside each other don't make a page slow`() {
+        val css = ".a:hover + .b { display: inline } .b { display: none }"
+        val html = "<p><span class=a>lamp</span>" + "<span class=b>".repeat(3_000) + "moth" + "</span>".repeat(3_000) + "</p>"
+        val inside = "<p>" + "<span class=a>lamp".repeat(1_500) + "<span class=b>moth</span>" + "</span><span class=b>wick</span>".repeat(1_500) + "</p>"
+        listOf(html, inside).forEach { onSmallStack { WikidotParser(styles = Styles(listOf(readStyles(css)))).parse("""<div id="page-content">$it</div>""") } }
+    }
 }

@@ -93,4 +93,20 @@ class PictureBoxTest {
         val linked = carousel("lamp.jpg,shed.jpg").replace("{${'$'}links}", "/scp-0001,/scp-0002")
         assertEquals(true, parse(linked).first() is Block.Unsupported)
     }
+
+    @Test
+    fun `a row's names may be encoded, and one of no known place stays offered`() {
+        val row = Block.PictureRow(listOf(lamp, Block.Image("https://pictures.example.org/shed.jpg")), caption)
+        assertEquals(listOf(row), parse(carousel("lamp.jpg%2Chttps%3A%2F%2Fpictures.example.org%2Fshed.jpg")))
+        val placeless = carousel("lamp.jpg,shed.jpg").replace("page=SCP-0000", "page={${'$'}page}")
+        assertEquals(true, parse(placeless).first() is Block.Unsupported)
+    }
+
+    @Test
+    fun `a picture or a frame beside a set isn't lost`() {
+        val row = carousel("lamp.jpg,shed.jpg").replace("<div class=\"carousel-caption-wrapper\">", img("moth.jpg") + "<div class=\"carousel-caption-wrapper\">")
+        assertEquals(true, parse(row).single() is Block.Unsupported)
+        val framed = box("image-change", img("lamp.jpg") + img("shed.jpg") + "<iframe src=\"/scp-0000/html/1-2\"></iframe>")
+        assertEquals(true, parse(framed).single() is Block.Unsupported)
+    }
 }

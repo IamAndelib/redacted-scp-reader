@@ -234,7 +234,7 @@ class WikidotParser(
 
         element.hasClass("orderwrapper") -> notice(element)?.let(::listOf) ?: generalBox(element)
 
-        element.hasClass("pass-wrapper") -> locked(element)?.let(::listOf) ?: generalBox(element)
+        element.hasClass("pass-wrapper") -> locked(element) ?: generalBox(element)
 
         element.hasClass("blockquote") -> listOf(Block.Quote(blocks(element)))
 
@@ -320,7 +320,7 @@ class WikidotParser(
 
     private fun swapOrSpan(element: Element): List<Span> {
         val beside = element.swapBeside() ?: return span(element)
-        return listOf(Span.Swap(span(element).trimmed(), spans(beside.under.childNodes()).trimmed()))
+        return listOf(Span.Swap(span(element).trimmed(), span(beside.under).trimmed()))
     }
 
     private fun span(element: Element): List<Span> {
@@ -331,7 +331,7 @@ class WikidotParser(
             ) {
                 spans(element.childNodes())
             } else {
-                listOf(Span.Swap(spans(swap.shown).trimmed(), spans(swap.under.childNodes()).trimmed()))
+                listOf(Span.Swap(spans(swap.shown).trimmed(), span(swap.under).trimmed()))
             }
         }
         return when (element.normalName()) {

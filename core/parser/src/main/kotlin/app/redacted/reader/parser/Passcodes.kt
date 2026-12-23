@@ -17,13 +17,13 @@ internal fun Document.lockCode(): String? =
 
 /**
  * A part of the page behind a passcode, its words hidden until the lock beside them opens; null when the [box] holds
- * anything else. The lock is a frame: without its page, the code is unknown.
+ * anything else. The lock is a frame: without its page, the code is unknown. Words beside it, such as a hint, stand above it.
  */
-internal fun WikidotParser.locked(box: Element): Block? {
+internal fun WikidotParser.locked(box: Element): List<Block>? {
     val lock: Element = box.children().singleOrNull { it.normalName() == "iframe" && it.hasClass("pass-check") } ?: return null
     val behind: Element = box.children().singleOrNull { it.hasClass("pass-content") } ?: return null
     if (box.children().size != 2) return null
     val found = lock.attr(FOUND)
     val code = if (found.startsWith(OPENS_WITH)) found.removePrefix(OPENS_WITH) else null
-    return Block.Collapsible("", "", blocks(behind), passcode = Passcode(code))
+    return blocks(box.textNodes()) + Block.Collapsible("", "", blocks(behind), passcode = Passcode(code))
 }
