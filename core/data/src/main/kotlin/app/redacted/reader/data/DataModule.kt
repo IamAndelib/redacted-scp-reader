@@ -57,6 +57,12 @@ internal object DataModule {
 
     @Provides
     @Singleton
+    fun proposals(@ApplicationContext context: Context, wiki: Lazy<WikiClient>): ProposalSource = ProposalLists(
+        KeptList(ProposalLists.form, { File(context.noBackupFilesDir, "archive/proposals.json") }, System::currentTimeMillis, wiki::get),
+    )
+
+    @Provides
+    @Singleton
     fun record(@ApplicationContext context: Context): ReadingRecord = SavedRecord(
         settingsStore { recordFile(context.noBackupFilesDir) },
         KeptMarks { File(context.noBackupFilesDir, "places") },
