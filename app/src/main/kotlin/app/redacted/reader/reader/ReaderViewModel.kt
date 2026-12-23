@@ -109,8 +109,8 @@ class ReaderViewModel @AssistedInject constructor(
             // Only now, so that the file itself doesn't share the connection with ten lists; apart, so that it can be tried again.
             viewModelScope.launch {
                 if (state is ReaderState.Shown) {
-                    // First: a newer text that comes is for the next time, and its sounds are not this one's.
-                    showSounds()
+                    // First: a newer text that comes is for the next time, and its frames are not this one's.
+                    showFrames()
                     copy.value = articles.refresh(slug)
                 }
                 source.refresh(fileNumber(slug)?.toIntOrNull()?.let(::seriesOf) ?: 0)
@@ -118,9 +118,9 @@ class ReaderViewModel @AssistedInject constructor(
         }
     }
 
-    /** Puts the sounds in their places when they come. The rows stay the same, so the reader stays where they are. */
-    private suspend fun showSounds() {
-        val article = articles.withSounds(slug)?.run { copy(blocks = blocks.tidied()) } ?: return
+    /** Puts what the authors' own frames hold in its place when it comes. The rows stay the same, so the reader stays where they are. */
+    private suspend fun showFrames() {
+        val article = articles.withFrames(slug)?.run { copy(blocks = blocks.tidied()) } ?: return
         // A missing part can have come in the meantime.
         current.update { if (it is ReaderState.Shown && it.article.blocks.size == article.blocks.size) it.copy(article = article) else it }
     }

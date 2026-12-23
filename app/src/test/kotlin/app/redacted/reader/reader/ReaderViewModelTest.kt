@@ -83,7 +83,7 @@ class ReaderViewModelTest {
         val source = object : ArticleSource {
             override suspend fun open(slug: String) = ArticleResult.Ready(article, version = 7)
 
-            override suspend fun withSounds(slug: String) = sounds.await().also { steps += "sounds" }
+            override suspend fun withFrames(slug: String) = sounds.await().also { steps += "sounds" }
 
             override suspend fun refresh(slug: String): Long? = null.also { steps += "newer text" }
         }

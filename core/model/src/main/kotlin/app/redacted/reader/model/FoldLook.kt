@@ -54,6 +54,8 @@ private fun contents(block: Block): FoldContents = when (block) {
 
     is Block.Quote -> foldContents(block.blocks)
 
+    is Block.Framed -> foldContents(block.blocks)
+
     is Block.ListBlock -> foldContents(block.items.flatten())
 
     is Block.Table -> foldContents(block.rows.flatten().flatMap { it.blocks }).let { it.copy(tables = it.tables + 1) }
@@ -71,5 +73,7 @@ private fun contents(block: Block): FoldContents = when (block) {
 
     is Block.Log -> FoldContents(block.plainText().split(Regex("\\s+")).count { it.isNotBlank() })
 
-    is Block.ClassBar, Block.Divider, is Block.Unsupported, is Block.Video, is Block.Sound, is Block.Part -> FoldContents()
+    is Block.ClassBar, Block.Divider, is Block.Unsupported, is Block.Video, is Block.Sound, is Block.Footage, is Block.Live,
+    is Block.Part,
+    -> FoldContents()
 }

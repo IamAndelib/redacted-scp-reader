@@ -30,6 +30,8 @@ internal val Block.inside: List<Block>
     get() = when (this) {
         is Block.Quote -> blocks
 
+        is Block.Framed -> blocks
+
         is Block.Collapsible -> blocks
 
         is Block.ListBlock -> items.flatten()
@@ -43,6 +45,7 @@ internal val Block.inside: List<Block>
         is Block.Clipping -> body
 
         is Block.Heading, is Block.Paragraph, is Block.Image, is Block.Code, Block.Divider,
-        is Block.Unsupported, is Block.ClassBar, is Block.Log, is Block.Video, is Block.Sound, is Block.Part,
+        is Block.Unsupported, is Block.ClassBar, is Block.Log, is Block.Video, is Block.Sound, is Block.Footage, is Block.Live,
+        is Block.Part,
         -> emptyList()
     }

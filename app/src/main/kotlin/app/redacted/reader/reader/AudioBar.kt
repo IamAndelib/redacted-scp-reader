@@ -18,7 +18,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.net.toUri
 import app.redacted.reader.R
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Glyph
@@ -30,7 +29,7 @@ import app.redacted.reader.room.deckTime
 
 /** A sound from the page, played at the bottom of the page while the reader goes on reading. */
 @Composable
-internal fun AudioBar(url: String, onClose: () -> Unit) = SoundControls(rememberSoundDeck(url), soundName(url), onClose)
+internal fun AudioBar(url: String, onClose: () -> Unit) = SoundControls(rememberFilePlayer(url).deck, recordingName(url), onClose)
 
 /** What the bar of a sound shows: play or pause, its [name], how far it is, and the line to move through it. */
 @Composable
@@ -72,6 +71,3 @@ internal fun SoundControls(deck: Deck, name: String, onClose: () -> Unit) {
         }
     }
 }
-
-/** The name of the sound's file. */
-internal fun soundName(url: String) = url.toUri().lastPathSegment ?: url

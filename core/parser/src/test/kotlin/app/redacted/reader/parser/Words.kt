@@ -97,6 +97,8 @@ private fun Element.readable(): String {
     select(LEFT_OUT).remove()
     // The app's bar leads to the top of the page.
     select("*").filter { it.leadsToTop() }.forEach { it.remove() }
+    // What a player says to a browser that can't play it.
+    select("video, audio").filter { player(it) != null }.forEach { it.empty() }
     dropFormWords()
     // A picture splits the words around it, as the page shows them; the parser makes it a block of its own. A user's
     // small picture belongs to their name.
@@ -165,6 +167,7 @@ private fun String.words() = split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotE
 
 private fun Block.children(): List<Block> = when (this) {
     is Block.Quote -> blocks
+    is Block.Framed -> blocks
     is Block.ListBlock -> items.flatten()
     is Block.Collapsible -> blocks
     is Block.Table -> rows.flatten().flatMap { it.blocks }

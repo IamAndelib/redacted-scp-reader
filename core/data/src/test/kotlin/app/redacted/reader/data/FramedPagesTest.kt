@@ -17,8 +17,8 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 
-/** Sounds that a page plays in a frame: found when the page is fetched, and kept with it. */
-class FramedSoundsTest {
+/** What stands in the authors' own frames: found when the page is fetched, and kept with it. */
+class FramedPagesTest {
     private val wiki = MockWebServer()
     private var now = System.currentTimeMillis()
 
@@ -72,14 +72,14 @@ class FramedSoundsTest {
     private val hum = listOf("https://sounds.example.org/hum.mp3")
 
     /** Opens the file and waits for its sounds, as the reader does. */
-    private suspend fun ArticleSource.withSounds() = ready().let { opened -> withSounds("scp-173")?.let { opened.copy(article = it) } ?: opened }
+    private suspend fun ArticleSource.withFrames() = ready().let { opened -> withFrames("scp-173")?.let { opened.copy(article = it) } ?: opened }
 
     @Test
     fun `the words come first, the sound when the wiki gives it, and from then on also without the wiki`() = runBlocking {
         val articles = repository()
         assertEquals(emptyList<String>(), articles.ready().sounds)
         assertEquals("the words don't wait", listOf("/scp-173"), asked)
-        assertEquals(hum, articles.withSounds().sounds)
+        assertEquals(hum, articles.withFrames().sounds)
         assertEquals(listOf("/scp-173", FRAME, STORED), asked)
         assertEquals("opened again", hum, articles.ready().sounds)
         assertEquals(hum, offline().ready().sounds)
@@ -89,7 +89,7 @@ class FramedSoundsTest {
     fun `the file is the same row for row, so the reader stays where they are`() = runBlocking {
         val articles = repository()
         val opened = articles.ready().article.blocks
-        val after = articles.withSounds().article.blocks
+        val after = articles.withFrames().article.blocks
         assertEquals(opened.size, after.size)
         assertEquals(opened.filter { it !is Block.Unsupported }, after.filter { it !is Block.Sound })
     }
@@ -97,14 +97,14 @@ class FramedSoundsTest {
     @Test
     fun `a sound that didn't come is asked for again the next time, without a false change`() = runBlocking {
         pages -= STORED
-        val file = repository().withSounds()
+        val file = repository().withFrames()
         assertEquals(emptyList<String>(), file.sounds)
         assertTrue("It hums." in file.article.blocks.plainText())
         pages[STORED] = player
         val time = kept.read("scp-173")!!.time
         now += DAY
         val later = repository()
-        assertEquals(hum, later.withSounds().sounds)
+        assertEquals(hum, later.withFrames().sounds)
         assertEquals("the text is as old as it was", time, kept.read("scp-173")!!.time)
         later.refresh("scp-173")
         assertEquals(hum, offline().ready().sounds)
@@ -113,19 +113,30 @@ class FramedSoundsTest {
 
     @Test
     fun `a sound that is known is not asked for again, nor lost`() = runBlocking {
-        repository().withSounds()
+        repository().withFrames()
         now += DAY
         asked.clear()
-        repository().apply { withSounds() }.refresh("scp-173")
+        repository().apply { withFrames() }.refresh("scp-173")
         assertEquals(listOf("/scp-173"), asked)
         assertEquals(hum, offline().ready().sounds)
         assertFalse(offline().ready().revised)
     }
 
     @Test
+    fun `a frame to read gives its words, in the same row, and also without the wiki`() = runBlocking {
+        pages[STORED] = "<html><body><p>The lamp answers.</p><p>It hums back.</p></body></html>"
+        val articles = repository()
+        val opened = articles.ready().article.blocks
+        val after = articles.withFrames().article.blocks
+        assertEquals(opened.size, after.size)
+        assertTrue("It hums back." in after.plainText())
+        assertTrue("It hums back." in offline().ready().article.blocks.plainText())
+    }
+
+    @Test
     fun `a frame that holds something else is looked into once`() = runBlocking {
         pages[STORED] = "<html><body><p>The lamp answers.</p></body></html>"
-        repeat(2) { assertEquals(emptyList<String>(), repository().withSounds().sounds) }
+        repeat(2) { assertEquals(emptyList<String>(), repository().withFrames().sounds) }
         assertEquals(listOf("/scp-173", FRAME, STORED), asked)
     }
 

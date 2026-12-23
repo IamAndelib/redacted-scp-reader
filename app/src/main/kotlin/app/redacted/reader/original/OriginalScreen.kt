@@ -1,9 +1,7 @@
 package app.redacted.reader.original
 
-import android.annotation.SuppressLint
 import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
-import android.webkit.WebSettings
 import android.webkit.WebView
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -75,7 +73,7 @@ private const val TRY_AGAIN_MS = 500L
 private const val HAS_DRAWN = "performance.getEntriesByName('first-contentful-paint').length > 0"
 
 /** Runs [script] in the page and gives back its answer, as JSON. */
-private suspend fun WebView.ask(script: String): String = suspendCancellableCoroutine { answer ->
+internal suspend fun WebView.ask(script: String): String = suspendCancellableCoroutine { answer ->
     evaluateJavascript(script) { if (answer.isActive) answer.resume(it) }
 }
 
@@ -270,19 +268,4 @@ private fun Unreachable(onRetry: () -> Unit) = Surface(Modifier.fillMaxSize()) {
             Text(stringResource(R.string.try_again), Modifier.padding(start = 8.dp))
         }
     }
-}
-
-/** What a page may do here: run its own scripts and nothing more. */
-@SuppressLint("SetJavaScriptEnabled")
-private fun WebView.lockDown() = settings.run {
-    // The wiki's folds and tabs need their scripts; the page gets no way into the app (no JavaScript interface).
-    javaScriptEnabled = true
-    domStorageEnabled = false
-    allowFileAccess = false
-    allowContentAccess = false
-    setGeolocationEnabled(false)
-    // A picture linked by http is asked for over https by the page's touches (PAGE_TOUCHES).
-    mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-    setSupportMultipleWindows(false)
-    javaScriptCanOpenWindowsAutomatically = false
 }

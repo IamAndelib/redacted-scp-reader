@@ -35,10 +35,10 @@ fun interface ArticleSource {
     suspend fun refresh(slug: String): Long? = null
 
     /**
-     * The opened file with the sounds that its pages play in frames, once the wiki gave them: that takes longer than the
+     * The opened file with what stands in the frames of its pages, once the wiki gave it: that takes longer than the
      * words, which don't wait for it. Row for row the same file. Null when there is nothing new.
      */
-    suspend fun withSounds(slug: String): Article? = null
+    suspend fun withFrames(slug: String): Article? = null
 }
 
 /** A file as its pages came: the first, then those of its later parts. */
@@ -81,7 +81,7 @@ internal class ArticleRepository(
     private val opening = Mutex()
     private val refreshing = Mutex()
     private val recent = Recent()
-    private val sounds = FramedSounds { frame -> withContext(Dispatchers.IO) { wiki }.frame(frame) }
+    private val frames = FramedPages { frame -> withContext(Dispatchers.IO) { wiki }.frame(frame) }
 
     override suspend fun open(slug: String): ArticleResult =
         onPhone(slug) ?: begin(slug).run { file?.let { completed(slug, it) } ?: problem }
@@ -109,11 +109,11 @@ internal class ArticleRepository(
         // A time in the future is from a clock that was wrong.
         if (clock() - kept.time in 0 until FRESH) return null
         val before = listOf(kept.html) + kept.parts
-        before.forEach(sounds::learn)
+        before.forEach(frames::learn)
         val page = ask(slug) as? PageResult.Page ?: return kept.time
         val new = read(page.slug, listOf(page.html)) ?: return kept.time
         new.bringParts { ask(new.slug, it) }
-        val old = read(kept.slug, before.map(sounds::fill))
+        val old = read(kept.slug, before.map(frames::fill))
         // A newer text with a part missing is worth less than an older one that is whole.
         if (new.next != null && old != null && old.next == null) return kept.time
         // Also when the reader leaves the file now: a text that is newer always says so.
@@ -127,10 +127,10 @@ internal class ArticleRepository(
         null
     }
 
-    override suspend fun withSounds(slug: String): Article? {
+    override suspend fun withFrames(slug: String): Article? {
         val kept = withContext(Dispatchers.IO) { pages.read(slug) } ?: return null
         val before = listOf(kept.html) + kept.parts
-        val html = before.map { sounds.bring(it) }
+        val html = before.map { frames.bring(it) }
         if (html == before || !withContext(Dispatchers.IO) { pages.complete(kept, html.first(), html.drop(1)) }) return null
         return read(kept.slug, html)?.let { ready(slug, it).article }
     }
@@ -150,7 +150,7 @@ internal class ArticleRepository(
     private suspend fun ask(slug: String, part: Int = 0): PageResult {
         val wiki = withContext(Dispatchers.IO) { wiki }
         return when (val page = wiki.page(slug, part)) {
-            is PageResult.Page -> page.copy(html = sounds.fill(page.html))
+            is PageResult.Page -> page.copy(html = frames.fill(page.html))
             else -> page
         }
     }

@@ -45,8 +45,8 @@ internal fun NotYet(block: Block.Unsupported, actions: BlockActions, modifier: M
 /** The blocks beside the one being drawn, for those that look at their neighbors. */
 internal val LocalSiblings = compositionLocalOf { emptyList<Block>() }
 
-/** Whether the block at [index] shows nothing because a run of withheld parts before it is drawn as one card. */
-internal fun List<Block>.hidden(index: Int) = withheldAt(index) == 0
+/** Whether the block at [index] shows nothing: a run of withheld parts before it is drawn as one card, or the author's frame is empty. */
+internal fun List<Block>.hidden(index: Int) = withheldAt(index) == 0 || (this[index] as? Block.Framed)?.blocks?.isEmpty() == true
 
 @Composable
 internal fun Withheld(count: Int, onOpen: () -> Unit, modifier: Modifier = Modifier) {

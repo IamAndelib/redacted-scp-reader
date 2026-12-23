@@ -2,10 +2,15 @@ package app.redacted.reader.reader
 
 import android.media.AudioAttributes
 import android.media.MediaPlayer
+import android.view.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import app.redacted.reader.room.Deck
@@ -16,10 +21,21 @@ import kotlinx.coroutines.delay
 /** How often the time line follows a playing sound. */
 private const val STEP_MS = 250L
 
-/** Plays the sound at [url] with the phone's own player, and tells its [deck] how far it is. */
-internal class SoundPlayer(private val url: String) : Player {
+/** Plays the sound or video at [url] with the phone's own player, and tells its [deck] how far it is. */
+internal class FilePlayer(private val url: String) : Player {
     private val media = MediaPlayer()
     val deck = Deck(this)
+
+    /** How wide a video is to its height, once the player knows. */
+    var proportions by mutableStateOf<Float?>(null)
+        private set
+
+    /** Where a video is drawn: on the page, or in the viewing room over it. */
+    var surface: Surface? = null
+        set(value) {
+            field = value
+            media.setSurface(value)
+        }
 
     /** Whether the app is away from the screen, where nothing may start to play. */
     var isAway = false
@@ -36,6 +52,9 @@ internal class SoundPlayer(private val url: String) : Player {
             media.setOnPreparedListener {
                 deck.ready(length())
                 if (isAway) pauseIfPlaying()
+            }
+            media.setOnVideoSizeChangedListener { _, width, height ->
+                if (width > 0 && height > 0) proportions = width.toFloat() / height
             }
             media.setOnCompletionListener { deck.ended() }
             media.setOnErrorListener { _, _, _ ->
@@ -57,6 +76,7 @@ internal class SoundPlayer(private val url: String) : Player {
 
     override fun reload() {
         media.reset()
+        media.setSurface(surface)
         open()
     }
 
@@ -72,14 +92,12 @@ internal class SoundPlayer(private val url: String) : Player {
     }
 }
 
-/** The deck of the sound at [url], which plays as soon as it is there and stops with the screen it is on. */
+/** The player of the file at [url]: it plays once it is [wanted] and there, and stops with the screen it is on. */
 @Composable
-internal fun rememberSoundDeck(url: String): Deck {
-    val player = remember(url) { SoundPlayer(url) }
-    DisposableEffect(player) {
-        player.open()
-        onDispose(player::release)
-    }
+internal fun rememberFilePlayer(url: String, wanted: Boolean = true): FilePlayer {
+    val player = remember(url) { FilePlayer(url) }
+    DisposableEffect(player) { onDispose(player::release) }
+    LaunchedEffect(player, wanted) { if (wanted) player.open() }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { player.isAway = true }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { player.isAway = false }
     val isPlaying = player.deck.feed == Feed.PLAYING
@@ -89,5 +107,8 @@ internal fun rememberSoundDeck(url: String): Deck {
             delay(STEP_MS)
         }
     }
-    return player.deck
+    return player
 }
+
+/** The name of the file at [url]. */
+internal fun recordingName(url: String) = url.toUri().lastPathSegment ?: url

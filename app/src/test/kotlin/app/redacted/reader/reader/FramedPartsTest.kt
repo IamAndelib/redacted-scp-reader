@@ -1,0 +1,169 @@
+package app.redacted.reader.reader
+
+import android.net.Uri
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.lifecycle.Lifecycle
+import app.redacted.reader.ScreenTest
+import app.redacted.reader.designsystem.RedactedTheme
+import app.redacted.reader.model.Block
+import app.redacted.reader.model.LinkTarget
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowMediaPlayer
+import org.robolectric.shadows.util.DataSource
+
+/** What the author set into the page: videos, small pages to read, and programs. All of it in its place. */
+class FramedPartsTest : ScreenTest() {
+    private val opened = mutableListOf<String?>()
+    private val followed = mutableListOf<LinkTarget>()
+
+    private fun page(vararg blocks: Block) = screen.setContent {
+        RedactedTheme {
+            Column { BlockColumn(blocks.toList(), BlockActions(onLink = { followed += it }, onOpenOriginal = { opened += it })) }
+        }
+    }
+
+    private fun web(view: View = screen.activity.window.decorView): WebView? = view as? WebView
+        ?: (view as? ViewGroup)?.let { group -> (0 until group.childCount).firstNotNullOfOrNull { web(group.getChildAt(it)) } }
+
+    private fun known(length: Int = 24_000) = ShadowMediaPlayer.addMediaInfo(DataSource.toDataSource(FOOTAGE), ShadowMediaPlayer.MediaInfo(length, 0))
+
+    @Test
+    fun `a video on the wiki's servers plays in the page`() {
+        known()
+        page(text("The tape was copied."), Block.Footage(FOOTAGE))
+        screen.onNodeWithContentDescription("Pause").assertDoesNotExist()
+        screen.onNodeWithTag("footage").performClick()
+        screen.mainClock.advanceTimeBy(1_000)
+        screen.onNodeWithContentDescription("Pause").assertIsDisplayed()
+        screen.onNodeWithText("/ 00:24", substring = true).assertIsDisplayed()
+        screen.onNodeWithText("The tape was copied.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the mark in its corner fills the screen, and closing that goes on in the page`() {
+        known()
+        page(Block.Footage(FOOTAGE))
+        screen.onNodeWithTag("footage").performClick()
+        screen.mainClock.advanceTimeBy(1_000)
+        screen.onNodeWithContentDescription("Fill the screen").performClick()
+        screen.onNodeWithText("RECOVERED FOOTAGE").assertIsDisplayed()
+        screen.onNodeWithContentDescription("Close").performClick()
+        screen.onNodeWithText("RECOVERED FOOTAGE").assertDoesNotExist()
+        screen.onNodeWithContentDescription("Pause").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a video pauses when the app leaves the screen`() {
+        known()
+        page(Block.Footage(FOOTAGE))
+        screen.onNodeWithTag("footage").performClick()
+        screen.mainClock.advanceTimeBy(1_000)
+        screen.onNodeWithContentDescription("Pause").assertIsDisplayed()
+        screen.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        screen.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        screen.mainClock.advanceTimeBy(600)
+        screen.onNodeWithContentDescription("Pause").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a video that can't play says so, with another try and the original`() {
+        ShadowMediaPlayer.addException(DataSource.toDataSource(FOOTAGE), java.io.IOException("gone"))
+        page(Block.Footage(FOOTAGE))
+        screen.onNodeWithTag("footage").performClick()
+        screen.mainClock.advanceTimeBy(1_000)
+        screen.onNodeWithText("RECORDING NOT RECOVERED").assertIsDisplayed()
+        screen.onNodeWithText("Retry").assertIsDisplayed()
+        screen.onNodeWithText("Access original").performClick()
+        assertEquals(1, opened.size)
+    }
+
+    @Test
+    fun `the author's own page is read like the rest`() {
+        page(Block.Framed(listOf(text("The lamp hums."), text("It stops at dawn."))), text("After it."))
+        screen.onNodeWithText("The lamp hums.").assertIsDisplayed()
+        screen.onNodeWithText("It stops at dawn.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `one that shows nothing takes no room`() {
+        page(text("Before."), Block.Framed(emptyList()), text("After."))
+        val gap = screen.onNodeWithText("After.").getUnclippedBoundsInRoot().top - screen.onNodeWithText("Before.").getUnclippedBoundsInRoot().bottom
+        assertEquals(16f, gap.value, 1f)
+    }
+
+    @Test
+    fun `a program sleeps until it is activated, then runs in its place`() {
+        page(Block.Live(FRAME))
+        screen.onNodeWithText("LIVE EXHIBIT").assertIsDisplayed()
+        screen.onNodeWithText("Dormant until activated. Contained.").assertIsDisplayed()
+        assertNull(web())
+        screen.onNodeWithText("Activate").performClick()
+        screen.waitForIdle()
+        assertEquals("https://scpwiki.com$FRAME", shadowOf(web()).lastLoadedUrl)
+        screen.onNodeWithText("Activate").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a running program has the wiki's servers and nothing else, and leads nowhere by itself`() {
+        page(Block.Live(FRAME))
+        screen.onNodeWithText("Activate").performClick()
+        screen.waitForIdle()
+        val view = web()!!
+        val guard = shadowOf(view).webViewClient
+        assertFalse(view.settings.allowFileAccess)
+        assertNull(guard.shouldInterceptRequest(view, asks("https://scp-wiki.wdfiles.com/local--files/scp-0000/hum.js", page = false)))
+        assertEquals(403, guard.shouldInterceptRequest(view, asks("https://ads.example.org/x.js", page = false))!!.statusCode)
+        // The wiki sends a frame on to the server of its files.
+        assertFalse(guard.shouldOverrideUrlLoading(view, asks("https://scp-wiki.wdfiles.com/local--html/scp-0000/1/", redirect = true)))
+        assertTrue(guard.shouldOverrideUrlLoading(view, asks("https://ads.example.org/", redirect = true)))
+        assertTrue(guard.shouldOverrideUrlLoading(view, asks("https://ads.example.org/")))
+        assertTrue(followed.isEmpty())
+        assertTrue(guard.shouldOverrideUrlLoading(view, asks("https://scpwiki.com/scp-0001", touched = true)))
+        assertEquals(listOf<LinkTarget>(LinkTarget.File("scp-0001")), followed)
+    }
+
+    @Test
+    fun `a program that can't be reached says so, with another try and the original`() {
+        page(Block.Live(FRAME))
+        screen.onNodeWithText("Activate").performClick()
+        screen.waitForIdle()
+        val view = web()!!
+        screen.runOnUiThread { shadowOf(view).webViewClient.onReceivedError(view, asks("https://scpwiki.com$FRAME"), null) }
+        screen.onNodeWithText("EXHIBIT NOT RECOVERED").assertIsDisplayed()
+        screen.onNodeWithText("Access original").performClick()
+        assertEquals(listOf<String?>(FRAME), opened)
+        screen.onNodeWithText("Retry").performClick()
+        screen.waitForIdle()
+        assertNotNull(web())
+    }
+
+    private fun asks(url: String, page: Boolean = true, redirect: Boolean = false, touched: Boolean = false) = object : WebResourceRequest {
+        override fun getUrl(): Uri = Uri.parse(url)
+        override fun isForMainFrame() = page
+        override fun isRedirect() = redirect
+        override fun hasGesture() = touched
+        override fun getMethod() = "GET"
+        override fun getRequestHeaders() = emptyMap<String, String>()
+    }
+
+    private companion object {
+        const val FOOTAGE = "https://scp-wiki.wdfiles.com/local--files/scp-0000/shed.mp4"
+        const val FRAME = "/scp-0000/html/63d4a27-42509"
+    }
+}

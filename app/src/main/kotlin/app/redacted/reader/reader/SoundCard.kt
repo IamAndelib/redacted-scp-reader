@@ -47,7 +47,7 @@ internal fun SoundCard(sound: Block.Sound, actions: BlockActions, modifier: Modi
         Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
             Text(stringResource(R.string.sound), fontFamily = FactFont, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
             Text(
-                soundName(sound.url),
+                recordingName(sound.url),
                 color = colors.onSurfaceVariant,
                 fontFamily = FactFont,
                 fontSize = 13.sp,

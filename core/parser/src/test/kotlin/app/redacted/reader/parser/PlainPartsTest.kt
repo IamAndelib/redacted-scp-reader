@@ -30,6 +30,18 @@ class PlainPartsTest {
     }
 
     @Test
+    fun `typed lines outside the wiki's box keep every space`() {
+        assertEquals(listOf(Block.Code("lamp   on\n  hum")), parse("<pre>lamp   on\n  hum</pre>"))
+    }
+
+    @Test
+    fun `a tag that only gives its text a look, or that no browser knows, is what it holds`() {
+        listOf("b", "u", "em", "small", "label", "lampcell").forEach { tag ->
+            assertEquals(tag, listOf(said("It hums.")), parse("<$tag><p>It hums.</p></$tag>"))
+        }
+    }
+
+    @Test
     fun `a button that floats over the page and leads to its top is no part of the page`() {
         val button = """<div class="up"><p><strong><a href="#page-top">TOP OF PAGE</a></strong></p></div>"""
         val css = ".up { position: fixed; bottom: 0 }"

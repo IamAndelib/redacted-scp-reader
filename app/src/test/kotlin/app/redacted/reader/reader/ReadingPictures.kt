@@ -268,6 +268,18 @@ class ReadingPictures : Screenshots() {
         }
     }
 
+    /** What the author set into the page: a video of the wiki's own and a program that sleeps. */
+    @Test
+    fun framedParts() = listOf(
+        Triple("framed-dark", true, 1f),
+        Triple("framed-light", false, 1f),
+        Triple("framed-200", true, 2f),
+    ).forEach { (name, dark, scale) ->
+        screenshot(name, dark = dark, fontScale = scale) {
+            Page(listOf(Block.Footage("https://scp-wiki.wdfiles.com/local--files/scp-0000/shed.mp4"), Block.Live("/scp-0000/html/1"), text("It ends here.")))
+        }
+    }
+
     @Test
     fun video() = screenshot("video") { Page(listOf(text("The tape was copied."), Block.Video(Block.Video.YOUTUBE, "abcDEF12_-x"))) }
 

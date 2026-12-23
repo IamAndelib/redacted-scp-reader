@@ -88,6 +88,21 @@ sealed interface Block {
     @SerialName("sound")
     data class Sound(val url: String, val frame: String) : Block
 
+    /** A video on the wiki's own servers, with the picture that stands for it when the page names one. */
+    @Serializable
+    @SerialName("footage")
+    data class Footage(val url: String, val poster: String? = null) : Block
+
+    /** What the author built as a small page of its own and set into this one: read like the rest of it. Empty when it shows nothing. */
+    @Serializable
+    @SerialName("framed")
+    data class Framed(val blocks: List<Block>) : Block
+
+    /** A small page of the author's that runs a program, in the page's frame with the address [frame]. */
+    @Serializable
+    @SerialName("live")
+    data class Live(val frame: String) : Block
+
     /** A newspaper cutting: the paper's name, a line under it, the dateline between rules, headlines, and its story. */
     @Serializable
     @SerialName("clipping")

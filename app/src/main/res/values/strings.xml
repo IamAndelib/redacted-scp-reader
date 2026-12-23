@@ -270,6 +270,12 @@
     <string name="play">Play</string>
     <string name="pause">Pause</string>
     <string name="sound">AUDIO RECORDING</string>
+    <string name="fill_screen">Fill the screen</string>
+    <string name="recovered_footage">RECOVERED FOOTAGE</string>
+    <!-- A small program of the author's, such as a terminal: it runs only after a tap. -->
+    <string name="live">LIVE EXHIBIT</string>
+    <string name="live_why">Dormant until activated. Contained.</string>
+    <string name="activate">Activate</string>
     <string name="cannot_play">RECORDING NOT RECOVERED</string>
     <string name="video_on">EXTERNAL FEED · %1$s</string>
     <!-- The viewing room. -->

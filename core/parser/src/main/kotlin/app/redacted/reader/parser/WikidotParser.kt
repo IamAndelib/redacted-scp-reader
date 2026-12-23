@@ -39,7 +39,7 @@ internal fun readHtml(html: String): Document = Parser.htmlParser().apply { setM
  * page's [styles] decide what is hidden and what CSS writes.
  */
 class WikidotParser(
-    credits: List<PictureCredit> = emptyList(),
+    private val credits: List<PictureCredit> = emptyList(),
     private val styles: Styles = Styles.NONE,
     /** How many footnotes the parts of the file before this page have. */
     private val notesBefore: Int = 0,
@@ -50,6 +50,9 @@ class WikidotParser(
         val body = readHtml(html).body()
         return parse(body.selectFirst("#page-content") ?: body)
     }
+
+    /** The blocks of another small page inside this one, with the styles it brings. */
+    internal fun another(html: String): List<Block> = readHtml(html).let { WikidotParser(credits, stylesOf(it)).parse(it.body()) }
 
     internal fun parse(content: Element): List<Block> {
         styles.apply(content)
@@ -151,16 +154,12 @@ class WikidotParser(
         // Never visible on the wiki either.
         "script", "style" -> emptyList()
 
-        "iframe" -> listOf(framed(element))
-
-        "a" -> linkedPicture(element)?.let { listOf(it) } ?: offered(element)
+        "iframe" -> framed(element)
 
         // The wiki's form that sends a letter: pages use it for lines the author has filled in.
         "form" if element.parent()?.hasClass("mailform-box") == true -> blocks(element)
 
-        in GENERAL_BOXES -> generalBox(element)
-
-        else -> offered(element)
+        else -> other(element)
     }
 
     /** Wikidot sometimes puts a nested list or text next to the items instead of inside one. That becomes an item too. */
@@ -229,7 +228,7 @@ class WikidotParser(
         // Frames that only give their text a look, such as an email's or a memo's.
         FRAMES.any(element::hasClass) -> blocks(element)
 
-        element.hasClass("scp-image-block") -> listOf(image(element))
+        element.hasClass("scp-image-block") -> pictureBox(element)
 
         element.hasClass("blockquote") -> listOf(Block.Quote(blocks(element)))
 

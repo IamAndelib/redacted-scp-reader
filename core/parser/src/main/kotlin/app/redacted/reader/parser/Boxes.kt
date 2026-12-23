@@ -7,8 +7,8 @@ import app.redacted.reader.parser.css.PLACED
 import org.jsoup.nodes.Element
 
 /** Boxes that only hold other parts: what is in one the reader knows nothing about is read as it stands. */
-internal val GENERAL_BOXES = setOf(
-    "section", "article", "aside", "header", "footer", "main", "nav", "figure", "figcaption", "center", "span", "font",
+private val GENERAL_BOXES = INLINE - setOf("a", "br", "wbr") + setOf(
+    "section", "article", "aside", "header", "footer", "main", "nav", "figure", "figcaption", "center", "label",
 )
 
 /**
@@ -25,6 +25,24 @@ internal fun WikidotParser.generalBox(box: Element): List<Block> = when {
 internal fun Element.leadsToTop(): Boolean {
     val link: Element = if (hasAttr(PLACED)) selectFirst("a[href=#page-top]") ?: return false else return false
     return shownText().trim() == link.shownText().trim()
+}
+
+/** Everything that isn't one of the usual parts of a page. */
+internal fun WikidotParser.other(element: Element): List<Block> {
+    val alone = when (element.normalName()) {
+        "a" -> linkedPicture(element)
+        "video", "audio", "audio-player" -> player(element)
+        "pre" -> Block.Code(element.wholeText().trimEnd('\n'))
+        else -> null
+    }
+    return when {
+        alone != null -> listOf(alone)
+
+        // A tag that no browser knows is only what it holds.
+        element.normalName() in GENERAL_BOXES || !element.tag().isKnownTag -> generalBox(element)
+
+        else -> offered(element)
+    }
 }
 
 /** Code as it was typed: every line and space, without the wiki's colours. Text that is only set in its box is text. */

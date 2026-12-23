@@ -277,10 +277,20 @@ private fun Modifier.atLeast(proportions: Float) = layout { measurable, constrai
 
 private fun Size.proportions(): Float? = if (isSpecified && width > 0 && height > 0) width / height else null
 
+/**
+ * For what is on the page and doesn't come, in the page's own place: a [stamp], another try, and where the app can't do more
+ * the way to the original.
+ */
 @Composable
-private fun CannotShow(onRetry: (() -> Unit)?, modifier: Modifier = Modifier) = Message(modifier) {
-    Stamp(stringResource(R.string.no_picture), MaterialTheme.colorScheme.error, small = true)
+internal fun CannotShow(
+    onRetry: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    stamp: Int = R.string.no_picture,
+    onOriginal: (() -> Unit)? = null,
+) = Message(modifier) {
+    Stamp(stringResource(stamp), MaterialTheme.colorScheme.error, small = true)
     if (onRetry != null) TextAction(stringResource(R.string.try_again), onRetry)
+    if (onOriginal != null) TextAction(stringResource(R.string.access_original), onOriginal, glyph = Glyphs.FILE)
 }
 
 @Composable

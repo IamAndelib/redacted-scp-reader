@@ -12,7 +12,6 @@ import androidx.compose.runtime.setValue
 import androidx.core.net.toUri
 import app.redacted.reader.model.LinkTarget
 import app.redacted.reader.model.linkTarget
-import java.io.ByteArrayInputStream
 
 /**
  * Keeps a page to web addresses, keeps everyone but the wiki off the wiki's pages, sends links to files to the reader,
@@ -65,7 +64,7 @@ internal class PageGuard(
             isMissing = false
         }
         return if (onWiki && !request.isForMainFrame && !isWikiServer(request.url.host)) {
-            WebResourceResponse("text/plain", "utf-8", 403, "Not from the wiki", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+            refused()
         } else {
             null
         }

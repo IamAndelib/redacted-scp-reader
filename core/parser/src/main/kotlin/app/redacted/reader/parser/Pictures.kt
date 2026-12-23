@@ -24,8 +24,20 @@ internal fun WikidotParser.linkedPicture(link: Element): Block? {
     return if (opensPicture && link.shownText().isBlank() && !link.showsNothing()) picture(picture) else null
 }
 
+/** The wiki's box for a picture, which can hold a frame that was looked into in its place. */
+internal fun WikidotParser.pictureBox(box: Element): List<Block> {
+    val frame: Element = box.select("iframe").singleOrNull() ?: return listOf(image(box))
+    val shown = framed(frame)
+    if (shown.any { it is Block.Unsupported }) return listOf(withheld(box))
+    val caption = blocks(box.clone().apply { select("iframe").remove() })
+    val picture = shown.singleOrNull()
+    val words = caption.singleOrNull()
+    if (picture is Block.Image && picture.caption.isEmpty() && words is Block.Paragraph) return listOf(picture.copy(caption = words.spans))
+    return asOne(shown + caption)
+}
+
 /** A picture in the wiki's box, with its captions. */
-internal fun WikidotParser.image(box: Element): Block {
+private fun WikidotParser.image(box: Element): Block {
     val element = box.withoutCloseUp()
     val captions = element.select(".scp-image-caption").filterNot { it.isHidden() }
     val picture = element.select("img").singleOrNull()
