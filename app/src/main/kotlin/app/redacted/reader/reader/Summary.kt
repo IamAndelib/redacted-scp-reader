@@ -99,7 +99,12 @@ internal fun Summary(article: Article, revised: Boolean, copyFrom: Long?, modifi
         // Facts, not links: the links are in Document provenance at the end of the file.
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val authors = article.credits.map { it.name }.distinct().joinToString()
-            if (authors.isNotEmpty()) Labelled(stringResource(R.string.fact_author), authors)
+            val codeName = LocalStacks.current.file(article.slug).codeName
+            if (authors.isNotEmpty()) {
+                Labelled(stringResource(R.string.fact_author), authors)
+            } else if (codeName != null) {
+                Labelled(stringResource(R.string.fact_code_name), codeName)
+            }
             Labelled(stringResource(R.string.fact_license), article.license)
             Labelled(stringResource(R.string.fact_source), siteOf(article.sourceUrl) ?: article.sourceUrl)
             copyFrom?.let { Labelled(stringResource(R.string.fact_copy), DateFormat.getDateInstance().format(Date(it))) }

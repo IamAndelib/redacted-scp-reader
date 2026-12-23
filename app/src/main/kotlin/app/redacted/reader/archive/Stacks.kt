@@ -21,6 +21,8 @@ data class StackFile(
     val opened: Boolean = false,
     val written: Boolean = true,
     val site: String? = null,
+    /** Who a file of 001 is by, as far as the list says it. */
+    val codeName: String? = null,
 ) {
     /** What a numbered file is called beside its number, once that is known. A page that goes by a name has only that. */
     val calledToo: String? get() = title.takeIf { number != null && it.isNotEmpty() }
@@ -52,7 +54,7 @@ class Stacks(
             return StackFile(slug, null, fileName(slug.substringAfter('/')), null, opened = true, site = slug.substringBefore('/'))
         }
         claims[slug]?.let {
-            return StackFile(slug, ONE, it.title, opened.classes[slug], opened = slug in opened.classes)
+            return StackFile(slug, ONE, it.title, opened.classes[slug], opened = slug in opened.classes, codeName = it.codeName)
         }
         val number = fileNumber(slug)?.toIntOrNull() ?: byAddress[slug]
         return number?.let { file(it).copy(slug = slug) }

@@ -84,6 +84,7 @@
         <item quantity="other">%1$d pictures</item>
     </plurals>
     <string name="fact_author">AUTHOR</string>
+    <string name="fact_code_name">CODE NAME</string>
     <string name="fact_license">LICENSE</string>
     <string name="fact_source">SOURCE</string>
     <string name="fact_copy">COPY OF</string>

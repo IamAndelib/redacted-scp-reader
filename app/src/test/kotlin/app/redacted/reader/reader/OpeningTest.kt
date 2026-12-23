@@ -405,5 +405,10 @@ class OpeningTest : ScreenTest() {
             }
         }
         listOf("001", "Lamp Duty", "SCP-001").forEach { screen.onNodeWithText(it).assertExists() }
+        screen.onNodeWithText("Ann Vale").assertExists()
+        screen.onNodeWithText("CODE NAME").assertDoesNotExist()
+        // A page that names nobody: then what the list knows.
+        state = ReaderState.Shown(Lamp.copy(slug = "lamp-duty", title = "Lamp Duty", credits = emptyList()))
+        listOf("CODE NAME", "Dr. Lamp").forEach { screen.onNodeWithText(it).assertExists() }
     }
 }
