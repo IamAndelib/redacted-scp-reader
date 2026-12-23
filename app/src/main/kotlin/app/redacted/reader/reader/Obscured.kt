@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,26 +22,33 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.redacted.reader.R
+import app.redacted.reader.designsystem.Glyph
+import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.designsystem.ViewerGround
 import app.redacted.reader.designsystem.ViewerInk
 
 /** So dark a cover leaves shapes and colors of the blurred picture; a phone that can't blur gets one nothing shows through. */
 private const val OVER_BLUR = 0.4f
 
-/** A picture the page hides until a touch, when it [hides]: blurred under a dark cover, and [content] as it is after a tap anywhere on it. */
+/**
+ * A picture the page hides until a touch, when it [hides]: blurred under a dark cover, and as it is after a tap anywhere on it.
+ * [content] draws it, and once revealed gets what covers it again.
+ */
 @Composable
-internal fun Obscured(hides: Boolean, content: @Composable () -> Unit) {
+internal fun Obscured(hides: Boolean, content: @Composable (onObscure: (() -> Unit)?) -> Unit) {
     var revealed by rememberSaveable { mutableStateOf(false) }
-    if (!hides || revealed) return content()
+    if (!hides) return content(null)
+    if (revealed) return content { revealed = false }
     Box(Modifier.fillMaxWidth().heightIn(min = 120.dp).clipToBounds(), Alignment.Center) {
         // Nothing of it is said or can be opened before it is revealed.
-        Box(Modifier.focusProperties { canFocus = false }.clearAndSetSemantics {}.blur(24.dp)) { content() }
+        Box(Modifier.focusProperties { canFocus = false }.clearAndSetSemantics {}.blur(24.dp)) { content(null) }
         val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
         Column(
             Modifier.matchParentSize().background(if (canBlur) ViewerGround.copy(alpha = OVER_BLUR) else ViewerGround)
@@ -57,3 +66,14 @@ internal fun Obscured(hides: Boolean, content: @Composable () -> Unit) {
         }
     }
 }
+
+/** Covers the picture again: a crossed eye at its corner, beside the mark that says it opens larger. */
+@Composable
+internal fun ObscureMark(onObscure: () -> Unit, modifier: Modifier) = IconButton(onObscure, modifier.size(48.dp)) {
+    PictureMark(Glyphs.HIDE, stringResource(R.string.obscure))
+}
+
+/** A small mark on a picture, clear on light ones and dark ones. */
+@Composable
+internal fun PictureMark(glyph: String, label: String?, modifier: Modifier = Modifier) =
+    Glyph(glyph, label, modifier, size = 22.dp, color = ViewerInk, shadow = Shadow(ViewerGround, blurRadius = 6f))

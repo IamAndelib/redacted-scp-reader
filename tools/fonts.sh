@@ -20,7 +20,7 @@ font() {
 nerd=v3.5.1
 nerd_sha=04d5e8f903693f9dd13e16f867e994834e681eb3c72c0d337a770dcda09010cf
 # The icons of core/designsystem Glyphs.kt; GlyphsTest checks that each is in the files.
-icons=U+F002,U+F00C,U+F00D,U+F015,U+F021,U+F023,U+F028,U+F02D,U+F02E,U+F03A,U+F03E,U+F042,U+F04B,U+F04C,U+F053,U+F054,U+F065,U+F067,U+F068,U+F071,U+F0AC,U+F0CE,U+F112,U+F15C,U+F187,U+F1EA,U+F0885,U+F0886
+icons=U+F002,U+F00C,U+F00D,U+F011,U+F015,U+F021,U+F023,U+F028,U+F02D,U+F02E,U+F03A,U+F03E,U+F042,U+F04B,U+F04C,U+F053,U+F054,U+F065,U+F067,U+F068,U+F070,U+F071,U+F0AC,U+F0CE,U+F112,U+F15C,U+F187,U+F1EA,U+F0885,U+F0886
 interface_font() {
   curl -sfL "https://github.com/ryanoasis/nerd-fonts/releases/download/$nerd/JetBrainsMono.tar.xz" -o nerd.tar.xz
   echo "$nerd_sha  nerd.tar.xz" | sha256sum -c --quiet

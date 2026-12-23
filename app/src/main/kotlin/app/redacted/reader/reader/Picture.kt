@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -34,7 +35,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
@@ -54,8 +54,6 @@ import app.redacted.reader.R
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
-import app.redacted.reader.designsystem.ViewerGround
-import app.redacted.reader.designsystem.ViewerInk
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.LinkTarget
 import app.redacted.reader.model.PictureAddress
@@ -102,7 +100,7 @@ internal fun Picture(picture: Block.Image, actions: BlockActions, modifier: Modi
     PictureFrame(picture.caption, listOf(picture.credit), actions, modifier) {
         when {
             address == null -> CannotShow(onRetry = null)
-            address.onWiki || actions.showOthers || wanted -> Obscured(picture.obscured) { Loaded(picture, address, actions) }
+            address.onWiki || actions.showOthers || wanted -> Obscured(picture.obscured) { Loaded(picture, address, actions, it) }
             else -> Elsewhere(address.host, { wanted = true }, actions.onShowOthers)
         }
     }
@@ -132,7 +130,7 @@ internal fun PictureFrame(
 }
 
 @Composable
-private fun Loaded(picture: Block.Image, address: PictureAddress, actions: BlockActions) {
+private fun Loaded(picture: Block.Image, address: PictureAddress, actions: BlockActions, onObscure: (() -> Unit)?) {
     val loader = LocalPictures.current ?: return CannotShow(onRetry = null)
     var proportions by rememberSaveable { mutableFloatStateOf(UNKNOWN) }
     var tries by remember { mutableIntStateOf(0) }
@@ -230,14 +228,8 @@ private fun Loaded(picture: Block.Image, address: PictureAddress, actions: Block
             if (loading) Declassifying(Modifier.matchParentSize())
             // Says the picture opens larger; the tap is the picture's own.
             if (!loading) {
-                Glyph(
-                    Glyphs.EXPAND,
-                    null,
-                    Modifier.align(Alignment.BottomEnd).testTag("expand").padding(2.dp),
-                    size = 22.dp,
-                    color = ViewerInk,
-                    shadow = Shadow(ViewerGround, blurRadius = 6f),
-                )
+                PictureMark(Glyphs.EXPAND, null, Modifier.align(Alignment.BottomEnd).testTag("expand").padding(2.dp))
+                onObscure?.let { ObscureMark(it, Modifier.align(Alignment.BottomEnd).offset(x = (-26).dp, y = 11.dp)) }
             }
         }
     }

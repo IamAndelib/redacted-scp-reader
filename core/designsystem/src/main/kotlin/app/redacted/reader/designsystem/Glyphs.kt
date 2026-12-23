@@ -24,6 +24,7 @@ object Glyphs {
     const val LIST = "\uF03A"
     const val LIGHT = "\uF042"
     const val RETURN = "\uF112"
+    const val POWER = "\uF011"
     const val SITE = "\uF015"
     const val ARCHIVE = "\uF187"
     const val ORIENTATION = "\uF02D"
@@ -31,6 +32,7 @@ object Glyphs {
     const val LOCK = "\uF023"
     const val FILE = "\uF15C"
     const val NEWSPRINT = "\uF1EA"
+    const val HIDE = "\uF070"
     const val WARNING = "\uF071"
     const val GLOBE = "\uF0AC"
     const val AGAIN = "\uF021"
@@ -54,7 +56,7 @@ object Glyphs {
         "SITE" to SITE, "ARCHIVE" to ARCHIVE, "ORIENTATION" to ORIENTATION, "EVIDENCE" to EVIDENCE, "LOCK" to LOCK,
         "FILE" to FILE, "NEWSPRINT" to NEWSPRINT, "WARNING" to WARNING, "GLOBE" to GLOBE, "AGAIN" to AGAIN, "PLAY" to PLAY,
         "PAUSE" to PAUSE, "SOUND" to SOUND, "TABLE" to TABLE, "UP" to UP, "DOWN" to DOWN, "TURN_UPRIGHT" to TURN_UPRIGHT,
-        "TURN_SIDEWAYS" to TURN_SIDEWAYS,
+        "TURN_SIDEWAYS" to TURN_SIDEWAYS, "POWER" to POWER, "HIDE" to HIDE,
     )
 }
 

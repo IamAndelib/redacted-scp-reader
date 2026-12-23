@@ -89,6 +89,13 @@ class ClassBarTest : ScreenTest() {
     }
 
     @Test
+    fun `an older header says its level and access, and the classes it struck out`() {
+        read(Lamp.copy(acs = Acs(ObjectClass.SAFE, 2, access = "Classified", formerly = listOf("Euclid"))))
+        val said = "Class: Safe. Formerly: Euclid. Clearance: Level 2. Access: Classified. Threat assessment"
+        screen.onNode(hasContentDescription(said)).assertIsDisplayed()
+    }
+
+    @Test
     fun `a page without the bar has no class bar`() {
         read(Lamp)
         screen.onNode(hasContentDescription("Class:", substring = true)).assertDoesNotExist()

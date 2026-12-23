@@ -38,8 +38,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -64,7 +68,10 @@ internal fun ClassBarView(acs: Acs, modifier: Modifier = Modifier) {
     if (explained) ThreatCard(acs) { explained = false }
 }
 
-/** Disruption or risk as the panel shows it. [step] is null for a scale the page made up. */
+/** How many steps every scale has. */
+private const val STEPS = 5
+
+/** Disruption, risk or the level as the panel shows it. [step] is null for a scale the page made up. */
 private class ScaleLine(val name: String, val said: String, val value: String, val step: Int?)
 
 @Composable
@@ -77,9 +84,21 @@ private fun scaleLines(acs: Acs): List<ScaleLine> {
             if (step != null) stringResource(R.string.level_of, name, value, step) else stringResource(R.string.scale_named, name, value)
         return ScaleLine(name, said, value, step)
     }
-    return listOfNotNull(
+    val threats = listOfNotNull(
         line(R.string.disruption, acs.disruption?.title, acs.disruption?.let { it.ordinal + 1 }, acs.disruptionName),
         line(R.string.risk, acs.risk?.title, acs.risk?.let { it.ordinal + 1 }, acs.riskName),
+    )
+    // Older headers have neither: they say who may read the file.
+    return threats.ifEmpty { clearanceLines(acs) }
+}
+
+@Composable
+private fun clearanceLines(acs: Acs): List<ScaleLine> {
+    val clearance = stringResource(R.string.clearance)
+    val level = acs.clearanceLevel?.let { stringResource(R.string.clearance_level, it) }
+    return listOfNotNull(
+        level?.let { ScaleLine(clearance, "$clearance: $it", it, acs.clearanceLevel?.takeIf { step -> step in 1..STEPS }) },
+        acs.access?.let { stringResource(R.string.access).let { name -> ScaleLine(name, "$name: $it", it, null) } },
     )
 }
 
@@ -100,7 +119,7 @@ internal fun ClassPanel(acs: Acs, onExplain: () -> Unit, modifier: Modifier = Mo
             Alignment.CenterVertically,
         ) {
             Icon(painterResource(acs.containment.symbol), null, Modifier.size(26.dp), OnClassColor)
-            Named(stringResource(R.string.class_label), className(acs.label), OnClassColor, Modifier.weight(1f))
+            Named(stringResource(R.string.class_label), className(acs.label), OnClassColor, Modifier.weight(1f), acs.formerly)
             Glyph(Glyphs.NEXT, null, size = 18.dp, color = OnClassColor)
         }
         if (scales.isNotEmpty()) Scales(scales)
@@ -164,10 +183,18 @@ private fun Scale(scale: ScaleLine, modifier: Modifier) = Column(modifier.paddin
 }
 
 @Composable
-private fun Named(name: String, value: String, color: Color, modifier: Modifier = Modifier) = Column(modifier) {
-    Text(name, color = color.copy(alpha = 0.8f), style = LabelStyle)
-    Text(value, color = color, style = ValueStyle)
-}
+private fun Named(name: String, value: String, color: Color, modifier: Modifier = Modifier, formerly: List<String> = emptyList()) =
+    Column(modifier) {
+        Text(name, color = color.copy(alpha = 0.8f), style = LabelStyle)
+        val words = buildAnnotatedString {
+            formerly.forEach {
+                withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) { append(it) }
+                append(' ')
+            }
+            append(value)
+        }
+        Text(words, color = color, style = ValueStyle)
+    }
 
 /**
  * Five squares, the first [step] filled in the heat of their own steps, as on the threat card's ladders; the rest only
@@ -176,7 +203,7 @@ private fun Named(name: String, value: String, color: Color, modifier: Modifier 
 @Composable
 internal fun Meter(step: Int, ink: Color, modifier: Modifier = Modifier, square: Dp = 10.dp) {
     Row(modifier, Arrangement.spacedBy(2.dp)) {
-        repeat(5) { at ->
+        repeat(STEPS) { at ->
             val shape = Modifier.size(square)
             Box(
                 if (at <
@@ -195,6 +222,7 @@ internal fun Meter(step: Int, ink: Color, modifier: Modifier = Modifier, square:
 @Composable
 private fun said(acs: Acs) = (
     listOf("${stringResource(R.string.class_label).lowercase().replaceFirstChar { it.uppercase() }}: ${className(acs.label)}") +
+        listOfNotNull(acs.formerly.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.formerly, it.joinToString()) }) +
         scaleLines(acs).map { it.said }
 
     ).joinToString(". ")

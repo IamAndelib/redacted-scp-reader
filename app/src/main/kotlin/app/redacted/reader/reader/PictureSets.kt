@@ -2,6 +2,7 @@ package app.redacted.reader.reader
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -123,20 +124,15 @@ internal fun CompareView(compare: Block.Compare, actions: BlockActions, modifier
         }
     }
 
-private val HANDLE = 44.dp
+private val HANDLE = 14.dp
 
-/** The line between two pictures, with a round handle in its middle. */
+/** The line between two pictures, thicker in its middle. No arrows: two that point apart seem to part when they move fast. */
 @Composable
 private fun Handle(modifier: Modifier) = Box(modifier, Alignment.Center) {
     Canvas(Modifier.width(2.dp).fillMaxHeight()) { drawRect(ViewerInk) }
-    Row(
-        Modifier.size(HANDLE).background(ViewerInk, CircleShape),
-        Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-        Alignment.CenterVertically,
-    ) {
-        Glyph(Glyphs.BACK, null, size = 12.dp, color = ViewerGround)
-        Glyph(Glyphs.NEXT, null, size = 12.dp, color = ViewerGround)
-    }
+    Box(
+        Modifier.size(14.dp, 52.dp).background(ViewerInk, CircleShape).border(1.dp, ViewerGround.copy(alpha = 0.45f), CircleShape),
+    )
 }
 
 /** Pictures that take turns in one place: a swipe or an arrow goes on, and the bar says which this is. */

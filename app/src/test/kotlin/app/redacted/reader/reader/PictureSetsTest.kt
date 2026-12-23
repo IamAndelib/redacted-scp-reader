@@ -51,6 +51,17 @@ class PictureSetsTest : ScreenTest() {
     }
 
     @Test
+    fun `a revealed picture can be covered again, one the page doesn't cover can't`() {
+        page(picture("wide.jpg").copy(obscured = true), picture("huge.jpg"))
+        screen.onNodeWithText("Reveal").performClick()
+        loaded(2)
+        screen.onNodeWithContentDescription("Obscure").performClick()
+        screen.onNodeWithText("OBSCURED").assertIsDisplayed()
+        screen.onNodeWithTag("exhibits").assertDoesNotExist()
+        screen.onNodeWithContentDescription("Obscure").assertDoesNotExist()
+    }
+
+    @Test
     fun `a swipe through the file's pictures doesn't come upon an obscured one`() {
         val clear = picture("wide.jpg")
         val hidden = picture("tall.jpg").copy(obscured = true)
