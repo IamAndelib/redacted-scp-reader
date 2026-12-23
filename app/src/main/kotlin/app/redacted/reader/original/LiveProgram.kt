@@ -1,6 +1,7 @@
 package app.redacted.reader.original
 
 import android.content.Context
+import android.view.ViewGroup
 import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebStorage
@@ -48,7 +49,10 @@ internal class LiveProgram(context: Context, frame: String, onLink: (LinkTarget)
         lockDown()
         // Some keep how far the reader got; it goes again with the program.
         settings.domStorageEnabled = true
-        webViewClient = LiveGuard(onLink, onThere = { there = true }, onLost)
+        webViewClient = LiveGuard(onLink, onThere = { there = true }, onLost = {
+            leave()
+            onLost()
+        })
         webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) = request.deny()
         }
@@ -84,6 +88,14 @@ internal class LiveProgram(context: Context, frame: String, onLink: (LinkTarget)
     private fun scale() {
         val wide = fit ?: return
         if (room > 0) view.evaluateJavascript(widthOf(wide, room / view.resources.displayMetrics.density / wide), null)
+    }
+
+    /**
+     * Takes it out of its place, to be called before the page is told that it goes. Left to Compose, taking away a view that
+     * has the focus can lay the page out while the view is half gone, and the next layout then crashes the app.
+     */
+    fun leave() {
+        (view.parent as? ViewGroup)?.removeView(view)
     }
 
     fun close() {

@@ -1,6 +1,5 @@
 package app.redacted.reader.original
 
-import android.view.ViewGroup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -81,7 +80,7 @@ private fun Running(program: LiveProgram, modifier: Modifier) = Box(modifier.onS
     AndroidView(
         factory = {
             // It may still hang where it was shown before.
-            (program.view.parent as? ViewGroup)?.removeView(program.view)
+            program.leave()
             program.view
         },
         // Unclipped, a web view still loading paints over the whole window.

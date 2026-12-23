@@ -55,12 +55,19 @@ private fun Dormant(onActivate: () -> Unit) {
 private fun Active(frame: String, actions: BlockActions, onLost: () -> Unit, onDeactivate: () -> Unit) {
     val program = rememberLiveProgram(frame, actions.onLink, onLost)
     var full by rememberSaveable { mutableStateOf(false) }
+    val fill = { whole: Boolean ->
+        program.leave()
+        full = whole
+    }
     Waking { LiveStage(program, away = full) }
     MediaBar {
         Box(Modifier.padding(start = 10.dp, end = 8.dp).size(8.dp).background(RecordingRed, CircleShape))
         Text(stringResource(R.string.live_now), Modifier.weight(1f), style = CardTitle)
-        TextAction(stringResource(R.string.deactivate), onDeactivate)
-        IconButton({ full = true }) { Glyph(Glyphs.EXPAND, stringResource(R.string.fill_screen), size = 18.dp) }
+        TextAction(stringResource(R.string.deactivate), {
+            program.leave()
+            onDeactivate()
+        })
+        IconButton({ fill(true) }) { Glyph(Glyphs.EXPAND, stringResource(R.string.fill_screen), size = 18.dp) }
     }
-    if (full) LiveScreen(program, LocalExhibits.current?.file.orEmpty()) { full = false }
+    if (full) LiveScreen(program, LocalExhibits.current?.file.orEmpty()) { fill(false) }
 }

@@ -6,6 +6,10 @@ import android.view.ViewGroup
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.material3.Text
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -181,6 +185,45 @@ class FramedPartsTest : ScreenTest() {
         screen.onNodeWithContentDescription("Close").performClick()
         screen.waitForIdle()
         assertSame(view, web())
+    }
+
+    /**
+     * On a phone the page is laid out in the very moment the program is taken off it, when that had the focus. What was
+     * half gone then must not be laid out again.
+     */
+    @Test
+    fun `the page can be laid out while its program leaves for the whole screen`() {
+        val rows = LazyListState()
+        screen.setContent {
+            RedactedTheme {
+                LazyColumn(state = rows) {
+                    item { BlockColumn(listOf(text("Before."), Block.Live(FRAME)), BlockActions(onLink = { }, onOpenOriginal = { })) }
+                    items(40) { Text("Line $it") }
+                }
+            }
+        }
+        screen.onNodeWithText("STANDBY").performClick()
+        screen.waitForIdle()
+        val view = web()!!
+        val page = generateSequence(view.parent) { it.parent }.filterIsInstance<ViewRootForTest>().first()
+        view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = Unit
+            override fun onViewDetachedFromWindow(v: View) = page.measureAndLayoutForTest()
+        })
+        repeat(2) {
+            screen.onNodeWithContentDescription("Fill the screen").performClick()
+            screen.onNodeWithTag("live-screen").assertIsDisplayed()
+            screen.runOnUiThread { rows.dispatchRawDelta(40f) }
+            // Laid out anew, as after a turn of the phone.
+            screen.runOnUiThread { (page as View).run { layout(0, 0, width, height - 100) } }
+            screen.waitForIdle()
+            screen.onNodeWithContentDescription("Close").performClick()
+            screen.waitForIdle()
+            assertSame(view, web())
+        }
+        screen.onNodeWithText("Deactivate").performClick()
+        screen.runOnUiThread { (page as View).run { layout(0, 0, width, height - 100) } }
+        screen.onNodeWithText("STANDBY").assertIsDisplayed()
     }
 
     private fun asks(url: String, page: Boolean = true, redirect: Boolean = false, touched: Boolean = false) = object : WebResourceRequest {
