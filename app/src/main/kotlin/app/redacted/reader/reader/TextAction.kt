@@ -4,8 +4,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,7 +33,8 @@ internal const val TEXT_ACTION = "text-action"
  * Words that do something (Access original, Expand table, Outline, a license, a source): the link color, underlined,
  * a finger high to touch. Touched, the words themselves light up. One look for all of them. [inLine], among
  * other words (a provenance value, a picture's line), it takes the room of its words only, so they line up with the
- * words beside, above and below; its touch area reaches past them.
+ * words beside, above and below; its touch area reaches past them. [centred], in a card that centres its words, the
+ * action's own words are in the middle and the [glyph] hangs beside them.
  */
 @Composable
 internal fun TextAction(
@@ -43,6 +46,7 @@ internal fun TextAction(
     color: Color = MaterialTheme.colorScheme.primary,
     style: TextStyle = MaterialTheme.typography.bodyMedium,
     inLine: Boolean = false,
+    centred: Boolean = false,
 ) {
     val words = remember { IntArray(1) }
     val touches = remember { MutableInteractionSource() }
@@ -60,6 +64,7 @@ internal fun TextAction(
         if (glyph != null) Glyph(glyph, null, size = 14.dp, color = lit.color)
         Text(text, Modifier.testTag(TEXT_ACTION), textDecoration = TextDecoration.Underline, style = style.merge(lit))
         if (glyphAfter != null) Glyph(glyphAfter, null, size = 14.dp, color = lit.color)
+        if (centred && glyph != null) Spacer(Modifier.width(14.dp))
     }
 }
 

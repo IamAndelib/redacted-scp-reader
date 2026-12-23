@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -287,10 +286,10 @@ internal fun CannotShow(
     modifier: Modifier = Modifier,
     stamp: Int = R.string.no_picture,
     onOriginal: (() -> Unit)? = null,
-) = Message(modifier) {
+) = Message(modifier, endsInWords = onRetry != null || onOriginal != null) {
     Stamp(stringResource(stamp), MaterialTheme.colorScheme.error, small = true)
     if (onRetry != null) TextAction(stringResource(R.string.try_again), onRetry)
-    if (onOriginal != null) TextAction(stringResource(R.string.access_original), onOriginal, glyph = Glyphs.FILE)
+    if (onOriginal != null) TextAction(stringResource(R.string.access_original), onOriginal, glyph = Glyphs.FILE, centred = true)
 }
 
 @Composable
@@ -310,13 +309,16 @@ private fun Elsewhere(host: String, onShow: () -> Unit, onAlways: () -> Unit) = 
         style = MaterialTheme.typography.bodyMedium,
         textAlign = TextAlign.Center,
     )
-    Button(onShow, Modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(6.dp)) { Text(stringResource(R.string.show_picture)) }
+    TextAction(stringResource(R.string.show_picture), onShow)
     TextAction(stringResource(R.string.always_show), onAlways)
 }
 
 @Composable
-private fun Message(modifier: Modifier = Modifier, content: @Composable () -> Unit) = Column(
-    modifier.fillMaxWidth().heightIn(min = 160.dp).padding(20.dp),
+private fun Message(modifier: Modifier = Modifier, endsInWords: Boolean = true, content: @Composable () -> Unit) = Column(
+    // Words to tap at the end bring room of their own under them: the card adds the rest of what is above.
+    modifier.fillMaxWidth().heightIn(
+        min = 160.dp,
+    ).padding(start = 20.dp, top = 20.dp, end = 20.dp, bottom = if (endsInWords) 6.dp else 20.dp),
     Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
     Alignment.CenterHorizontally,
 ) { content() }

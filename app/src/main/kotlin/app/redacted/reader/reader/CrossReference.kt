@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -69,12 +70,13 @@ fun CrossReference(reference: Reference, from: String, onAccess: () -> Unit, onR
                 val problem = (state as? ReaderState.Problem)?.kind
                 // The list can be older than the page: once the page is there, it counts.
                 val unassigned = !LocalStacks.current.file(reference.slug).written && state !is ReaderState.Shown
-                val action = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 if (unassigned) return@Column
                 if (problem == null) {
-                    Button(onAccess, action, shape = RoundedCornerShape(6.dp)) { Text(stringResource(R.string.access_file)) }
+                    Button(onAccess, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(6.dp)) {
+                        Text(stringResource(R.string.access_file))
+                    }
                 } else if (problem != ProblemKind.NOT_FOUND) {
-                    Button(onRetry, action, shape = RoundedCornerShape(6.dp)) { Text(stringResource(R.string.try_again)) }
+                    TextAction(stringResource(R.string.try_again), onRetry, Modifier.offset(x = -LINK_SIDE))
                 }
             }
             IconButton({

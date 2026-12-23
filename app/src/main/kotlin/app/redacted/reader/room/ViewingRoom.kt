@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -32,8 +31,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
@@ -375,15 +372,8 @@ private fun Ended(deck: Deck, name: String, onReturn: () -> Unit) = Panel {
         letterSpacing = 1.5.sp,
     )
     Text("${deckTime(deck.length)} · ${name.substringAfterLast(" · ")}", color = ViewerQuiet, fontFamily = FactFont, fontSize = 12.sp)
-    Button(
-        deck::replay,
-        Modifier.heightIn(min = 48.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = viewerAccent(), contentColor = onViewerAccent()),
-    ) {
-        Glyph(Glyphs.AGAIN, null, size = 16.dp, color = onViewerAccent())
-        Text(stringResource(R.string.replay), Modifier.padding(start = 8.dp))
-    }
-    TextAction(stringResource(R.string.return_to_file), onReturn, glyph = Glyphs.RETURN, color = ViewerInk)
+    TextAction(stringResource(R.string.replay), deck::replay, glyph = Glyphs.AGAIN, color = ViewerInk, centred = true)
+    TextAction(stringResource(R.string.return_to_file), onReturn, glyph = Glyphs.RETURN, color = ViewerInk, centred = true)
 }
 
 @Composable
@@ -399,15 +389,16 @@ private fun Lost(deck: Deck, onOriginal: () -> Unit) = Panel {
         letterSpacing = 1.5.sp,
     )
     Text(stringResource(R.string.feed_lost_why), color = ViewerQuiet, fontSize = 14.sp)
-    Button(
-        deck::retry,
-        Modifier.heightIn(min = 48.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = viewerAccent(), contentColor = onViewerAccent()),
-    ) {
-        Glyph(Glyphs.AGAIN, null, size = 16.dp, color = onViewerAccent())
-        Text(stringResource(R.string.try_again), Modifier.padding(start = 8.dp))
+    TextAction(stringResource(R.string.try_again), deck::retry, glyph = Glyphs.AGAIN, color = ViewerInk, centred = true)
+    if (!deck.canPlayHere) {
+        TextAction(
+            stringResource(R.string.open_wiki_page),
+            onOriginal,
+            glyph = Glyphs.GLOBE,
+            color = ViewerInk,
+            centred = true,
+        )
     }
-    if (!deck.canPlayHere) TextAction(stringResource(R.string.open_wiki_page), onOriginal, glyph = Glyphs.GLOBE, color = ViewerInk)
 }
 
 @Composable

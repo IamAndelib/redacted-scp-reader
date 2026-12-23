@@ -3,6 +3,7 @@ package app.redacted.reader.reader
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -10,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
@@ -20,12 +22,14 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import app.redacted.reader.ScreenTest
+import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.model.Article
 import app.redacted.reader.model.Block
@@ -85,6 +89,35 @@ class TextActionTest : ScreenTest() {
         // Near the top of its touch area, beside the words above, a tap still counts.
         action.performTouchInput { click(Offset(centerX, 2f)) }
         assertEquals(1, taps)
+    }
+
+    @Test
+    fun `in a centred card the word itself is centred, its icon hangs beside it`() {
+        screen.setContent {
+            RedactedTheme {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    TextAction("Retry", {}, glyph = Glyphs.AGAIN, centred = true)
+                }
+            }
+        }
+        val words = screen.onNodeWithTag(TEXT_ACTION, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertEquals(screen.onRoot().fetchSemanticsNode().boundsInRoot.center.x, words.center.x, 1f)
+    }
+
+    @Test
+    fun `a way on beside words is underlined words, not a filled button`() {
+        val picture = picture("wide.jpg", server = "pictures.example.org")
+        screen.setContent {
+            RedactedTheme {
+                WithPictures(MadeUpPictures(screen.activity)) {
+                    Column {
+                        Picture(picture, actions(), Modifier)
+                        ReadingProblem(ProblemKind.OFFLINE) {}
+                    }
+                }
+            }
+        }
+        assertEquals(listOf("Always show these", "Retry", "Show picture"), actionsOnScreen())
     }
 
     @Test

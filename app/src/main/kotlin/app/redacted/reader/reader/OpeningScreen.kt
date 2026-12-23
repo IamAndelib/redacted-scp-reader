@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
@@ -165,8 +166,12 @@ private fun ReadButtons(article: Article, resume: Resume?, onRead: () -> Unit, o
 private fun Problem(kind: ProblemKind, onRetry: () -> Unit) {
     Stamp(stringResource(kind.stamp), StampInk)
     Text(stringResource(kind.message), color = OnClassColor)
-    // The way back is the arrow at the top; a button only where there is something to retry.
-    if (kind != ProblemKind.NOT_FOUND) FolderButton(onRetry) { Text(stringResource(R.string.try_again)) }
+    // The way back is the arrow at the top; words to tap only where there is something to retry.
+    if (kind !=
+        ProblemKind.NOT_FOUND
+    ) {
+        TextAction(stringResource(R.string.try_again), onRetry, Modifier.offset(x = -LINK_SIDE), color = OnClassColor)
+    }
 }
 
 /** Where the folder comes from and goes back to. */

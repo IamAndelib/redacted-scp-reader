@@ -4,10 +4,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,8 +33,8 @@ internal fun ReadingProblem(kind: ProblemKind, onRetry: () -> Unit) {
     ) {
         Stamp(stringResource(kind.stamp), MaterialTheme.colorScheme.error)
         Text(stringResource(kind.message), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge)
-        // The way back is the arrow at the top; a button only where there is something to retry.
-        if (kind != ProblemKind.NOT_FOUND) Button(onRetry, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.try_again)) }
+        // The way back is the arrow at the top; words to tap only where there is something to retry.
+        if (kind != ProblemKind.NOT_FOUND) TextAction(stringResource(R.string.try_again), onRetry)
     }
 }
 

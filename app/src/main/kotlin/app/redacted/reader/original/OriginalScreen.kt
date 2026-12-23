@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.Button
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -55,6 +54,7 @@ import app.redacted.reader.model.siteOf
 import app.redacted.reader.reader.BlockActions
 import app.redacted.reader.reader.Declassifying
 import app.redacted.reader.reader.FootnoteCard
+import app.redacted.reader.reader.TextAction
 import app.redacted.reader.reader.steady
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -263,9 +263,6 @@ private fun Unreachable(onRetry: () -> Unit) = Surface(Modifier.fillMaxSize()) {
             letterSpacing = 1.sp,
         )
         Text(stringResource(R.string.unreachable_why), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-        Button(onRetry, Modifier.heightIn(min = 48.dp)) {
-            Glyph(Glyphs.AGAIN, null, size = 16.dp)
-            Text(stringResource(R.string.try_again), Modifier.padding(start = 8.dp))
-        }
+        TextAction(stringResource(R.string.try_again), onRetry, glyph = Glyphs.AGAIN, centred = true)
     }
 }
