@@ -1,5 +1,6 @@
 package app.redacted.reader.parser
 
+import app.redacted.reader.model.Span
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
 import org.jsoup.nodes.TextNode
@@ -62,3 +63,7 @@ private fun List<Node>.haveWords() = any {
             !it.isBlank
     }
 }
+
+/** Two sides as one swap. A few pages write the same one twice, inside itself: once is enough. */
+internal fun swap(shown: List<Span>, under: List<Span>): Span.Swap =
+    (shown.singleOrNull() as? Span.Swap)?.takeIf { it.under == under } ?: Span.Swap(shown, under)

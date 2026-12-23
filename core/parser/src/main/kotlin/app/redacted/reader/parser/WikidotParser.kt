@@ -312,7 +312,7 @@ class WikidotParser(
 
     internal fun spans(nodes: List<Node>): List<Span> = nodes.flatMap { node ->
         when (node) {
-            is TextNode -> listOf(Span.Text(node.text()))
+            is TextNode -> node.wordsInLine()
             is Element -> if (node.isHidden() || node.isUnderOfBefore()) emptyList() else swapOrSpan(node)
             else -> emptyList()
         }
@@ -320,7 +320,7 @@ class WikidotParser(
 
     private fun swapOrSpan(element: Element): List<Span> {
         val beside = element.swapBeside() ?: return span(element)
-        return listOf(Span.Swap(span(element).trimmed(), span(beside.under).trimmed()))
+        return listOf(swap(span(element).trimmed(), span(beside.under).trimmed()))
     }
 
     private fun span(element: Element): List<Span> {
@@ -331,7 +331,7 @@ class WikidotParser(
             ) {
                 spans(element.childNodes())
             } else {
-                listOf(Span.Swap(spans(swap.shown).trimmed(), span(swap.under).trimmed()))
+                listOf(swap(spans(swap.shown).trimmed(), span(swap.under).trimmed()))
             }
         }
         return when (element.normalName()) {
@@ -403,3 +403,11 @@ internal val INLINE = setOf(
     "a", "abbr", "b", "big", "br", "cite", "code", "del", "em", "font", "i", "ins", "kbd", "mark", "q", "s", "small", "span",
     "strong", "sub", "sup", "tt", "u", "wbr",
 )
+
+/** The node's words. The wiki ends a line in its own code after every break, which isn't a space to read; a fixed space is the author's. */
+private fun TextNode.wordsInLine(): List<Span> {
+    val afterBreak = (previousSibling() as? Element)?.normalName() == "br"
+    val indented = wholeText.trimStart(' ', '\n', '\r', '\t').startsWith('\u00A0')
+    val words = if (afterBreak && !indented) text().trimStart() else text()
+    return if (words.isEmpty()) emptyList() else listOf(Span.Text(words))
+}

@@ -86,4 +86,12 @@ class SwapTest {
         val line = line("<p><span class=word>Lamp</span><span class=pop><span style=\"display:none\">moth</span></span></p>", css)
         assertTrue("${line.spans}", line.spans.none { it is Span.Swap } && line.spans.plainText() == "Lamp")
     }
+
+    @Test
+    fun `sides written inside each other with the same words under them are one swap`() {
+        val css = ".who .alt { display: none } .who:hover .main { display: none } .who:hover .alt { display: inline }"
+        val inner = "<span class=who><span class=main>Keeper</span><span class=alt>The Moth</span></span>"
+        val line = line("<p>Absent: <span class=who><span class=main>$inner</span><span class=alt>The Moth</span></span></p>", css)
+        assertEquals(Span.Swap(listOf(Span.Text("Keeper")), listOf(Span.Text("The Moth"))), line.spans.last())
+    }
 }

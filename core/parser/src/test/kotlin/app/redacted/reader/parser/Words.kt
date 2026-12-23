@@ -8,6 +8,8 @@ import app.redacted.reader.model.headText
 import app.redacted.reader.model.plainText
 import app.redacted.reader.parser.css.Styles
 import org.jsoup.nodes.Element
+import org.jsoup.nodes.Node
+import org.jsoup.nodes.TextNode
 
 /** The license box and credit button are page information; footnote numbers are kept as numbers, not words. */
 private const val LEFT_OUT =
@@ -105,6 +107,7 @@ private fun Element.readable(): String {
     // A picture splits the words around it, as the page shows them; the parser makes it a block of its own. A user's
     // small picture belongs to their name.
     select("img").filter { img -> img.parents().none { it.hasClass("printuser") } }.forEach { it.before(" ").after(" ") }
+    dropSwapsWrittenTwice()
     // Words that others take the place of don't run into those others.
     select("*").filter { it.isUnderOfBefore() || it.parent()?.swapInside()?.under === it }.forEach { it.before(" ").after(" ") }
     // An inline tag that holds a block or a picture is a block of its own in the parser: its words don't run into the
@@ -244,3 +247,15 @@ private fun Block.Log.parted() = copy(
         }
     },
 )
+
+/** The same other side written twice, one round the other, is read once. */
+private fun Element.dropSwapsWrittenTwice() = select("*").mapNotNull { it.swapHere() }.filter { swap ->
+    val whole = swap.shown.filterIsInstance<Element>().singleOrNull()
+    val inner = whole?.select("*")?.filter { it !== whole }?.firstNotNullOfOrNull { it.swapHere() }
+    // Nothing else may show there: only the inner swap, with the same words under it.
+    inner != null && inner.under.text() == swap.under.text() && whole.text() == inner.shown.joinToString("") { it.words() } + inner.under.text()
+}.forEach { it.under.remove() }
+
+private fun Element.swapHere(): Swapped? = swapInside() ?: swapBeside()
+
+private fun Node.words(): String = if (this is Element) text() else (this as? TextNode)?.text().orEmpty()
