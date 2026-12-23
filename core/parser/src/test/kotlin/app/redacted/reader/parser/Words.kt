@@ -93,17 +93,22 @@ internal fun List<Block>.pictures(): List<Block.Image> = flatMap { listOfNotNull
 /** How many quotes, lists and folds are inside each other. */
 internal fun List<Block>.depth(): Int = maxOfOrNull { if (it.children().isEmpty()) 0 else 1 + it.children().depth() } ?: 0
 
-private fun Element.readable(): String {
-    // A footnote's number parts the words around it, as its mark does on screen.
-    select("sup.footnoteref, .fnnum").forEach { it.before(" ").after(" ") }
-    select(LEFT_OUT).remove()
+/** Takes out what the page says about itself or to a browser, which the app doesn't show. */
+private fun Element.dropWordsOfTheSite() {
     // The app's bar leads to the top of the page.
     select("*").filter { it.leadsToTop() }.forEach { it.remove() }
     // What a player says to a browser that can't play it.
     select("video, audio").filter { player(it) != null }.forEach { it.empty() }
-    dropFormWords()
     // A row of pictures without a caption keeps the name of what was never filled in.
     select(".carousel-caption").filter { it.text().startsWith("{$") }.forEach { it.empty() }
+}
+
+private fun Element.readable(): String {
+    // A footnote's number parts the words around it, as its mark does on screen.
+    select("sup.footnoteref, .fnnum").forEach { it.before(" ").after(" ") }
+    select(LEFT_OUT).remove()
+    dropWordsOfTheSite()
+    dropFormWords()
     // A picture splits the words around it, as the page shows them; the parser makes it a block of its own. A user's
     // small picture belongs to their name.
     select("img").filter { img -> img.parents().none { it.hasClass("printuser") } }.forEach { it.before(" ").after(" ") }

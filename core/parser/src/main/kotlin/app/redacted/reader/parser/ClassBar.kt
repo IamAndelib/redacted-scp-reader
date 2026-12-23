@@ -62,7 +62,7 @@ private fun level(words: String): Int? = LevelOf.find(words)?.groupValues?.get(1
 internal fun classTable(table: Element): Acs? {
     val (level, access) = lines(table, "td.class1") ?: return null
     val (number, objectClass) = lines(table, "td.item1") ?: return null
-    val struck = objectClass.select("*").filter { it.isStruck() }
+    val struck = objectClass.select("*").filter { it.isStruck() && it.parents().none(Element::isStruck) }
     val now = objectClass.clone().apply { select("*").filter { it.isStruck() }.forEach { it.remove() } }.text()
     val word = ClassOf.matchEntire(now)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() }
     if (word == null || !number.text().startsWith("Item #") || table.select("img").size > 1) return null

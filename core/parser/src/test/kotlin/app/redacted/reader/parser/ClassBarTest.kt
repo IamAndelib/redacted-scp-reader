@@ -74,6 +74,12 @@ class ClassBarTest {
     }
 
     @Test
+    fun `a class struck out twice over is one former class`() {
+        val struck = """<span><del><span style="text-decoration: line-through;">Euclid</span></del> Safe</span>"""
+        assertEquals(listOf("Euclid"), (parse(oldest(struck))[0] as Block.ClassBar).acs.formerly)
+    }
+
+    @Test
     fun `classes struck out in the oldest header are kept as former ones`() {
         val struck = """<span><span style="text-decoration: line-through;">Euclid</span> <s>Neutralized</s> Safe</span>"""
         assertEquals(

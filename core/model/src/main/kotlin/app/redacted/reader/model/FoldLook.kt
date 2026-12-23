@@ -66,7 +66,8 @@ private fun contents(block: Block): FoldContents = when (block) {
 
     is Block.Table -> foldContents(block.rows.flatten().flatMap { it.blocks }).let { it.copy(tables = it.tables + 1) }
 
-    is Block.Collapsible -> foldContents(block.blocks)
+    // What a lock hides isn't told before it opens.
+    is Block.Collapsible -> if (block.passcode != null) FoldContents() else foldContents(block.blocks)
 
     // Tables in lists side by side read as lists.
     is Block.Tabs -> foldContents(block.tabs.flatMap { it.blocks }).let { if (block.columns) it.copy(tables = 0) else it }

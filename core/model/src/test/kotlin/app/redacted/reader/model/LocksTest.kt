@@ -54,4 +54,28 @@ class LocksTest {
         val fold = locked.copy(passcode = null)
         assertEquals(listOf(fold), listOf(fold).beforeLocks { false })
     }
+
+    @Test
+    fun `a lock is closed wherever it stands`() {
+        val holders = listOf(
+            listOf(0, 0) to Block.Quote(listOf(locked)),
+            listOf(0, 0) to Block.Notice(emptyList(), listOf(locked)),
+            listOf(0, 0) to Block.Framed(listOf(locked)),
+            listOf(0, 0) to Block.Clipping(listOf(Span.Text("The Lamp")), body = listOf(locked)),
+            listOf(0, 1, 0) to Block.ListBlock(false, listOf(emptyList(), listOf(locked))),
+            // The third cell of the table, counted through its rows.
+            listOf(0, 2, 0) to Block.Table(listOf(listOf(TableCell(emptyList()), TableCell(emptyList())), listOf(TableCell(listOf(locked))))),
+        )
+        holders.forEach { (path, holder) ->
+            val page = listOf(holder)
+            assertEquals("$holder", emptyList<Block.Image>(), pictures(page.beforeLocks { false }))
+            assertEquals("$holder", page, page.beforeLocks { it == path })
+            assertEquals("$holder", setOf(2), page.lockedNotes { false })
+        }
+    }
+
+    @Test
+    fun `a fold doesn't count what a lock in it hides`() {
+        assertEquals(FoldContents(words = 2), foldContents(listOf(marked("Lamp", 1), locked)))
+    }
 }

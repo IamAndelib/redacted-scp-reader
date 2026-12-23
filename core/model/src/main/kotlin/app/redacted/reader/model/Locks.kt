@@ -6,17 +6,33 @@ package app.redacted.reader.model
  */
 fun List<Block>.beforeLocks(isOpen: (List<Int>) -> Boolean): List<Block> = beforeLocks(emptyList(), isOpen)
 
-private fun List<Block>.beforeLocks(above: List<Int>, isOpen: (List<Int>) -> Boolean): List<Block> = mapIndexed { index, block ->
-    val path = above + index
-    when (block) {
-        is Block.Collapsible -> when {
-            block.passcode != null && !isOpen(path) -> block.copy(blocks = emptyList())
-            else -> block.copy(blocks = block.blocks.beforeLocks(path, isOpen))
+private fun List<Block>.beforeLocks(above: List<Int>, isOpen: (List<Int>) -> Boolean): List<Block> =
+    mapIndexed { index, block -> block.beforeLocks(above + index, isOpen) }
+
+/** The way to a block goes by its place in what holds it: the item of a list, the cell of a table counted through its rows, the tab. */
+private fun Block.beforeLocks(path: List<Int>, isOpen: (List<Int>) -> Boolean): Block {
+    fun List<Block>.known(vararg at: Int) = beforeLocks(path + at.toList(), isOpen)
+    return when (this) {
+        is Block.Collapsible -> copy(blocks = if (passcode != null && !isOpen(path)) emptyList() else blocks.known())
+
+        is Block.Tabs -> copy(tabs = tabs.mapIndexed { at, tab -> tab.copy(blocks = tab.blocks.known(at)) })
+
+        is Block.Quote -> copy(blocks = blocks.known())
+
+        is Block.Notice -> copy(blocks = blocks.known())
+
+        is Block.Framed -> copy(blocks = blocks.known())
+
+        is Block.Clipping -> copy(body = body.known())
+
+        is Block.ListBlock -> copy(items = items.mapIndexed { at, item -> item.known(at) })
+
+        is Block.Table -> {
+            var at = 0
+            copy(rows = rows.map { row -> row.map { cell -> cell.copy(blocks = cell.blocks.known(at++)) } })
         }
 
-        is Block.Tabs -> block.copy(tabs = block.tabs.mapIndexed { tab, it -> it.copy(blocks = it.blocks.beforeLocks(path + tab, isOpen)) })
-
-        else -> block
+        else -> this
     }
 }
 
