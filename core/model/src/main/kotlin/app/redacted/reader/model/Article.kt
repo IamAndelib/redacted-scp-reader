@@ -76,6 +76,9 @@ enum class ArticleFlag {
     /** The page warns about what is in it, in words that aren't in [Article.contentWarnings]: they are too long, or there are none. */
     WARNED,
 
+    /** The page covers some of its pictures until a touch. */
+    OBSCURES,
+
     /** Parts of the article couldn't be fetched. It must never be shown as complete. */
     PARTIAL,
 
@@ -105,6 +108,10 @@ data class Acs(
     val disruptionName: String? = null,
     /** The risk class as written, when it isn't one of [RiskClass]. */
     val riskName: String? = null,
+    /** What an older header writes beside the level, such as "Classified". */
+    val access: String? = null,
+    /** Classes the header shows struck out before the one it has now, as written. */
+    val formerly: List<String> = emptyList(),
 ) {
     /** The class to show: an esoteric one goes by the name its page gives it, else by its secondary class. */
     val label: ClassLabel

@@ -47,8 +47,52 @@ class ClassBarTest {
         val blocks = WikidotParser().parse(
             """<div id="page-content">${scale("Keter", "1")}<p>It hums.</p>${scale("resplendent", "0")}</div>""",
         )
-        assertEquals(Block.ClassBar(Acs(ObjectClass.KETER, 1)), blocks[0])
-        assertEquals(Block.ClassBar(Acs(ObjectClass.ESOTERIC, 0, containmentName = "Resplendent")), blocks[2])
+        assertEquals(Block.ClassBar(Acs(ObjectClass.KETER, 1, access = "Classified")), blocks[0])
+        assertEquals(Block.ClassBar(Acs(ObjectClass.ESOTERIC, 0, containmentName = "Resplendent", access = "Classified")), blocks[2])
+    }
+
+    /** The oldest header: a table with an all but empty picture for the level. */
+    private fun oldest(objectClass: String, access: String = "CLASSIFIED", more: String = "") = """
+        <table class="scale EN-base"><tr>
+          <td class="class1"><h1><span><span class="base false EN">2/0000</span> LEVEL <span class="base false EN">2/0000</span></span></h1>
+            <h1><span>$access</span></h1></td>
+          <td class="class1image" rowspan="2"><img src="https://scp-wiki.wdfiles.com/local--files/component%3Aold/lv2.png" class="image"/></td>
+          <td class="item1 EN"><h1><span>Item #: SCP-0000</span></h1><h1><span>Object Class: $objectClass</span></h1>$more</td></tr></table>"""
+
+    private fun parse(html: String) = WikidotParser().parse("""<div id="page-content">$html<p>It hums.</p></div>""")
+
+    @Test
+    fun `the oldest header, a table, is read as the class, its level and its access, without its picture`() {
+        assertEquals(Block.ClassBar(Acs(ObjectClass.SAFE, 2, access = "Restricted")), parse(oldest("Safe", "RESTRICTED"))[0])
+    }
+
+    @Test
+    fun `a class of its own in the oldest header stays as it is written`() {
+        listOf("N/A", "Thaumiel/Uncontained").forEach {
+            assertEquals(Block.ClassBar(Acs(ObjectClass.ESOTERIC, 2, containmentName = it, access = "Classified")), parse(oldest(it))[0])
+        }
+    }
+
+    @Test
+    fun `classes struck out in the oldest header are kept as former ones`() {
+        val struck = """<span><span style="text-decoration: line-through;">Euclid</span> <s>Neutralized</s> Safe</span>"""
+        assertEquals(
+            Block.ClassBar(Acs(ObjectClass.SAFE, 2, access = "Classified", formerly = listOf("Euclid", "Neutralized"))),
+            parse(oldest(struck))[0],
+        )
+    }
+
+    @Test
+    fun `a header table that says more than that stays a table`() {
+        assertTrue(parse(oldest("Safe", more = "<p>Do not hum.</p>"))[0] is Block.Table)
+        assertTrue(parse(oldest(""))[0] is Block.Table)
+    }
+
+    @Test
+    fun `the page's class is the oldest header's when it has no other`() {
+        val page = """<html><body><div id="page-title">SCP-0000</div><div id="page-content">${oldest("Keter")}<p>It hums.</p></div>
+            <div id="page-info">page revision: 1</div></body></html>"""
+        assertEquals(ObjectClass.KETER, WikiPage().article(page, "scp-0000")!!.acs?.containment)
     }
 
     @Test
@@ -58,7 +102,7 @@ class ClassBarTest {
             "2",
         )}<p>It hums.</p>${scale("Keter", "4")}</div>
             <div id="page-info">page revision: 1</div></body></html>"""
-        assertEquals(Acs(ObjectClass.SAFE, 2), WikiPage().article(page, "scp-0000")!!.acs)
+        assertEquals(Acs(ObjectClass.SAFE, 2, access = "Classified"), WikiPage().article(page, "scp-0000")!!.acs)
     }
 
     @Test

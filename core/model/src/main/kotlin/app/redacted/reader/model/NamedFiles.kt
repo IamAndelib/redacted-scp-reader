@@ -22,17 +22,7 @@ private fun links(blocks: List<Block>): Sequence<String> = blocks.asSequence().f
 }
 
 @JvmName("linksInSpans")
-private fun links(spans: List<Span>): Sequence<String> = spans.asSequence().flatMap { span ->
-    when (span) {
-        is Span.Link -> sequenceOf(span.href)
-        is Span.Bold -> links(span.spans)
-        is Span.Italic -> links(span.spans)
-        is Span.Strike -> links(span.spans)
-        is Span.Underline -> links(span.spans)
-        is Span.Swap -> links(span.shown + span.under)
-        is Span.Text, is Span.FootnoteRef, Span.LineBreak, Span.Unsupported -> emptySequence()
-    }
-}
+private fun links(spans: List<Span>): Sequence<String> = spans.everySpan().filterIsInstance<Span.Link>().map { it.href }
 
 /** The line at the end of most files: « SCP-172 | SCP-173 | SCP-174 ». */
 private fun Block.Paragraph.isPreviousAndNext(): Boolean {

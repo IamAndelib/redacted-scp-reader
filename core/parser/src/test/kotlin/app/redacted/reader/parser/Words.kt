@@ -71,7 +71,7 @@ internal fun List<Block>.everyBlock(): List<Block> = flatMap { listOf(it) + it.c
 
 /** The class bars and older class headers the app draws itself, so the word check leaves out their words. */
 internal fun readableBars(page: Element): Int = page.select(".anom-bar-container").count { shown(it) && classBar(it) != null } +
-    page.select("div.scale").count { shown(it) && classScale(it) != null }
+    page.select("div.scale, table.scale").count { shown(it) && olderHeader(it) != null }
 
 /** Not hidden on the page, by itself or by a box around it. */
 private fun shown(element: Element) = !element.isHidden() && element.parents().none(Element::isHidden)
@@ -129,6 +129,12 @@ private fun Element.readable(): String {
             scale.after(" " + scale.select(".obj-text").map { it.text() }.filterNot(it::keeps).joinToString(" ") + " ").remove()
         }
     }
+    select("table.scale").forEach { header ->
+        classTable(header)?.let {
+            val said = header.select("h1").last()!!.text().substringAfter(":").split(" ") + header.select(".class1 h1").last()!!.text()
+            header.after(" " + said.filterNot(it::keeps).joinToString(" ") + " ").remove()
+        }
+    }
     dropFoldWords()
     return text()
 }
@@ -160,7 +166,8 @@ private fun app.redacted.reader.model.Acs.keeps(word: String): Boolean {
         disruptionName,
         risk?.name,
         riskName,
-    ).map {
+        access,
+    ).plus(formerly).map {
         it.lowercase()
     }
     return w in shown || w.isEmpty() || w.startsWith("{$") || w in setOf("none", "null", "n/a", "na", "-", "—")

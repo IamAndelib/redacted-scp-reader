@@ -1,11 +1,13 @@
 package app.redacted.reader.parser
 
 import app.redacted.reader.model.Article
+import app.redacted.reader.model.ArticleFlag
 import app.redacted.reader.model.ArticleType
 import app.redacted.reader.model.ClassLabel
 import app.redacted.reader.model.Credit
 import app.redacted.reader.model.CreditRole
 import app.redacted.reader.model.ObjectClass
+import app.redacted.reader.model.pictures
 import app.redacted.reader.model.sourceUrl
 import app.redacted.reader.parser.css.Styles
 import app.redacted.reader.parser.css.readStyles
@@ -30,7 +32,8 @@ class WikiPage {
         val warnings = contentWarnings(content)
         val title = page.selectFirst("#page-title")?.text().orEmpty().ifEmpty { slug }
         val led = neighbours(WikidotParser(pictureCredits, stylesOf(page), notesBefore).parse(content), title)
-        val acs = content.selectFirst(".anom-bar-container")?.let(::classBar) ?: content.selectFirst("div.scale")?.let(::classScale)
+        val acs =
+            content.selectFirst(".anom-bar-container")?.let(::classBar) ?: content.selectFirst("div.scale, table.scale")?.let(::olderHeader)
         val article = Article(
             slug = slug,
             title = title,
@@ -39,7 +42,7 @@ class WikiPage {
             displayNumber = NUMBERED.matchEntire(slug)?.groupValues?.get(1)?.uppercase(),
             classes = tags.mapNotNull(CLASSES::get).map { ClassLabel(it) }.ifEmpty { listOfNotNull(acs?.label) },
             acs = acs,
-            flags = warnings.flags,
+            flags = if (pictures(led.blocks).any { it.obscured }) warnings.flags + ArticleFlag.OBSCURES else warnings.flags,
             tags = tags,
             rating = rating(page),
             credits = credits(content, citation),

@@ -149,7 +149,10 @@ class WikidotParser(
         "dl" -> terms(element)
 
         // The wiki's rating module (the rating, a vote bar, a button to the credits): page information, like the rating.
-        "table" -> if (element.classNames().any { it.startsWith("rate_t") }) emptyList() else table(element)
+        "table" -> when {
+            element.classNames().any { it.startsWith("rate_t") } -> emptyList()
+            else -> classTable(element)?.let { listOf(Block.ClassBar(it)) } ?: table(element)
+        }
 
         // Never visible on the wiki either.
         "script", "style" -> emptyList()
@@ -251,7 +254,7 @@ class WikidotParser(
         // A bar it can't read is offered whole: its labels alone would say nothing.
         element.hasClass("anom-bar-container") -> classBar(element)?.let { listOf(Block.ClassBar(it)) } ?: offered(element)
 
-        element.hasClass("scale") -> classScale(element)?.let { listOf(Block.ClassBar(it)) } ?: offered(element)
+        element.hasClass("scale") -> olderHeader(element)?.let { listOf(Block.ClassBar(it)) } ?: offered(element)
 
         element.hasClass("colmod-block") -> listFold(element)
 

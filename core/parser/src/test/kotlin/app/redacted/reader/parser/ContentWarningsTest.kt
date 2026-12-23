@@ -40,6 +40,14 @@ class ContentWarningsTest {
         <p>The lamp hums.</p>"""
 
     @Test
+    fun `a file that only covers its pictures is flagged for it`() {
+        val covered = """<div class="image-blur-reveal scp-image-block block-right"><div class="image-blur-reveal-image">
+            <img src="https://scp-wiki.wdfiles.com/lamp.jpg" class="image"/></div></div>"""
+        assertEquals(setOf(ArticleFlag.OBSCURES), read("$covered<p>It hums.</p>").flags)
+        assertEquals(emptySet<ArticleFlag>(), read("""<img src="https://scp-wiki.wdfiles.com/lamp.jpg"/><p>It hums.</p>""").flags)
+    }
+
+    @Test
     fun `the adult box gives only the warnings its page switched on`() {
         val article = read("$adultBox<p>It hums.</p>")
         // The wiki explains its own kinds the same way on every page; an author's own words stay whole.
