@@ -40,7 +40,13 @@ sealed interface Block {
 
     @Serializable
     @SerialName("collapsible")
-    data class Collapsible(val showLabel: String, val hideLabel: String, val blocks: List<Block>) : Block
+    data class Collapsible(
+        val showLabel: String,
+        val hideLabel: String,
+        val blocks: List<Block>,
+        /** The form in front of it, on pages that play a login. */
+        val login: Login? = null,
+    ) : Block
 
     /** An Anomaly Classification System bar, or an older class header, where the page has it. */
     @Serializable
@@ -153,6 +159,14 @@ sealed interface LogLine {
 
 @Serializable
 data class TableCell(val blocks: List<Block>, val header: Boolean = false, val columnSpan: Int = 1, val rowSpan: Int = 1)
+
+/** A form that only plays a login: its [title], and the fields as the author filled them in. */
+@Serializable
+data class Login(val title: String, val fields: List<LoginField>)
+
+/** [value] is empty where the page leaves it to the reader. */
+@Serializable
+data class LoginField(val name: String, val value: String)
 
 @Serializable
 data class Tab(val title: String, val blocks: List<Block>)

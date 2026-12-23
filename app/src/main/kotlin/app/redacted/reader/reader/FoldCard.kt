@@ -50,9 +50,10 @@ import app.redacted.reader.designsystem.HazardBlack
 import app.redacted.reader.designsystem.HazardYellow
 import app.redacted.reader.designsystem.warningInk
 import app.redacted.reader.model.Block
+import app.redacted.reader.model.asksLogin
 import app.redacted.reader.model.foldContents
 import app.redacted.reader.model.foldTitle
-import app.redacted.reader.model.isWarning
+import app.redacted.reader.model.warns
 
 /** Whether the fold being drawn is opened out as rows of the page's list (see [pageRows]): then it draws its heading alone. */
 internal val LocalFlatFold = compositionLocalOf { false }
@@ -60,21 +61,18 @@ internal val LocalFlatFold = compositionLocalOf { false }
 /** A part the reader opens and closes: a band at the left, its name in capitals, what it holds, and + or −. */
 @Composable
 internal fun Fold(fold: Block.Collapsible, actions: BlockActions, modifier: Modifier) {
+    if (fold.asksLogin) return LoginFold(fold, actions, modifier)
     val folds = currentFolds()
     val path = LocalPath.current
     val open = folds.isOpen(path)
     val label = foldTitle((if (open) fold.hideLabel else fold.showLabel).ifBlank { stringResource(R.string.fold_unnamed) })
-    val warns = remember(fold) { isWarning(fold.showLabel) || isWarning(fold.hideLabel) }
+    val warns = remember(fold) { fold.warns }
     FoldCard(label, holds(fold.blocks, warns), warns, open, { folds.turn(path) }, modifier) {
         BlockColumn(fold.blocks, actions)
     }
 }
 
-/**
- * A fold's card: the heading, and when [open] what it holds, in one card with the band down its whole left side; the
- * content's text starts where the heading's does. No closing line. Opened out as rows ([LocalFlatFold]), it is the top
- * of the card, and the rows below draw the rest ([foldFrames]).
- */
+/** A fold's card with the usual heading: its name, what it holds, and + or −. */
 @Composable
 internal fun FoldCard(
     label: String,
@@ -85,22 +83,11 @@ internal fun FoldCard(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val flat = LocalFlatFold.current
-    val state = stringResource(if (open) R.string.fold_open else R.string.fold_closed)
     val colors = MaterialTheme.colorScheme
     val ink = if (warns) warningInk() else colors.primary
-    val ground = foldGround(warns)
-    val band = colors.outline
-    Column(
-        modifier.fillMaxWidth()
-            .clip(if (open && flat) FoldTop else FoldShape)
-            .background(ground)
-            .drawBehind { foldBand(warns, band, 0f, size.width) },
-    ) {
+    FoldShell(warns, open, onTurn, modifier, {
         Row(
             Modifier.fillMaxWidth()
-                .clickable(role = Role.Button, onClick = onTurn)
-                .semantics { stateDescription = state }
                 .heightIn(min = 56.dp)
                 .padding(start = FoldIndent, end = FoldEndIndent, top = 10.dp, bottom = 10.dp),
             Arrangement.spacedBy(12.dp),
@@ -133,6 +120,34 @@ internal fun FoldCard(
                 Glyph(if (open) Glyphs.MINUS else Glyphs.PLUS, null, size = 14.dp, color = ink)
             }
         }
+    }, content)
+}
+
+/**
+ * The card of a fold: the [heading], which answers the touch, and when [open] what it holds, with the band down its whole
+ * left side; the content's text starts where the heading's does. No closing line. Opened out as rows ([LocalFlatFold]),
+ * it is the top of the card, and the rows below draw the rest ([foldFrames]).
+ */
+@Composable
+internal fun FoldShell(
+    warns: Boolean,
+    open: Boolean,
+    onTurn: () -> Unit,
+    modifier: Modifier,
+    heading: @Composable () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val flat = LocalFlatFold.current
+    val state = stringResource(if (open) R.string.fold_open else R.string.fold_closed)
+    val ground = foldGround(warns)
+    val band = MaterialTheme.colorScheme.outline
+    Column(
+        modifier.fillMaxWidth()
+            .clip(if (open && flat) FoldTop else FoldShape)
+            .background(ground)
+            .drawBehind { foldBand(warns, band, 0f, size.width) },
+    ) {
+        Box(Modifier.clickable(role = Role.Button, onClick = onTurn).semantics { stateDescription = state }) { heading() }
         if (open && !flat) {
             CompositionLocalProvider(LocalFlatFold provides false, LocalGround provides ground) {
                 Box(Modifier.padding(start = FoldIndent, end = FoldEndIndent, top = 4.dp, bottom = 16.dp)) { content() }
@@ -214,7 +229,7 @@ private fun DrawScope.hazard(x: Float, width: Float) {
 
 /** "RESTRICTED · 1 TABLE · 340 WORDS": what a fold holds, in a few words. */
 @Composable
-private fun holds(blocks: List<Block>, warns: Boolean): String {
+internal fun holds(blocks: List<Block>, warns: Boolean): String {
     val contents = remember(blocks) { foldContents(blocks) }
     return listOfNotNull(
         stringResource(R.string.fold_restricted).takeIf { warns },

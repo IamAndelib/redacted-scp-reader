@@ -2,6 +2,7 @@ package app.redacted.reader.parser
 
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.LogLine
+import app.redacted.reader.model.Login
 import app.redacted.reader.model.Span
 import app.redacted.reader.model.headText
 import app.redacted.reader.model.plainText
@@ -94,6 +95,7 @@ private fun Element.readable(): String {
     // A footnote's number parts the words around it, as its mark does on screen.
     select("sup.footnoteref, .fnnum").forEach { it.before(" ").after(" ") }
     select(LEFT_OUT).remove()
+    dropFormWords()
     // A picture splits the words around it, as the page shows them; the parser makes it a block of its own. A user's
     // small picture belongs to their name.
     select("img").filter { img -> img.parents().none { it.hasClass("printuser") } }.forEach { it.before(" ").after(" ") }
@@ -170,7 +172,7 @@ internal fun Block.text(): String = when (this) {
     is Block.Paragraph -> spans.shownText()
     is Block.Image -> caption.shownText()
     is Block.Unsupported -> readHtml(html).body().readable()
-    is Block.Collapsible -> "$showLabel $hideLabel"
+    is Block.Collapsible -> "${login?.words().orEmpty()} $showLabel $hideLabel"
     is Block.Code -> text
     is Block.Tabs -> tabs.joinToString(" ") { it.title }
     is Block.Footnotes -> notes.joinToString(" ") { it.spans.shownText() }
@@ -178,6 +180,14 @@ internal fun Block.text(): String = when (this) {
     is Block.Clipping -> headText()
     else -> ""
 } + children().joinToString("") { " " + it.text() }
+
+/** What a form says that isn't the page's: a list of choices before one is made, and the button the app has its own for. */
+private fun Element.dropFormWords() {
+    select(".mailform-box option[value=\"\"]").remove()
+    select("div").filter { it.isLoginOfFold() }.forEach { it.select(BUTTON).remove() }
+}
+
+private fun Login.words() = title + fields.joinToString("") { " ${it.name} ${it.value}" }
 
 /** The text of [Span]s, where a footnote's number parts the words around it, as its mark does on screen. */
 private fun List<Span>.shownText(): String = parted().plainText()

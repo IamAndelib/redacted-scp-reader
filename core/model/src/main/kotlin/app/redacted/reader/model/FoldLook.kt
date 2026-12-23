@@ -9,6 +9,27 @@ private val Bracketed = Regex("""^\s*[<\[].*(?<![\p{L}\p{N}_])ACCESS(?![\p{L}\p{
 /** Whether a fold's label warns the reader off, so the fold should look like it. */
 fun isWarning(label: String): Boolean = label.uppercase().let { Warnings.containsMatchIn(it) || Bracketed.matches(it) }
 
+private val Credentials = Regex(
+    """(?<![\p{L}\p{N}])(CREDENTIALS?|LOG-?IN|PASS[ -]?(WORD|CODE|PHRASE)S?)(?![\p{L}\p{N}])|(^[^\p{L}]*|PLEASE )(LOG|SIGN) IN(?![\p{L}\p{N}])""",
+)
+private val Closes = Regex("""^[^\p{L}]*((LOG|SIGN)[ -]?(OUT|OFF)|CLOSE|CLOSING|HIDE|COLLAPSE|RETURN)(?![\p{L}])""")
+
+/** Whether the fold plays a login: there is a form in front of it, or its label asks for credentials. */
+val Block.Collapsible.asksLogin: Boolean get() = login != null || asksLogin(showLabel)
+
+/** Whether a fold's label asks the reader to log in. */
+fun asksLogin(label: String): Boolean = Credentials.containsMatchIn(label.uppercase())
+
+/** Whether the fold should look like something the reader is kept from. */
+val Block.Collapsible.warns: Boolean get() = asksLogin || isWarning(showLabel) || isWarning(hideLabel)
+
+/** What the page answers to a login, such as a welcome or a refusal; null when its label only closes the fold. */
+val Block.Collapsible.answer: String?
+    get() = hideLabel.takeUnless {
+        it.none(Char::isLetterOrDigit) || Closes.containsMatchIn(it.uppercase()) ||
+            foldTitle(it) == foldTitle(showLabel)
+    }
+
 private val Sign = Regex("""^\s*(\[[+\-]]|[+\-▸▶►▼▾»]+)\s+""")
 
 /** The label without the + or − the page put in front of it: the fold draws its own. */

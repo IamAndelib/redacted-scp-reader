@@ -247,6 +247,9 @@
         <item quantity="one">%1$d SEGMENT WITHHELD</item>
         <item quantity="other">%1$d SEGMENTS WITHHELD</item>
     </plurals>
+    <string name="log_in">Log in</string>
+    <string name="log_out">Log out</string>
+    <string name="access_granted">ACCESS GRANTED</string>
     <string name="withheld_why">This portion resists transcription.</string>
     <string name="access_original">Access original</string>
     <string name="access_originals">Access originals</string>

@@ -13,7 +13,7 @@ internal fun WikidotParser.listFold(fold: Element): Block {
     val links = fold.select(".colmod-link-top a")
     val content: Element = fold.selectFirst(".colmod-content") ?: return withheld(fold)
     if (links.size != 2) return withheld(fold)
-    return Block.Collapsible(links[0].text().trim(), links[1].text().trim(), blocks(content))
+    return Block.Collapsible(links[0].text().trim(), links[1].text().trim(), blocks(content), fold.loginBefore())
 }
 
 /**
@@ -100,6 +100,7 @@ internal fun WikidotParser.collapsible(element: Element): List<Block> {
         showLabel = showLabel,
         hideLabel = hideLabel,
         blocks = (if (open != null) besidesLink(open, keepLink = false) else emptyList()) + blocks(collapsibleContent(element)),
+        login = element.loginBefore(),
     )
     return (if (closed != null) besidesLink(closed, keepLink = true) else emptyList()) + fold
 }

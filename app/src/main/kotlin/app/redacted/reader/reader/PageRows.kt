@@ -1,7 +1,7 @@
 package app.redacted.reader.reader
 
 import app.redacted.reader.model.Block
-import app.redacted.reader.model.isWarning
+import app.redacted.reader.model.warns
 
 /** An open fold around a row of the page: where the fold is, and whether it warns (its band is striped then). */
 internal data class FoldFrame(val path: List<Int>, val warns: Boolean)
@@ -56,7 +56,7 @@ private fun MutableList<PageRow>.addRows(blocks: List<Block>, at: List<Int>, fra
         add(BlockRow(path, block, blocks, frames, first, flat))
         first = false
         if (flat) {
-            val inside = frames + FoldFrame(path, isWarning(block.showLabel) || isWarning(block.hideLabel))
+            val inside = frames + FoldFrame(path, block.warns)
             addRows(block.blocks, path, inside, isOpen)
             add(FoldEnd(path, inside))
         }

@@ -151,6 +151,9 @@ class WikidotParser(
 
         "iframe" -> listOf(framed(element))
 
+        // The wiki's form that sends a letter: pages use it for lines the author has filled in.
+        "form" if element.parent()?.hasClass("mailform-box") == true -> blocks(element)
+
         in GENERAL_BOXES -> generalBox(element)
 
         else -> offered(element)
@@ -181,6 +184,8 @@ class WikidotParser(
         PAGE_INFORMATION.any(element::hasClass) -> emptyList()
 
         element.id() == "u-adult-warning" -> emptyList()
+
+        element.isLoginOfFold() -> emptyList()
 
         element.id() == "u-credit-view" -> {
             about += creditView(element)
@@ -340,8 +345,11 @@ class WikidotParser(
 
     private fun span(element: Element): List<Span> {
         val inner = { spans(element.childNodes()) }
-        if (element.isUserName()) return listOf(Span.Text(element.userName()))
         return when (element.normalName()) {
+            "span" if element.isUserName() -> listOf(Span.Text(element.userName()))
+
+            "input", "select", "textarea" -> listOf(Span.Text(element.written()))
+
             "br" -> listOf(Span.LineBreak)
 
             "strong", "b" -> listOf(Span.Bold(inner()))
@@ -386,7 +394,7 @@ class WikidotParser(
     }
 
     /** An inline tag that holds a block, such as a span around a table, is a block too. */
-    private fun Element.isInline(): Boolean = isUserName() || (normalName() in INLINE && children().all { it.isInline() })
+    private fun Element.isInline(): Boolean = isUserName() || isFormField() || (normalName() in INLINE && children().all { it.isInline() })
 
     private fun Element.holdsOnlyText(besides: String? = null): Boolean =
         children().all { child -> if (child.normalName() == besides) child.holdsOnlyText() else child.isInline() }
