@@ -281,6 +281,14 @@ class ReadingPictures : Screenshots() {
         }
     }
 
+    /** Words that others take the place of, before and after a tap. */
+    @Test
+    fun swaps() = listOf(Triple("swaps-dark", true, 1f), Triple("swaps-light", false, 1f), Triple("swaps-200", true, 2f)).forEach { (name, dark, scale) ->
+        val swap = Span.Swap(words("the lamp in the hall was taken down before noon by the keeper"), words("no lamp was ever there"))
+        val spans = words("It is said that ") + swap + words(", as the moths told ") + Span.Swap(words("O5-0"), words("The Moth")) + words(".")
+        screenshot(name, dark = dark, fontScale = scale) { Page(listOf(Block.Paragraph(spans), Block.Paragraph(listOf(swap) + words(", they say.")))) }
+    }
+
     /** Pictures that do something at a touch: a covered one, two over each other, and a row. */
     @Test
     fun pictureSets() = listOf(

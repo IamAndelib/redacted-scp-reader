@@ -105,6 +105,8 @@ private fun Element.readable(): String {
     // A picture splits the words around it, as the page shows them; the parser makes it a block of its own. A user's
     // small picture belongs to their name.
     select("img").filter { img -> img.parents().none { it.hasClass("printuser") } }.forEach { it.before(" ").after(" ") }
+    // Words that others take the place of don't run into those others.
+    select("*").filter { it.isUnderOfBefore() || it.parent()?.swapInside()?.under === it }.forEach { it.before(" ").after(" ") }
     // An inline tag that holds a block or a picture is a block of its own in the parser: its words don't run into the
     // words beside it.
     select("*").filter { it.holdsBlock() }.forEach { it.before(" ").after(" ") }
@@ -211,11 +213,20 @@ private fun List<Span>.shownText(): String = parted().plainText()
 private fun List<Span>.parted(): List<Span> = map { span ->
     when (span) {
         is Span.FootnoteRef -> Span.Text(" ")
+
         is Span.Bold -> Span.Bold(span.spans.parted())
+
         is Span.Italic -> Span.Italic(span.spans.parted())
+
         is Span.Strike -> Span.Strike(span.spans.parted())
+
         is Span.Underline -> Span.Underline(span.spans.parted())
+
         is Span.Link -> Span.Link(span.href, span.spans.parted())
+
+        // Both sides of it are words of the page.
+        is Span.Swap -> Span.Bold(span.shown.parted() + Span.Text(" ") + span.under.parted() + Span.Text(" "))
+
         else -> span
     }
 }
@@ -225,7 +236,7 @@ private fun Block.Log.parted() = copy(
     fields = fields.map { it.copy(spans = it.spans.parted()) },
     lines = lines.map { line ->
         when (line) {
-            is LogLine.Said -> line.copy(spans = line.spans.parted())
+            is LogLine.Said -> line.copy(speaker = line.written.shownText().ifEmpty { line.speaker }, spans = line.spans.parted())
             is LogLine.Action -> line.copy(spans = line.spans.parted())
             is LogLine.Marker -> line
         }

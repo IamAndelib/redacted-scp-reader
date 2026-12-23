@@ -309,13 +309,27 @@ class WikidotParser(
     internal fun spans(nodes: List<Node>): List<Span> = nodes.flatMap { node ->
         when (node) {
             is TextNode -> listOf(Span.Text(node.text()))
-            is Element -> if (node.isHidden()) emptyList() else span(node)
+            is Element -> if (node.isHidden() || node.isUnderOfBefore()) emptyList() else swapOrSpan(node)
             else -> emptyList()
         }
     }
 
+    private fun swapOrSpan(element: Element): List<Span> {
+        val beside = element.swapBeside() ?: return span(element)
+        return listOf(Span.Swap(span(element).trimmed(), spans(beside.under.childNodes()).trimmed()))
+    }
+
     private fun span(element: Element): List<Span> {
-        val inner = { spans(element.childNodes()) }
+        val inner = {
+            val swap = element.swapInside()
+            if (swap ==
+                null
+            ) {
+                spans(element.childNodes())
+            } else {
+                listOf(Span.Swap(spans(swap.shown).trimmed(), spans(swap.under.childNodes()).trimmed()))
+            }
+        }
         return when (element.normalName()) {
             "span" if element.isUserName() -> listOf(Span.Text(element.userName()))
 
@@ -343,8 +357,8 @@ class WikidotParser(
         }
     }
 
-    /** A run of inline nodes as a paragraph; a line with words a touch shows on the wiki is offered from there whole. */
-    private fun line(nodes: List<Node>): Block? = if (nodes.any { it is Element && it.showsOnTouch() }) {
+    /** A run of inline nodes as a paragraph; a line with words only a touch on the wiki shows is offered from there whole. */
+    private fun line(nodes: List<Node>): Block? = if (nodes.any { it is Element && it.hidesWords() }) {
         withheld(Element("p").appendChildren(nodes.map(Node::clone)))
     } else {
         paragraph(spans(nodes))

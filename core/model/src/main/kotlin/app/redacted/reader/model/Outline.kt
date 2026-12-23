@@ -69,6 +69,7 @@ private fun List<Span>.trimName(): List<Span> = dropLast(1) + listOfNotNull(
         is Span.Strike -> last.copy(spans = last.spans.trimName())
         is Span.Underline -> last.copy(spans = last.spans.trimName())
         is Span.Link -> last.copy(spans = last.spans.trimName())
+        is Span.Swap -> Span.Swap(last.shown.trimName(), last.under.trimName())
         else -> last
     },
 )

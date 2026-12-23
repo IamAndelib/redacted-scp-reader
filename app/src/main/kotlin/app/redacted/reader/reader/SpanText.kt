@@ -9,6 +9,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withAnnotation
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.em
@@ -28,6 +29,7 @@ class LinkTouch(val lit: SpanStyle, val tapped: Int?, val onTap: (Int) -> Unit)
  * The text as Compose draws it. Runs of █ are black bars on paper: they get the style [redaction], also inside a link.
  * [onLink] gets the target of a tapped link. A footnote's number is a link too when there is [onFootnote], which gets
  * the number and the words before it; [footnote] is what stands for the number. With [touch], a touched link lights up.
+ * Words that others take the place of are drawn as [swaps] says.
  */
 fun List<Span>.toAnnotatedString(
     linkStyle: SpanStyle = Underlined,
@@ -35,8 +37,11 @@ fun List<Span>.toAnnotatedString(
     onFootnote: ((number: Int, words: String) -> Unit)? = null,
     footnote: (Int) -> String = Int::toString,
     touch: LinkTouch? = null,
+    swaps: Swaps = Swaps(),
     onLink: (LinkTarget) -> Unit,
-): AnnotatedString = buildAnnotatedString { add(this@toAnnotatedString, Looks(linkStyle, redaction, onFootnote, footnote, touch), onLink) }
+): AnnotatedString = buildAnnotatedString {
+    add(this@toAnnotatedString, Looks(linkStyle, redaction, onFootnote, footnote, touch, swaps), onLink)
+}
 
 private class Looks(
     val link: SpanStyle,
@@ -44,8 +49,15 @@ private class Looks(
     val onFootnote: ((Int, String) -> Unit)?,
     val footnote: (Int) -> String,
     val touch: LinkTouch?,
+    val swaps: Swaps,
 ) {
     private var links = 0
+    private var swapped = 0
+
+    /** Among words that swap at a tap, where a link of theirs can't be followed. */
+    var inSwap = false
+
+    fun nextSwap(): Int = swapped++
 
     /** The next link of the text, a footnote's number too, in the look of [style]. */
     fun link(tag: String, style: SpanStyle, onClick: () -> Unit): LinkAnnotation {
@@ -58,6 +70,36 @@ private class Looks(
     }
 }
 
+/** The side that shows now, to be tapped for the other. Once swapped, both show when one holds a link: that one is followed, the other taps back. */
+private fun AnnotatedString.Builder.addSwap(swap: Span.Swap, looks: Looks, onLink: (LinkTarget) -> Unit) {
+    // One inside another has nothing of its own to tap: it shows both its sides.
+    if (looks.inSwap) return add(swap.shown + Span.Text(" ") + swap.under, looks, onLink)
+    val number = looks.nextSwap()
+    val swapped = number in looks.swaps.swapped
+    val color = looks.link.color
+    val style = if (swapped) looks.link.copy(background = color.copy(alpha = 0.16f)) else SpanStyle(color)
+    fun side(spans: List<Span>) = withLink(looks.link("swap:$number", style) { looks.swaps.onSwap(number) }) {
+        looks.inSwap = true
+        add(spans, looks, onLink)
+        looks.inSwap = false
+    }
+    when {
+        !swapped -> withAnnotation(DOTTED, "") { side(swap.shown) }
+
+        swap.under.hasLink() -> {
+            side(swap.shown)
+            add(listOf(Span.Text(" ")) + swap.under, looks, onLink)
+        }
+
+        swap.shown.hasLink() -> {
+            add(swap.shown + Span.Text(" "), looks, onLink)
+            side(swap.under)
+        }
+
+        else -> side(swap.under)
+    }
+}
+
 /** Whether a footnote's number is somewhere in the text. */
 internal fun List<Span>.hasFootnote(): Boolean = any {
     when (it) {
@@ -66,6 +108,7 @@ internal fun List<Span>.hasFootnote(): Boolean = any {
         is Span.Italic -> it.spans.hasFootnote()
         is Span.Strike -> it.spans.hasFootnote()
         is Span.Underline -> it.spans.hasFootnote()
+        is Span.Swap -> (it.shown + it.under).hasFootnote()
         is Span.Link -> it.spans.hasFootnote()
         else -> false
     }
@@ -120,7 +163,9 @@ private fun AnnotatedString.Builder.add(spans: List<Span>, looks: Looks, onLink:
                 }
             }
 
-            is Span.Link -> when (val target = linkTarget(span.href)) {
+            is Span.Swap -> addSwap(span, looks, onLink)
+
+            is Span.Link -> when (val target = linkTarget(span.href).takeUnless { looks.inSwap } ?: LinkTarget.None) {
                 LinkTarget.None -> add(span.spans, looks, onLink)
 
                 else -> withLink(looks.link(span.href, looks.link) { onLink(target) }) {

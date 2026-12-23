@@ -228,6 +228,11 @@ sealed interface Span {
     @SerialName("link")
     data class Link(val href: String, val spans: List<Span>) : Span
 
+    /** Words that others take the place of at a touch: [shown] at first, [under] after it, and back at the next. */
+    @Serializable
+    @SerialName("swap")
+    data class Swap(val shown: List<Span>, val under: List<Span>) : Span
+
     @Serializable
     @SerialName("footnote")
     data class FootnoteRef(val number: Int) : Span
@@ -242,7 +247,7 @@ sealed interface Span {
     data object Unsupported : Span
 }
 
-/** The text without its formatting, for search, reading time and screen readers. */
+/** The text without its formatting and as it first shows, for search, reading time and screen readers. */
 fun List<Span>.plainText(): String = joinToString("") { span ->
     when (span) {
         is Span.Text -> span.text
@@ -251,6 +256,7 @@ fun List<Span>.plainText(): String = joinToString("") { span ->
         is Span.Strike -> span.spans.plainText()
         is Span.Underline -> span.spans.plainText()
         is Span.Link -> span.spans.plainText()
+        is Span.Swap -> span.shown.plainText()
         is Span.FootnoteRef, Span.Unsupported -> ""
         Span.LineBreak -> "\n"
     }
@@ -265,6 +271,7 @@ fun List<Span>.mapText(change: (String) -> String): List<Span> = map { span ->
         is Span.Strike -> Span.Strike(span.spans.mapText(change))
         is Span.Underline -> Span.Underline(span.spans.mapText(change))
         is Span.Link -> Span.Link(span.href, span.spans.mapText(change))
+        is Span.Swap -> Span.Swap(span.shown.mapText(change), span.under.mapText(change))
         is Span.FootnoteRef, Span.LineBreak, Span.Unsupported -> span
     }
 }

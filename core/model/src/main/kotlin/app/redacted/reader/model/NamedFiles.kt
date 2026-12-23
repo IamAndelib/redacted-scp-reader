@@ -28,6 +28,7 @@ private fun links(spans: List<Span>): Sequence<String> = spans.asSequence().flat
         is Span.Italic -> links(span.spans)
         is Span.Strike -> links(span.spans)
         is Span.Underline -> links(span.spans)
+        is Span.Swap -> links(span.shown + span.under)
         is Span.Text, is Span.FootnoteRef, Span.LineBreak, Span.Unsupported -> emptySequence()
     }
 }

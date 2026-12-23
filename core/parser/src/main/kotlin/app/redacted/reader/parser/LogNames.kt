@@ -5,12 +5,13 @@ import app.redacted.reader.model.mapText
 import app.redacted.reader.model.plainText
 
 /**
- * A name or marker of a log as the page writes it: its words, links and footnote numbers, without the look they had.
+ * A name or marker of a log as the page writes it: its words, links, footnote
+ * numbers and words that change at a touch, without the look they had.
  * Empty when it holds only words, as its plain text then says it all.
  */
 internal fun List<Span>.asWritten(): List<Span> {
     val parts = flat().dropWhile(Span::isBlank).dropLastWhile(Span::isBlank)
-    return if (parts.any { it is Span.Link || it is Span.FootnoteRef }) parts else emptyList()
+    return if (parts.any { it is Span.Link || it is Span.FootnoteRef || it is Span.Swap }) parts else emptyList()
 }
 
 /** A speaker's name or a field's label as the page writes it, without the colon after it. */
@@ -32,7 +33,7 @@ private fun List<Span>.flat(): List<Span> = flatMap { span ->
         is Span.Strike -> span.spans.flat()
         is Span.Underline -> span.spans.flat()
         is Span.Link -> span.spans.flat().map { if (it is Span.Text) Span.Link(span.href, listOf(it)) else it }
-        is Span.Text, is Span.FootnoteRef, Span.LineBreak, Span.Unsupported -> listOf(span)
+        is Span.Text, is Span.Swap, is Span.FootnoteRef, Span.LineBreak, Span.Unsupported -> listOf(span)
     }
 }
 

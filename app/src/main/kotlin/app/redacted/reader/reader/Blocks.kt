@@ -13,7 +13,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -26,6 +29,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -184,21 +188,29 @@ internal fun SpanText(
     val bar = SpanStyle(style.color.takeOrElse { LocalContentColor.current })
     val lit = litLink()
     val tapped = rememberTappedLink()
-    val drawn = remember(spans, link, bar, actions, lit, tapped.number) {
-        spans.toAnnotatedString(link, bar, actions.onFootnote, touch = LinkTouch(lit, tapped.number, tapped::tap), onLink = actions.onLink)
+    val swaps = rememberSwaps(spans)
+    val drawn = remember(spans, link, bar, actions, lit, tapped.number, swaps) {
+        val touch = LinkTouch(lit, tapped.number, tapped::tap)
+        spans.toAnnotatedString(link, bar, actions.onFootnote, touch = touch, swaps = swaps, onLink = actions.onLink)
     }
     val redacted = stringResource(R.string.redacted)
     val footnote = stringResource(R.string.footnote_said)
-    val said = remember(spans, aloud, redacted, footnote, actions) {
+    val said = remember(spans, aloud, redacted, footnote, actions, swaps) {
         if (aloud === spans && !hasBars(drawn.text) && !spans.hasFootnote()) {
             null
         } else {
             aloud.mapText {
                 spoken(it, redacted)
-            }.toAnnotatedString(onFootnote = actions.onFootnote, footnote = { footnote.format(it) }, onLink = actions.onLink)
+            }.toAnnotatedString(onFootnote = actions.onFootnote, footnote = { footnote.format(it) }, swaps = swaps, onLink = actions.onLink)
         }
     }
-    Text(drawn, if (said == null) modifier else modifier.semantics { text = said }, style = style)
+    var laid by remember { mutableStateOf<TextLayoutResult?>(null) }
+    Text(
+        drawn,
+        (if (said == null) modifier else modifier.semantics { text = said }).dottedLines(drawn, link.color) { laid },
+        onTextLayout = { laid = it },
+        style = style,
+    )
 }
 
 /** For names that aren't part of the text: what a screen reader says when bars of █ are in them. */
