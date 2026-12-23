@@ -24,7 +24,10 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -78,8 +81,11 @@ private val Asterisks = OutputTransformation { repeat(length) { replace(it, it +
 @Composable
 internal fun Terminal(refused: Int, line: @Composable () -> Unit, foot: @Composable () -> Unit) {
     val flash = remember { Animatable(0f) }
+    // Turned sideways the terminal is made anew: only a refusal it hasn't shown lights it up.
+    var shown by remember { mutableIntStateOf(refused) }
     LaunchedEffect(refused) {
-        if (refused > 0) {
+        if (refused > shown) {
+            shown = refused
             flash.snapTo(0.35f)
             flash.animateTo(0f, tween(450))
         }
@@ -100,7 +106,13 @@ internal fun Terminal(refused: Int, line: @Composable () -> Unit, foot: @Composa
 
 /** Light at the edges of the glass, its lines across, and over all of it as much light as [flash] says. */
 private fun Modifier.glass(flash: () -> Float) = drawWithContent {
-    drawRect(Brush.radialGradient(0.5f to Color.Transparent, 1f to HazardYellow.copy(alpha = 0.16f), radius = size.width * 0.6f))
+    drawRect(
+        Brush.radialGradient(
+            0.5f to Color.Transparent,
+            1f to HazardYellow.copy(alpha = 0.16f),
+            radius = (size.width * 0.6f).coerceAtLeast(1f),
+        ),
+    )
     drawContent()
     val line = 1.dp.toPx()
     var y = 0f
@@ -140,7 +152,6 @@ internal fun Line(says: String?, words: @Composable () -> Unit = {}) = Row(
         if (says != null) {
             Text(
                 says,
-                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 style = Typed.copy(TerminalWords.copy(alpha = 0.62f), fontWeight = FontWeight.Medium),
             )
         }
@@ -157,16 +168,22 @@ internal fun ShutLine(says: String) = Row(
     Box(Modifier.width(22.dp)) { Glyph(Glyphs.LOCK, null, size = 16.dp, color = TerminalBright) }
     Text(
         says,
-        Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+        Modifier.weight(1f),
         style = Typed.copy(TerminalBright, fontWeight = FontWeight.Bold, shadow = Shadow(HazardYellow, blurRadius = 18f)),
     )
 }
 
-/** One lamp for each try, red for each one [refused]. */
+/** One lamp for each try, red for each one [refused]. They stay while the line changes, so a screen reader hears a refusal from them. */
 @Composable
 internal fun Lamps(refused: Int, tries: Int) {
     val said = stringResource(R.string.refused_of, refused, tries)
-    Row(Modifier.semantics { contentDescription = said }, Arrangement.spacedBy(6.dp)) {
+    Row(
+        Modifier.semantics {
+            contentDescription = said
+            liveRegion = LiveRegionMode.Polite
+        }.padding(vertical = 12.dp),
+        Arrangement.spacedBy(6.dp),
+    ) {
         repeat(tries) {
             val on = it < refused
             Box(

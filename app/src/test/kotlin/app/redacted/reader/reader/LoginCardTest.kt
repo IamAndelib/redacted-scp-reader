@@ -4,10 +4,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -15,6 +24,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
@@ -26,6 +36,8 @@ import app.redacted.reader.ScreenTest
 import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.Passcode
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LoginCardTest : ScreenTest() {
@@ -120,11 +132,45 @@ class LoginCardTest : ScreenTest() {
     }
 
     @Test
+    fun `a screen reader hears every refusal`() {
+        show(locked)
+        (1..3).forEach {
+            attempt("moth")
+            screen.onNodeWithContentDescription("$it of 3 refused")
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+        }
+    }
+
+    @Test
+    fun `the terminal lights up at a refusal, not again when it is made anew`() {
+        screen.mainClock.autoAdvance = false
+        var refused by mutableIntStateOf(1)
+        var made by mutableIntStateOf(0)
+        screen.setContent { key(made) { Terminal(refused, { Line("") }) { Lamps(refused, 3) } } }
+        fun light(): Int {
+            // A change made just now has to arrive before the clock goes on.
+            screen.waitForIdle()
+            screen.mainClock.advanceTimeBy(100)
+            val picture = screen.onRoot().captureToImage().asAndroidBitmap()
+            return picture.getPixel(picture.width / 2, 20).let { (it shr 16) and 255 }
+        }
+        screen.mainClock.advanceTimeBy(1000)
+        val dark = light()
+        screen.runOnUiThread { refused = 2 }
+        assertTrue("refused", light() > dark + 40)
+        screen.mainClock.advanceTimeBy(1000)
+        screen.runOnUiThread { made++ }
+        assertEquals("made anew", dark, light())
+    }
+
+    @Test
     fun `an empty field is no attempt`() {
         show(locked)
         repeat(3) { attempt(" ") }
         screen.onAllNodesWithText("ACCESS DENIED", substring = true).assertCountEquals(0)
         screen.onNodeWithText("Override").assertDoesNotExist()
+        // Spaces don't stay as asterisks that Enter does nothing with.
+        screen.onNodeWithContentDescription("Passcode").assert(hasText("*").not())
     }
 
     @Test

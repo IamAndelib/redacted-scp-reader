@@ -87,8 +87,9 @@ private fun LockParts(title: String, passcode: Passcode, onOpen: (Boolean) -> Un
         when {
             passcode.opens(typed.text.toString()) -> onOpen(true)
 
-            typed.text.isNotBlank() -> {
-                refused++
+            else -> {
+                // Spaces alone are no attempt, but they go: as asterisks they look like a code.
+                if (typed.text.isNotBlank()) refused++
                 typed.clearText()
             }
         }
