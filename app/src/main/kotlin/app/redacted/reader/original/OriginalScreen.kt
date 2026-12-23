@@ -63,11 +63,14 @@ import kotlin.coroutines.resume
 /** How long the page must be still before the pill comes back. */
 private const val REST_MS = 700L
 
-/** After this the page shows even if it is still loading something. */
+/** After this the page shows as soon as it has drawn something, even if it is still loading. */
 private const val LONGEST_COVER_MS = 10_000L
 
-/** How often the withheld part is looked for while the page comes in. */
+/** How often the page is asked, while it comes in, for its withheld part or whether it has drawn something. */
 private const val TRY_AGAIN_MS = 500L
+
+/** Whether any words or pictures of the page are on screen: until then a web view is an empty, often black, sheet. */
+private const val HAS_DRAWN = "performance.getEntriesByName('first-contentful-paint').length > 0"
 
 /** Runs [script] in the page and gives back its answer, as JSON. */
 private suspend fun WebView.ask(script: String): String = suspendCancellableCoroutine { answer ->
@@ -107,8 +110,9 @@ fun OriginalScreen(
         resting = true
     }
     var waitedLong by remember { mutableStateOf(false) }
-    LaunchedEffect(url) {
+    LaunchedEffect(url, generation) {
         delay(LONGEST_COVER_MS)
+        while (failed || web?.ask(HAS_DRAWN) != "true") delay(TRY_AGAIN_MS)
         waitedLong = true
     }
     val label = stringResource(R.string.withheld_part)

@@ -56,6 +56,20 @@ class OriginalScreenTest : ScreenTest() {
     }
 
     @Test
+    fun `a slow page stays covered until it has drawn something, however long that takes`() {
+        show(hints = emptyList())
+        fun answer(drawn: Boolean) = screen.runOnUiThread { shadowOf(web()).lastEvaluatedJavascriptCallback?.onReceiveValue("$drawn") }
+        screen.mainClock.advanceTimeBy(11_000)
+        screen.onNodeWithText("DECLASSIFYING…").assertIsDisplayed()
+        answer(drawn = false)
+        screen.mainClock.advanceTimeBy(1_000)
+        screen.onNodeWithText("DECLASSIFYING…").assertIsDisplayed()
+        answer(drawn = true)
+        screen.mainClock.advanceTimeBy(1_000)
+        screen.onNodeWithText("DECLASSIFYING…").assertDoesNotExist()
+    }
+
+    @Test
     fun `the cross closes it`() {
         show()
         screen.onNodeWithContentDescription("Close").performClick()
