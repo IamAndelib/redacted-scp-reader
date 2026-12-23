@@ -79,6 +79,11 @@ class ReaderViewModel @AssistedInject constructor(
     /** From when the shown text is, in milliseconds, when the wiki couldn't be asked for a newer one. */
     val copyFrom: StateFlow<Long?> = copy.asStateFlow()
 
+    private val asking = MutableStateFlow(true)
+
+    /** Whether something of the page may still come from the wiki, such as the code of a lock. */
+    val declassifying: StateFlow<Boolean> = asking.asStateFlow()
+
     /** What the archive knows of the files this one names. Null until it is read. */
     val stacks: StateFlow<Stacks?> = source.stacks.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STAYS), null)
     private val card = MutableStateFlow<Reference?>(null)
@@ -96,6 +101,7 @@ class ReaderViewModel @AssistedInject constructor(
     fun load() {
         if (loading?.isActive == true) return
         current.value = ReaderState.Loading
+        asking.value = true
         loading = viewModelScope.launch {
             val state = stateOf(slug, progress)
             current.value = state
@@ -110,7 +116,11 @@ class ReaderViewModel @AssistedInject constructor(
             viewModelScope.launch {
                 if (state is ReaderState.Shown) {
                     // First: a newer text that comes is for the next time, and its frames are not this one's.
-                    showFrames()
+                    try {
+                        showFrames()
+                    } finally {
+                        asking.value = false
+                    }
                     copy.value = articles.refresh(slug)
                 }
                 source.refresh(fileNumber(slug)?.toIntOrNull()?.let(::seriesOf) ?: 0)

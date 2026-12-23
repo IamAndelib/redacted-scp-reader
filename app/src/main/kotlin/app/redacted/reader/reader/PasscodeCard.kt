@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -11,6 +12,7 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +30,9 @@ import app.redacted.reader.R
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.Passcode
 import kotlinx.coroutines.flow.collectLatest
+
+/** Whether the wiki is still being asked for what the page can't show yet. */
+internal val LocalDeclassifying = compositionLocalOf { false }
 
 /** After so many wrong codes the lock can be passed without one: it is a puzzle, but nobody is kept out of the story. */
 private const val TRIES = 3
@@ -82,7 +87,7 @@ private fun Modifier.staysInView(wanted: Boolean): Modifier {
 private fun LockParts(title: String, passcode: Passcode, onOpen: (Boolean) -> Unit) {
     val typed = rememberTextFieldState()
     var refused by rememberSaveable { mutableIntStateOf(0) }
-    val shut = passcode.code == null || refused >= TRIES
+    val shut = refused >= TRIES
     val enter = {
         when {
             passcode.opens(typed.text.toString()) -> onOpen(true)
@@ -95,22 +100,37 @@ private fun LockParts(title: String, passcode: Passcode, onOpen: (Boolean) -> Un
         }
     }
     LoginTitle(title)
+    if (passcode.code == null) return UnknownCode { onOpen(false) }
     Terminal(
         refused,
         line = {
             when {
-                passcode.code == null -> Line(stringResource(R.string.code_missing))
                 shut -> ShutLine(stringResource(R.string.access_denied))
                 else -> CodeLine(typed, stringResource(if (refused > 0) R.string.access_denied else R.string.passcode), enter)
             }
         },
         foot = {
-            if (passcode.code == null) Spacer(Modifier) else Lamps(refused, TRIES)
+            Lamps(refused, TRIES)
             if (shut) {
                 TerminalKey(stringResource(R.string.override_lock)) { onOpen(false) }
             } else {
                 TerminalKey(stringResource(R.string.enter), enter)
             }
+        },
+    )
+}
+
+/** The code takes the wiki some seconds. Until then the terminal offers nothing: a way past a lock that turns out to have a code would spoil it. */
+@Composable
+private fun UnknownCode(onOverride: () -> Unit) {
+    val coming = LocalDeclassifying.current
+    Terminal(
+        refused = 0,
+        line = { Line(stringResource(if (coming) R.string.declassifying else R.string.code_missing)) },
+        foot = {
+            // As high as a key, so that nothing moves when one comes.
+            Spacer(Modifier.height(48.dp))
+            if (!coming) TerminalKey(stringResource(R.string.override_lock), onOverride)
         },
     )
 }

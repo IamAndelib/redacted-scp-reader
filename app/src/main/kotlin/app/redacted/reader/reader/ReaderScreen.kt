@@ -65,8 +65,9 @@ fun ReaderScreen(
     val opening by remember { derivedStateOf { grown.value < 1f } }
     val reading by remember { derivedStateOf { grown.value > 0f } }
     val known = stacks ?: LocalStacks.current
+    val declassifying by viewModel.declassifying.collectAsStateWithLifecycle()
     val name = known.file(slug).name
-    CompositionLocalProvider(LocalStacks provides known) {
+    CompositionLocalProvider(LocalStacks provides known, LocalDeclassifying provides declassifying) {
         if (opening) {
             OpeningScreen(slug, state, shown, onRead, onBack, viewModel::load, from, copyFrom, onStart = {
                 fromStart = true

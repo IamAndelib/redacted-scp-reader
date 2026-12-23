@@ -90,10 +90,12 @@ class ReaderViewModelTest {
         val viewModel = reader(source = source)
         runCurrent()
         assertEquals(ReaderState.Shown(article, version = 7), viewModel.state.value)
+        assertTrue("the wiki is still asked", viewModel.declassifying.value)
         val heard = article.copy(blocks = article.blocks.dropLast(1) + Block.Sound("https://sounds.example.org/hum.mp3", "/scp-173/html/1"))
         sounds.complete(heard)
         runCurrent()
         assertEquals("the same version: the page isn't built anew", ReaderState.Shown(heard, version = 7), viewModel.state.value)
+        assertFalse(viewModel.declassifying.value)
         assertEquals(listOf("sounds", "newer text"), steps)
     }
 
