@@ -2,6 +2,7 @@ package app.redacted.reader.reader
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +30,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -41,11 +43,13 @@ import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.OnClassColor
 import app.redacted.reader.designsystem.PaperInk
 import app.redacted.reader.designsystem.PaperQuiet
+import app.redacted.reader.designsystem.PaperWarning
 import app.redacted.reader.designsystem.StampInk
 import app.redacted.reader.designsystem.fill
 import app.redacted.reader.designsystem.paper
 import app.redacted.reader.designsystem.symbol
 import app.redacted.reader.model.Article
+import app.redacted.reader.model.ArticleFlag
 import app.redacted.reader.model.ClassLabel
 import app.redacted.reader.model.ObjectClass
 import app.redacted.reader.model.fileName
@@ -80,6 +84,7 @@ internal fun Summary(article: Article, revised: Boolean, copyFrom: Long?, modifi
                 }
             }
         }
+        ContentWarning(article)
         if (revised) {
             DashedLine()
             Text(
@@ -96,6 +101,36 @@ internal fun Summary(article: Article, revised: Boolean, copyFrom: Long?, modifi
             Labelled(stringResource(R.string.fact_license), article.license)
             Labelled(stringResource(R.string.fact_source), siteOf(article.sourceUrl) ?: article.sourceUrl)
             copyFrom?.let { Labelled(stringResource(R.string.fact_copy), DateFormat.getDateInstance().format(Date(it))) }
+        }
+    }
+}
+
+/** What the page warns about, to be known before reading. */
+@Composable
+private fun ContentWarning(article: Article) {
+    val adult = ArticleFlag.ADULT in article.flags
+    if (!adult && article.contentWarnings.isEmpty() && ArticleFlag.WARNED !in article.flags) return
+    DashedLine()
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        val style = TextStyle(PaperWarning, 13.sp, FontWeight.SemiBold, fontFamily = FactFont, lineHeight = 20.sp, letterSpacing = 0.6.sp)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.content_warning), Modifier.weight(1f), style = style)
+            if (adult) {
+                val spoken = stringResource(R.string.adults_spoken)
+                Text(
+                    stringResource(R.string.adults),
+                    Modifier
+                        .border(1.5.dp, PaperWarning, RoundedCornerShape(3.dp))
+                        .padding(horizontal = 6.dp)
+                        .clearAndSetSemantics { contentDescription = spoken },
+                    style = style,
+                )
+            }
+        }
+        if (article.contentWarnings.isNotEmpty()) {
+            Fact(article.contentWarnings.joinToString(" · "))
+        } else if (ArticleFlag.WARNED in article.flags) {
+            Fact(stringResource(R.string.content_warning_inside))
         }
     }
 }

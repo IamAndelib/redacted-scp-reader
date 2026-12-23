@@ -9,6 +9,7 @@ import app.redacted.reader.archive.Stacks
 import app.redacted.reader.archive.madeUpStacks
 import app.redacted.reader.data.Opened
 import app.redacted.reader.model.Acs
+import app.redacted.reader.model.ArticleFlag
 import app.redacted.reader.model.ClassLabel
 import app.redacted.reader.model.DisruptionClass
 import app.redacted.reader.model.ListedFile
@@ -51,6 +52,17 @@ class OpeningPictures : Screenshots() {
 
     @Test
     fun summary() = screenshot("opening-summary") { Opening(lamp) }
+
+    private val warned = ReaderState.Shown(
+        Lamp.copy(contentWarnings = listOf("Gore", "Torture"), flags = setOf(ArticleFlag.ADULT)),
+        revised = true,
+    )
+
+    @Test
+    fun warning() = screenshot("opening-warning") { Opening(warned) }
+
+    @Test
+    fun warningLargeText() = screenshot("opening-warning-200", fontScale = 2f) { Opening(warned) }
 
     @Test
     fun light() = screenshot("opening-light", dark = false) {

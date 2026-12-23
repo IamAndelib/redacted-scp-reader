@@ -23,6 +23,7 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -36,6 +37,7 @@ import app.redacted.reader.archive.madeUpStacks
 import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.model.Acs
 import app.redacted.reader.model.Article
+import app.redacted.reader.model.ArticleFlag
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.ClassLabel
 import app.redacted.reader.model.Credit
@@ -335,6 +337,28 @@ class OpeningTest : ScreenTest() {
         copyFrom = 1_797_940_800_000
         screen.onNodeWithText("COPY OF").assertExists()
         screen.onNodeWithText("Dec 22, 2026").assertExists()
+    }
+
+    @Test
+    fun `the summary says what the page warns about, and whether it is for adults`() {
+        state = ReaderState.Shown(Lamp.copy(contentWarnings = listOf("Gore", "Moths"), flags = setOf(ArticleFlag.ADULT)))
+        open()
+        screen.onNodeWithText("CONTENT WARNING").assertIsDisplayed()
+        screen.onNodeWithText("Gore · Moths").assertIsDisplayed()
+        screen.onNodeWithContentDescription("For adults").assertIsDisplayed()
+        state = ReaderState.Shown(Lamp.copy(contentWarnings = listOf("Moths")))
+        screen.onNodeWithText("Moths").assertIsDisplayed()
+        screen.onNodeWithContentDescription("For adults").assertDoesNotExist()
+        state = ReaderState.Shown(Lamp)
+        screen.onNodeWithText("CONTENT WARNING").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a warning too long for the summary is announced`() {
+        state = ReaderState.Shown(Lamp.copy(flags = setOf(ArticleFlag.WARNED)))
+        open()
+        screen.onNodeWithText("CONTENT WARNING").assertIsDisplayed()
+        screen.onNodeWithText("Stated inside the file").assertIsDisplayed()
     }
 
     @Test

@@ -23,6 +23,8 @@ class WikiPage {
         val tags = page.select(".page-tags a").map { it.text() }.filterNot { it.startsWith("_") }
         val citation = citation(content)
         val pictureCredits = pictureCredits(content)
+        // Before the parser reads the page, which moves parts of it.
+        val warnings = contentWarnings(content)
         val title = page.selectFirst("#page-title")?.text().orEmpty().ifEmpty { slug }
         val led = neighbours(WikidotParser(pictureCredits, stylesOf(page)).parse(content), title)
         val acs = content.selectFirst(".anom-bar-container")?.let(::classBar) ?: content.selectFirst("div.scale")?.let(::classScale)
@@ -34,10 +36,12 @@ class WikiPage {
             displayNumber = NUMBERED.matchEntire(slug)?.groupValues?.get(1)?.uppercase(),
             classes = tags.mapNotNull(CLASSES::get).map { ClassLabel(it) }.ifEmpty { listOfNotNull(acs?.label) },
             acs = acs,
+            flags = warnings.flags,
             tags = tags,
             rating = rating(page),
             credits = credits(content, citation),
             pictureCredits = pictureCredits,
+            contentWarnings = warnings.kinds,
             license = citation?.let(::license) ?: WIKI_LICENSE,
             updatedAt = information.selectFirst(".odate")?.let(::time),
             blocks = led.blocks,

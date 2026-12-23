@@ -77,6 +77,10 @@
     <string name="read">Read · %1$d min</string>
     <string name="resume">Resume · %1$d min left</string>
     <string name="from_the_start">From the start</string>
+    <string name="content_warning">CONTENT WARNING</string>
+    <string name="content_warning_inside">Stated inside the file</string>
+    <string name="adults">18+</string>
+    <string name="adults_spoken">For adults</string>
     <string name="revised">REVISED SINCE LAST ACCESS</string>
     <string name="minutes">%1$d min</string>
     <string name="cross_reference">CROSS-REFERENCE</string>

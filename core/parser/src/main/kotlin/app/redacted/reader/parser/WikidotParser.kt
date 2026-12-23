@@ -24,6 +24,9 @@ private val Pointer = Regex("""[^\p{L}\p{N}]*(content|spoiler) warning\s*↑[^\p
  */
 private const val DEEPEST = 128
 
+/** Whether this paragraph only points up at the box with the page's warning. */
+internal fun Element.pointsUp() = normalName() == "p" && Pointer.matches(text().trim())
+
 /** Marks a clipping's head while its story is read. */
 private const val HEAD = "data-clipping-head"
 
@@ -100,7 +103,7 @@ class WikidotParser(credits: List<PictureCredit> = emptyList(), private val styl
     }
 
     private fun block(element: Element): List<Block> = when (element.normalName()) {
-        "p" -> if (Pointer.matches(element.text().trim())) {
+        "p" -> if (element.pointsUp()) {
             // The page's own words only point up at the box about the file, which holds the warning.
             warning = warning ?: element.text().substringBefore('↑').trim()
             emptyList()
@@ -125,6 +128,10 @@ class WikidotParser(credits: List<PictureCredit> = emptyList(), private val styl
             element.select("#u-credit-view").forEach { about += creditView(it) }
             besidesCredits(element)
         }
+
+        // The summary has what the wiki's box for adults warns about. Its frame can hold more.
+        "ul" if element.hasClass("modal-wrapper") && element.selectFirst(ADULT_BOX) != null ->
+            blocks(element.clone().apply { select(ADULT_BOX).remove() }.children().flatMap { it.childNodes() })
 
         "ul", "ol" -> listOf(Block.ListBlock(element.normalName() == "ol", items(element)))
 
@@ -166,6 +173,8 @@ class WikidotParser(credits: List<PictureCredit> = emptyList(), private val styl
     private fun div(element: Element): List<Block> = when {
         // Page information, not part of the story: [WikiPage] reads it.
         PAGE_INFORMATION.any(element::hasClass) -> emptyList()
+
+        element.id() == "u-adult-warning" -> emptyList()
 
         element.id() == "u-credit-view" -> {
             about += creditView(element)

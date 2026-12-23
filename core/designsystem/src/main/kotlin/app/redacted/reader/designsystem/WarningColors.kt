@@ -10,6 +10,9 @@ import androidx.compose.ui.graphics.luminance
 val HazardYellow = Color(0xFFF2C14E)
 val HazardBlack = Color(0xFF17191C)
 
+/** A warning written on a file's paper. */
+val PaperWarning = Color(0xFF8A1F1A)
+
 /** Words that warn: amber, light on dark pages and dark on light ones. */
 @Composable
 @ReadOnlyComposable

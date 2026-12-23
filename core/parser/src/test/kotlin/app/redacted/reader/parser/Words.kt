@@ -13,6 +13,8 @@ private const val LEFT_OUT =
     ".licensebox, .preview, sup.footnoteref, .page-rate-widget-box, .rate-box-with-credit-button, script, style, " +
         // The credit window's frame, the author box's button and the content warning's button.
         "$CREDIT_WINDOW_PARTS, .authorlink-wrapper > a, " +
+        // The summary has what the box for adults warns about.
+        "$ADULT_BOX, " +
         // The app writes its own heading and numbers for footnotes.
         ".footnotes-footer > .title, .footnote-footer > a:first-child"
 

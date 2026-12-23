@@ -1,5 +1,6 @@
 package app.redacted.reader.parser
 
+import app.redacted.reader.model.ArticleFlag
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.outline
 import app.redacted.reader.parser.css.COMPONENTS
@@ -18,6 +19,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
 
 /**
  * Runs the parser on real pages and checks that no word gets lost. The pages aren't in the repository: set the
@@ -34,7 +37,7 @@ class CorpusTest {
         val allLosses = mutableListOf<String>()
         val wholeByKind = mutableMapOf<String, Int>()
         val layersByKind = mutableMapOf<String, MutableMap<String, Int>>()
-        files.sortedBy { it.path }.forEach { file ->
+        files.sortedBy { it.path }.sideBySide { file, report ->
             val kind = file.parentFile.name.takeIf { it in WHOLE_KINDS } ?: "items"
             val pages = Json.parseToJsonElement(file.readText()).jsonObject
             val losses = mutableListOf<String>()
@@ -55,6 +58,7 @@ class CorpusTest {
             var leading = 0
             var styled = 0
             var importing = 0
+            val warnings = mutableListOf<ContentWarnings>()
             val layers = sortedMapOf<String, Int>()
             pages.forEach { (slug, page) ->
                 val html = framed(page.jsonObject.getValue("raw_content").jsonPrimitive.content)
@@ -63,6 +67,10 @@ class CorpusTest {
                 if (css.isNotBlank()) styled++
                 if (css.contains("@import", ignoreCase = true)) importing++
                 val content = readHtml(html).getElementById("page-content")!!
+                // What leaves the text with the box must be the box alone.
+                val boxed = content.select(ADULT_BOX).text().length
+                assertTrue("$slug: $boxed characters in its box for adults", boxed < 3_000)
+                warnings += contentWarnings(content)
                 val title = page.jsonObject["title"]?.jsonPrimitive?.content.orEmpty().removeSuffix(" - SCP Foundation").ifEmpty { slug }
                 val led = neighbours(WikidotParser(pictureCredits(content), styles).parse(content), title)
                 layers(content).forEach { (layer, n) -> layers.merge(layer, n, Int::plus) }
@@ -70,7 +78,7 @@ class CorpusTest {
                 val neighbours = listOfNotNull(led.previous?.name, led.next?.name)
                 if (neighbours.isNotEmpty()) {
                     leading++
-                    if (leading <= 3) println("  leads on: $slug: ${led.previous?.name} | ${led.next?.name}")
+                    if (leading <= 3) report.appendLine("  leads on: $slug: ${led.previous?.name} | ${led.next?.name}")
                 }
                 val bar: org.jsoup.nodes.Element? = content.selectFirst(".anom-bar-container")
                 if (bar != null) {
@@ -111,20 +119,26 @@ class CorpusTest {
                 }
                 if (drawn != shown) losses += "$slug: $drawn class bars on the page, $shown shown"
             }
-            println(
+            report.appendLine(
                 "${file.name}: ${pages.size} pages, $whole fully converted, ${losses.size} lose words, $deepest parts inside each other at most",
             )
-            allLosses += losses
-            wholeByKind.merge(kind, whole, Int::plus)
-            layers.forEach { (layer, n) -> layersByKind.getOrPut(kind, ::sortedMapOf).merge(layer, n, Int::plus) }
-            println("  $logs logs found, in $logPages pages; $leading pages lead to the file before or after")
-            println("  $hidden words hidden on the wiki left out, in $hiddenPages pages; $styled pages with CSS of their own, $importing import more")
-            println("  Parts by layer: $layers")
-            println(
+            synchronized(allLosses) {
+                allLosses += losses
+                wholeByKind.merge(kind, whole, Int::plus)
+                layers.forEach { (layer, n) -> layersByKind.getOrPut(kind, ::sortedMapOf).merge(layer, n, Int::plus) }
+            }
+            report.appendLine("  $logs logs found, in $logPages pages; $leading pages lead to the file before or after")
+            report.appendLine("  $hidden words hidden on the wiki left out, in $hiddenPages pages; $styled pages with CSS of their own, $importing import more")
+            report.appendLine(
+                "  ${warnings.count { it.kinds.isNotEmpty() }} pages say what they warn about, " +
+                    "${warnings.count { ArticleFlag.WARNED in it.flags }} only that they do, ${warnings.count { ArticleFlag.ADULT in it.flags }} for adults",
+            )
+            report.appendLine("  Parts by layer: $layers")
+            report.appendLine(
                 "  $outlined with two or more sections, $credited of $pictures pictures with a license, $barsRead of $bars class bars read",
             )
-            println("  Not converted yet, pages with it (and pages held back by it alone):")
-            kinds.entries.sortedByDescending { it.value }.take(25).forEach { (kind, n) -> println("    $n (${alone[kind] ?: 0}) $kind") }
+            report.appendLine("  Not converted yet, pages with it (and pages held back by it alone):")
+            kinds.entries.sortedByDescending { it.value }.take(25).forEach { (kind, n) -> report.appendLine("    $n (${alone[kind] ?: 0}) $kind") }
             // Which kind to do next, so the most pages become whole.
             val done = mutableSetOf<String>()
             val steps = mutableListOf<String>()
@@ -133,7 +147,7 @@ class CorpusTest {
                 done += next
                 steps += "$next → ${whole + held.count { (it - done).isEmpty() }}"
             }
-            println("  In that order, whole pages: ${steps.joinToString(", ")}")
+            report.appendLine("  In that order, whole pages: ${steps.joinToString(", ")}")
             ENOUGH[file.name]?.let { enough ->
                 assertTrue("${file.name}: sections in $outlined", outlined >= enough.first)
                 assertTrue("${file.name}: licenses of $credited", credited >= enough.second)
@@ -156,7 +170,19 @@ class CorpusTest {
         }
     }
 
+    /** Reads some files at a time: one after another they take minutes. Each one's report is printed whole, in the order of the files. */
+    private fun List<File>.sideBySide(read: (File, StringBuilder) -> Unit) {
+        val threads = Executors.newFixedThreadPool(READERS)
+        try {
+            map { file -> threads.submit(Callable { StringBuilder().also { read(file, it) } }) }.forEach { print(it.get()) }
+        } finally {
+            threads.shutdownNow()
+        }
+    }
+
     private companion object {
+        const val READERS = 4
+
         /**
          * How many pages have sections and how many pictures a license. In the newer series both will rise to about 475 and
          * 415 once the parts are converted that still aren't.

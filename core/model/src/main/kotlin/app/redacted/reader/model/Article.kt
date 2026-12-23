@@ -73,6 +73,9 @@ enum class ArticleFlag {
     TRANSLATION,
     INTERACTIVE,
 
+    /** The page warns about what is in it, in words that aren't in [Article.contentWarnings]: they are too long, or there are none. */
+    WARNED,
+
     /** Parts of the article couldn't be fetched. It must never be shown as complete. */
     PARTIAL,
 
