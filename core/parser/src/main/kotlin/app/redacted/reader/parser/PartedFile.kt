@@ -58,7 +58,7 @@ class PartedFile private constructor(private val slug: String, first: PageReadin
     private fun isAnotherLook(blocks: List<Block>): Boolean {
         val runs = runs(blocks)
         val known = parts.flatMapTo(mutableSetOf()) { runs(it.article.blocks) }
-        return runs.count { it !in known } <= runs.size * NEW
+        return runs.count { it !in known } <= runs.size * if (menu == null) NEW else NEW_IN_MENU
     }
 
     companion object {
@@ -67,6 +67,9 @@ class PartedFile private constructor(private val slug: String, first: PageReadin
 
         /** The share of its text a part brings at least: a page restyled or slightly reworded brings a hundredth, a part a third. */
         private const val NEW = 0.15
+
+        /** The same for a part that the first page lists: a hub's parts repeat each other, one of them up to 94 of 100 words. */
+        private const val NEW_IN_MENU = 0.02
 
         /** Null when [html] isn't a complete page. */
         fun start(html: String, slug: String): PartedFile? = WikiPage().read(html, slug)?.let { PartedFile(slug, it) }

@@ -65,6 +65,19 @@ class PartedFileTest {
     }
 
     @Test
+    fun `a part from a list of all parts may repeat most of the others, and those after it still come`() {
+        val menu = (0..3).joinToString("") { link(it, "Part $it") }
+        val said = (1..60).joinToString(" ") { "lamp$it" }
+        val file = file("$menu<p>$said</p>", "$menu<p>$said</p><p>Two moths circled the glass.</p>")
+        assertEquals(2, file.next)
+        file.add(page("$menu<p>Nobody lit it.</p>"))
+        assertEquals("the same page in another look still isn't a part", 3, file.next)
+        file.add(page("$menu<p>$said</p>"))
+        assertNull(file.next)
+        assertEquals(listOf(Block.Part(2, 4), Block.Part(3, 4)), file.article().blocks.filterIsInstance<Block.Part>())
+    }
+
+    @Test
     fun `a choice stays the reader's`() {
         assertNull(file("<p>Go left or right?</p>${link(1, "left")}${link(2, "right")}").next)
         assertNull(file("<p>A door further on.</p>${link(3, "open")}").next)
