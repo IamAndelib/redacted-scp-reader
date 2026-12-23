@@ -77,7 +77,7 @@ internal fun LiveScreen(program: LiveProgram, name: String, onClose: () -> Unit)
 }
 
 @Composable
-private fun Running(program: LiveProgram, modifier: Modifier) = Box(modifier) {
+private fun Running(program: LiveProgram, modifier: Modifier) = Box(modifier.onSizeChanged { program.shownAt(it.width) }) {
     AndroidView(
         factory = {
             // It may still hang where it was shown before.

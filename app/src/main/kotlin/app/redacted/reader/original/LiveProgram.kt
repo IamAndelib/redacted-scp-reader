@@ -5,6 +5,7 @@ import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebStorage
 import android.webkit.WebView
+import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -40,6 +41,9 @@ internal class LiveProgram(context: Context, frame: String, onLink: (LinkTarget)
     var fit by mutableStateOf<Int?>(null)
         private set
 
+    /** How wide the place is that it is shown in now, in the screen's pixels. */
+    private var room = 0
+
     val view = WebView(context).apply {
         lockDown()
         // Some keep how far the reader got; it goes again with the program.
@@ -62,11 +66,24 @@ internal class LiveProgram(context: Context, frame: String, onLink: (LinkTarget)
         }
     }
 
-    private fun fill(wide: Int) {
+    /** Draws the program, made [wide] pixels wide, as large as its frame. */
+    @VisibleForTesting
+    internal fun fill(wide: Int) {
         fit = wide
         view.settings.useWideViewPort = true
         view.settings.loadWithOverviewMode = true
-        view.evaluateJavascript(widthOf(wide), null)
+        scale()
+    }
+
+    /** Tells it that it is shown [wide] screen pixels wide now: by itself a web view keeps the scale of the whole screen when it is back on the page. */
+    fun shownAt(wide: Int) {
+        room = wide
+        scale()
+    }
+
+    private fun scale() {
+        val wide = fit ?: return
+        if (room > 0) view.evaluateJavascript(widthOf(wide, room / view.resources.displayMetrics.density / wide), null)
     }
 
     fun close() {

@@ -48,6 +48,13 @@ internal val LOOK = """
     })()
 """.trimIndent()
 
-/** Lays the page out [wide] pixels wide; the web view then draws it as large as its frame. */
-internal fun widthOf(wide: Int) =
-    "(function(){var m=document.createElement('meta');m.name='viewport';m.content='width=$wide';document.head.appendChild(m);})()"
+/** Lays the page out [wide] pixels wide and draws it [scale] times as large, no matter how it was drawn before. */
+internal fun widthOf(wide: Int, scale: Float) = """
+    (function() {
+      var id = 'redacted-width', meta = document.getElementById(id) || document.createElement('meta');
+      meta.id = id;
+      meta.name = 'viewport';
+      meta.content = 'width=$wide, initial-scale=$scale, minimum-scale=$scale, maximum-scale=$scale';
+      document.head.appendChild(meta);
+    })()
+""".trimIndent()
