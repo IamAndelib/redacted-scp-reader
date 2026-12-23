@@ -98,8 +98,9 @@ class WikidotParserTest {
         assertTrue(heading is Block.Unsupported && "logo.png" in heading.html)
         val caption = parse(
             """<div class="scp-image-block"><img src="a.jpg"><div class="scp-image-caption"><p>See <img src="b.png"></p></div></div>""",
-        ).single()
-        assertTrue(caption is Block.Unsupported && "b.png" in caption.html)
+        )
+        assertEquals(listOf("a.jpg", "b.png"), caption.map { (it as Block.Image).src })
+        assertEquals("See", (caption.first() as Block.Image).caption.plainText().trim())
     }
 
     @Test

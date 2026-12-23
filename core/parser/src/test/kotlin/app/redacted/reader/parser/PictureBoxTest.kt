@@ -2,6 +2,7 @@ package app.redacted.reader.parser
 
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.Span
+import app.redacted.reader.model.plainText
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -27,6 +28,31 @@ class PictureBoxTest {
             <div class="scp-image-caption"><p>[select it to enlarge]</p></div></div>"""
         val caption = listOf(Span.Text("The lamp."), Span.LineBreak, Span.Text("[select it to enlarge]"))
         assertEquals(listOf(Block.Image("$files/lamp.jpg", caption)), parse(html))
+    }
+
+    @Test
+    fun `the face beside a name in the caption isn't a picture of the file`() {
+        val name = """<span class="printuser avatarhover"><a href="https://example.org/u"><img class="small" src="https://example.org/face.png" alt="Dr. Made Up"/></a>
+            <a href="https://example.org/u">Dr. Made Up</a></span>"""
+        val picture = parse("""<div class="scp-image-block">${img()}<div class="scp-image-caption"><p>Drawn by $name</p></div></div>""").single()
+        assertEquals(true, picture is Block.Image && picture.src == "$files/lamp.jpg")
+        assertEquals("Drawn by Dr. Made Up", (picture as Block.Image).caption.plainText())
+    }
+
+    @Test
+    fun `several pictures in one box are each shown, the caption under the last, a picture for a caption after it`() {
+        val two = """<a href="$files/lamp.jpg">${img()}</a><br/><a href="$files/shed.jpg">${img("shed.jpg")}</a>"""
+        val words = """<div class="scp-image-caption"><p>The lamp.</p></div>"""
+        val shed = Block.Image("$files/shed.jpg")
+        assertEquals(listOf(lamp, shed.copy(caption = caption)), parse("""<div class="scp-image-block">$two$words</div>"""))
+        assertEquals(listOf(lamp, shed), parse("""<div class="scp-image-block">${img()}<div class="scp-image-caption">${img("shed.jpg")}</div></div>"""))
+    }
+
+    @Test
+    fun `several pictures stay withheld when one leads to another page or words would be lost`() {
+        listOf("""<a href="/scp-0001">${img("shed.jpg")}</a>""", """${img("shed.jpg")}<p>Loose words.</p>""").forEach { more ->
+            assertEquals(more, true, parse("""<div class="scp-image-block">${img()}$more</div>""").single() is Block.Unsupported)
+        }
     }
 
     @Test
