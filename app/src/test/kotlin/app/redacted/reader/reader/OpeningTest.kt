@@ -354,6 +354,16 @@ class OpeningTest : ScreenTest() {
     }
 
     @Test
+    fun `a file that takes hours says so`() {
+        fun words(count: Int) = listOf(Block.Paragraph(listOf(Span.Text("lamp ".repeat(count)))))
+        state = ReaderState.Shown(Lamp.copy(blocks = words(435 * 240)))
+        open()
+        screen.onNodeWithText("Read · 7 h 15 min").assertIsDisplayed()
+        state = ReaderState.Shown(Lamp.copy(blocks = words(120 * 240)))
+        screen.onNodeWithText("Read · 2 h").assertIsDisplayed()
+    }
+
+    @Test
     fun `a warning too long for the summary is announced`() {
         state = ReaderState.Shown(Lamp.copy(flags = setOf(ArticleFlag.WARNED)))
         open()

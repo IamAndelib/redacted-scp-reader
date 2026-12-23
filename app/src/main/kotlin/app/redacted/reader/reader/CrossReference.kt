@@ -160,7 +160,7 @@ private fun facts(state: ReaderState): String = when (state) {
 
     is ReaderState.Shown -> listOfNotNull(
         state.article.classes.firstOrNull()?.let { className(it) } ?: kind(state.article.type),
-        stringResource(R.string.minutes, minutes(state.article.blocks)),
+        readingTime(minutes(state.article.blocks)),
     ).joinToString(" · ")
 }
 

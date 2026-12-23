@@ -43,6 +43,7 @@ import app.redacted.reader.data.Progress
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.liesLow
 import app.redacted.reader.reader.TextAction
+import app.redacted.reader.reader.readingTime
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -121,7 +122,7 @@ private fun dayName(day: LocalDate?, today: LocalDate): String {
 /** "Finished", or how long is left. */
 @Composable
 internal fun howFar(progress: Progress): String =
-    if (progress.isFinished) stringResource(R.string.finished) else stringResource(R.string.minutes_left, progress.minutesLeft)
+    if (progress.isFinished) stringResource(R.string.finished) else stringResource(R.string.minutes_left, readingTime(progress.minutesLeft))
 
 /** A short line in the archive's type, such as the name of a day. */
 @Composable

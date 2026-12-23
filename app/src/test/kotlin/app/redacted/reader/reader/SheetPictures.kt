@@ -36,6 +36,17 @@ class SheetPictures : Screenshots() {
     }
 
     @Test
+    fun longFile() = listOf(1f to "sheet-outline-long", 2f to "sheet-outline-long-200").forEach { (scale, name) ->
+        screenshot(name, fontScale = scale) {
+            Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                Column(Modifier.fillMaxWidth()) {
+                    SheetContent(SheetTab.OUTLINE, {}, sections, sections[1], {}, null, SectionTimes(listOf(4, 71, 12, 120, 9), 212)) {}
+                }
+            }
+        }
+    }
+
+    @Test
     fun light() = screenshot("sheet-light") { Sheet(SheetTab.LIGHT, ReaderTheme.SEPIA) }
 
     @Test

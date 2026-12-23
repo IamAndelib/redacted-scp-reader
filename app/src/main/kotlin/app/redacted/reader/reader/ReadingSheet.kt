@@ -11,11 +11,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -35,14 +33,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
 import app.redacted.reader.designsystem.BookFont
-import app.redacted.reader.designsystem.FactFont
-import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.designsystem.Scrim
@@ -67,13 +62,14 @@ internal fun ReadingSheet(
     current: Section?,
     onJump: (Section) -> Unit,
     theme: ReaderTheme?,
+    times: SectionTimes? = null,
     onTheme: (ReaderTheme?) -> Unit,
 ) = RedactedTheme {
     val colors = MaterialTheme.colorScheme
     // The colors of the page have to be seen while picking one.
     val scrim = if (tab == SheetTab.LIGHT) Color.Transparent else Scrim
     if (liesLow()) {
-        SidePanel({ onTab(null) }, scrim) { SheetContent(tab, onTab, sections, current, onJump, theme, onTheme) }
+        SidePanel({ onTab(null) }, scrim) { SheetContent(tab, onTab, sections, current, onJump, theme, times, onTheme) }
         return@RedactedTheme
     }
     ModalBottomSheet(
@@ -84,7 +80,7 @@ internal fun ReadingSheet(
         scrimColor = scrim,
         dragHandle = null,
     ) {
-        SheetContent(tab, onTab, sections, current, onJump, theme, onTheme)
+        SheetContent(tab, onTab, sections, current, onJump, theme, times, onTheme)
     }
 }
 
@@ -96,6 +92,7 @@ internal fun ColumnScope.SheetContent(
     current: Section?,
     onJump: (Section) -> Unit,
     theme: ReaderTheme?,
+    times: SectionTimes? = null,
     onTheme: (ReaderTheme?) -> Unit,
 ) {
     // The tabs name what is open, so no title stands under them.
@@ -113,53 +110,8 @@ internal fun ColumnScope.SheetContent(
         ).verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 24.dp),
     ) {
         when (tab) {
-            SheetTab.OUTLINE -> Outline(sections, current, onJump)
+            SheetTab.OUTLINE -> Outline(sections, current, times, onJump)
             SheetTab.LIGHT -> Light(theme, onTheme)
-        }
-    }
-}
-
-@Composable
-private fun ColumnScope.Outline(sections: List<Section>, current: Section?, onJump: (Section) -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    if (sections.isEmpty()) Stamp(stringResource(R.string.no_sections), colors.error, Modifier.padding(vertical = 12.dp), small = true)
-    val here = sections.indexOf(current)
-    sections.forEachIndexed { index, section ->
-        val read = stringResource(R.string.section_read)
-        Row(
-            Modifier.fillMaxWidth().rowClick { onJump(section) }.semantics {
-                if (index <
-                    here
-                ) {
-                    stateDescription = read
-                }
-            }.heightIn(min = 50.dp),
-            Arrangement.spacedBy(14.dp),
-            Alignment.CenterVertically,
-        ) {
-            Box(Modifier.size(18.dp), Alignment.Center) {
-                when {
-                    index < here -> Glyph(Glyphs.CHECK, null, size = 18.dp, color = colors.onSurfaceVariant)
-                    index == here -> Box(Modifier.size(10.dp).background(colors.primary, CircleShape))
-                    else -> Box(Modifier.size(10.dp).border(2.dp, colors.outline, CircleShape))
-                }
-            }
-            Text(
-                section.title,
-                Modifier.weight(1f).spokenAs(section.title).padding(vertical = 8.dp),
-                fontSize = 16.sp,
-                lineHeight = 22.sp,
-                fontWeight = if (index == here) FontWeight.Bold else FontWeight.Normal,
-            )
-            if (index == here) {
-                Text(
-                    stringResource(R.string.you_are_here),
-                    color = colors.onSurfaceVariant,
-                    fontFamily = FactFont,
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
-                )
-            }
         }
     }
 }

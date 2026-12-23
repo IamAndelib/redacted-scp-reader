@@ -58,12 +58,16 @@ import app.redacted.reader.model.footnotes
 import app.redacted.reader.model.minutesLeft
 import app.redacted.reader.model.outline
 import app.redacted.reader.model.partLinked
+import app.redacted.reader.model.sectionMinutes
 import app.redacted.reader.model.startOfPart
 import app.redacted.reader.model.wordsBefore
 import kotlinx.coroutines.launch
 
 /** Lines longer than this are hard to follow, so wide screens keep a margin. */
 private val WidestText = 640.dp
+
+/** From this many minutes on, the outline says how long each section takes. */
+private const val LONG_FILE = 30
 private val JustNumber = Regex("""SCP-\S+""")
 
 /** The text, the bar that says where in it the reader is, and the sheet with its outline and the page's colors. */
@@ -284,7 +288,15 @@ internal fun ArticleView(
     }
     note?.let { (number, words) -> FootnoteCard(number, words, notes[number], actions) { note = null } }
     if (sheet != null) {
-        ReadingSheet(sheet, onSheet, sections, current, ::jump, settings.theme) { theme -> onChange { it.copy(theme = theme) } }
+        val times = remember(article) {
+            minutesLeft(article.blocks).takeIf { it.first() >= LONG_FILE }?.let { left ->
+                SectionTimes(
+                    sectionMinutes(article.blocks, sections),
+                    left[blockAt(place.list.firstVisibleItemIndex).coerceIn(left.indices)],
+                )
+            }
+        }
+        ReadingSheet(sheet, onSheet, sections, current, ::jump, settings.theme, times) { theme -> onChange { it.copy(theme = theme) } }
     }
 }
 

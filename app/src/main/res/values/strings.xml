@@ -81,14 +81,16 @@
     <string name="fact_license">LICENSE</string>
     <string name="fact_source">SOURCE</string>
     <string name="fact_copy">COPY OF</string>
-    <string name="read">Read · %1$d min</string>
-    <string name="resume">Resume · %1$d min left</string>
+    <string name="read">Read · %1$s</string>
+    <string name="resume">Resume · %1$s left</string>
     <string name="from_the_start">From the start</string>
     <string name="content_warning">CONTENT WARNING</string>
     <string name="content_warning_inside">Stated inside the file</string>
     <string name="adults">18+</string>
     <string name="adults_spoken">For adults</string>
     <string name="revised">REVISED SINCE LAST ACCESS</string>
+    <string name="hours">%1$d h</string>
+    <string name="hours_minutes">%1$d h %2$d min</string>
     <string name="minutes">%1$d min</string>
     <string name="cross_reference">CROSS-REFERENCE</string>
     <string name="kind_tale">Tale</string>
@@ -208,7 +210,7 @@
     <string name="no_sections">NO SECTIONS ON FILE</string>
     <string name="section_read">Read</string>
     <string name="you_are_here">You are here</string>
-    <string name="minutes_left">%1$d min left</string>
+    <string name="minutes_left">%1$s left</string>
     <string name="backtrack">Backtrack</string>
     <string name="light">Light</string>
     <string name="same_as_app">Same as the app</string>

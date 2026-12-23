@@ -79,7 +79,7 @@ private fun SectionName(name: String, modifier: Modifier = Modifier) = Text(
 
 @Composable
 private fun MinutesLeft(minutes: Int) = Text(
-    stringResource(R.string.minutes_left, minutes),
+    stringResource(R.string.minutes_left, readingTime(minutes)),
     color = MaterialTheme.colorScheme.onSurfaceVariant,
     fontSize = 13.sp,
     lineHeight = 18.sp,

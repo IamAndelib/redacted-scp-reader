@@ -147,9 +147,9 @@ fun OpeningScreen(
 /** Reading a file, or going on in it where the reader stopped. */
 @Composable
 private fun ReadButtons(article: Article, resume: Resume?, onRead: () -> Unit, onStart: () -> Unit) = if (resume == null) {
-    FolderButton(onRead) { Text(stringResource(R.string.read, minutes(article.blocks))) }
+    FolderButton(onRead) { Text(stringResource(R.string.read, readingTime(minutes(article.blocks)))) }
 } else {
-    FolderButton(onRead) { Text(stringResource(R.string.resume, resume.minutesLeft)) }
+    FolderButton(onRead) { Text(stringResource(R.string.resume, readingTime(resume.minutesLeft))) }
     Box(Modifier.fillMaxWidth(), Alignment.Center) {
         TextAction(
             stringResource(R.string.from_the_start),
