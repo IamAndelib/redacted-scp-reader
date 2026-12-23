@@ -1,7 +1,6 @@
 package app.redacted.reader.reader
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,13 +15,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.redacted.reader.afterTouch
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Rounding
@@ -79,7 +76,7 @@ internal fun MainButton(
     ink: Color = MaterialTheme.colorScheme.onPrimary,
 ) = Row(
     modifier.heightIn(min = 48.dp).clip(Rounding.Piece).background(ground)
-        .clickable(role = Role.Button, onClick = afterTouch(onClick)).padding(horizontal = 16.dp, vertical = 8.dp),
+        .buttonPress(ink, onClick).padding(horizontal = 16.dp, vertical = 8.dp),
     Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     Alignment.CenterVertically,
 ) {

@@ -78,7 +78,7 @@ internal fun StandbyScreen(onActivate: () -> Unit, still: Boolean = !ValueAnimat
         Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(ViewerGround)
             .clickable(
                 touches,
-                ripple(),
+                ripple(color = TerminalBright),
                 onClickLabel = stringResource(R.string.activate),
                 role = Role.Button,
                 onClick = afterTouch(onActivate),

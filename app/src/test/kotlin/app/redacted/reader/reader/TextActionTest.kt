@@ -14,9 +14,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -28,8 +30,11 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.ColorUtils
 import app.redacted.reader.ScreenTest
 import app.redacted.reader.designsystem.Glyphs
+import app.redacted.reader.designsystem.HazardBlack
+import app.redacted.reader.designsystem.HazardYellow
 import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.model.Article
 import app.redacted.reader.model.Block
@@ -219,5 +224,37 @@ class TextActionTest : ScreenTest() {
             screen.mainClock.advanceTimeBy(160)
             assertEquals(button, before + 1, done)
         }
+    }
+
+    @Test
+    fun `a filled button and a key on the glass light up over their whole shape, for a quick tap too`() {
+        screen.setContent {
+            RedactedTheme {
+                Column {
+                    MainButton("Log in", {}, ground = HazardYellow, ink = HazardBlack)
+                    MainButton("Access file", {})
+                    TerminalKey("Enter") {}
+                }
+            }
+        }
+        listOf("Log in", "Access file", "Enter").forEach { button ->
+            val node = screen.onNodeWithText(button)
+
+            // Beside the words, inside the corners.
+            fun ground() = node.captureToImage().asAndroidBitmap().let { it.getPixel(it.width / 2, 6) }
+            screen.mainClock.autoAdvance = false
+            val before = ground()
+            node.performClick()
+            screen.mainClock.advanceTimeBy(80)
+            val change = ColorUtils.calculateContrast(ground() or OPAQUE, before or OPAQUE)
+            assertTrue("$button changes by $change", change >= 1.25)
+            screen.mainClock.advanceTimeBy(1000)
+            assertEquals("$button is as it was", before, ground())
+            screen.mainClock.autoAdvance = true
+        }
+    }
+
+    private companion object {
+        const val OPAQUE = 0xFF000000.toInt()
     }
 }

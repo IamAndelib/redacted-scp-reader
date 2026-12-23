@@ -4,7 +4,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,7 +39,6 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -54,7 +52,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
-import app.redacted.reader.afterTouch
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
@@ -199,7 +196,7 @@ internal fun Lamps(refused: Int, tries: Int) {
 /** "[ ENTER ]": a [word] on the glass that does something. */
 @Composable
 internal fun TerminalKey(word: String, onClick: () -> Unit) = Box(
-    Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = afterTouch(onClick)).padding(horizontal = 16.dp),
+    Modifier.heightIn(min = 48.dp).buttonPress(TerminalWords, onClick).padding(horizontal = 16.dp),
     Alignment.Center,
 ) {
     Text(
