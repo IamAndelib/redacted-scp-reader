@@ -7,6 +7,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -16,6 +18,7 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import app.redacted.reader.ScreenTest
 import app.redacted.reader.designsystem.RedactedTheme
@@ -68,7 +71,7 @@ class LoginCardTest : ScreenTest() {
         show(locked)
         screen.onNodeWithContentDescription("Passcode").performTextInput("moth")
         screen.onNodeWithText("Enter").performClick()
-        screen.onNodeWithText("ACCESS DENIED").assertIsDisplayed()
+        screen.onNodeWithText("ACCESS DENIED · 1 OF 3").assertIsDisplayed()
         screen.onAllNodesWithText("The lamp was never lit.").assertCountEquals(0)
         screen.onNodeWithContentDescription("Passcode").performTextReplacement("lamp")
         screen.onNodeWithContentDescription("Passcode").performImeAction()
@@ -79,8 +82,45 @@ class LoginCardTest : ScreenTest() {
         screen.onAllNodesWithText("The lamp was never lit.").assertCountEquals(0)
     }
 
+    private fun attempt(code: String) {
+        screen.onNodeWithContentDescription("Passcode").performTextReplacement(code)
+        screen.onNodeWithText("Enter").performClick()
+    }
+
     @Test
-    fun `a lock can be passed without the code, also when the app doesn't know it`() {
+    fun `a lock can be passed without the code only after three wrong ones`() {
+        show(locked)
+        listOf("ACCESS DENIED · 1 OF 3", "ACCESS DENIED · 2 OF 3", "ACCESS DENIED").forEach {
+            screen.onNodeWithText("Override").assertDoesNotExist()
+            attempt("moth")
+            screen.onNodeWithText(it).assertIsDisplayed()
+        }
+        screen.onNodeWithText("Override").performClick()
+        screen.onNodeWithText("ACCESS OVERRIDDEN").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an empty field is no attempt`() {
+        show(locked)
+        repeat(3) { attempt(" ") }
+        screen.onAllNodesWithText("ACCESS DENIED", substring = true).assertCountEquals(0)
+        screen.onNodeWithText("Override").assertDoesNotExist()
+    }
+
+    @Test
+    fun `only the button answers a touch, and once in only Log out`() {
+        show(loginForm)
+        screen.onNodeWithText("SHEDNET LOGIN").performTouchInput { click() }
+        screen.onNodeWithText("Log in").assertIsDisplayed()
+        screen.onAllNodes(hasClickAction()).assertCountEquals(1)
+        screen.onNodeWithText("Log in").performClick()
+        screen.onNodeWithText("ACCESS GRANTED").performTouchInput { click() }
+        screen.onNodeWithText("The lamp hums at night.").assertIsDisplayed()
+        screen.onAllNodes(hasClickAction()).assertCountEquals(1)
+    }
+
+    @Test
+    fun `a lock the app doesn't know the code of can be passed at once`() {
         show(locked.copy(passcode = Passcode(null)))
         screen.onNodeWithText("Enter").assertDoesNotExist()
         screen.onNodeWithText("Override").performClick()
@@ -99,9 +139,9 @@ class LoginCardTest : ScreenTest() {
             }
         }
         screen.onNodeWithContentDescription("Passcode").performScrollTo().performClick()
-        screen.onNodeWithText("Override").assertIsDisplayed()
+        screen.onNodeWithText("Enter").assertIsDisplayed()
         screen.onNodeWithContentDescription("Passcode").performTextInput("moth")
         screen.onNodeWithContentDescription("Passcode").performImeAction()
-        screen.onNodeWithText("ACCESS DENIED").assertIsDisplayed()
+        screen.onNodeWithText("ACCESS DENIED · 1 OF 3").assertIsDisplayed()
     }
 }

@@ -53,7 +53,6 @@ import app.redacted.reader.model.Block
 import app.redacted.reader.model.asksLogin
 import app.redacted.reader.model.foldContents
 import app.redacted.reader.model.foldTitle
-import app.redacted.reader.model.warns
 
 /** Whether the fold being drawn is opened out as rows of the page's list (see [pageRows]): then it draws its heading alone. */
 internal val LocalFlatFold = compositionLocalOf { false }
@@ -67,8 +66,8 @@ internal fun Fold(fold: Block.Collapsible, actions: BlockActions, modifier: Modi
     val path = LocalPath.current
     val open = folds.isOpen(path)
     val label = foldTitle((if (open) fold.hideLabel else fold.showLabel).ifBlank { stringResource(R.string.fold_unnamed) })
-    val warns = remember(fold) { fold.warns }
-    FoldCard(label, holds(fold.blocks, warns), warns, open, { folds.turn(path) }, modifier) {
+    val kind = remember(fold) { fold.kind }
+    FoldCard(label, holds(fold.blocks, kind == FoldKind.WARNING), kind, open, { folds.turn(path) }, modifier) {
         BlockColumn(fold.blocks, actions)
     }
 }
@@ -78,19 +77,20 @@ internal fun Fold(fold: Block.Collapsible, actions: BlockActions, modifier: Modi
 internal fun FoldCard(
     label: String,
     holds: String,
-    warns: Boolean,
+    kind: FoldKind,
     open: Boolean,
     onTurn: () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val warns = kind == FoldKind.WARNING
     val ink = if (warns) warningInk() else colors.primary
-    FoldShell(warns, open, onTurn, modifier, {
+    FoldShell(kind, open, onTurn, modifier, {
         Row(
             Modifier.fillMaxWidth()
                 .heightIn(min = 56.dp)
-                .padding(start = FoldIndent, end = FoldEndIndent, top = 10.dp, bottom = 10.dp),
+                .padding(start = kind.start, end = kind.end, top = 10.dp, bottom = 10.dp),
             Arrangement.spacedBy(12.dp),
             Alignment.CenterVertically,
         ) {
@@ -131,7 +131,7 @@ internal fun FoldCard(
  */
 @Composable
 internal fun FoldShell(
-    warns: Boolean,
+    kind: FoldKind,
     open: Boolean,
     onTurn: (() -> Unit)?,
     modifier: Modifier,
@@ -140,13 +140,13 @@ internal fun FoldShell(
 ) {
     val flat = LocalFlatFold.current
     val state = stringResource(if (open) R.string.fold_open else R.string.fold_closed)
-    val ground = foldGround(warns)
+    val ground = foldGround(kind)
     val band = MaterialTheme.colorScheme.outline
     Column(
         modifier.fillMaxWidth()
             .clip(if (open && flat) FoldTop else FoldShape)
             .background(ground)
-            .drawBehind { foldBand(warns, band, 0f, size.width) },
+            .drawBehind { foldBand(kind, band, 0f, size.width) },
     ) {
         val touch = if (onTurn ==
             null
@@ -158,27 +158,25 @@ internal fun FoldShell(
         Box(touch) { heading() }
         if (open && !flat) {
             CompositionLocalProvider(LocalFlatFold provides false, LocalGround provides ground) {
-                Box(Modifier.padding(start = FoldIndent, end = FoldEndIndent, top = 4.dp, bottom = 16.dp)) { content() }
+                Box(Modifier.padding(start = kind.start, end = kind.end, top = 4.dp, bottom = 16.dp)) { content() }
             }
         }
     }
 }
 
-/** Where a fold's text starts, from the card's edge: after the band. */
-internal val FoldIndent = 24.dp
-
-/** The room at the other side of a fold's card. */
-internal val FoldEndIndent = 12.dp
-
 private val FoldShape = RoundedCornerShape(8.dp)
 private val FoldTop = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp)
 private val FoldBottom = RoundedCornerShape(bottomStart = 8.dp, bottomEnd = 8.dp)
 
-/** The band of a fold's card from [left], [width] wide: plain, or striped when the fold warns. */
-private fun DrawScope.foldBand(warns: Boolean, band: Color, left: Float, width: Float) {
+/** The band of a fold's card from [left], [width] wide: plain, striped when the fold warns, none where a login is asked for. */
+private fun DrawScope.foldBand(kind: FoldKind, band: Color, left: Float, width: Float) {
     val wide = 8.dp.toPx()
     val x = if (layoutDirection == LayoutDirection.Ltr) left else left + width - wide
-    if (warns) hazard(x, wide) else drawRect(band, Offset(x, 0f), Size(wide, size.height))
+    when (kind) {
+        FoldKind.PLAIN -> drawRect(band, Offset(x, 0f), Size(wide, size.height))
+        FoldKind.WARNING -> hazard(x, wide)
+        FoldKind.ACCESS -> Unit
+    }
 }
 
 /**
@@ -189,27 +187,27 @@ private fun DrawScope.foldBand(warns: Boolean, band: Color, left: Float, width: 
 @Composable
 internal fun Modifier.foldFrames(frames: List<FoldFrame>, closing: Boolean = false): Modifier {
     if (frames.isEmpty()) return this
-    val plain = foldGround(warns = false)
-    val warning = foldGround(warns = true)
+    val grounds = frames.map { foldGround(it.kind) }
     val band = MaterialTheme.colorScheme.outline
     return drawBehind {
         frames.forEachIndexed { depth, frame ->
-            val start = FoldIndent.toPx() * depth
-            val end = FoldEndIndent.toPx() * depth
+            val around = frames.take(depth)
+            val start = around.start().toPx()
+            val end = around.end().toPx()
             val left = if (layoutDirection == LayoutDirection.Ltr) start else end
             val width = size.width - start - end
-            val ground = if (frame.warns) warning else plain
+            val ground = grounds[depth]
             if (closing && depth == frames.lastIndex) {
                 val outline = FoldBottom.createOutline(Size(width, size.height), layoutDirection, this)
                 translate(left = left) {
                     clipPath(androidx.compose.ui.graphics.Path().apply { addOutline(outline) }) {
                         drawRect(ground, size = Size(width, size.height))
-                        foldBand(frame.warns, band, 0f, width)
+                        foldBand(frame.kind, band, 0f, width)
                     }
                 }
             } else {
                 drawRect(ground, Offset(left, 0f), Size(width, size.height))
-                foldBand(frame.warns, band, left, width)
+                foldBand(frame.kind, band, left, width)
             }
         }
     }

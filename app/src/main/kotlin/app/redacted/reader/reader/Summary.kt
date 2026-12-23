@@ -55,6 +55,7 @@ import app.redacted.reader.model.ArticleFlag
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.ClassLabel
 import app.redacted.reader.model.ObjectClass
+import app.redacted.reader.model.beforeLocks
 import app.redacted.reader.model.outline
 import app.redacted.reader.model.pictures
 import app.redacted.reader.model.siteOf
@@ -116,7 +117,13 @@ internal fun Summary(article: Article, revised: Boolean, copyFrom: Long?, modifi
 @Composable
 private fun ContentWarning(article: Article) {
     val adult = ArticleFlag.ADULT in article.flags
-    if (!adult && article.contentWarnings.isEmpty() && ArticleFlag.WARNED !in article.flags) return
+    val warning = when {
+        article.contentWarnings.isNotEmpty() -> article.contentWarnings.joinToString(" · ")
+        ArticleFlag.WARNED in article.flags -> stringResource(R.string.content_warning_inside)
+        ArticleFlag.OBSCURES in article.flags -> stringResource(R.string.obscured_pictures)
+        else -> null
+    }
+    if (!adult && warning == null) return
     DashedLine()
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         val style = TextStyle(PaperWarning, 13.sp, FontWeight.SemiBold, fontFamily = FactFont, lineHeight = 20.sp, letterSpacing = 0.6.sp)
@@ -134,18 +141,16 @@ private fun ContentWarning(article: Article) {
                 )
             }
         }
-        if (article.contentWarnings.isNotEmpty()) {
-            Fact(article.contentWarnings.joinToString(" · "))
-        } else if (ArticleFlag.WARNED in article.flags) {
-            Fact(stringResource(R.string.content_warning_inside))
-        }
+        warning?.let { Fact(it) }
     }
 }
 
 @Composable
 private fun InThisFile(article: Article) {
-    val sections = remember(article) { outline(article.blocks).size }
-    val pictures = remember(article) { pictures(article.blocks).size }
+    // What stands behind a lock isn't given away here either.
+    val known = remember(article) { article.blocks.beforeLocks { false } }
+    val sections = remember(known) { outline(known).size }
+    val pictures = remember(known) { pictures(known).size }
     val parts = remember(article) { article.blocks.filterIsInstance<Block.Part>() }
     if (sections > 0 || pictures > 0 || parts.isNotEmpty()) {
         DashedLine()

@@ -33,7 +33,7 @@ class PageRowsTest {
     @Test
     fun `a fold that warns says so to every row inside it`() {
         val rows = pageRows(page) { true }
-        assertEquals(listOf(true), rows.first { it.path == listOf(1, 0) }.frames.map { it.warns })
+        assertEquals(listOf(FoldKind.WARNING), rows.first { it.path == listOf(1, 0) }.frames.map { it.kind })
     }
 
     @Test

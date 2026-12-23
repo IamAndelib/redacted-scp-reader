@@ -108,7 +108,8 @@ internal fun ArticleView(
     val bar = remember(article) { article.acs?.takeIf { classBars(article.blocks).isEmpty() } }
     // What stands above the first block: the class bar and the name.
     val titles = listOf(bar != null, named).count { it }
-    val sections = remember(article) { outline(article.blocks) }
+    val known = known(article, folds)
+    val sections = remember(known) { outline(known.blocks) }
     // An open fold's blocks are rows of their own: the list holds rows, the article blocks.
     val rows by remember(article, folds) { derivedStateOf { pageRows(article.blocks) { folds.isOpen(it) } } }
     val place = rememberReadingPlace(type = Triple(settings.textSize, density.density, density.fontScale)) {
@@ -203,9 +204,9 @@ internal fun ArticleView(
             }
         }
     }
-    val exhibits = remember(article) { Exhibits(fileNumber(article.slug)?.let { "SCP-$it" } ?: article.title, exhibitsOf(article.blocks)) }
+    val exhibits = remember(known) { Exhibits(fileNumber(article.slug)?.let { "SCP-$it" } ?: article.title, exhibitsOf(known.blocks)) }
     Box(Modifier.fillMaxSize()) {
-        CompositionLocalProvider(LocalFolds provides folds, LocalExhibits provides exhibits) {
+        CompositionLocalProvider(LocalFolds provides folds, LocalExhibits provides exhibits, LocalLockedNotes provides known.lockedNotes) {
             LazyColumn(
                 Modifier.fillMaxSize().testTag("article").nestedScroll(reading).onPlaced { top[0] = it.positionInWindow().y }
                     .pointerInput(Unit) {
@@ -346,7 +347,7 @@ internal fun PageRowView(row: PageRow, actions: BlockActions, modifier: Modifier
             LocalPath provides row.path,
             LocalSiblings provides row.siblings,
             LocalFlatFold provides row.flat,
-            LocalGround provides (row.frames.lastOrNull()?.let { foldGround(it.warns) } ?: Color.Unspecified),
+            LocalGround provides (row.frames.lastOrNull()?.let { foldGround(it.kind) } ?: Color.Unspecified),
         ) {
             val gap = if (depth == 0) {
                 ItemGap
@@ -355,7 +356,7 @@ internal fun PageRowView(row: PageRow, actions: BlockActions, modifier: Modifier
             } else {
                 16.dp
             }
-            BlockView(row.block, actions, framed.padding(start = FoldIndent * depth, end = FoldEndIndent * depth, top = gap))
+            BlockView(row.block, actions, framed.padding(start = row.frames.start(), end = row.frames.end(), top = gap))
         }
 
         is FoldEnd -> Box(framed.height(16.dp))

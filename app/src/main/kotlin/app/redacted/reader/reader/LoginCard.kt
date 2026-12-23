@@ -2,6 +2,7 @@ package app.redacted.reader.reader
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -19,12 +20,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
 import app.redacted.reader.designsystem.FactFont
+import app.redacted.reader.designsystem.Glyph
+import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.designsystem.HazardBlack
 import app.redacted.reader.designsystem.HazardYellow
 import app.redacted.reader.designsystem.warningInk
@@ -39,7 +42,7 @@ private const val BLANK = "██████"
 
 /**
  * A fold behind a login the page plays: with the page's form, or in one line where the page has only a label. Nobody types
- * anything, the button is all there is to it.
+ * anything, the button is all there is to it: nothing else on the card answers a touch, and once in, only "Log out" does.
  */
 @Composable
 internal fun LoginFold(fold: Block.Collapsible, actions: BlockActions, modifier: Modifier) {
@@ -52,17 +55,18 @@ internal fun LoginFold(fold: Block.Collapsible, actions: BlockActions, modifier:
     // A form's fold can have a name of its own ("Connect"): then that is what the button says.
     val button = if (form != null && !asks) foldTitle(fold.showLabel) else word
     val title = form?.title.orEmpty().ifBlank { if (asks) foldTitle(fold.showLabel) else word }
-    FoldShell(warns = true, open, { folds.turn(path) }, modifier, {
+    val turn = { folds.turn(path) }
+    FoldShell(FoldKind.ACCESS, open, onTurn = null, modifier, {
         when {
-            open -> LoggedIn(title, stringResource(R.string.access_granted), fold.answer?.let(::foldTitle), form)
-            form != null -> LoginForm(title, form, button)
-            else -> LoginLine(title, holds(fold.blocks, warns = false), button)
+            open -> LoggedIn(title, stringResource(R.string.access_granted), turn, fold.answer?.let(::foldTitle), form)
+            form != null -> LoginForm(title, form, button, turn)
+            else -> LoginLine(title, holds(fold.blocks, warns = false), button, turn)
         }
     }) { BlockColumn(fold.blocks, actions) }
 }
 
 @Composable
-private fun LoginForm(title: String, form: Login, button: String) = Column(LoginInset, Arrangement.spacedBy(12.dp)) {
+private fun LoginForm(title: String, form: Login, button: String, onLogIn: () -> Unit) = Column(LoginInset, Arrangement.spacedBy(12.dp)) {
     LoginTitle(title)
     form.fields.forEach { field ->
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -73,17 +77,17 @@ private fun LoginForm(title: String, form: Login, button: String) = Column(Login
             }
         }
     }
-    LogIn(button, Modifier.fillMaxWidth().heightIn(min = 48.dp))
+    LogIn(button, onLogIn, Modifier.fillMaxWidth())
 }
 
 @Composable
-private fun LoginLine(title: String, holds: String, button: String) =
+private fun LoginLine(title: String, holds: String, button: String, onLogIn: () -> Unit) =
     Row(LoginInset, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
             LoginTitle(title)
             if (holds.isNotEmpty()) QuietLogin(holds)
         }
-        LogIn(button, Modifier.heightIn(min = 40.dp))
+        LogIn(button, onLogIn)
     }
 
 /** The box that something typed stands in. */
@@ -101,18 +105,12 @@ internal fun LoginField(modifier: Modifier = Modifier, content: @Composable BoxS
 
 /** Stamped [granted]; the page's own [answer] stands instead of the title and the stamp: it can be a refusal. */
 @Composable
-internal fun LoggedIn(title: String, granted: String, answer: String? = null, form: Login? = null) =
+internal fun LoggedIn(title: String, granted: String, onLogOut: () -> Unit, answer: String? = null, form: Login? = null) =
     Column(LoginInset, Arrangement.spacedBy(6.dp)) {
         val stamped = answer == null || answer.filter(Char::isLetter).equals(granted.filter(Char::isLetter), ignoreCase = true)
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
             Box(Modifier.weight(1f)) { LoginTitle(if (stamped) title else answer) }
-            Text(
-                stringResource(R.string.log_out),
-                color = warningInk(),
-                fontSize = 13.sp,
-                lineHeight = 19.sp,
-                textDecoration = TextDecoration.Underline,
-            )
+            TextAction(stringResource(R.string.log_out), onLogOut, color = warningInk(), inLine = true)
         }
         form?.names()?.let { QuietLogin(it) }
         if (stamped) Stamp(granted, warningInk(), Modifier.padding(top = 2.dp), small = true)
@@ -122,37 +120,46 @@ internal fun LoggedIn(title: String, granted: String, answer: String? = null, fo
 private fun Login.names(): String? =
     fields.map { it.value.ifEmpty { BLANK } }.filter { it.any(Char::isLetterOrDigit) || hasBars(it) }.joinToString(" · ").ifEmpty { null }
 
-/** Where the whole card answers the touch, this only looks like a button and says what the touch does; else [touch] does. */
+/** The one filled button of a card that asks who the reader is. */
 @Composable
-internal fun LogIn(word: String, modifier: Modifier, touch: Modifier = Modifier) = Box(
-    modifier.clip(RoundedCornerShape(6.dp)).background(HazardYellow).then(touch).padding(horizontal = 16.dp, vertical = 8.dp),
+internal fun LogIn(word: String, onClick: () -> Unit, modifier: Modifier = Modifier) = Box(
+    modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(6.dp)).background(HazardYellow)
+        .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
     Alignment.Center,
 ) {
     Text(word, color = HazardBlack, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
 }
 
 @Composable
-internal fun LoginTitle(text: String) = Text(
-    text.uppercase(),
-    Modifier.spokenAs(text),
-    color = warningInk(),
-    fontFamily = FactFont,
-    fontSize = 13.sp,
-    lineHeight = 19.sp,
-    fontWeight = FontWeight.SemiBold,
-    letterSpacing = 0.4.sp,
-)
+internal fun LoginTitle(text: String) = Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Glyph(Glyphs.LOCK, null, Modifier.padding(top = 2.dp), size = 15.dp, color = warningInk())
+    Text(
+        text.uppercase(),
+        Modifier.spokenAs(text),
+        color = warningInk(),
+        fontFamily = FactFont,
+        fontSize = 13.sp,
+        lineHeight = 19.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = 0.4.sp,
+    )
+}
 
 @Composable
 internal fun QuietLogin(text: String, modifier: Modifier = Modifier) = Text(
     text,
     modifier.spokenAs(text),
     // Mixed beforehand: see-through bars would show where they meet, and so would spaced ones.
-    color = warningInk().copy(alpha = 0.75f).compositeOver(foldGround(warns = true)),
+    color = warningInk().copy(alpha = 0.75f).compositeOver(foldGround(FoldKind.ACCESS)),
     fontFamily = FactFont,
     fontSize = 11.sp,
     lineHeight = 15.sp,
     letterSpacing = if (hasBars(text)) 0.sp else 0.4.sp,
 )
 
-internal val LoginInset = Modifier.fillMaxWidth().padding(start = FoldIndent, end = 16.dp, top = 12.dp, bottom = 14.dp)
+internal val LoginInset = Modifier.fillMaxWidth().padding(
+    start = FoldKind.ACCESS.start,
+    end = FoldKind.ACCESS.end,
+    top = 12.dp,
+    bottom = 14.dp,
+)

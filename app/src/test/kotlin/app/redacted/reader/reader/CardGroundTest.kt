@@ -46,7 +46,7 @@ class CardGroundTest : ScreenTest() {
         screen.setContent {
             val (name, dark, inFold) = look
             RedactedTheme(dark = dark) {
-                val ground = if (inFold) foldGround(warns = false) else MaterialTheme.colorScheme.background
+                val ground = if (inFold) foldGround(FoldKind.PLAIN) else MaterialTheme.colorScheme.background
                 under = ground.toArgb()
                 CompositionLocalProvider(LocalGround provides if (inFold) ground else LocalGround.current) {
                     Column(Modifier.testTag("fold").width(360.dp).background(ground)) { key(look) { BlockView(cards.getValue(name), actions()) } }

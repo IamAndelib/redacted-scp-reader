@@ -1,6 +1,5 @@
 package app.redacted.reader.reader
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -32,7 +31,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -47,7 +45,10 @@ import app.redacted.reader.model.Block
 import app.redacted.reader.model.Passcode
 import kotlinx.coroutines.flow.collectLatest
 
-/** A part of the page behind a [passcode] that is hidden in the story: its reader types it, or passes the lock without. */
+/** After so many wrong codes the lock can be passed without one: it is a puzzle, but nobody is kept out of the story. */
+private const val TRIES = 3
+
+/** A part of the page behind a [passcode] that is hidden in the story: its reader types it, or in the end passes the lock without. */
 @Composable
 internal fun PasscodeFold(fold: Block.Collapsible, passcode: Passcode, actions: BlockActions, modifier: Modifier) {
     val folds = currentFolds()
@@ -59,9 +60,9 @@ internal fun PasscodeFold(fold: Block.Collapsible, passcode: Passcode, actions: 
         known = byCode
         folds.turn(path)
     }
-    FoldShell(warns = true, open, if (open) ({ folds.turn(path) }) else null, modifier, {
+    FoldShell(FoldKind.ACCESS, open, onTurn = null, modifier, {
         if (open) {
-            LoggedIn(title, stringResource(if (known) R.string.access_granted else R.string.access_overridden))
+            LoggedIn(title, stringResource(if (known) R.string.access_granted else R.string.access_overridden), { folds.turn(path) })
         } else {
             Lock(title, passcode, turn)
         }
@@ -96,8 +97,13 @@ private fun Modifier.staysInView(wanted: Boolean): Modifier {
 @Composable
 private fun LockParts(title: String, passcode: Passcode, onOpen: (Boolean) -> Unit) {
     val typed = rememberTextFieldState()
-    var refused by rememberSaveable { mutableStateOf(false) }
-    val enter = { if (passcode.opens(typed.text.toString())) onOpen(true) else refused = true }
+    var refused by rememberSaveable { mutableIntStateOf(0) }
+    val enter = {
+        when {
+            passcode.opens(typed.text.toString()) -> onOpen(true)
+            typed.text.isNotBlank() -> refused++
+        }
+    }
     LoginTitle(title)
     if (passcode.code != null) {
         val hint = stringResource(R.string.passcode)
@@ -120,9 +126,15 @@ private fun LockParts(title: String, passcode: Passcode, onOpen: (Boolean) -> Un
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp), itemVerticalAlignment = Alignment.CenterVertically) {
         if (passcode.code != null) {
-            LogIn(stringResource(R.string.enter), Modifier.heightIn(min = 48.dp), Modifier.clickable(role = Role.Button, onClick = enter))
+            LogIn(stringResource(R.string.enter), enter)
         }
-        TextAction(stringResource(R.string.override_lock), { onOpen(false) }, color = warningInk())
+        if (passcode.code == null || refused >= TRIES) {
+            TextAction(stringResource(R.string.override_lock), { onOpen(false) }, color = warningInk())
+        }
     }
-    if (refused) QuietLogin(stringResource(R.string.access_denied), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    if (refused > 0) {
+        val denied =
+            if (refused < TRIES) stringResource(R.string.access_denied_of, refused, TRIES) else stringResource(R.string.access_denied)
+        QuietLogin(denied, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    }
 }

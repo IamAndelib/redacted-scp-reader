@@ -98,6 +98,7 @@
     <string name="resume">Resume · %1$s left</string>
     <string name="from_the_start">From the start</string>
     <string name="content_warning">CONTENT WARNING</string>
+    <string name="obscured_pictures">Obscured pictures</string>
     <string name="content_warning_inside">Stated inside the file</string>
     <string name="adults">18+</string>
     <string name="adults_spoken">For adults</string>
@@ -117,6 +118,12 @@
     <string name="footnote">FOOTNOTE %1$d</string>
     <string name="class_label">CLASS</string>
     <string name="disruption">Disruption</string>
+    <!-- The level a reader needs, and the word an older header writes beside it, such as "Classified". -->
+    <string name="clearance">Clearance</string>
+    <string name="clearance_level">Level %1$d</string>
+    <string name="access">Access</string>
+    <!-- Read aloud: classes that the header shows struck out. -->
+    <string name="formerly">Formerly: %1$s</string>
     <string name="risk">Risk</string>
     <string name="level_of">%1$s: %2$s, %3$d of 5</string>
     <string name="scale_named">%1$s: %2$s</string>
@@ -243,6 +250,8 @@
     <!-- A picture the page itself hides until a touch. -->
     <string name="obscured">OBSCURED</string>
     <string name="reveal">Reveal</string>
+    <!-- Covers a revealed picture again. -->
+    <string name="obscure">Obscure</string>
     <!-- Two pictures over each other, with a line between them to move. -->
     <string name="compare_said">Two pictures, the line between them moves</string>
     <!-- Pictures that take turns: which one, of how many. -->
@@ -251,6 +260,8 @@
     <string name="next_picture">Next picture</string>
     <string name="always_show">Always show these</string>
     <string name="redacted">redacted</string>
+    <!-- How many footnotes stay hidden while their part of the page is locked. -->
+    <string name="redacted_count">%1$d redacted</string>
     <string name="withheld">SEGMENT WITHHELD</string>
     <plurals name="withheld_many">
         <item quantity="one">%1$d SEGMENT WITHHELD</item>
@@ -264,6 +275,7 @@
     <string name="enter">Enter</string>
     <string name="override_lock">Override</string>
     <string name="access_denied">ACCESS DENIED</string>
+    <string name="access_denied_of">ACCESS DENIED · %1$d OF %2$d</string>
     <string name="access_overridden">ACCESS OVERRIDDEN</string>
     <string name="access_granted">ACCESS GRANTED</string>
     <string name="withheld_why">This portion resists transcription.</string>

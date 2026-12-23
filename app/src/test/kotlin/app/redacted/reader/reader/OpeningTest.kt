@@ -367,6 +367,14 @@ class OpeningTest : ScreenTest() {
     }
 
     @Test
+    fun `a file that covers its pictures says so when it has no words of its own for it`() {
+        state = ReaderState.Shown(Lamp.copy(flags = setOf(ArticleFlag.OBSCURES)))
+        open()
+        screen.onNodeWithText("CONTENT WARNING").assertIsDisplayed()
+        screen.onNodeWithText("Obscured pictures").assertIsDisplayed()
+    }
+
+    @Test
     fun `a warning too long for the summary is announced`() {
         state = ReaderState.Shown(Lamp.copy(flags = setOf(ArticleFlag.WARNED)))
         open()

@@ -33,8 +33,12 @@ import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.Footnote
+import app.redacted.reader.model.Span
 import app.redacted.reader.model.foldContents
 import kotlinx.coroutines.launch
+
+/** In the place of a note whose part of the page is still locked. */
+private val Redacted = listOf(Span.Text("█".repeat(16)))
 
 /** The notes where the page has them, usually at its end, so none is only behind a tap. */
 @Composable
@@ -42,12 +46,14 @@ internal fun FootnoteList(block: Block.Footnotes, actions: BlockActions, modifie
     // A fold of the same family, closed at first: each note also opens on its own from its number.
     val folds = currentFolds()
     val path = LocalPath.current
-    val pictures = remember(block) { foldContents(block.notes.flatMap { it.more }).pictures }
+    val (locked, open) = block.notes.partition { it.number in LocalLockedNotes.current }
+    val pictures = remember(open) { foldContents(open.flatMap { it.more }).pictures }
     val holds = listOfNotNull(
-        pluralStringResource(R.plurals.footnote_count, block.notes.size, block.notes.size),
+        open.size.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.footnote_count, it, it) },
+        locked.size.takeIf { it > 0 }?.let { stringResource(R.string.redacted_count, it) },
         pictures.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.fold_pictures, it, it) },
     ).joinToString(" · ")
-    FoldCard(stringResource(R.string.footnotes_title), holds, warns = false, open = folds.isOpen(path), onTurn = {
+    FoldCard(stringResource(R.string.footnotes_title), holds, FoldKind.PLAIN, open = folds.isOpen(path), onTurn = {
         folds.turn(path)
     }, modifier = modifier) {
         FootnoteNotes(block, actions)
@@ -60,9 +66,10 @@ private fun FootnoteNotes(block: Block.Footnotes, actions: BlockActions) {
         block.notes.forEach { note ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("${note.number}.", Modifier.widthIn(min = 22.dp), fontFamily = FactFont, fontSize = 14.sp, lineHeight = 26.sp)
+                val locked = note.number in LocalLockedNotes.current
                 Column {
-                    SpanText(note.spans, actions, style = BookText.copy(fontSize = 16.sp, lineHeight = 26.sp))
-                    More(note, actions)
+                    SpanText(if (locked) Redacted else note.spans, actions, style = BookText.copy(fontSize = 16.sp, lineHeight = 26.sp))
+                    if (!locked) More(note, actions)
                 }
             }
         }
