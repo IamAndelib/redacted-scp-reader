@@ -48,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
+import app.redacted.reader.afterTouch
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
@@ -75,7 +76,13 @@ internal fun StandbyScreen(onActivate: () -> Unit, still: Boolean = !ValueAnimat
     val roll = light?.animateFloat(-BAND, 1f, infiniteRepeatable(tween(ROLL_MS, easing = LinearEasing)), "roll")
     Box(
         Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(ViewerGround)
-            .clickable(touches, ripple(), onClickLabel = stringResource(R.string.activate), role = Role.Button, onClick = onActivate)
+            .clickable(
+                touches,
+                ripple(),
+                onClickLabel = stringResource(R.string.activate),
+                role = Role.Button,
+                onClick = afterTouch(onActivate),
+            )
             .padding(7.dp).clip(Rounding.Tube).border(1.dp, HazardYellow.copy(alpha = 0.2f), Rounding.Tube).drawBehind {
                 tube(roll?.value)
             },

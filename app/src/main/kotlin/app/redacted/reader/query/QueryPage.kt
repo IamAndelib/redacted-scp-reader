@@ -137,7 +137,7 @@ private fun LazyGridScope.lastQueries(queries: List<String>, field: TextFieldSta
     wide {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { ShelfHeading(stringResource(R.string.last_queries)) }
-            TextAction(stringResource(R.string.clear_all), afterTouch(actions.onForgetAll))
+            TextAction(stringResource(R.string.clear_all), actions.onForgetAll)
         }
     }
     items(queries, key = { it }) { query -> LastQuery(query, { field.setTextAndPlaceCursorAtEnd(query) }, { actions.onForget(query) }) }

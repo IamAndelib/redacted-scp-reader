@@ -22,6 +22,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
+import app.redacted.reader.afterTouch
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.litLink
 import kotlin.math.max
@@ -35,6 +36,7 @@ internal const val TEXT_ACTION = "text-action"
  * other words (a provenance value, a picture's line), it takes the room of its words only, so they line up with the
  * words beside, above and below; its touch area reaches past them. [centred], in a card that centres its words, the
  * action's own words are in the middle and the [glyph] hangs beside them.
+ * It acts a moment after the touch, as every shared button does: the light is seen even where the words go with it.
  */
 @Composable
 internal fun TextAction(
@@ -55,7 +57,7 @@ internal fun TextAction(
         modifier
             .then(if (inLine) Modifier.wordsRoom(words) else Modifier)
             .heightIn(min = 48.dp)
-            .clickable(touches, indication = null, role = Role.Button, onClick = onClick)
+            .clickable(touches, indication = null, role = Role.Button, onClick = afterTouch(onClick))
             .then(if (inLine) Modifier.wordsHigh(words) else Modifier)
             .padding(horizontal = LINK_SIDE),
         Arrangement.spacedBy(8.dp),

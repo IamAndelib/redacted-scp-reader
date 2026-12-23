@@ -20,7 +20,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.redacted.reader.R
-import app.redacted.reader.afterTouch
 import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.model.Block
 import kotlinx.coroutines.launch
@@ -73,7 +72,7 @@ internal fun ColumnTab(blocks: List<Block>, actions: BlockActions) {
     if (count <= FIRST_ENTRIES) return
     TextAction(
         if (all) stringResource(R.string.show_less) else stringResource(R.string.show_all, count),
-        afterTouch {
+        {
             if (all) {
                 // Back to the list's start first: closed under the reader's eyes, it would leave them far below it.
                 scope.launch {

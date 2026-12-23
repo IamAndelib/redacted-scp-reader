@@ -134,7 +134,7 @@ internal fun ShowAll(name: String, onAll: () -> Unit) {
     val said = stringResource(R.string.show_whole_of, name)
     TextAction(
         stringResource(R.string.show_whole),
-        afterTouch(onAll),
+        onAll,
         Modifier.semantics {
             contentDescription = said
         },

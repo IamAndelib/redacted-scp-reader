@@ -191,4 +191,31 @@ class TextActionTest : ScreenTest() {
         screen.mainClock.advanceTimeBy(1000)
         assertEquals(listOf(before, before), listOf(lit(0), lit(1)))
     }
+
+    @Test
+    fun `every kind of button shows its touch before it acts, since it may be gone after`() {
+        var done = 0
+        val act = {
+            done++
+            Unit
+        }
+        screen.setContent {
+            RedactedTheme {
+                Column {
+                    TextAction("Log out", act)
+                    MainButton("Log in", act)
+                    TerminalKey("Override", act)
+                    StandbyScreen(act, still = true)
+                }
+            }
+        }
+        screen.mainClock.autoAdvance = false
+        listOf("Log out", "Log in", "Override", "STANDBY").forEachIndexed { before, button ->
+            screen.onNodeWithText(button).performClick()
+            screen.mainClock.advanceTimeBy(64)
+            assertEquals("$button lights up first", before, done)
+            screen.mainClock.advanceTimeBy(160)
+            assertEquals(button, before + 1, done)
+        }
+    }
 }
