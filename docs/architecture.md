@@ -21,6 +21,13 @@ the blocks. This is what lets the reader change fonts and colors, split text int
 - The page's own CSS (the `css` package of `core:parser`) is applied first, as a phone's browser shows the page before
   anyone touches it: what it hides is left out, the words its `::before` and `::after` write are read, and what a touch
   shows is offered from the original. A box of a kind the parser doesn't know shows what is in it.
+- A file the wiki gives in several parts (`/offset/1`, …) is put together (`PartedFile`). A page that offers a choice, or the
+  same words in another look, stays apart. A part that didn't come is said to be missing, with a way to ask again.
+- Text that the page shows when a link in it is followed (CSS `:target`) becomes a fold under that link, or tabs when a menu
+  swaps the whole page (`LinkedParts`).
+- What an author's own frame holds is read like the page when it runs no script (`FramedPages` fetches it). With one it is a
+  `Block.Live`: it runs only after a touch, in a locked-down web view that loads from nothing but the wiki's servers
+  (`LiveProgram`).
 - Articles are stored as JSON (`ArticleJson`). An older app reads a block type it doesn't know as `Unsupported`, so new
   types can be added without breaking installed apps.
 - An article keeps its credits, source and license with it, because showing them is a condition of using it.
@@ -65,6 +72,7 @@ the old one and then put in its place (`replaceSafely`), so a stop halfway or a 
   class of each number, from the tags of the wiki's pages, so folders have their color without fetching ten thousand pages.
   `authors.tsv` names the authors of pages that don't: from the wiki's own list (`attribution-metadata`), else the account that
   created the page, which is the wiki's rule. Titles and texts are never shipped.
+- **The files of 001 and the jokes** come from the wiki's own lists of them, kept the same way (`KeptList`, `ListForms`).
 - **The search** (`FileSearch`) runs on the phone over numbers and titles, so nobody learns what is searched for.
 - **What was opened and searched for** (`ReadingRecord`) stays on the phone, outside Android's backup.
 
