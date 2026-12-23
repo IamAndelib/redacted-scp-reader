@@ -23,8 +23,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.redacted.reader.R
+import app.redacted.reader.WebPage
 import app.redacted.reader.archive.LocalStacks
+import app.redacted.reader.model.Block
 import app.redacted.reader.model.fileName
+import app.redacted.reader.model.framedSounds
 import app.redacted.reader.model.pageName
 import app.redacted.reader.model.pageWith
 import app.redacted.reader.model.sourceUrl
@@ -42,8 +45,8 @@ fun ReaderScreen(
     /** Opens another file, at its [summary] when there is a choice to make: to go on in it, or to start again. */
     onOpen: (slug: String, summary: Boolean) -> Unit,
     onSite: () -> Unit,
-    /** Opens a page of the web inside the app, under [title]; at [hint] when it is the original of a withheld part, one of [hints]. */
-    onWeb: (url: String, title: String, hint: String?, hints: List<String>) -> Unit,
+    /** Opens a page of the web inside the app. */
+    onWeb: (WebPage) -> Unit,
     /** Opens a video in the viewing room; the last two are the original's address and title, for a feed that can't play in apps. */
     onFootage: (site: String, id: String, name: String, original: String, title: String) -> Unit = { _, _, _, _, _ -> },
 ) {
@@ -78,11 +81,11 @@ fun ReaderScreen(
                     onBack,
                     viewModel::load,
                     viewModel::refer,
-                    { url -> onWeb(url, pageName(url), null, emptyList()) },
+                    { url -> onWeb(WebPage(url, pageName(url))) },
                     onSite,
                     onOriginal = { hint ->
-                        val page = pageWith(hint, (state as? ReaderState.Shown)?.article?.blocks.orEmpty())
-                        onWeb(sourceUrl(slug, page.part), original.format(fileName(slug)), hint, page.withheld)
+                        val blocks = (state as? ReaderState.Shown)?.article?.blocks.orEmpty()
+                        onWeb(originalAt(hint, slug, blocks, original.format(fileName(slug))))
                     },
                     onVideo = { video, name -> onFootage(video.site, video.id, name, sourceUrl(slug), original.format(fileName(slug))) },
                     onRetrieve = {
@@ -115,4 +118,11 @@ private fun Modifier.growFrom(start: () -> Rect, grown: () -> Float) = drawWithC
     if (part >= 1f) return@drawWithContent drawContent()
     val now = lerp(start(), size.toRect(), part)
     clipRect(now.left, now.top, now.right, now.bottom) { this@drawWithContent.drawContent() }
+}
+
+/** The original of the file [slug], opened at the withheld part [hint]. */
+private fun originalAt(hint: String?, slug: String, blocks: List<Block>, title: String): WebPage {
+    val page = pageWith(hint, blocks)
+    val sounds = framedSounds(blocks)
+    return WebPage(sourceUrl(slug, page.part), title, hint, page.withheld, sounds.map { it.url }, sounds.map { it.frame })
 }

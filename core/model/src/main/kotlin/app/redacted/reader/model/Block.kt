@@ -77,10 +77,10 @@ sealed interface Block {
         }
     }
 
-    /** A sound the page plays in a player of its own. */
+    /** A sound the page plays in a player of its own, which stands in the page's frame with the address [frame]. */
     @Serializable
     @SerialName("sound")
-    data class Sound(val url: String) : Block
+    data class Sound(val url: String, val frame: String) : Block
 
     /** A newspaper cutting: the paper's name, a line under it, the dateline between rules, headlines, and its story. */
     @Serializable

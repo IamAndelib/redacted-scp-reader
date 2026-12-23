@@ -55,6 +55,19 @@ class OriginalPageTest {
     }
 
     @Test
+    fun `what isn't the part goes before the page's own styles, which may insist on showing it`() {
+        val script = partScript("x", "L", "#000000", alone = true, ground = "#000000")
+        assertTrue("setProperty('display', how, 'important')" in script)
+        assertFalse(".style.display" in script)
+    }
+
+    @Test
+    fun `the label stands above a row of things, not in it`() {
+        val script = partScript("x", "L", "#000000", alone = false, ground = "#000000")
+        assertTrue(script.indexOf("/flex|grid/") in 1..<script.indexOf("spot.parentNode.insertBefore(tag, spot)"))
+    }
+
+    @Test
     fun `each time, what the last time did is undone first, so switching needs no new page`() {
         val script = partScript("x", "L", "#000000", alone = true, ground = "#000000")
         val undo = script.indexOf("data-rd-kept")

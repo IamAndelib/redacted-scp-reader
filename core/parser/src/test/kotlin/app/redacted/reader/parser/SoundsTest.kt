@@ -29,7 +29,13 @@ class SoundsTest {
     fun `a frame with more than a player is not only a sound`() {
         listOf("<p>The lamp answers.</p>", "<img src=\"lamp.png\">", plain(hum), "<button></button>").forEach { assertNull(it, soundIn(plain(hum, it))) }
         assertNull(soundIn("<html><body><script>play()</script></body></html>"))
-        assertNull(soundIn(plain("hum.exe")))
+        assertNull(soundIn(plain("")))
+    }
+
+    @Test
+    fun `what a player plays is a sound, whatever its name ends with`() {
+        assertEquals("https://sounds.example.org/night.mpga", soundIn(plain("http://sounds.example.org/night.mpga")))
+        assertEquals("https://sounds.example.org/files/Night", soundIn(plain("https://sounds.example.org/files/Night")))
     }
 
     @Test
@@ -41,7 +47,7 @@ class SoundsTest {
         val known = withSounds(page, mapOf(address to odd))
         assertEquals(mapOf(address to odd), knownSounds(known))
         assertEquals(known, withSounds(known, mapOf(address to "another")))
-        assertEquals(Block.Sound(odd), WikidotParser().parse(known).first())
+        assertEquals(Block.Sound(odd, address), WikidotParser().parse(known).first())
     }
 
     @Test

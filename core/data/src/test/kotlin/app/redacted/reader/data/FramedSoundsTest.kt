@@ -84,6 +84,34 @@ class FramedSoundsTest {
     }
 
     @Test
+    fun `a page that was on the phone before has its sound at once, and is as old as it was`() = runBlocking {
+        val kept = KeptPages({ File(phone.root, "pages") }, { now })
+        kept.write("scp-173", "scp-173", withFrame)
+        val time = kept.read("scp-173")!!.time
+        now += DAY
+        assertEquals(hum, repository().ready().sounds)
+        assertEquals(listOf(FRAME), asked)
+        assertEquals(time, kept.read("scp-173")!!.time)
+        assertEquals(hum, offline().ready().sounds)
+    }
+
+    @Test
+    fun `a sound that didn't come is asked for again when the file is opened again`() = runBlocking {
+        pages -= FRAME
+        val address = wiki.url("/").toString()
+        repository(address).ready()
+        pages[FRAME] = player
+        assertEquals(hum, repository(address).ready().sounds)
+    }
+
+    @Test
+    fun `a frame that holds something else is looked into once`() = runBlocking {
+        pages[FRAME] = "<html><body><p>The lamp answers.</p></body></html>"
+        repeat(2) { assertEquals(emptyList<String>(), repository().ready().sounds) }
+        assertEquals(listOf("/scp-173", FRAME), asked)
+    }
+
+    @Test
     fun `a sound that is known is not asked for again, nor lost`() = runBlocking {
         repository().ready()
         pages -= FRAME

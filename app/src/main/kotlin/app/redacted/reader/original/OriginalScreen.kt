@@ -50,6 +50,7 @@ import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.designsystem.HazardYellow
 import app.redacted.reader.designsystem.ReadingRoomGround
 import app.redacted.reader.designsystem.css
+import app.redacted.reader.model.Block
 import app.redacted.reader.model.Footnote
 import app.redacted.reader.model.Span
 import app.redacted.reader.model.siteOf
@@ -82,7 +83,7 @@ private suspend fun WebView.ask(script: String): String = suspendCancellableCoro
  * A page of the web inside the app, so reading is never broken by a jump to the browser: the original of a file, or any
  * page a link leads to. Opened at a withheld part ([hint], one of the file's [hints]), it shows that part alone first
  * (Fragment), or the whole page at it (Source); ‹ › go through the file's withheld parts. A link to another file opens
- * it in the reader ([onFile]); [onShown] tells of every page that came up; ✕ and back return to where the reader was.
+ * it in the reader ([onFile]); the file's [sounds] play in plain players; [onShown] tells of every page that came up; ✕ and back return to where the reader was.
  */
 @Composable
 fun OriginalScreen(
@@ -90,6 +91,7 @@ fun OriginalScreen(
     title: String,
     hint: String?,
     hints: List<String>,
+    sounds: List<Block.Sound> = emptyList(),
     onFile: (String) -> Unit,
     onShown: (url: String) -> Unit = {},
     onClose: () -> Unit,
@@ -180,6 +182,7 @@ fun OriginalScreen(
                                 lockDown()
                                 webViewClient = PageGuard(
                                     url,
+                                    touches = playersScript(sounds) + PAGE_TOUCHES,
                                     onPage = { here, done ->
                                         onOriginal = here
                                         ready = here && done

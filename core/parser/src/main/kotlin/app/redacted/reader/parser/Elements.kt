@@ -20,7 +20,7 @@ internal fun Element.style(property: String): String? = attr("style")
 
 /** What a frame shows: a sound that was found in it, a video, or something the reader can't draw. */
 internal fun framed(frame: Element): Block =
-    frame.attr(SOUND).ifEmpty { null }?.let { Block.Sound(it) } ?: video(frame.attr("src")) ?: withheld(frame)
+    frame.attr(SOUND).ifEmpty { null }?.let { Block.Sound(it, frame.attr("src")) } ?: video(frame.attr("src")) ?: withheld(frame)
 
 /** A video of YouTube or Vimeo, from the address of the frame the page shows it in. */
 internal fun video(src: String): Block.Video? {

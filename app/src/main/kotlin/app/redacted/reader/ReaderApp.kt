@@ -19,6 +19,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import app.redacted.reader.model.Block
 import app.redacted.reader.model.pageName
 import app.redacted.reader.original.OriginalScreen
 import app.redacted.reader.original.OutsideViewModel
@@ -73,7 +74,15 @@ private fun ReadFile.place(): Rect? = from.takeIf { it.size == 4 }?.let { (left,
  * A page of the web, inside the app: a file's original, opened at [hint] among its withheld parts [hints], or wherever a
  * link leads.
  */
-@Serializable data class WebPage(val url: String, val title: String, val hint: String? = null, val hints: List<String> = emptyList())
+@Serializable data class WebPage(
+    val url: String,
+    val title: String,
+    val hint: String? = null,
+    val hints: List<String> = emptyList(),
+    /** The file's sounds, and in the same order the frames of the original they stand in. */
+    val sounds: List<String> = emptyList(),
+    val frames: List<String> = emptyList(),
+)
 
 private const val STAGE = "stage"
 
@@ -126,9 +135,7 @@ fun ReaderApp() {
                             onBack = { navController.back(entry) },
                             onOpen = { slug, summary -> navController.go(entry, ReadFile(slug, summary)) },
                             onSite = { if (entry.isOnScreen()) navController.popBackStack(Tabs, inclusive = false) },
-                            onWeb = { url, title, hint, hints ->
-                                navController.go(entry, WebPage(url, title, hint, hints))
-                            },
+                            onWeb = { navController.go(entry, it) },
                             onFootage = { site, id, name, original, title ->
                                 navController.go(entry, Footage(site, id, name, original, title))
                             },
@@ -162,6 +169,7 @@ fun ReaderApp() {
                     page.title,
                     page.hint,
                     page.hints,
+                    page.sounds.zip(page.frames, Block::Sound),
                     onFile = { navController.go(entry, ReadFile(it)) },
                     onShown = outside::shown,
                     onClose = { navController.back(entry) },

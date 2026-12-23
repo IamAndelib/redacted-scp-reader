@@ -27,6 +27,12 @@ class PartsTest {
     }
 
     @Test
+    fun `finds the sounds of every part, also inside a quote`() {
+        val (hum, knock) = listOf("hum", "knock").map { Block.Sound("https://sounds.example.org/$it.mp3", "/scp-0000/html/$it") }
+        assertEquals(listOf(hum, knock), framedSounds(listOf(words("a"), hum, Block.Part(2, 2), Block.Quote(listOf(knock)))))
+    }
+
+    @Test
     fun `reads which part a link leads to`() {
         assertEquals(2, partLinked("/scp-0000/offset/2", "scp-0000"))
         assertEquals(0, partLinked("http://www.scpwiki.com/SCP-0000/offset/0", "scp-0000"))

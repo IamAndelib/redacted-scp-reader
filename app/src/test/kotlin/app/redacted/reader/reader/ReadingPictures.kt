@@ -241,7 +241,7 @@ class ReadingPictures : Screenshots() {
     @Test
     fun sound() = listOf(1f to "sound", 2f to "sound-200").forEach { (scale, name) ->
         screenshot(name, fontScale = scale) {
-            Page(listOf(text("The tape was copied."), Block.Sound("https://sounds.example.org/night-watch.mp3"), text("It ends here.")))
+            Page(listOf(text("The tape was copied."), Block.Sound("https://sounds.example.org/night-watch.mp3", "/scp-0000/html/1"), text("It ends here.")))
         }
     }
 

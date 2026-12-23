@@ -20,6 +20,8 @@ import java.io.ByteArrayInputStream
  */
 internal class PageGuard(
     private val start: String,
+    /** What the app changes in every page, run as it shows and again when it is all there. */
+    private val touches: String,
     private val onPage: (here: Boolean, done: Boolean) -> Unit,
     private val onFile: (String) -> Unit,
     private val onFailed: () -> Unit,
@@ -70,13 +72,13 @@ internal class PageGuard(
     }
 
     // Before the cover lifts: the page shows fitted from the start.
-    override fun onPageCommitVisible(view: WebView, url: String) = view.evaluateJavascript(PAGE_TOUCHES, null)
+    override fun onPageCommitVisible(view: WebView, url: String) = view.evaluateJavascript(touches, null)
 
     // Again, for anything the page added after it showed.
     override fun onPageFinished(view: WebView, url: String) {
         onPage(isStart(url) && onWiki, true)
         if (!isMissing) onShown(url)
-        view.evaluateJavascript(PAGE_TOUCHES, null)
+        view.evaluateJavascript(touches, null)
     }
 
     // Unanswered, a crashed page takes the whole app with it.

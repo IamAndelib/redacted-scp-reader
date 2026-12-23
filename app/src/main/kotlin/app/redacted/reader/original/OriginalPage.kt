@@ -44,6 +44,8 @@ function (hint, label, color, alone, ground) {
   var tags = document.querySelectorAll('[data-rd-tag]');
   for (var t = 0; t < tags.length; t++) tags[t].remove();
   var keep = function (e) { if (!e.hasAttribute('data-rd-kept')) e.setAttribute('data-rd-kept', e.getAttribute('style') || ''); };
+  // Before the page's own styles: some themes insist on showing their footer or title.
+  var show = function (e, how) { keep(e); e.style.setProperty('display', how, 'important'); };
   var root = document.querySelector('#page-content') || document.body;
   var words = function (e) { return (e.textContent || '').replace(/\s+/g, ' ').trim(); };
   var found = null;
@@ -60,10 +62,10 @@ function (hint, label, color, alone, ground) {
     if (a.classList.contains('collapsible-block')) {
       var folded = a.querySelector(':scope > .collapsible-block-folded');
       var unfolded = a.querySelector(':scope > .collapsible-block-unfolded');
-      if (folded) { keep(folded); folded.style.display = 'none'; }
-      if (unfolded) { keep(unfolded); unfolded.style.display = 'block'; }
+      if (folded) show(folded, 'none');
+      if (unfolded) show(unfolded, 'block');
     }
-    if (a.parentElement && a.parentElement.classList.contains('yui-content')) { keep(a); a.style.display = 'block'; }
+    if (a.parentElement && a.parentElement.classList.contains('yui-content')) show(a, 'block');
   }
   keep(found);
   found.style.outline = '3px solid ' + color;
@@ -73,7 +75,7 @@ function (hint, label, color, alone, ground) {
       var parent = p.parentElement;
       for (var c = 0; c < parent.children.length; c++) {
         var other = parent.children[c];
-        if (other !== p && ['SCRIPT', 'STYLE', 'LINK'].indexOf(other.tagName) < 0) { keep(other); other.style.display = 'none'; }
+        if (other !== p && ['SCRIPT', 'STYLE', 'LINK'].indexOf(other.tagName) < 0) show(other, 'none');
       }
       if (parent !== document.body) {
         keep(parent);
@@ -91,7 +93,10 @@ function (hint, label, color, alone, ground) {
     tag.setAttribute('data-rd-tag', '');
     tag.textContent = label;
     tag.style.cssText = 'display:inline-block;background:' + color + ';color:${HazardBlack.css()};font:700 11px monospace;padding:2px 8px;border-radius:4px 4px 0 0;margin-top:16px';
-    found.parentNode.insertBefore(tag, found);
+    // Above a row of things, not in it: there it would push the part aside, off the screen.
+    var spot = found;
+    while (spot.parentElement !== document.body && /flex|grid/.test(getComputedStyle(spot.parentElement).display)) spot = spot.parentElement;
+    spot.parentNode.insertBefore(tag, spot);
     found.scrollIntoView({ block: 'center' });
   }
   return true;
@@ -105,7 +110,7 @@ fun fileToOpen(url: String, start: String): String? {
 }
 
 /** [text] as a string of the script, safe inside a page whatever it holds. */
-private fun quoted(text: String): String = buildString {
+internal fun quoted(text: String): String = buildString {
     append('"')
     for (c in text) {
         when {

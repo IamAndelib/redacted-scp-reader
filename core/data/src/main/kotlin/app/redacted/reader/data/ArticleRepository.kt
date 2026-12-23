@@ -72,7 +72,7 @@ internal class ArticleRepository(
     private val opening = Mutex()
     private val refreshing = Mutex()
     private val recent = Recent()
-    private val sounds = FramedSounds()
+    private val sounds = FramedSounds { frame -> withContext(Dispatchers.IO) { wiki }.frame(frame) }
 
     override suspend fun open(slug: String): ArticleResult =
         onPhone(slug) ?: begin(slug).run { file?.let { completed(slug, it) } ?: problem }
@@ -125,13 +125,19 @@ internal class ArticleRepository(
             ?.copy(revised = withContext(Dispatchers.IO) { pages.isRevised(ready.article.slug) })
     }
 
-    private suspend fun kept(slug: String): PagedFile? =
-        withContext(Dispatchers.IO) { pages.read(slug) }?.let { read(it.slug, listOf(it.html) + it.parts) }
+    private suspend fun kept(slug: String): PagedFile? {
+        val kept = withContext(Dispatchers.IO) { pages.read(slug) } ?: return null
+        val before = listOf(kept.html) + kept.parts
+        // One that was kept while a frame didn't come, or by a version that didn't look into frames.
+        val html = before.map { sounds.bring(it) }
+        if (html != before) withContext(Dispatchers.IO) { pages.complete(kept, html.first(), html.drop(1)) }
+        return read(kept.slug, html)
+    }
 
     private suspend fun ask(slug: String, part: Int = 0): PageResult {
         val wiki = withContext(Dispatchers.IO) { wiki }
         return when (val page = wiki.page(slug, part)) {
-            is PageResult.Page -> page.copy(html = sounds.bring(page.html, wiki))
+            is PageResult.Page -> page.copy(html = sounds.bring(page.html))
             else -> page
         }
     }
@@ -146,7 +152,7 @@ internal class ArticleRepository(
 
     private suspend fun ready(asked: String, file: PagedFile): ArticleResult.Ready = withContext(Dispatchers.Default) {
         ArticleResult.Ready(file.article.named(), version = file.pages.hashCode())
-    }.also { recent.add(asked, it) }
+    }.also { ready -> if (file.pages.all { FramedSounds.unseen(it).isEmpty() }) recent.add(asked, ready) }
 
     /** Naming the author is a condition of using the text, also when the page forgets to. */
     private fun Article.named() = if (credits.isEmpty()) copy(credits = facts.authorsOf(slug)) else this

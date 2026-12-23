@@ -50,6 +50,13 @@ internal class KeptPages(folder: () -> File, private val clock: () -> Long) {
         return isKept
     }
 
+    /** Puts what was found later into the page [old]: it is as old as before. Not when a newer one came in the meantime. */
+    @Synchronized
+    fun complete(old: KeptPage, html: String, parts: List<String>) {
+        if (page(old.slug).lastModified() != old.time) return
+        if (write(old.slug, old.slug, html, parts)) page(old.slug).setLastModified(old.time)
+    }
+
     /** Whether the text changed since the reader last had it. */
     fun isRevised(slug: String): Boolean = revision(slug).exists()
 

@@ -91,7 +91,7 @@ class MediaTest : ScreenTest() {
 
     @Test
     fun `a sound the page has a player for plays in the page`() {
-        page(Block.Sound("https://scp-wiki.wdfiles.com/local--files/scp-0000/hum.mp3"))
+        page(Block.Sound("https://scp-wiki.wdfiles.com/local--files/scp-0000/hum.mp3", "/scp-0000/html/1"))
         screen.onNodeWithText("AUDIO RECORDING").performClick()
         screen.onNodeWithContentDescription("Close").assertIsDisplayed()
     }
