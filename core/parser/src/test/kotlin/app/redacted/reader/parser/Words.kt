@@ -95,6 +95,8 @@ private fun Element.readable(): String {
     // A footnote's number parts the words around it, as its mark does on screen.
     select("sup.footnoteref, .fnnum").forEach { it.before(" ").after(" ") }
     select(LEFT_OUT).remove()
+    // The app's bar leads to the top of the page.
+    select("*").filter { it.leadsToTop() }.forEach { it.remove() }
     dropFormWords()
     // A picture splits the words around it, as the page shows them; the parser makes it a block of its own. A user's
     // small picture belongs to their name.
@@ -118,19 +120,24 @@ private fun Element.readable(): String {
             scale.after(" " + scale.select(".obj-text").map { it.text() }.filterNot(it::keeps).joinToString(" ") + " ").remove()
         }
     }
+    dropFoldWords()
+    return text()
+}
+
+/** Labels of folds that the app shows once, or has its own for. */
+private fun Element.dropFoldWords() {
     // A list fold's "show" and "hide" links touch each other; the app shows them as two labels.
     select(".colmod-link-top a").forEach { it.after(" ") }
     // A list fold's link at its end closes it again, with the same words as its labels; the app's fold has its own.
     select(".colmod-block").forEach { fold ->
         val labels = fold.select(".colmod-link-top a").map { it.text().words() }
-        fold.select(".colmod-link-end").filter { it.text().words() in labels }.forEach { it.remove() }
+        fold.select(".colmod-link-end").filter { it.text().words() in labels || it.text().startsWith("{$") }.forEach { it.remove() }
     }
     // Some folded sections have the same "close" link above and below the text. The app keeps one.
     select(".collapsible-block-unfolded").forEach { section ->
         val links = section.children().filter { it.hasClass("collapsible-block-unfolded-link") }
         links.drop(1).filter { it.text() == links.first().text() }.forEach { it.remove() }
     }
-    return text()
 }
 
 /** Whether the tiles show this word of the bar; words that say nothing is given count as kept. */

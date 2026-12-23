@@ -44,7 +44,7 @@ class WikidotParser(
     /** How many footnotes the parts of the file before this page have. */
     private val notesBefore: Int = 0,
 ) {
-    private val pictures = PictureIndex(credits)
+    internal val pictures = PictureIndex(credits)
 
     fun parse(html: String): List<Block> {
         val body = readHtml(html).body()
@@ -143,6 +143,8 @@ class WikidotParser(
 
         "div" -> div(element)
 
+        "dl" -> terms(element)
+
         // The wiki's rating module (the rating, a vote bar, a button to the credits): page information, like the rating.
         "table" -> if (element.classNames().any { it.startsWith("rate_t") }) emptyList() else table(element)
 
@@ -150,6 +152,8 @@ class WikidotParser(
         "script", "style" -> emptyList()
 
         "iframe" -> listOf(framed(element))
+
+        "a" -> linkedPicture(element)?.let { listOf(it) } ?: offered(element)
 
         // The wiki's form that sends a letter: pages use it for lines the author has filled in.
         "form" if element.parent()?.hasClass("mailform-box") == true -> blocks(element)
@@ -231,7 +235,7 @@ class WikidotParser(
 
         element.hasClass("footnotes-footer") -> listOf(footnotes(element))
 
-        element.hasClass("code") -> listOf(code(element))
+        element.hasClass("code") -> code(element)
 
         element.hasClass("yui-navset") -> tabs(element)
 
@@ -244,7 +248,9 @@ class WikidotParser(
 
         element.hasClass("scale") -> classScale(element)?.let { listOf(Block.ClassBar(it)) } ?: offered(element)
 
-        element.hasClass("colmod-block") -> listOf(listFold(element))
+        element.hasClass("colmod-block") -> listFold(element)
+
+        element.hasClass("earthworm") -> leadingOn(element)
 
         element.hasClass("anom-bar-esoteric") && element.children().size == 1 && element.child(0).hasClass("anom-bar-container") ->
             div(element.child(0))
@@ -299,43 +305,7 @@ class WikidotParser(
     /** Whether every child is one of [tags], with no words of its own beside them. */
     private fun Element.holdsOnly(vararg tags: String): Boolean = children().all { it.tagName() in tags } && textNodes().all { it.isBlank }
 
-    /** Code as it was typed: every line and space, without the wiki's colours. */
-    private fun code(box: Element): Block {
-        val pre: Element = box.selectFirst("pre") ?: return withheld(box)
-        return Block.Code(pre.wholeText().trimEnd('\n'))
-    }
-
-    /** A picture on its own, without the wiki's box and caption. */
-    private fun picture(img: Element): Block {
-        val src = img.attr("src")
-        if (src.isBlank()) return withheld(img)
-        return Block.Image(src, emptyList(), pictures.find(src), pictures.description(img.attr("alt"), src), shownWidth(img))
-    }
-
-    private fun image(element: Element): Block {
-        val found = element.selectFirst(".scp-image-caption")
-        val caption = if (found == null || found.isHidden()) null else found
-        val picture = element.select("img").singleOrNull()
-        val src = picture?.attr("src").orEmpty()
-        val complete = element.shownText() == caption?.shownText().orEmpty() && caption?.holdsOnlyText(besides = "p") != false
-        if (src.isBlank() || !complete) return withheld(element)
-        val altText = picture?.attr("alt")?.let { pictures.description(it, src) }
-        return Block.Image(
-            src,
-            caption?.let(::captionSpans).orEmpty(),
-            pictures.find(src),
-            altText,
-            picture?.let(::shownWidth) ?: pixels(element.style("width")),
-        )
-    }
-
-    private fun captionSpans(caption: Element): List<Span> {
-        val paragraphs = caption.select("p").ifEmpty { listOf(caption) }
-        return paragraphs.map { spans(it.childNodes()).trimmed() }.filter { it.isNotEmpty() }
-            .reduceOrNull { all, next -> all + Span.LineBreak + next }.orEmpty()
-    }
-
-    private fun spans(nodes: List<Node>): List<Span> = nodes.flatMap { node ->
+    internal fun spans(nodes: List<Node>): List<Span> = nodes.flatMap { node ->
         when (node) {
             is TextNode -> listOf(Span.Text(node.text()))
             is Element -> if (node.isHidden()) emptyList() else span(node)
@@ -385,7 +355,7 @@ class WikidotParser(
     }
 
     /** Drops the blanks and line breaks that HTML leaves around a paragraph. */
-    private fun List<Span>.trimmed(): List<Span> {
+    internal fun List<Span>.trimmed(): List<Span> {
         val blank = { span: Span -> span == Span.LineBreak || (span is Span.Text && span.text.isBlank()) }
         val result = dropWhile(blank).dropLastWhile(blank).toMutableList()
         (result.firstOrNull() as? Span.Text)?.let { result[0] = Span.Text(it.text.trimStart()) }
@@ -396,7 +366,7 @@ class WikidotParser(
     /** An inline tag that holds a block, such as a span around a table, is a block too. */
     private fun Element.isInline(): Boolean = isUserName() || isFormField() || (normalName() in INLINE && children().all { it.isInline() })
 
-    private fun Element.holdsOnlyText(besides: String? = null): Boolean =
+    internal fun Element.holdsOnlyText(besides: String? = null): Boolean =
         children().all { child -> if (child.normalName() == besides) child.holdsOnlyText() else child.isInline() }
 
     private companion object {

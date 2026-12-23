@@ -5,6 +5,7 @@ import app.redacted.reader.model.FileLink
 import app.redacted.reader.model.LinkTarget
 import app.redacted.reader.model.Span
 import app.redacted.reader.model.linkTarget
+import org.jsoup.nodes.Element
 
 /** The file before and after a page, and its [blocks] without the line that named them. */
 internal data class Neighbours(val previous: FileLink?, val next: FileLink?, val blocks: List<Block>)
@@ -34,6 +35,26 @@ internal fun neighbours(blocks: List<Block>, title: String): Neighbours {
     val middle = parts.drop(if (previous != null) 1 else 0).dropLast(if (next != null) 1 else 0)
     val rest = blocks.mapIndexedNotNull { i, block -> if (i == at) hub(middle, title) else block }
     return Neighbours(previous, next, rest)
+}
+
+/**
+ * The strip with arrows that some pages end with, as the line it stands for: the file before, a hub, and the file after.
+ * A side that leads nowhere is left out. If it says more than its links, it is read as it stands, without the arrows.
+ */
+internal fun WikidotParser.leadingOn(strip: Element): List<Block> {
+    val links = strip.select("a")
+    if (strip.shownText() != links.joinToString(" ") { it.shownText() }) {
+        return blocks(strip.clone().apply { select(".earthworm__inner").remove() })
+    }
+    val sides = links.filter { it.text().any(Char::isLetterOrDigit) }.map { link ->
+        val words = spans(listOf(link))
+        when {
+            link.parents().any { it.hasClass("earthworm__previous") } -> listOf(Span.Text("« ")) + words
+            link.parents().any { it.hasClass("earthworm__next") } -> words + Span.Text(" »")
+            else -> words
+        }
+    }
+    return sides.reduceOrNull { all, next -> all + Span.Text(" | ") + next }?.let { listOf(Block.Paragraph(it)) }.orEmpty()
 }
 
 /** What may follow the line: the page's notes and boxes, no more of its text. */
@@ -88,7 +109,7 @@ private fun hub(middle: List<Part>, title: String): Block.Paragraph? {
     val spans = middle.flatMapIndexed { i, part -> (if (i > 0) listOf(Span.Text(" | ")) else emptyList()) + part.tokens }
         .filter { it !is Span.Text || it.text.isNotEmpty() }
     val words = spans.joinToString("") { if (it is Span.Link) words(it.spans) else (it as Span.Text).text }
-    if (words.none(Char::isLetterOrDigit) || (middle.all { it.links.isEmpty() } && same(words, title))) return null
+    if (words.none(Char::isLetterOrDigit) || same(words, title)) return null
     return Block.Paragraph(trimmed(spans))
 }
 

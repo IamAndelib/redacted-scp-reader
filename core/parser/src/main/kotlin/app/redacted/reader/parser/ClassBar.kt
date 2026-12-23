@@ -16,6 +16,8 @@ internal fun classBar(bar: Element): Acs? {
     fun written(part: String) = bar.selectFirst(".$part .class-text")?.text()?.trim()?.takeIf { it.isGiven() }
     val names = bar.classNames()
     val containWord = written("contain-class") ?: names.firstOrNull { name -> ObjectClass.entries.any { it.name.equals(name, true) } }
+        // A page that writes "none" or "null" says so on purpose; only a field of the template left as it was says nothing.
+        ?: bar.selectFirst(".contain-class .class-text")?.text()?.trim()?.takeIf { it.isNotEmpty() && !it.startsWith("{$") }
         ?: return null
     val containment = objectClass(containWord)
     val disruptWord = written("disrupt-class") ?: names.firstOrNull { n -> DisruptionClass.entries.any { it.name.equals(n, true) } }

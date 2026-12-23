@@ -127,10 +127,10 @@ class HiddenTest {
             <div class="colmod-content"><p>Inside.</p></div></li></ul></div>"""
         val css = "li.folded > .colmod-content, li.folded > .colmod-link-top a + a { display: none }"
         assertEquals(listOf(Block.Collapsible("+ Open", "- Close", listOf(said("Inside.")))), parse(html, css))
-        // A fold inside a fold is offered from the original whole, with what is inside the folds.
+        // So does a fold inside a fold.
         val nested = html.replace("<p>Inside.</p>", html.replace("Inside.", "Deeper inside."))
-        val offered = parse(nested, css).single() as Block.Unsupported
-        assertTrue(offered.html, "Deeper inside." in offered.html)
+        val inner = Block.Collapsible("+ Open", "- Close", listOf(said("Deeper inside.")))
+        assertEquals(listOf(Block.Collapsible("+ Open", "- Close", listOf(inner))), parse(nested, css))
     }
 
     @Test

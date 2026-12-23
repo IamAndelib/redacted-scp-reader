@@ -46,6 +46,38 @@ class FramesTest {
         assertEquals(Block.Collapsible("Open the log", "Close the log", listOf(Block.Paragraph(listOf(Span.Text("It hums."))))), fold)
     }
 
+    private fun listFold(labels: String, inside: String) = """<div class="colmod-block"><ul><li class="folded"><div class="colmod-link-top"><div class="foldable-list-container">$labels</div></div>
+           <div class="colmod-content">$inside</div></li></ul></div>"""
+
+    @Test
+    fun `a list-style fold with one label opens and closes by it`() {
+        val fold = parse(listFold("""<a href="javascript:;">Open the log</a>""", "<p>It hums.</p>")).single()
+        assertEquals(Block.Collapsible("Open the log", "Open the log", listOf(Block.Paragraph(listOf(Span.Text("It hums."))))), fold)
+    }
+
+    @Test
+    fun `a list-style fold with one label closes by the words at its end`() {
+        val end = """</div><div class="colmod-link-end"><div class="foldable-list-container"><a href="javascript:;">Save</a></div>"""
+        val fold = parse(listFold("""<a href="javascript:;">Open the log</a>""", "<p>It hums.</p>$end")).single()
+        assertEquals(Block.Collapsible("Open the log", "Save", listOf(Block.Paragraph(listOf(Span.Text("It hums."))))), fold)
+    }
+
+    @Test
+    fun `list-style folds nested deeper than a page is read lose nothing`() {
+        val labels = """<a href="javascript:;">+ Wick</a><a href="javascript:;">- Wick</a>"""
+        val html = (1..60).fold("<p>Lamp 0.</p>") { inner, i -> listFold(labels, "<p>Lamp $i.</p>$inner") }
+        val page = """<div id="page-content">$html</div>"""
+        assertEquals(emptyList<String>(), lostWords(page, WikidotParser().parse(page)))
+    }
+
+    @Test
+    fun `a list-style fold in another keeps its own labels`() {
+        val inner = listFold("""<a href="javascript:;">+ Wick</a><a href="javascript:;">- Wick</a>""", "<p>It hums.</p>")
+        val fold = parse(listFold("""<a href="javascript:;">+ Lamp</a><a href="javascript:;">- Lamp</a>""", inner)).single()
+        val inside = Block.Collapsible("+ Wick", "- Wick", listOf(Block.Paragraph(listOf(Span.Text("It hums.")))))
+        assertEquals(Block.Collapsible("+ Lamp", "- Lamp", listOf(inside)), fold)
+    }
+
     @Test
     fun `a picture outside the wiki's picture box is a picture`() {
         val picture = parse("""<img alt="lamp.jpg" class="image" src="https://scp-wiki.wdfiles.com/local--files/scp-0000/lamp.jpg"/>""").single()

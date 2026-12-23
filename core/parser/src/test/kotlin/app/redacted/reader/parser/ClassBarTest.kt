@@ -80,6 +80,14 @@ class ClassBarTest {
     }
 
     @Test
+    fun `a page that writes it has no class shows that word as its class`() {
+        val acs = read(bar("clear-4 NULL none NULL NULL", "NULL", "none", "NULL", "NULL"))
+        assertEquals(Acs(ObjectClass.ESOTERIC, 4, containmentName = "Null"), acs)
+        assertEquals(Acs(ObjectClass.ESOTERIC, null, containmentName = "None"), read(bar("clear-N/A none", "none", "none", "none", "none")))
+        assertEquals(null, read(bar("clear-3", "{${'$'}container-class}", "none", "none", "none")))
+    }
+
+    @Test
     fun `an esoteric class keeps its name`() {
         val acs = read(bar("clear-5 esoteric thaumiel keneq danger", "esoteric", "thaumiel", "keneq", "danger"))!!
         assertEquals(ObjectClass.ESOTERIC, acs.containment)

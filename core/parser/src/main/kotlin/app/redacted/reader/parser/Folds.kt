@@ -8,14 +8,6 @@ import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
 import org.jsoup.nodes.TextNode
 
-/** A fold made of a list: its two links say "show" and "hide", its content box holds the rest. */
-internal fun WikidotParser.listFold(fold: Element): Block {
-    val links = fold.select(".colmod-link-top a")
-    val content: Element = fold.selectFirst(".colmod-content") ?: return withheld(fold)
-    if (links.size != 2) return withheld(fold)
-    return Block.Collapsible(links[0].text().trim(), links[1].text().trim(), blocks(content), fold.loginBefore())
-}
-
 /**
  * A row of tabs, each with its name and what it shows. If names and contents don't pair up, it is kept whole. What
  * the box holds besides (a tab set left open swallows what follows it) comes after the tabs.
