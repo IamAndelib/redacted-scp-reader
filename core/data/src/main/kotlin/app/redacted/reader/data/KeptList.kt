@@ -22,6 +22,11 @@ interface ListSource<T> {
     suspend fun refresh(): ListAnswer
 }
 
+private const val DAY = 24 * 60 * 60 * 1000L
+
+/** Whether the wiki was asked at [time], less than a day before [now]. A date in the future is from a clock that was wrong. */
+internal fun isToday(time: Long?, now: Long) = time != null && now - time in 0 until DAY
+
 /** How a list of the type [T] is read from the wiki's [page], and written on the phone. Fewer than [fewest] is no list. */
 internal class ListForm<T>(
     val page: String,
@@ -56,10 +61,7 @@ internal class KeptList<T>(private val form: ListForm<T>, file: () -> File, priv
         emptyList()
     }
 
-    private fun isFresh() = isToday(answered) || file.run { exists() && isToday(lastModified()) }
-
-    /** A date in the future is from a clock that was wrong. */
-    private fun isToday(time: Long?) = time != null && clock() - time in 0 until DAY
+    private fun isFresh() = isToday(answered, clock()) || file.run { exists() && isToday(lastModified(), clock()) }
 
     /** What to say if there is no list after this. */
     private suspend fun fetch(): ListAnswer {
@@ -79,9 +81,5 @@ internal class KeptList<T>(private val form: ListForm<T>, file: () -> File, priv
 
     private fun keep(list: List<T>) {
         if (file.replaceSafely { it.write(form.toJson(list).toByteArray()) }) file.setLastModified(clock())
-    }
-
-    private companion object {
-        const val DAY = 24 * 60 * 60 * 1000L
     }
 }

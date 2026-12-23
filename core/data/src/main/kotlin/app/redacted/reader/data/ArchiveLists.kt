@@ -39,7 +39,7 @@ internal class ArchiveLists(folder: () -> File, private val clock: () -> Long, c
     private var hasRead = false
 
     /** When a list last came, kept or not: one this version can't use isn't asked for at every visit. */
-    private val answered = LongArray(SERIES) { NEVER }
+    private val answered = arrayOfNulls<Long>(SERIES)
 
     override suspend fun refresh(first: Int) {
         wanted = first
@@ -67,10 +67,8 @@ internal class ArchiveLists(folder: () -> File, private val clock: () -> Long, c
         null
     }
 
-    /** A date in the future is from a clock that was wrong. */
-    private fun isFresh(series: Int) = isToday(answered[series]) || file(series).run { exists() && isToday(lastModified()) }
-
-    private fun isToday(time: Long) = time != NEVER && clock() - time in 0 until DAY
+    private fun isFresh(series: Int) =
+        isToday(answered[series], clock()) || file(series).run { exists() && isToday(lastModified(), clock()) }
 
     /** False when the wiki can't be reached or wants to be left alone. */
     private suspend fun fetch(series: Int): Boolean {
@@ -99,8 +97,6 @@ internal class ArchiveLists(folder: () -> File, private val clock: () -> Long, c
     private fun file(series: Int) = File(folder, "$series.json")
 
     private companion object {
-        const val NEVER = -1L
-        const val DAY = 24 * 60 * 60 * 1000L
         const val FEWEST = 900
     }
 }
