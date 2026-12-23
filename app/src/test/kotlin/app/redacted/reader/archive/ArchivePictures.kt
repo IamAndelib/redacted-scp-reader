@@ -73,6 +73,23 @@ class ArchivePictures : Screenshots() {
         const val SIDEWAYS = "w891dp-h411dp-land-xhdpi"
     }
 
+    private fun jokes(name: String, view: ArchiveView, dark: Boolean = true, fontScale: Float = 1f) = screenshot("jokes-$name", dark = dark, fontScale = fontScale) {
+        JokesPage(madeUpStacks("scp-005-j", jokes = MadeUpJokes), view, ArchiveActions())
+    }
+
+    @Test
+    fun jokes() = ArchiveView.entries.forEach { jokes(it.name.lowercase(), it) }
+
+    @Test
+    fun jokesLarge() = jokes("list-200", ArchiveView.LIST, dark = false, fontScale = 2f)
+
+    /** The end of the archive, where the jokes stand. */
+    @Test
+    @Config(qualifiers = "w411dp-h2600dp")
+    fun jokeShelf() = ArchiveView.entries.forEach {
+        screenshot("jokes-shelf-${it.name.lowercase()}") { ArchivePage(madeUpStacks(jokes = MadeUpJokes), it, ArchiveActions()) }
+    }
+
     private fun proposals(name: String, dark: Boolean = true, fontScale: Float = 1f) = screenshot("proposals$name", dark = dark, fontScale = fontScale) { ProposalsPage(ProposalsState(madeUpProposals, null), ArchiveActions()) {} }
 
     @Test

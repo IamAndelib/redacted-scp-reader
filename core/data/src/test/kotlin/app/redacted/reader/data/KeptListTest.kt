@@ -1,5 +1,6 @@
 package app.redacted.reader.data
 
+import app.redacted.reader.model.Proposal
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
@@ -13,7 +14,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 
-class ProposalListsTest {
+class KeptListTest {
     @get:Rule
     val phone = TemporaryFolder()
     private val file get() = File(phone.root, "archive/proposals.json")
@@ -34,16 +35,14 @@ class ProposalListsTest {
     fun stop() = wiki.close()
 
     /** As after a restart. */
-    private fun lists(address: String = wiki.url("/").toString()) = ProposalLists(
-        KeptList(ProposalLists.form, { file }, { now }) { WikiClient(wikiHttp("1", encryptedOnly = false), WikiBase(address)) { 0L } },
-    )
+    private fun lists(address: String = wiki.url("/").toString()) = KeptList(ProposalForm, { file }, { now }) { WikiClient(wikiHttp("1", encryptedOnly = false), WikiBase(address)) { 0L } }
 
     private fun page(html: String, code: Int = 200) = MockResponse.Builder().code(code).body(html).setHeader("Content-Type", "text/html").build()
 
     private fun list(title: String, count: Int) = List(count) { """<p><a href="/lamp-$it">CODE NAME: Dr. $it</a> - $title $it</p>""" }
         .joinToString("", """<div id="page-content"><div><div class="divider">Series 1</div>""", "</div></div>")
 
-    private val ProposalSource.first get() = proposals.value.firstOrNull()?.title
+    private val ListSource<Proposal>.first get() = entries.value.firstOrNull()?.title
 
     @Test
     fun `the list is kept, and there without the wiki`() = runBlocking {
@@ -52,7 +51,7 @@ class ProposalListsTest {
         val offline = lists("http://no-such-host.invalid/")
         assertEquals(ListAnswer.HERE, offline.refresh())
         assertEquals("Lamp 0", offline.first)
-        assertEquals(64, offline.proposals.value.size)
+        assertEquals(64, offline.entries.value.size)
     }
 
     @Test

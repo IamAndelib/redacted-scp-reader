@@ -13,6 +13,15 @@ import java.io.IOException
 /** Whether a list is there to show, and why not. */
 enum class ListAnswer { HERE, OFFLINE, FAILED }
 
+/** A list of the wiki, for the screens. */
+interface ListSource<T> {
+    /** In the order they are shown. Empty until the list has come. */
+    val entries: StateFlow<List<T>>
+
+    /** Brings the list if it is missing or older than a day. */
+    suspend fun refresh(): ListAnswer
+}
+
 /** How a list of the type [T] is read from the wiki's [page], and written on the phone. Fewer than [fewest] is no list. */
 internal class ListForm<T>(
     val page: String,
@@ -23,17 +32,18 @@ internal class ListForm<T>(
 )
 
 /** One list of the wiki, kept in [file] so that it is there without a connection, and asked for again after a day. */
-internal class KeptList<T>(private val form: ListForm<T>, file: () -> File, private val clock: () -> Long, connect: () -> WikiClient) {
+internal class KeptList<T>(private val form: ListForm<T>, file: () -> File, private val clock: () -> Long, connect: () -> WikiClient) :
+    ListSource<T> {
     private val file by lazy { file().apply { parentFile?.mkdirs() } }
     private val wiki by lazy(connect)
     private val lock = Mutex()
     private val known = MutableStateFlow(emptyList<T>())
-    val entries: StateFlow<List<T>> = known.asStateFlow()
+    override val entries: StateFlow<List<T>> = known.asStateFlow()
 
     /** When the wiki last answered, kept or not: a list this version can't use isn't asked for at every visit. */
     private var answered: Long? = null
 
-    suspend fun refresh(): ListAnswer = lock.withLock {
+    override suspend fun refresh(): ListAnswer = lock.withLock {
         if (known.value.isEmpty()) known.value = withContext(Dispatchers.IO) { kept() }
         val problem = if (withContext(Dispatchers.IO) { isFresh() }) ListAnswer.FAILED else fetch()
         if (known.value.isNotEmpty()) ListAnswer.HERE else problem

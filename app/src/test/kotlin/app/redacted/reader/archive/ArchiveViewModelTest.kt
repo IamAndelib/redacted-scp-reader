@@ -1,7 +1,6 @@
 package app.redacted.reader.archive
 
 import app.redacted.reader.data.Opened
-import app.redacted.reader.data.ShippedFacts
 import app.redacted.reader.query.FakeRecord
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -30,7 +29,7 @@ class ArchiveViewModelTest {
 
     @Test
     fun `after a long read the archive knows the file before it is drawn again`() = runBlocking {
-        val model = ArchiveViewModel(StackSource(NoLists, NoProposals, record, ShippedFacts()), record)
+        val model = ArchiveViewModel(stackSource(record), record)
         // The screen looks, a file covers it, and a minute goes by.
         model.state.filterNotNull().first()
         time.advanceTimeBy(60_000)
@@ -42,7 +41,7 @@ class ArchiveViewModelTest {
 
     @Test
     fun `the way back comes only once the opened files are forgotten`() = runBlocking {
-        val model = ArchiveViewModel(StackSource(NoLists, NoProposals, record, ShippedFacts()), record)
+        val model = ArchiveViewModel(stackSource(record), record)
         record.open("scp-173", null)
         var left: Opened? = null
         model.forgetOpened { left = record.opened.value }

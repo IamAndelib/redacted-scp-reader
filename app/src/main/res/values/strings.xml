@@ -20,6 +20,12 @@
         <item quantity="one">%1$d file on record. It may be true.</item>
         <item quantity="other">%1$d files on record. One may be true.</item>
     </plurals>
+    <string name="joke_files">Joke files</string>
+    <string name="joke_file">Joke file</string>
+    <plurals name="joke_count">
+        <item quantity="one">%1$d file. None of this happened.</item>
+        <item quantity="other">%1$d files. None of this happened.</item>
+    </plurals>
     <string name="random_file">Random file</string>
     <string name="random_of">Any one of the %1$d.</string>
     <string name="clear_history">Clear history</string>

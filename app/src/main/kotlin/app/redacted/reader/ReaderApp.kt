@@ -50,6 +50,9 @@ import kotlinx.serialization.Serializable
 /** The list of the files that claim the number 001. */
 @Serializable data object NumberOne
 
+/** The joke files. */
+@Serializable data object JokeFiles
+
 /** Looking for a file, over the whole screen. */
 @Serializable data object Query
 

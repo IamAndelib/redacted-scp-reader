@@ -7,7 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.redacted.reader.data.ListAnswer
-import app.redacted.reader.data.ProposalSource
+import app.redacted.reader.data.ListSource
 import app.redacted.reader.model.Proposal
 import app.redacted.reader.reader.ProblemKind
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -23,10 +23,10 @@ import javax.inject.Inject
 data class ProposalsState(val proposals: List<Proposal>, val problem: ProblemKind?)
 
 @HiltViewModel
-class ProposalsViewModel @Inject constructor(private val source: ProposalSource) : ViewModel() {
+class ProposalsViewModel @Inject constructor(private val source: ListSource<Proposal>) : ViewModel() {
     private val problem = MutableStateFlow<ProblemKind?>(null)
-    val state: StateFlow<ProposalsState> = combine(source.proposals, problem, ::ProposalsState)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, ProposalsState(source.proposals.value, null))
+    val state: StateFlow<ProposalsState> = combine(source.entries, problem, ::ProposalsState)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, ProposalsState(source.entries.value, null))
 
     init {
         ask()

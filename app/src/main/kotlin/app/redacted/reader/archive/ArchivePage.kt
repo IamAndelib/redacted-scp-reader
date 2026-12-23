@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -44,12 +45,12 @@ internal fun seriesName(series: Int): String = stringResource(R.string.series_na
 internal fun rangeText(numbers: IntRange): String =
     stringResource(R.string.number_range, numberText(numbers.first), numberText(numbers.last))
 
-/** The files opened last, and the ten series. */
+/** The files opened last, the ten series, and the jokes once their list has come. */
 @Composable
 internal fun ArchivePage(stacks: Stacks, view: ArchiveView, actions: ArchiveActions) =
     ArchiveFrame(stringResource(R.string.tab_archive), view, actions) { room ->
         // A cell has only room for a number.
-        val last = if (view == ArchiveView.TABLE) stacks.last.filter { it.number != null } else stacks.last
+        val last = if (view == ArchiveView.TABLE) stacks.last.filter { it.mark != null } else stacks.last
         if (last.isNotEmpty()) lastOpened(last, view, room, actions)
         when (view) {
             ArchiveView.FOLDERS -> repeat(Roman.size) { series -> wide("series $series") { SeriesShelf(series, stacks, actions) } }
@@ -57,13 +58,20 @@ internal fun ArchivePage(stacks: Stacks, view: ArchiveView, actions: ArchiveActi
             ArchiveView.TABLE -> Roman.indices.chunked(tilesBeside(room)).forEach { pair ->
                 wide("series ${pair.first()}") {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        pair.forEach { SeriesTile(it, Modifier.weight(1f)) { actions.onSeries(it) } }
+                        pair.forEach { series ->
+                            Tile(Roman[series], rangeText(numbersIn(series)), seriesName(series), Modifier.weight(1f)) {
+                                actions.onSeries(series)
+                            }
+                        }
                     }
                 }
             }
 
-            ArchiveView.LIST -> repeat(Roman.size) { series -> wide("series $series") { SeriesRow(series) { actions.onSeries(series) } } }
+            ArchiveView.LIST -> repeat(Roman.size) { series ->
+                wide("series $series") { WholeLine(seriesName(series), rangeText(numbersIn(series))) { actions.onSeries(series) } }
+            }
         }
+        if (stacks.jokes.isNotEmpty()) wide("jokes") { Jokes(stacks.jokes, view, actions) }
     }
 
 /** In the same view as the rest, and no more of it than leaves the series in sight. */
@@ -96,26 +104,45 @@ internal fun NumberShelf(numbers: IntRange, stacks: Stacks, onOpen: OpenFile, na
 /** Five on a low screen with the width for it. A row then holds ten numbers and more. */
 private fun tilesBeside(room: Room) = if (room.isLow && room.columns > 10) 5 else 2
 
+/** The jokes stand apart from the archive's own files, under a line. In the list the last series has one already. */
 @Composable
-private fun SeriesTile(series: Int, modifier: Modifier, onOpen: () -> Unit) {
-    val name = seriesName(series)
-    Column(
-        modifier.clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceContainer)
-            .clickable(role = Role.Button, onClick = onOpen).clearAndSetSemantics { text = AnnotatedString(name) }
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-    ) {
-        Text(Roman[series], fontFamily = TitleFont, fontSize = 20.sp, lineHeight = 24.sp)
-        Detail(rangeText(numbersIn(series)))
+private fun Jokes(files: List<StackFile>, view: ArchiveView, actions: ArchiveActions) = Column {
+    val name = stringResource(R.string.joke_files)
+    if (view != ArchiveView.LIST) HorizontalDivider(Modifier.padding(top = 14.dp, bottom = 6.dp))
+    when (view) {
+        ArchiveView.FOLDERS -> {
+            ShelfHeading(name, files.size.toString(), actions.onJokes)
+            Shelf(files.size, { files[it].slug }, titled = false, actions.onOpen, name, actions.onJokes) { files[it] }
+        }
+
+        ArchiveView.TABLE ->
+            Tile(name, pluralStringResource(R.plurals.files, files.size, files.size), name, Modifier.fillMaxWidth(), actions.onJokes)
+
+        ArchiveView.LIST -> WholeLine(name, files.size.toString(), actions.onJokes)
     }
 }
 
+/** Leads to many files, in the table. A screen reader [says] what they are. */
 @Composable
-private fun SeriesRow(series: Int, onOpen: () -> Unit) = Column {
+private fun Tile(name: String, detail: String, says: String, modifier: Modifier, onOpen: () -> Unit) {
+    Column(
+        modifier.clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceContainer)
+            .clickable(role = Role.Button, onClick = onOpen).clearAndSetSemantics { text = AnnotatedString(says) }
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+    ) {
+        Text(name, fontFamily = TitleFont, fontSize = 20.sp, lineHeight = 24.sp)
+        Detail(detail)
+    }
+}
+
+/** Leads to many files, in the list. */
+@Composable
+private fun WholeLine(name: String, detail: String, onOpen: () -> Unit) = Column {
     val row = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onOpen)
     Row(row.fillMaxWidth().heightIn(min = 56.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        Text(seriesName(series), fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold)
+        Text(name, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.weight(1f))
-        Detail(rangeText(numbersIn(series)))
+        Detail(detail)
         Glyph(Glyphs.NEXT, null, size = 16.dp, color = MaterialTheme.colorScheme.primary)
     }
     HorizontalDivider()

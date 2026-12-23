@@ -70,6 +70,7 @@ class ArchiveActions(
     val onBack: () -> Unit = {},
     val onLast: () -> Unit = {},
     val onClear: () -> Unit = {},
+    val onJokes: () -> Unit = {},
 )
 
 /**

@@ -52,6 +52,7 @@ class ArchivePageTest : ScreenTest() {
         { done += "query" },
         { done += "back" },
         { done += "last" },
+        onJokes = { done += "jokes" },
     )
 
     private fun archive(stacks: Stacks) = screen.setContent { RedactedTheme { ArchivePage(stacks, view, actions) } }
@@ -95,6 +96,39 @@ class ArchivePageTest : ScreenTest() {
         }
         screen.waitForIdle()
         assertEquals(List(3) { "series 9" }, done)
+    }
+
+    @Test
+    fun `the jokes stand after the series in each view, and lead to all of them`() {
+        archive(madeUpStacks(jokes = MadeUpJokes))
+        ArchiveView.entries.forEach {
+            screen.waitForIdle()
+            screen.runOnUiThread { view = it }
+            screen.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToNode(heading("Joke files"))
+            screen.onNodeWithText("Joke files").performClick()
+        }
+        screen.waitForIdle()
+        assertEquals(List(3) { "jokes" }, done)
+    }
+
+    @Test
+    fun `without their list there is no shelf for jokes`() {
+        archive(madeUpStacks())
+        screen.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToNode(heading("Series X"))
+        screen.onAllNodesWithText("Joke files").assertCountEquals(0)
+    }
+
+    @Test
+    fun `every view of the jokes says their number with its letter, and opens them`() {
+        screen.setContent { RedactedTheme { JokesPage(madeUpStacks("scp-005-j", jokes = MadeUpJokes), view, actions) } }
+        screen.onNodeWithText("13 files. None of this happened.").assertExists()
+        ArchiveView.entries.forEach {
+            screen.waitForIdle()
+            screen.runOnUiThread { view = it }
+            screen.onNodeWithContentDescription("SCP-005-J, The Humming Shed, Joke file, opened").performClick()
+        }
+        screen.waitForIdle()
+        assertEquals(List(3) { "scp-005-j" }, done)
     }
 
     private fun heading(text: String) = androidx.compose.ui.test.hasText(text)

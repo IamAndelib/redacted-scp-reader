@@ -90,12 +90,7 @@ private fun LazyGridScope.claims(series: Int, files: List<Proposal>, room: Room,
 
 @Composable
 private fun Top(count: Int, onRandom: (from: Rect?) -> Unit) = Column {
-    Text(
-        pluralStringResource(R.plurals.proposals_count, count, count),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        fontSize = 13.sp,
-        lineHeight = 18.sp,
-    )
+    Remark(pluralStringResource(R.plurals.proposals_count, count, count))
     RandomCard(count, onRandom)
 }
 

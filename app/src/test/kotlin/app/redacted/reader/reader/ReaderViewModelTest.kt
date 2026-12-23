@@ -3,15 +3,13 @@ package app.redacted.reader.reader
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelStore
 import app.redacted.reader.archive.NoLists
-import app.redacted.reader.archive.NoProposals
-import app.redacted.reader.archive.StackSource
+import app.redacted.reader.archive.stackSource
 import app.redacted.reader.data.ArchiveSource
 import app.redacted.reader.data.ArticleResult
 import app.redacted.reader.data.ArticleSource
 import app.redacted.reader.data.Opened
 import app.redacted.reader.data.ReadingRecord
 import app.redacted.reader.data.SettingsSource
-import app.redacted.reader.data.ShippedFacts
 import app.redacted.reader.model.Article
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.ClassLabel
@@ -46,7 +44,7 @@ class ReaderViewModelTest {
     private val article = Article("scp-173", "SCP-173", "https://scpwiki.com/scp-173")
 
     private val record = FakeRecord()
-    private val stackSource = StackSource(NoLists, NoProposals, record, ShippedFacts())
+    private val stackSource = stackSource(record)
 
     @Test
     fun `an opened file goes on the record with its class, one that can't be read doesn't`() = runTest(main) {
@@ -72,7 +70,7 @@ class ReaderViewModelTest {
             asked += it
             ArticleResult.Ready(article.copy(slug = it))
         }
-        ReaderViewModel(source, settings, record, StackSource(lists, NoProposals, record, ShippedFacts()), SavedStateHandle(), Background(main), "scp-6001")
+        ReaderViewModel(source, settings, record, stackSource(record, lists), SavedStateHandle(), Background(main), "scp-6001")
         runCurrent()
         assertEquals(listOf("scp-6001", "lists from 6"), asked)
     }
@@ -124,7 +122,7 @@ class ReaderViewModelTest {
             override suspend fun refresh(first: Int) = awaitCancellation()
         }
         val answers = ArrayDeque(listOf(ArticleResult.Offline, ArticleResult.Ready(article)))
-        val source = StackSource(slow, NoProposals, record, ShippedFacts())
+        val source = stackSource(record, slow)
         val viewModel = ReaderViewModel({ answers.removeFirst() }, settings, record, source, SavedStateHandle(), Background(main), "scp-173")
         runCurrent()
         viewModel.load()

@@ -9,8 +9,14 @@ import org.jsoup.nodes.Element
 private val SeriesHeading = Regex("""Series (\d+)""", RegexOption.IGNORE_CASE)
 private val CodeName = Regex("""^CODE NAME:\s*""", RegexOption.IGNORE_CASE)
 
-/** Between a code name and the title after it. */
+/** Between a link and the title after it. */
 private val Dash = Regex("""^[\s\u00A0–—-]+""")
+
+/** What a line of a list says after its [link]. */
+internal fun Element.titleAfter(link: Element): String {
+    link.remove()
+    return text().replace(Dash, "").trim()
+}
 
 /**
  * The files the wiki has for 001, in its order. Its page has them twice: at random, drawn by a script, and by series,
@@ -37,7 +43,5 @@ private fun proposal(line: Element, series: Int): Proposal? {
     val link = line.select("a[href]").firstOrNull { CodeName.containsMatchIn(it.text()) } ?: return null
     val target = linkTarget(link.attr("href")) as? LinkTarget.File ?: return null
     val codeName = link.text().replace(CodeName, "").trim()
-    link.remove()
-    val title = line.text().replace(Dash, "").trim()
-    return Proposal(target.slug, title.ifEmpty { codeName }, codeName, series)
+    return Proposal(target.slug, line.titleAfter(link).ifEmpty { codeName }, codeName, series)
 }

@@ -95,6 +95,10 @@ internal fun Detail(text: String, modifier: Modifier = Modifier) = Text(
     lineHeight = 16.sp,
 )
 
+/** What the archive has to say about the files below. */
+@Composable
+internal fun Remark(text: String) = Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp)
+
 /** The most folders on a shelf: beyond them it is quicker to open the whole. */
 private const val ON_SHELF = 10
 

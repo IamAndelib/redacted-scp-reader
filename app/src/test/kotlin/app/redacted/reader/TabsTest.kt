@@ -21,6 +21,7 @@ class TabsTest : ScreenTest() {
             composable<Archive> { Text("archive") }
             composable<SeriesFiles> { Text("series") }
             composable<LastOpened> { Text("last opened") }
+            composable<JokeFiles> { Text("jokes") }
             composable<Orientation> { Text("orientation") }
             composable<Evidence> { Text("log") }
         }

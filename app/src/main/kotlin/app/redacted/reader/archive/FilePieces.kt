@@ -56,7 +56,6 @@ import app.redacted.reader.designsystem.classFill
 import app.redacted.reader.designsystem.classInk
 import app.redacted.reader.designsystem.symbol
 import app.redacted.reader.model.ObjectClass
-import app.redacted.reader.model.numberText
 import app.redacted.reader.reader.title
 
 internal val Corners = RoundedCornerShape(4.dp)
@@ -94,10 +93,23 @@ internal fun StackFolder(file: StackFile, titled: Boolean, onOpen: OpenFile) {
     val density = LocalDensity.current.density * folderScale()
     CompositionLocalProvider(LocalDensity provides Density(density, 1f)) {
         Box(Modifier.clip(FolderCorners).opens(file, onOpen)) {
-            val number = file.number?.let(::numberText)
+            val number = file.mark
             when {
                 !file.written -> Slot(number.orEmpty(), Modifier.size(84.dp, 66.dp))
-                titled -> TitledFolder(number, file.title, file.objectClass, file.objectClass?.let { stringResource(it.title) })
+
+                titled -> TitledFolder(
+                    number,
+                    if (number ==
+                        null
+                    ) {
+                        file.title
+                    } else {
+                        file.calledToo.orEmpty()
+                    },
+                    file.objectClass,
+                    file.objectClass?.let { stringResource(it.title) },
+                )
+
                 else -> Folder(number, file.objectClass, paper = if (file.opened) NoLift else null)
             }
         }
@@ -110,7 +122,7 @@ private val NoLift = { 0f }
 @Composable
 internal fun NumberCell(file: StackFile, onOpen: OpenFile) = Box(Modifier.clip(Corners).opens(file, onOpen)) {
     val shape = Modifier.fillMaxWidth().height(CellHeight * folderScale())
-    val number = file.number?.let(::numberText) ?: file.title
+    val number = file.mark ?: file.title
     if (!file.written) {
         Slot(number, shape)
     } else {
@@ -164,7 +176,7 @@ internal fun FileRow(file: StackFile, onOpen: OpenFile, isLast: Boolean = false,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            val facts = listOfNotNull(file.site ?: stringResource(state(file)), progress).joinToString(" · ")
+            val facts = listOfNotNull(file.site ?: state(file), progress).joinToString(" · ")
             Text(facts, color = quiet, fontFamily = FactFont, fontSize = 12.sp, lineHeight = 18.sp)
         }
     }
@@ -172,11 +184,16 @@ internal fun FileRow(file: StackFile, onOpen: OpenFile, isLast: Boolean = false,
 }
 
 /** A class the app doesn't know is only certain to be missing once the page has been read. */
-private fun state(file: StackFile): Int = when {
-    !file.written -> R.string.unassigned
-    file.objectClass != null -> file.objectClass.title
-    file.opened -> R.string.unclassed
-    else -> R.string.sealed
+@Composable
+private fun state(file: StackFile): String {
+    val known = when {
+        !file.written -> R.string.unassigned
+        file.objectClass != null -> file.objectClass.title
+        file.isJoke -> return stringResource(R.string.joke_file)
+        file.opened -> R.string.unclassed
+        else -> R.string.sealed
+    }
+    return listOfNotNull(if (file.isJoke) stringResource(R.string.joke_file) else null, stringResource(known)).joinToString(" · ")
 }
 
 private val MarkerSize = 42.dp

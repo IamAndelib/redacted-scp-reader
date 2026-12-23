@@ -8,6 +8,8 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStoreFile
+import app.redacted.reader.model.ListedFile
+import app.redacted.reader.model.Proposal
 import coil3.ImageLoader
 import dagger.Lazy
 import dagger.Module
@@ -57,9 +59,13 @@ internal object DataModule {
 
     @Provides
     @Singleton
-    fun proposals(@ApplicationContext context: Context, wiki: Lazy<WikiClient>): ProposalSource = ProposalLists(
-        KeptList(ProposalLists.form, { File(context.noBackupFilesDir, "archive/proposals.json") }, System::currentTimeMillis, wiki::get),
-    )
+    fun proposals(@ApplicationContext context: Context, wiki: Lazy<WikiClient>): ListSource<Proposal> =
+        KeptList(ProposalForm, { File(context.noBackupFilesDir, "archive/proposals.json") }, System::currentTimeMillis, wiki::get)
+
+    @Provides
+    @Singleton
+    fun jokes(@ApplicationContext context: Context, wiki: Lazy<WikiClient>): ListSource<ListedFile> =
+        KeptList(JokeForm, { File(context.noBackupFilesDir, "archive/jokes.json") }, System::currentTimeMillis, wiki::get)
 
     @Provides
     @Singleton

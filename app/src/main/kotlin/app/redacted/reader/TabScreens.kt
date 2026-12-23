@@ -36,6 +36,7 @@ import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -43,6 +44,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import app.redacted.reader.archive.ArchiveScreen
+import app.redacted.reader.archive.JokesScreen
 import app.redacted.reader.archive.LastOpenedScreen
 import app.redacted.reader.archive.OpenFile
 import app.redacted.reader.archive.ProposalsScreen
@@ -115,6 +117,15 @@ private val Uncovered: AnimatedContentTransitionScope<NavBackStackEntry>.() -> E
     (if (initialState.destination.isInArchive()) PageMotion.uncover else PageMotion.showTab)(this)
 }
 
+/** A page that opens within the archive, over the one it came from. */
+private inline fun <reified T : Any> NavGraphBuilder.archivePage(noinline content: @Composable (entry: NavBackStackEntry) -> Unit) =
+    composable<T>(
+        enterTransition = PageMotion.open,
+        exitTransition = Covered,
+        popEnterTransition = Uncovered,
+        popExitTransition = PageMotion.close,
+    ) { content(it) }
+
 /** What each tab shows, and what opens within the archive. */
 @Composable
 private fun TabPages(
@@ -148,30 +159,17 @@ private fun TabPages(
             ArchiveScreen(
                 { navController.go(entry, SeriesFiles(it)) },
                 { navController.go(entry, LastOpened) },
+                { navController.go(entry, JokeFiles) },
                 onQuery,
                 opens(entry),
             )
         }
-        composable<SeriesFiles>(
-            enterTransition = PageMotion.open,
-            exitTransition = Covered,
-            popEnterTransition = Uncovered,
-            popExitTransition = PageMotion.close,
-        ) { entry ->
+        archivePage<SeriesFiles> { entry ->
             SeriesScreen(entry.toRoute<SeriesFiles>().series, { navController.back(entry) }, onQuery, opens(entry))
         }
-        composable<NumberOne>(
-            enterTransition = PageMotion.open,
-            popExitTransition = PageMotion.close,
-        ) { entry ->
-            ProposalsScreen({ navController.back(entry) }, onQuery, onOpen)
-        }
-        composable<LastOpened>(
-            enterTransition = PageMotion.open,
-            exitTransition = Covered,
-            popEnterTransition = Uncovered,
-            popExitTransition = PageMotion.close,
-        ) { entry ->
+        archivePage<NumberOne> { entry -> ProposalsScreen({ navController.back(entry) }, onQuery, onOpen) }
+        archivePage<JokeFiles> { entry -> JokesScreen({ navController.back(entry) }, onQuery, onOpen) }
+        archivePage<LastOpened> { entry ->
             LastOpenedScreen({ navController.back(entry) }, onQuery, opens(entry))
         }
         composable<Orientation> { OrientationScreen() }
@@ -182,7 +180,8 @@ private fun TabPages(
 private fun NavDestination.isIn(tab: TopTab) = hierarchy.any { it.hasRoute(tab.route::class) } || (tab == TopTab.ARCHIVE && isInArchive())
 
 /** A page of its own within the archive. */
-private fun NavDestination.isInArchive() = hasRoute<SeriesFiles>() || hasRoute<LastOpened>() || hasRoute<NumberOne>()
+private fun NavDestination.isInArchive() =
+    hasRoute<SeriesFiles>() || hasRoute<LastOpened>() || hasRoute<NumberOne>() || hasRoute<JokeFiles>()
 
 /** What a tap on [tab] does. The tab the reader is in already goes back to its own first screen. */
 internal fun NavController.choose(tab: TopTab) {

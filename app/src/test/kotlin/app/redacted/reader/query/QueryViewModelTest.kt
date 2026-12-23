@@ -1,10 +1,10 @@
 package app.redacted.reader.query
 
-import app.redacted.reader.archive.NoProposals
-import app.redacted.reader.archive.StackSource
+import app.redacted.reader.archive.NoList
+import app.redacted.reader.archive.stackSource
 import app.redacted.reader.data.ArchiveSource
-import app.redacted.reader.data.ShippedFacts
 import app.redacted.reader.model.ListedFile
+import app.redacted.reader.model.Proposal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,7 +34,9 @@ class QueryViewModelTest {
         }
     }
     private val record = FakeRecord()
-    private val model by lazy { QueryViewModel(archive, record, StackSource(archive, NoProposals, record, ShippedFacts())) }
+    private val proposals = NoList<Proposal>()
+    private val jokes = NoList<ListedFile>()
+    private val model by lazy { QueryViewModel(stackSource(record, archive, proposals, jokes), record) }
 
     @Before
     fun start() = Dispatchers.setMain(UnconfinedTestDispatcher(time))
@@ -51,6 +53,20 @@ class QueryViewModelTest {
         lists.value = mapOf(17 to ListedFile(17, "Lamp"))
         assertEquals(listOf(17), state { it.files.isNotEmpty() }.files.map { it.number })
         assertEquals(1, refreshed)
+    }
+
+    @Test
+    fun `a joke is found by its number and its words, a file of 001 by its words`() {
+        jokes.entries.value = listOf(ListedFile(173, "The Orchard Sneezes", slug = "scp-173-j"))
+        proposals.entries.value = listOf(Proposal("lamp-duty", "Lamp Duty", "Dr. Lamp", 0))
+        model.type("173-j")
+        assertEquals("The Orchard Sneezes", state { it.exact?.title == "The Orchard Sneezes" }.exact?.title)
+        model.type("173")
+        assertEquals(listOf("scp-173-j"), state { it.asked == "173" }.files.map { it.slug })
+        model.type("sneezes")
+        assertEquals(listOf("scp-173-j"), state { it.asked == "sneezes" }.files.map { it.slug })
+        model.type("duty")
+        assertEquals(listOf("lamp-duty" to 1), state { it.asked == "duty" }.files.map { it.slug to it.number })
     }
 
     @Test

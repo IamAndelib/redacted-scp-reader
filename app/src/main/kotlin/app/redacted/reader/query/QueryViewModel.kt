@@ -3,9 +3,7 @@ package app.redacted.reader.query
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.redacted.reader.archive.StackSource
-import app.redacted.reader.data.ArchiveSource
 import app.redacted.reader.data.ReadingRecord
-import app.redacted.reader.model.FileSearch
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,33 +11,37 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /** Looks files up as the reader types, on the phone. */
 @HiltViewModel
-class QueryViewModel @Inject constructor(private val archive: ArchiveSource, private val record: ReadingRecord, source: StackSource) :
-    ViewModel() {
+class QueryViewModel @Inject constructor(private val source: StackSource, private val record: ReadingRecord) : ViewModel() {
     private val typed = MutableStateFlow("")
 
-    /** Words the wiki's lists changed under are looked up again. */
-    private val search = archive.files.map { FileSearch(it.values) to it.isNotEmpty() }
-
-    /** Goes on while a file covers the query: reading all titles again would take a moment on the way back. */
-    val state: StateFlow<QueryState?> = combine(typed, search, source.stacks, record.queries) {
+    /** Words the wiki's lists changed under are looked up again. It goes on while a file covers the query: reading all titles again would take a moment on the way back. */
+    val state: StateFlow<QueryState?> = combine(typed, source.search, source.stacks, record.queries) {
             typed,
-            (search, hasTitles),
+            search,
             stacks,
             last,
         ->
-        val found = search.find(typed)
-        QueryState(found.exact?.let(stacks::file), found.files.map { stacks.file(it.number) }, found.readAs, last, hasTitles, asked = typed)
+        val found = search.files.find(typed)
+        QueryState(
+            found.exact?.let(stacks::file),
+            found.files.map {
+                stacks.file(it.slug)
+            },
+            found.readAs,
+            last,
+            search.hasTitles,
+            asked = typed,
+        )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Lazily, null)
 
     init {
-        viewModelScope.launch { archive.refresh() }
+        viewModelScope.launch { source.refresh() }
     }
 
     fun type(words: String) {

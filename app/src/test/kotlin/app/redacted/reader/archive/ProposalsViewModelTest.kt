@@ -1,7 +1,8 @@
 package app.redacted.reader.archive
 
 import app.redacted.reader.data.ListAnswer
-import app.redacted.reader.data.ProposalSource
+import app.redacted.reader.data.ListSource
+import app.redacted.reader.model.Proposal
 import app.redacted.reader.reader.ProblemKind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -17,11 +18,11 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProposalsViewModelTest {
     private var answer = ListAnswer.OFFLINE
-    private val source = object : ProposalSource {
-        override val proposals = MutableStateFlow(NoProposals.proposals.value)
+    private val source = object : ListSource<Proposal> {
+        override val entries = MutableStateFlow(emptyList<Proposal>())
 
         override suspend fun refresh(): ListAnswer {
-            if (answer == ListAnswer.HERE) proposals.value = madeUpProposals
+            if (answer == ListAnswer.HERE) entries.value = madeUpProposals
             return answer
         }
     }

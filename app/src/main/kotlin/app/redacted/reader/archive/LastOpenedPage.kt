@@ -24,7 +24,7 @@ import app.redacted.reader.record.ClearQuestion
 internal fun LastOpenedPage(stacks: Stacks, view: ArchiveView, actions: ArchiveActions) {
     var asks by rememberSaveable { mutableStateOf(false) }
     // A cell has only room for a number.
-    val files = if (view == ArchiveView.TABLE) stacks.last.filter { it.number != null } else stacks.last
+    val files = if (view == ArchiveView.TABLE) stacks.last.filter { it.mark != null } else stacks.last
     ArchiveFrame(stringResource(R.string.last_opened), view, actions, back = actions.onBack, folder = 104.dp) { room ->
         wide("count") {
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {

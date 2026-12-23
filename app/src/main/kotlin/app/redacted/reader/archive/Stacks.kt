@@ -10,7 +10,7 @@ import app.redacted.reader.model.fileNumber
 import app.redacted.reader.model.slugOf
 
 /**
- * A file as the archive's screens show it. [number] is null for a page that goes by a name. [site] is the other wiki it is
+ * A file as the archive's screens show it. [number] is its place in the archive, null for a joke or a page that goes by a name. [site] is the other wiki it is
  * on: its [slug] is its address there, and it opens as that wiki's page.
  */
 data class StackFile(
@@ -23,16 +23,14 @@ data class StackFile(
     val site: String? = null,
     /** Who a file of 001 is by, as far as the list says it. */
     val codeName: String? = null,
-) {
-    /** What a numbered file is called beside its number, once that is known. A page that goes by a name has only that. */
-    val calledToo: String? get() = title.takeIf { number != null && it.isNotEmpty() }
-}
+)
 
 /** Every file of the archive, put together from the wiki's lists, what was opened, and the classes the app knows. */
 class Stacks(
     private val listed: Map<Int, ListedFile>,
     private val opened: Opened,
     proposals: List<Proposal> = emptyList(),
+    jokes: List<ListedFile> = emptyList(),
     private val classOf: (Int) -> ObjectClass?,
 ) {
     /** The files opened last, newest first. */
@@ -46,6 +44,11 @@ class Stacks(
     /** The files of 001, which go by names. */
     private val claims by lazy { proposals.associateBy { it.slug } }
 
+    private val jokeTitles by lazy { jokes.associate { it.slug to it.title } }
+
+    /** The joke files with a number, by number. */
+    val jokes: List<StackFile> by lazy { jokes.map { file(it.slug) } }
+
     /** Any page of the wiki, by its address, or one of another wiki by its address there. */
     fun file(slug: String): StackFile {
         if ('/' in
@@ -58,7 +61,7 @@ class Stacks(
         }
         val number = fileNumber(slug)?.toIntOrNull() ?: byAddress[slug]
         return number?.let { file(it).copy(slug = slug) }
-            ?: StackFile(slug, null, fileName(slug), opened.classes[slug], opened = slug in opened.classes)
+            ?: StackFile(slug, null, jokeTitles[slug] ?: fileName(slug), opened.classes[slug], opened = slug in opened.classes)
     }
 
     /** The nearest written file [step] numbers on, or null at the end of the archive. */
@@ -81,7 +84,7 @@ class Stacks(
         )
     }
 
-    private companion object {
+    internal companion object {
         /** The number that is many files. */
         const val ONE = 1
     }

@@ -52,6 +52,18 @@ class StacksTest {
     )
 
     @Test
+    fun `a joke has its title and its number with the letter, and is no neighbour of the file it borrows from`() {
+        val stacks = Stacks(listed, Opened(listOf("scp-003-j"), mapOf("scp-003-j" to KETER)), jokes = listOf(ListedFile(3, "Lamp Lamp", slug = "scp-003-j"))) { null }
+        val joke = stacks.jokes.single()
+        assertEquals(StackFile("scp-003-j", null, "Lamp Lamp", KETER, opened = true), joke)
+        assertEquals(listOf("003-J", "SCP-003-J", "Lamp Lamp"), listOf(joke.mark, joke.name, joke.calledToo))
+        assertEquals(false, stacks.file(3).opened)
+    }
+
+    @Test
+    fun `a joke that isn't on the list has no title beside its name`() = assertEquals(null, stacks().file("scp-900-j").calledToo)
+
+    @Test
     fun `the file before and after skip unwritten numbers and stop at the ends`() {
         assertEquals("scp-006", stacks().near(4, 1)?.slug)
         assertEquals("902-warning", stacks().near(903, -1)?.slug)

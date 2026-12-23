@@ -137,4 +137,18 @@ class FileSearchTest {
 
     @Test
     fun `an article too many doesn't matter`() = assertEquals(listOf(1730), numbers("the ice fair"))
+
+    @Test
+    fun `a joke comes after the file whose number it borrows, claims to 001 only by their words`() {
+        val search = FileSearch(
+            listOf(ListedFile(1, "Awaiting"), ListedFile(17, "Boat"), ListedFile(170, "Shed")),
+            jokes = listOf(ListedFile(17, "Boat Boat", slug = "scp-017-j"), ListedFile(170, "Shed Shed", slug = "scp-170-j")),
+            claims = listOf(ListedFile(1, "The First Boat", slug = "first-boat")),
+        )
+        fun slugs(query: String) = search.find(query).files.map { it.slug }
+        assertEquals(listOf("scp-170", "scp-170-j"), slugs("17"))
+        assertEquals(listOf("scp-017-j"), slugs("017"))
+        assertEquals(listOf("scp-017", "scp-017-j", "first-boat"), slugs("boat").sortedBy { it != "scp-017" }.sortedBy { it == "first-boat" })
+        assertEquals(emptyList<String>(), slugs("001"))
+    }
 }

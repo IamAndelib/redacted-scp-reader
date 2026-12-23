@@ -9,12 +9,18 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
-/** The archive: the files opened last and the ten series. */
+/** The archive: the files opened last, the ten series and the jokes. */
 @Composable
-fun ArchiveScreen(onSeries: (series: Int) -> Unit, onLast: () -> Unit, onQuery: () -> Unit, onOpen: OpenFile) =
+fun ArchiveScreen(onSeries: (series: Int) -> Unit, onLast: () -> Unit, onJokes: () -> Unit, onQuery: () -> Unit, onOpen: OpenFile) =
     WithArchive { state, model ->
-        ArchivePage(state.stacks, state.view, ArchiveActions(model::show, onSeries, onOpen, onQuery, onLast = onLast))
+        ArchivePage(state.stacks, state.view, ArchiveActions(model::show, onSeries, onOpen, onQuery, onLast = onLast, onJokes = onJokes))
     }
+
+/** The joke files. */
+@Composable
+fun JokesScreen(onBack: () -> Unit, onQuery: () -> Unit, onOpen: OpenFile) = WithArchive { state, model ->
+    JokesPage(state.stacks, state.view, ArchiveActions(model::show, onOpen = onOpen, onQuery = onQuery, onBack = onBack))
+}
 
 /** One series of the archive. */
 @Composable

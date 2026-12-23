@@ -6,19 +6,24 @@ import kotlin.math.abs
 /** What a query finds. [exact] is the address of a typed number, [readAs] the words searched for when some were corrected. */
 data class Found(val exact: String? = null, val files: List<ListedFile> = emptyList(), val readAs: String? = null)
 
-/** Finds files by number, or by the words of their titles, with typing mistakes forgiven. */
-class FileSearch(files: Collection<ListedFile>) {
+/**
+ * Finds files by number, or by the words of their titles, with typing mistakes forgiven. A number also leads to the [jokes]
+ * that begin with it. The [claims] to the number 001 are found by their words only: there are too many of them.
+ */
+class FileSearch(files: Collection<ListedFile>, jokes: Collection<ListedFile> = emptyList(), claims: Collection<ListedFile> = emptyList()) {
     private class Title(val file: ListedFile) {
         val words = words(file.title)
         val bare = words.withoutArticles()
     }
 
     private val byNumber = files.associateBy { it.number }
-    private val written = files.filter { it.written }.sortedBy { it.number }
+
+    /** A joke comes after the file whose number it borrows. */
+    private val written = (files + jokes).filter { it.written }.sortedBy { it.number }
 
     /** The titles that have a word, by that word. */
     private val titles: Map<String, List<Title>> = buildMap<String, MutableList<Title>> {
-        written.map(::Title).forEach { title -> title.words.toSet().forEach { getOrPut(it, ::mutableListOf) += title } }
+        (written + claims).map(::Title).forEach { title -> title.words.toSet().forEach { getOrPut(it, ::mutableListOf) += title } }
     }
 
     fun find(query: String): Found =
@@ -28,9 +33,9 @@ class FileSearch(files: Collection<ListedFile>) {
         val number = fileNumber(slug)?.toIntOrNull() ?: return Found(slug)
         // The digits as they were typed: 17 leads to 170 and 1700, 01 to 010.
         val typed = query.filter(Char::isDigit)
-        val begun = written.filter { it.number != number && numberText(it.number).startsWith(typed) }
         // There is no file 000.
         val exact = if (number == 0) null else byNumber[number]?.slug ?: slugOf(number)
+        val begun = written.filter { it.slug != exact && numberText(it.number).startsWith(typed) }
         return Found(exact, begun.take(MOST))
     }
 
