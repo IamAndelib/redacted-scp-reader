@@ -58,4 +58,13 @@ class PasscodeTest {
         val blocks = WikidotParser(styles = Styles(listOf(readStyles(css)))).parse(hinted)
         assertTrue("$blocks", "Hint: wings." in blocks.toString() && "The lamp is a moth." in blocks.toString())
     }
+
+    @Test
+    fun `whatever else stands in the lock's box keeps its place, and the part still opens`() {
+        val more = page.replace("<div class=\"pass-wrapper\">", "<div class=\"pass-wrapper\"><p>Hint: wings.</p>")
+            .replace("</div></div></div>", "</div><p> </p><p>It closes.</p></div></div>")
+        val blocks = WikidotParser(styles = Styles(listOf(readStyles(css)))).parse(more)
+        assertEquals(listOf("Paragraph", "Paragraph", "Collapsible", "Paragraph"), blocks.map { it::class.simpleName })
+        assertTrue("The lamp is a moth." in blocks[2].toString() && "It closes." in blocks[3].toString())
+    }
 }
