@@ -74,7 +74,8 @@ private class Matcher(private val root: Element) {
         // Each declaration's place in its rule: of two in one rule, the later wins.
         val set = rule.declarations.withIndex().flatMap { (place, d) -> longhands(d).map { (p, v) -> Setting(p, v, d.important, place) } }
         if (set.isEmpty()) return
-        val translated = rule.selectors.map { it to translate(it.element) }
+        val hides = set.any { it.property == "display" && it.value.trim().equals("none", ignoreCase = true) }
+        val translated = rule.selectors.map { it to translate(it.element, hides) }
         if (translated.any { it.second == Translated.Unknown }) return
         for ((selector, query) in translated) {
             if (query !is Translated.Query || !present.allows(selector.element) || checks > MOST_CHECKS) continue

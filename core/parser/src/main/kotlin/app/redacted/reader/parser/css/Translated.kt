@@ -36,10 +36,10 @@ private val NOT_READ = setOf(
     "user-valid", "user-invalid", "current", "past", "future", "blank",
 )
 
-/** Translates the part of a selector Jsoup matches ([Selector.element]). */
-internal fun translate(selector: String): Translated = Translator(selector).run()
+/** Translates the part of a selector Jsoup matches ([Selector.element]), of a rule that [hides] what it finds or not. */
+internal fun translate(selector: String, hides: Boolean = false): Translated = Translator(selector, hides).run()
 
-private class Translator(private val text: String) {
+private class Translator(private val text: String, private val hides: Boolean) {
     private val rest = StringBuilder()
     private val engaged = StringBuilder()
     private var outcome: Translated? = null
@@ -102,12 +102,15 @@ private class Translator(private val text: String) {
         }
     }
 
-    /** A class; Wikidot's script opens a foldable list's point on a touch, trading its class `folded` for `unfolded`. */
+    /**
+     * A class; Wikidot's script opens and closes a foldable list's point on a touch, trading its class `folded` for
+     * `unfolded` and back. So neither class hides anything for good.
+     */
     private fun className() {
         val end = text.nameEnd(i + 1)
         when (text.substring(i + 1, end)) {
             "folded" -> both(".folded", NEVER)
-            "unfolded" -> both(".unfolded", ":is(.unfolded, .folded)")
+            "unfolded" -> both(".unfolded", if (hides) NEVER else ":is(.unfolded, .folded)")
             else -> both(text.substring(i, end))
         }
         i = end
@@ -129,7 +132,7 @@ private class Translator(private val text: String) {
 
     /** `:is()`, `:not()` and `:has()`, each selector inside translated too. */
     private fun list(name: String, inside: String) {
-        val parts = inside.splitOutside(',').map { translate(it.trim()) }
+        val parts = inside.splitOutside(',').map { translate(it.trim(), hides) }
         parts.firstOrNull { it !is Translated.Query }?.let { return fail(it) }
         val queries = parts.filterIsInstance<Translated.Query>()
         both(

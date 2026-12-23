@@ -5,6 +5,7 @@ import app.redacted.reader.model.ArticleFlag
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.minutes
 import app.redacted.reader.model.wordsBefore
+import org.jsoup.nodes.Element
 import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -32,6 +33,7 @@ class HardPagesTest {
         generateSequence { file.next?.let(saved::part) }.all(file::add)
         val article = file.article()
         report(article, file.next, saved.awaited)
+        reportHidden(source)
         val neighbours = listOfNotNull(article.previous?.name, article.next?.name)
         // What a part says that the first one said already is in the file once.
         val lost = lostBesideNeighbours(source, article.blocks, neighbours, article.title, stylesOf(readHtml(source)))
@@ -51,6 +53,20 @@ class HardPagesTest {
         next?.let { println("  NEXT ${article.slug} $it") }
         awaited.forEach { println("  FRAME $it") }
         every.filterIsInstance<Block.Unsupported>().forEach { println("  WITHHELD ${it.html.replace(Regex("\\s+"), " ").take(260)}") }
+    }
+
+    /** The longer texts the reader leaves out because the wiki hides them, to see that it really does. */
+    private fun reportHidden(html: String) {
+        val page = styledContent(html, stylesOf(readHtml(html)))
+        page.select("*").filter { it.isHidden() && it.parents().none(Element::isHidden) }.forEach { hidden ->
+            val words = hidden.text().split(' ')
+            if (words.size >= LONG) println("  HIDDEN ${words.size} words, ${hidden.cssSelector().take(80)}: ${words.take(16).joinToString(" ")}")
+        }
+    }
+
+    private companion object {
+        /** Fewer hidden words than this are labels and leftovers. */
+        const val LONG = 40
     }
 
     /** The parts of the file [slug] in [folder], each with what its frames hold; a frame that isn't there is [awaited]. */

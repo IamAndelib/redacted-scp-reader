@@ -242,6 +242,15 @@ class StylesTest {
     }
 
     @Test
+    fun `an open point of a foldable list closes on a touch, which shows what stands there then`() {
+        val css = ".list li.folded > .first { display: none } .list li.unfolded > .second { display: none }"
+        val page = page(css, "<ul class=list><li class=unfolded><div id=x class=first>lamp</div><div id=y class=second>moth</div></li></ul>")
+        assertEquals("", page.gone("x"))
+        assertEquals("display", page.gone("y"))
+        assertTrue(page.getElementById("y")!!.hasAttr(REVEALED))
+    }
+
+    @Test
     fun `of two declarations in one rule the later wins`() {
         assertEquals("display", page(".a { display: block; display: none }", "<p id=x class=a>lamp</p>").gone("x"))
         assertEquals("", page(".a { display: none; display: block }", "<p id=x class=a>lamp</p>").gone("x"))
