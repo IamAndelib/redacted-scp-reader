@@ -45,11 +45,13 @@ class FootageScreenTest : ScreenTest() {
         room()
         screen.waitForIdle()
         val view = web()!!
+        touch(view)
         val gone = object : RenderProcessGoneDetail() {
             override fun didCrash() = true
             override fun rendererPriorityAtExit() = 0
         }
         screen.runOnUiThread { assertTrue(shadowOf(view).webViewClient.onRenderProcessGone(view, gone)) }
+        assertFalse("a dead page keeps no focus: taken away with it, it would crash the app", view.hasFocus())
         screen.onNodeWithText("FEED LOST").assertExists()
     }
 

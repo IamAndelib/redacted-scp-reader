@@ -82,6 +82,7 @@ internal class PageGuard(
 
     // Unanswered, a crashed page takes the whole app with it.
     override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+        view.giveUpFocus()
         onGone()
         return true
     }

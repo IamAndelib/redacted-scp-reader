@@ -90,12 +90,11 @@ internal class LiveProgram(context: Context, frame: String, onLink: (LinkTarget)
         if (room > 0) view.evaluateJavascript(widthOf(wide, room / view.resources.displayMetrics.density / wide), null)
     }
 
-    /**
-     * Takes it out of its place, to be called before the page is told that it goes. Left to Compose, taking away a view that
-     * has the focus can lay the page out while the view is half gone, and the next layout then crashes the app.
-     */
+    /** Takes it out of its place, to be called before the page is told that it goes. In its next place it can be touched again. */
     fun leave() {
+        view.giveUpFocus()
         (view.parent as? ViewGroup)?.removeView(view)
+        view.isFocusableInTouchMode = true
     }
 
     fun close() {

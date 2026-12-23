@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import app.redacted.reader.ScreenTest
 import app.redacted.reader.designsystem.RedactedTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -73,6 +74,7 @@ class OriginalScreenTest : ScreenTest() {
     fun `the cross closes it`() {
         show()
         screen.onNodeWithContentDescription("Close").performClick()
+        screen.waitForIdle()
         assertEquals(1, closed)
     }
 
@@ -179,6 +181,7 @@ class OriginalScreenTest : ScreenTest() {
         screen.waitForIdle()
         screen.runOnUiThread { shadowOf(view).lastEvaluatedJavascriptCallback?.onReceiveValue("false") }
         screen.onNodeWithText("Retry").performClick()
+        screen.waitForIdle()
         // NO CONNECTION stays a moment, in case the answer comes at once.
         screen.mainClock.advanceTimeBy(400)
         screen.onNodeWithText("FRAGMENT").assertIsSelected()
@@ -225,11 +228,13 @@ class OriginalScreenTest : ScreenTest() {
     fun `a crashed page says so, the app goes on, and trying again opens a new page`() {
         show()
         val view = web()!!
+        touch(view)
         val gone = object : RenderProcessGoneDetail() {
             override fun didCrash() = true
             override fun rendererPriorityAtExit() = 0
         }
         screen.runOnUiThread { assertTrue(shadowOf(view).webViewClient.onRenderProcessGone(view, gone)) }
+        assertFalse("a dead page keeps no focus: taken away with it, it would crash the app", view.hasFocus())
         screen.onNodeWithText("NO CONNECTION").assertExists()
         screen.onNodeWithText("The file itself is saved here.").assertExists()
         screen.onNodeWithText("Retry").assertExists().performClick()

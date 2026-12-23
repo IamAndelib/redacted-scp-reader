@@ -21,6 +21,17 @@ internal fun WebView.lockDown() = settings.run {
     javaScriptCanOpenWindowsAutomatically = false
 }
 
+/**
+ * Gives back the focus a touch gave it, and takes no new one: to be called before Compose takes the view off the page.
+ * Compose would hand the focus back itself, but in the middle of taking the view away: the page is laid out with the view
+ * half gone, and the next layout crashes the app.
+ */
+internal fun WebView.giveUpFocus() {
+    // Not to be found again either: without a touch screen, the phone looks for the next place to give the focus to.
+    isFocusable = false
+    clearFocus()
+}
+
 /** The answer for a server that a page may not ask. */
 internal fun refused() =
     WebResourceResponse("text/plain", "utf-8", 403, "Not from the wiki", emptyMap(), ByteArrayInputStream(ByteArray(0)))

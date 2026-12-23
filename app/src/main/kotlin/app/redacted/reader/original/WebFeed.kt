@@ -159,6 +159,7 @@ internal fun WebFeedStage(feed: WebFeed, modifier: Modifier = Modifier) = key(fe
 
                     // Unanswered, a crashed renderer takes the whole app with it.
                     override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                        view.giveUpFocus()
                         feed.crashed()
                         return true
                     }

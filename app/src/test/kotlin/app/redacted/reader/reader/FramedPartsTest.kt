@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.Text
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -95,6 +97,7 @@ class FramedPartsTest : ScreenTest() {
         screen.onNodeWithText("RECORDING NOT RECOVERED").assertIsDisplayed()
         screen.onNodeWithText("Retry").assertIsDisplayed()
         screen.onNodeWithText("Access original").performClick()
+        screen.waitForIdle()
         assertEquals(1, opened.size)
     }
 
@@ -153,6 +156,7 @@ class FramedPartsTest : ScreenTest() {
         screen.runOnUiThread { shadowOf(view).webViewClient.onReceivedError(view, asks("https://scpwiki.com$FRAME"), null) }
         screen.onNodeWithText("EXHIBIT NOT RECOVERED").assertIsDisplayed()
         screen.onNodeWithText("Access original").performClick()
+        screen.waitForIdle()
         assertEquals(listOf<String?>(FRAME), opened)
         screen.onNodeWithText("Retry").performClick()
         screen.waitForIdle()
@@ -224,6 +228,40 @@ class FramedPartsTest : ScreenTest() {
         screen.onNodeWithText("Deactivate").performClick()
         screen.runOnUiThread { (page as View).run { layout(0, 0, width, height - 100) } }
         screen.onNodeWithText("STANDBY").assertIsDisplayed()
+    }
+
+    /** What crashed on a phone: the page still held the focus for a program that was already leaving. */
+    @Test
+    fun `touched before, a program gives the focus back before it leaves its place`() {
+        var focus = false
+        val atLeaving = mutableListOf<Boolean>()
+        screen.setContent {
+            RedactedTheme {
+                Column(Modifier.onFocusChanged { focus = it.hasFocus }) {
+                    BlockColumn(listOf(Block.Live(FRAME)), BlockActions(onLink = { }, onOpenOriginal = { }))
+                }
+            }
+        }
+        screen.onNodeWithText("STANDBY").performClick()
+        screen.waitForIdle()
+        val view = web()!!
+        view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = Unit
+            override fun onViewDetachedFromWindow(v: View) {
+                atLeaving += focus
+            }
+        })
+        touch(view)
+        assertTrue("the page knows of the focus", focus)
+        screen.onNodeWithContentDescription("Fill the screen").performClick()
+        screen.onNodeWithTag("live-screen").assertIsDisplayed()
+        screen.onNodeWithContentDescription("Close").performClick()
+        screen.waitForIdle()
+        touch(view)
+        assertTrue("it can be touched again", focus)
+        screen.onNodeWithText("Deactivate").performClick()
+        screen.onNodeWithText("STANDBY").assertIsDisplayed()
+        assertEquals("on its way to the whole screen, back, and to sleep", listOf(false, false, false), atLeaving)
     }
 
     private fun asks(url: String, page: Boolean = true, redirect: Boolean = false, touched: Boolean = false) = object : WebResourceRequest {
