@@ -50,6 +50,8 @@ import androidx.compose.ui.unit.toRect
 import androidx.compose.ui.util.lerp
 import app.redacted.reader.R
 import app.redacted.reader.archive.LocalStacks
+import app.redacted.reader.archive.mark
+import app.redacted.reader.archive.name
 import app.redacted.reader.designsystem.FolderBack
 import app.redacted.reader.designsystem.FolderButton
 import app.redacted.reader.designsystem.FolderFront
@@ -59,8 +61,6 @@ import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.designsystem.OnClassColor
 import app.redacted.reader.designsystem.StampInk
 import app.redacted.reader.model.Article
-import app.redacted.reader.model.fileName
-import app.redacted.reader.model.fileNumber
 import app.redacted.reader.model.minutes
 
 /** Marks the front of the folder, for tests of where it is. */
@@ -120,7 +120,7 @@ fun OpeningScreen(
                 front = {
                     Box(Modifier.testTag(FOLDER), propagateMinConstraints = true) {
                         FolderFront(
-                            fileNumber(slug) ?: article?.title ?: fileName(slug),
+                            listed.mark ?: article?.title ?: listed.name,
                             classLabel?.let { className(it) } ?: stringResource(objectClass?.title ?: R.string.file),
                             objectClass,
                             title = listed.calledToo,

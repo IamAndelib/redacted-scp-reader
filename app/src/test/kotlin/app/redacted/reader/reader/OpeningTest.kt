@@ -33,7 +33,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
 import app.redacted.reader.ScreenTest
 import app.redacted.reader.archive.LocalStacks
+import app.redacted.reader.archive.Stacks
 import app.redacted.reader.archive.madeUpStacks
+import app.redacted.reader.data.Opened
 import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.model.Acs
 import app.redacted.reader.model.Article
@@ -43,6 +45,7 @@ import app.redacted.reader.model.ClassLabel
 import app.redacted.reader.model.Credit
 import app.redacted.reader.model.DisruptionClass
 import app.redacted.reader.model.ObjectClass
+import app.redacted.reader.model.Proposal
 import app.redacted.reader.model.RiskClass
 import app.redacted.reader.model.Span
 import org.junit.Assert.assertEquals
@@ -386,5 +389,21 @@ class OpeningTest : ScreenTest() {
         state = ReaderState.Shown(Lamp)
         screen.waitForIdle()
         screen.onNodeWithText(stacks.file(173).title).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a file of 001 says so on its folder and in its summary, with its own title`() {
+        val stacks = Stacks(emptyMap(), Opened(emptyList(), emptyMap()), listOf(Proposal("lamp-duty", "Lamp Duty", "Dr. Lamp", 0))) { null }
+        state = ReaderState.Shown(Lamp.copy(slug = "lamp-duty", title = "Lamp Duty"))
+        screen.setContent {
+            RedactedTheme {
+                CompositionLocalProvider(LocalStacks provides stacks) {
+                    AnimatedVisibility(true, enter = EnterTransition.None, exit = ExitTransition.None) {
+                        OpeningScreen("lamp-duty", state, transition, {}, {}, {})
+                    }
+                }
+            }
+        }
+        listOf("001", "Lamp Duty", "SCP-001").forEach { screen.onNodeWithText(it).assertExists() }
     }
 }

@@ -75,12 +75,12 @@ class ArchiveActions(
 /**
  * What the archive's screens share: the title and the choice of view stay on top, with [pinned] and a line under them if
  * there is any, the query stays at the bottom, and the files slide between. On a low screen the query moves up beside the
- * title. Another [part] or view starts at its top.
+ * title. Another [part] or view starts at its top. A screen without a [view] has only lines, and no choice.
  */
 @Composable
 internal fun ArchiveFrame(
     title: String,
-    view: ArchiveView,
+    view: ArchiveView?,
     actions: ArchiveActions,
     back: (() -> Unit)? = null,
     part: Int? = null,
@@ -99,14 +99,15 @@ internal fun ArchiveFrame(
         }
         if (pinned != null) HorizontalDivider(Modifier.padding(top = if (low) 4.dp else 10.dp))
         BoxWithConstraints(Modifier.weight(1f)) {
-            val gap = if (view == ArchiveView.LIST) 24.dp else Gap
+            val lines = view == null || view == ArchiveView.LIST
+            val gap = if (lines) 24.dp else Gap
             val columns = columnsIn(maxWidth - Side * 2, gap, view, low, folder, folderScale())
             LazyVerticalGrid(
                 GridCells.Fixed(columns),
                 Modifier.fillMaxSize(),
                 if (part == null) whole else key(part, view) { rememberLazyGridState() },
                 PaddingValues(start = Side, end = Side, top = 6.dp, bottom = if (low) 16.dp else 100.dp),
-                verticalArrangement = Arrangement.spacedBy(if (view == ArchiveView.LIST) 0.dp else Gap),
+                verticalArrangement = Arrangement.spacedBy(if (lines) 0.dp else Gap),
                 horizontalArrangement = Arrangement.spacedBy(gap),
             ) { files(Room(columns, low)) }
             if (!low) {
@@ -123,17 +124,17 @@ internal fun ArchiveFrame(
 private val Gap = 7.dp
 
 /** Numbers stand closer on a low screen, which has width to spare; lines need half a tablet's width. */
-private fun columnsIn(width: Dp, gap: Dp, view: ArchiveView, low: Boolean, folder: Dp, scale: Float): Int {
+private fun columnsIn(width: Dp, gap: Dp, view: ArchiveView?, low: Boolean, folder: Dp, scale: Float): Int {
     val least = when (view) {
         ArchiveView.FOLDERS -> folder * scale
         ArchiveView.TABLE -> if (low) 44.dp * scale else 56.dp
-        ArchiveView.LIST -> 270.dp * scale
+        ArchiveView.LIST, null -> 270.dp * scale
     }
     return ((width + gap) / (least + gap)).toInt().coerceAtLeast(1)
 }
 
 @Composable
-private fun Head(title: String, view: ArchiveView, actions: ArchiveActions, back: (() -> Unit)?, low: Boolean) =
+private fun Head(title: String, view: ArchiveView?, actions: ArchiveActions, back: (() -> Unit)?, low: Boolean) =
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         if (back != null) {
             IconButton(back, Modifier.offset(x = (-14).dp).size(48.dp)) { Glyph(Glyphs.BACK, stringResource(R.string.back)) }
@@ -141,7 +142,7 @@ private fun Head(title: String, view: ArchiveView, actions: ArchiveActions, back
         val place = Modifier.offset(x = if (back != null) (-20).dp else 0.dp)
         ScreenTitle(title, if (low) place.widthIn(max = 240.dp).padding(end = 10.dp) else place.weight(1f), if (low) 21.sp else 25.sp)
         if (low) QueryBar(actions.onQuery, Modifier.weight(1f))
-        ViewSwitch(view, actions.onView)
+        if (view != null) ViewSwitch(view, actions.onView)
     }
 
 /** The name at the top of a screen, up to [largest] and smaller where it wouldn't fit. */

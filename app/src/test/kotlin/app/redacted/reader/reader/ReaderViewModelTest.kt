@@ -3,6 +3,7 @@ package app.redacted.reader.reader
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelStore
 import app.redacted.reader.archive.NoLists
+import app.redacted.reader.archive.NoProposals
 import app.redacted.reader.archive.StackSource
 import app.redacted.reader.data.ArchiveSource
 import app.redacted.reader.data.ArticleResult
@@ -45,7 +46,7 @@ class ReaderViewModelTest {
     private val article = Article("scp-173", "SCP-173", "https://scpwiki.com/scp-173")
 
     private val record = FakeRecord()
-    private val stackSource = StackSource(NoLists, record, ShippedFacts())
+    private val stackSource = StackSource(NoLists, NoProposals, record, ShippedFacts())
 
     @Test
     fun `an opened file goes on the record with its class, one that can't be read doesn't`() = runTest(main) {
@@ -71,7 +72,7 @@ class ReaderViewModelTest {
             asked += it
             ArticleResult.Ready(article.copy(slug = it))
         }
-        ReaderViewModel(source, settings, record, StackSource(lists, record, ShippedFacts()), SavedStateHandle(), Background(main), "scp-6001")
+        ReaderViewModel(source, settings, record, StackSource(lists, NoProposals, record, ShippedFacts()), SavedStateHandle(), Background(main), "scp-6001")
         runCurrent()
         assertEquals(listOf("scp-6001", "lists from 6"), asked)
     }
@@ -123,7 +124,7 @@ class ReaderViewModelTest {
             override suspend fun refresh(first: Int) = awaitCancellation()
         }
         val answers = ArrayDeque(listOf(ArticleResult.Offline, ArticleResult.Ready(article)))
-        val source = StackSource(slow, record, ShippedFacts())
+        val source = StackSource(slow, NoProposals, record, ShippedFacts())
         val viewModel = ReaderViewModel({ answers.removeFirst() }, settings, record, source, SavedStateHandle(), Background(main), "scp-173")
         runCurrent()
         viewModel.load()

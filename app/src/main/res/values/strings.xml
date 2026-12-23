@@ -16,6 +16,12 @@
         <item quantity="one">%1$d file</item>
         <item quantity="other">%1$d files</item>
     </plurals>
+    <plurals name="proposals_count">
+        <item quantity="one">%1$d file on record. It may be true.</item>
+        <item quantity="other">%1$d files on record. One may be true.</item>
+    </plurals>
+    <string name="random_file">Random file</string>
+    <string name="random_of">Any one of the %1$d.</string>
     <string name="clear_history">Clear history</string>
     <string name="clear_history_ask">Clear history?</string>
     <string name="clear_history_why">Folders close and your places are lost. Your files stay.</string>

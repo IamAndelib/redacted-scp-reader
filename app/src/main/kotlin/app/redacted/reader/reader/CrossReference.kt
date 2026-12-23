@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
 import app.redacted.reader.archive.LocalStacks
 import app.redacted.reader.archive.Slot
+import app.redacted.reader.archive.mark
+import app.redacted.reader.archive.name
 import app.redacted.reader.designsystem.BookFont
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Folder
@@ -42,8 +44,6 @@ import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.model.ArticleType
 import app.redacted.reader.model.ObjectClass
-import app.redacted.reader.model.fileName
-import app.redacted.reader.model.fileNumber
 import app.redacted.reader.model.minutes
 import app.redacted.reader.model.steps
 import kotlinx.coroutines.launch
@@ -91,10 +91,10 @@ private fun FileLine(reference: Reference, from: String) =
         val article = (reference.state as? ReaderState.Shown)?.article
         val label = article?.classes?.firstOrNull()
         // A page without a number goes by its address until it comes: then by its own title.
-        val name = article?.title?.takeIf { fileNumber(reference.slug) == null } ?: fileName(reference.slug)
         val known = LocalStacks.current.file(reference.slug)
+        val name = article?.title?.takeIf { known.mark == null } ?: known.name
         val unassigned = !known.written && article == null
-        CardFolder(reference.slug, label?.main ?: known.objectClass, known.opened, unassigned)
+        CardFolder(known.mark, label?.main ?: known.objectClass, known.opened, unassigned)
         Column {
             Text(
                 stringResource(
@@ -145,10 +145,10 @@ private fun FileLine(reference: Reference, from: String) =
     }
 
 @Composable
-private fun CardFolder(slug: String, objectClass: ObjectClass?, opened: Boolean, unassigned: Boolean) = if (unassigned) {
-    Slot(fileNumber(slug).orEmpty(), Modifier.size(84.dp, 66.dp))
+private fun CardFolder(number: String?, objectClass: ObjectClass?, opened: Boolean, unassigned: Boolean) = if (unassigned) {
+    Slot(number.orEmpty(), Modifier.size(84.dp, 66.dp))
 } else {
-    Folder(fileNumber(slug), objectClass, paper = if (opened) ({ 0f }) else null)
+    Folder(number, objectClass, paper = if (opened) ({ 0f }) else null)
 }
 
 /** The class and length of a file, or how far it has come. */

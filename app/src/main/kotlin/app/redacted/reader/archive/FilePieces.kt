@@ -65,38 +65,22 @@ internal val Corners = RoundedCornerShape(4.dp)
 internal val CellHeight = 46.dp
 private val FolderCorners = RoundedCornerShape(8.dp)
 
-/** SCP-002, or the name of a page without a number. */
-internal val StackFile.name get() = number?.let { "SCP-${numberText(it)}" } ?: title
-
-/** What a screen reader says: the parts that are known, in the order they are looked for. */
-@Composable
-internal fun said(file: StackFile): String {
-    if (!file.written) return "${file.name}, ${stringResource(R.string.unassigned)}"
-    return listOfNotNull(
-        file.name,
-        file.calledToo,
-        file.objectClass?.let { stringResource(it.title) },
-        file.site,
-        if (file.opened) stringResource(R.string.file_opened) else null,
-    ).joinToString()
-}
-
 /** Opens a file, whose folder comes out of the place [from] where it was tapped, if that was a place on the screen. */
 typealias OpenFile = (slug: String, from: Rect?) -> Unit
+
+/** Tapped, [onTap] gets the place on the screen that was tapped, if there is one: what opens comes out of it. */
+@Composable
+internal fun Modifier.opensFrom(onTap: (from: Rect?) -> Unit): Modifier {
+    val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    return onPlaced { place[0] = it }
+        .clickable(role = Role.Button) { onTap(place[0]?.takeIf { it.isAttached }?.boundsInRoot()) }
+}
 
 /** Tapped, the file opens. An unassigned number has nothing to open. */
 @Composable
 private fun Modifier.opens(file: StackFile, onOpen: OpenFile, more: List<String> = emptyList()): Modifier {
     val words = (listOf(said(file)) + more).joinToString()
-    val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
-    return onPlaced { place[0] = it }
-        .then(
-            if (file.written) {
-                Modifier.clickable(role = Role.Button) { onOpen(file.slug, place[0]?.takeIf { it.isAttached }?.boundsInRoot()) }
-            } else {
-                Modifier
-            },
-        )
+    return then(if (file.written) Modifier.opensFrom { onOpen(file.slug, it) } else Modifier)
         .clearAndSetSemantics { contentDescription = words }
 }
 

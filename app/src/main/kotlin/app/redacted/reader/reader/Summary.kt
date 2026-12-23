@@ -39,6 +39,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
+import app.redacted.reader.archive.LocalStacks
+import app.redacted.reader.archive.name
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.OnClassColor
 import app.redacted.reader.designsystem.PaperInk
@@ -53,7 +55,6 @@ import app.redacted.reader.model.ArticleFlag
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.ClassLabel
 import app.redacted.reader.model.ObjectClass
-import app.redacted.reader.model.fileName
 import app.redacted.reader.model.outline
 import app.redacted.reader.model.pictures
 import app.redacted.reader.model.siteOf
@@ -72,7 +73,7 @@ internal fun Summary(article: Article, revised: Boolean, copyFrom: Long?, modifi
             val style = TextStyle(PaperInk, 13.sp, FontWeight.SemiBold, fontFamily = FactFont, letterSpacing = 1.sp)
             Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), Arrangement.spacedBy(16.dp)) {
                 Text(stringResource(R.string.summary), style = style)
-                Text(fileName(article.slug), Modifier.weight(1f), textAlign = TextAlign.End, style = style)
+                Text(LocalStacks.current.file(article.slug).name, Modifier.weight(1f), textAlign = TextAlign.End, style = style)
             }
             HorizontalDivider(thickness = 2.dp, color = PaperInk)
         }

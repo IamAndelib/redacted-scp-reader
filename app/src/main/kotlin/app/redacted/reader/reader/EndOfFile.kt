@@ -48,6 +48,8 @@ import app.redacted.reader.R
 import app.redacted.reader.archive.LocalStacks
 import app.redacted.reader.archive.Slot
 import app.redacted.reader.archive.StackFile
+import app.redacted.reader.archive.mark
+import app.redacted.reader.archive.name
 import app.redacted.reader.archive.said
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Folder
@@ -112,7 +114,7 @@ private fun ClosedFolder(slug: String, objectClass: ObjectClass?) {
         Arrangement.spacedBy(16.dp),
         Alignment.CenterVertically,
     ) {
-        Folder(fileNumber(slug), objectClass) { paper.value }
+        Folder(LocalStacks.current.file(slug).mark, objectClass) { paper.value }
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.file_closed), fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold)
             Text(
@@ -189,12 +191,12 @@ private fun CrossReferences(slugs: List<String>, onRefer: (slug: String) -> Unit
     val stacks = LocalStacks.current
     slugs.forEachIndexed { index, slug ->
         if (index > 0) HorizontalDivider()
-        CitedFile(stacks.file(slug), fileName(slug), onRefer)
+        CitedFile(stacks.file(slug), onRefer)
     }
 }
 
 @Composable
-private fun CitedFile(file: StackFile, name: String, onRefer: (slug: String) -> Unit) {
+private fun CitedFile(file: StackFile, onRefer: (slug: String) -> Unit) {
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     val words = said(file)
     Row(
@@ -207,7 +209,7 @@ private fun CitedFile(file: StackFile, name: String, onRefer: (slug: String) -> 
         if (file.written) Box(strip.background(classInk(file.objectClass), RoundedCornerShape(2.dp))) else Slot("", strip)
         Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
             Text(
-                name,
+                file.name,
                 color = if (file.written) MaterialTheme.colorScheme.onSurface else quiet,
                 fontFamily = FactFont,
                 fontSize = 15.sp,

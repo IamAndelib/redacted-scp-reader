@@ -45,9 +45,11 @@ import androidx.navigation.toRoute
 import app.redacted.reader.archive.ArchiveScreen
 import app.redacted.reader.archive.LastOpenedScreen
 import app.redacted.reader.archive.OpenFile
+import app.redacted.reader.archive.ProposalsScreen
 import app.redacted.reader.archive.SeriesScreen
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
+import app.redacted.reader.model.PROPOSALS
 import app.redacted.reader.orientation.OrientationScreen
 import app.redacted.reader.record.LogScreen
 import app.redacted.reader.site.SiteScreen
@@ -122,6 +124,10 @@ private fun TabPages(
     onResume: (slug: String) -> Unit,
     onOpen: OpenFile,
 ) {
+    // The list of 001 is a page of the archive, so the tabs stay.
+    fun opens(entry: NavBackStackEntry): OpenFile = { slug, from ->
+        if (slug == PROPOSALS) navController.go(entry, NumberOne) else onOpen(slug, from)
+    }
     NavHost(
         navController,
         startDestination = Site,
@@ -136,27 +142,37 @@ private fun TabPages(
         },
     ) {
         composable<Site>(exitTransition = Covered, popEnterTransition = Uncovered) { entry ->
-            SiteScreen({ navController.go(entry, LastOpened) }, onQuery, onResume, onOpen)
+            SiteScreen({ navController.go(entry, LastOpened) }, onQuery, onResume, opens(entry))
         }
         composable<Archive>(exitTransition = Covered, popEnterTransition = Uncovered) { entry ->
             ArchiveScreen(
                 { navController.go(entry, SeriesFiles(it)) },
                 { navController.go(entry, LastOpened) },
                 onQuery,
-                onOpen,
+                opens(entry),
             )
         }
         composable<SeriesFiles>(
             enterTransition = PageMotion.open,
+            exitTransition = Covered,
+            popEnterTransition = Uncovered,
             popExitTransition = PageMotion.close,
         ) { entry ->
-            SeriesScreen(entry.toRoute<SeriesFiles>().series, { navController.back(entry) }, onQuery, onOpen)
+            SeriesScreen(entry.toRoute<SeriesFiles>().series, { navController.back(entry) }, onQuery, opens(entry))
         }
-        composable<LastOpened>(
+        composable<NumberOne>(
             enterTransition = PageMotion.open,
             popExitTransition = PageMotion.close,
         ) { entry ->
-            LastOpenedScreen({ navController.back(entry) }, onQuery, onOpen)
+            ProposalsScreen({ navController.back(entry) }, onQuery, onOpen)
+        }
+        composable<LastOpened>(
+            enterTransition = PageMotion.open,
+            exitTransition = Covered,
+            popEnterTransition = Uncovered,
+            popExitTransition = PageMotion.close,
+        ) { entry ->
+            LastOpenedScreen({ navController.back(entry) }, onQuery, opens(entry))
         }
         composable<Orientation> { OrientationScreen() }
         composable<Evidence> { LogScreen(onOpen) }
@@ -166,7 +182,7 @@ private fun TabPages(
 private fun NavDestination.isIn(tab: TopTab) = hierarchy.any { it.hasRoute(tab.route::class) } || (tab == TopTab.ARCHIVE && isInArchive())
 
 /** A page of its own within the archive. */
-private fun NavDestination.isInArchive() = hasRoute<SeriesFiles>() || hasRoute<LastOpened>()
+private fun NavDestination.isInArchive() = hasRoute<SeriesFiles>() || hasRoute<LastOpened>() || hasRoute<NumberOne>()
 
 /** What a tap on [tab] does. The tab the reader is in already goes back to its own first screen. */
 internal fun NavController.choose(tab: TopTab) {

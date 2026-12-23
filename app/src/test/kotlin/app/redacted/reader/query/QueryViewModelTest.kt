@@ -1,5 +1,6 @@
 package app.redacted.reader.query
 
+import app.redacted.reader.archive.NoProposals
 import app.redacted.reader.archive.StackSource
 import app.redacted.reader.data.ArchiveSource
 import app.redacted.reader.data.ShippedFacts
@@ -33,7 +34,7 @@ class QueryViewModelTest {
         }
     }
     private val record = FakeRecord()
-    private val model by lazy { QueryViewModel(archive, record, StackSource(archive, record, ShippedFacts())) }
+    private val model by lazy { QueryViewModel(archive, record, StackSource(archive, NoProposals, record, ShippedFacts())) }
 
     @Before
     fun start() = Dispatchers.setMain(UnconfinedTestDispatcher(time))

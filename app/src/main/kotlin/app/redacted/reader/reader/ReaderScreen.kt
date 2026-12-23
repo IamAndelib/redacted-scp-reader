@@ -25,8 +25,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.redacted.reader.R
 import app.redacted.reader.WebPage
 import app.redacted.reader.archive.LocalStacks
+import app.redacted.reader.archive.name
 import app.redacted.reader.model.Block
-import app.redacted.reader.model.fileName
+import app.redacted.reader.model.PROPOSALS
 import app.redacted.reader.model.framedSounds
 import app.redacted.reader.model.pageName
 import app.redacted.reader.model.pageWith
@@ -63,7 +64,9 @@ fun ReaderScreen(
     val grown = animateFloatAsState(if (stage == Stage.READING) 1f else 0f, tween(GROW, easing = Arrive), label = "page")
     val opening by remember { derivedStateOf { grown.value < 1f } }
     val reading by remember { derivedStateOf { grown.value > 0f } }
-    CompositionLocalProvider(LocalStacks provides (stacks ?: LocalStacks.current)) {
+    val known = stacks ?: LocalStacks.current
+    val name = known.file(slug).name
+    CompositionLocalProvider(LocalStacks provides known) {
         if (opening) {
             OpeningScreen(slug, state, shown, onRead, onBack, viewModel::load, from, copyFrom, onStart = {
                 fromStart = true
@@ -71,23 +74,20 @@ fun ReaderScreen(
             }) { paper = it }
         }
         // Without the settings the page would show up in the wrong color first.
-        settings?.takeIf { reading }?.let { known ->
+        settings?.takeIf { reading }?.let { chosen ->
             Box(Modifier.fillMaxSize().growFrom({ paper }, { grown.value })) {
                 ReadingPage(
-                    fileName(slug),
+                    name,
                     state,
-                    known,
+                    chosen,
                     viewModel::change,
                     onBack,
                     viewModel::load,
-                    viewModel::refer,
+                    { if (it == PROPOSALS) onOpen(it, false) else viewModel.refer(it) },
                     { url -> onWeb(WebPage(url, pageName(url))) },
                     onSite,
-                    onOriginal = { hint ->
-                        val blocks = (state as? ReaderState.Shown)?.article?.blocks.orEmpty()
-                        onWeb(originalAt(hint, slug, blocks, original.format(fileName(slug))))
-                    },
-                    onVideo = { video, name -> onFootage(video.site, video.id, name, sourceUrl(slug), original.format(fileName(slug))) },
+                    onOriginal = { hint -> onWeb(originalAt(hint, slug, state.blocks, original.format(name))) },
+                    onVideo = { video, title -> onFootage(video.site, video.id, title, sourceUrl(slug), original.format(name)) },
                     onRetrieve = {
                         fromStart = false
                         viewModel.retrieve()
@@ -126,3 +126,5 @@ private fun originalAt(hint: String?, slug: String, blocks: List<Block>, title: 
     val sounds = framedSounds(blocks)
     return WebPage(sourceUrl(slug, page.part), title, hint, page.withheld, sounds.map { it.url }, sounds.map { it.frame })
 }
+
+private val ReaderState.blocks get() = (this as? ReaderState.Shown)?.article?.blocks.orEmpty()

@@ -19,7 +19,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import app.redacted.reader.archive.ProposalsScreen
 import app.redacted.reader.model.Block
+import app.redacted.reader.model.PROPOSALS
 import app.redacted.reader.model.pageName
 import app.redacted.reader.original.OriginalScreen
 import app.redacted.reader.original.OutsideViewModel
@@ -45,6 +47,9 @@ import kotlinx.serialization.Serializable
 /** The files opened last, all of them. */
 @Serializable data object LastOpened
 
+/** The list of the files that claim the number 001. */
+@Serializable data object NumberOne
+
 /** Looking for a file, over the whole screen. */
 @Serializable data object Query
 
@@ -59,8 +64,14 @@ import kotlinx.serialization.Serializable
 @Serializable data class ReadFile(val slug: String, val summary: Boolean = false, val from: List<Float> = emptyList())
 
 /** A file opened at its folder, from the place [from] on the screen; one of another wiki as that wiki's page. */
-private fun fileOf(slug: String, from: Rect?): Any =
-    if ('/' in slug) "https://$slug".let { WebPage(it, pageName(it)) } else folderOf(slug, from)
+internal fun fileOf(slug: String, from: Rect?): Any = when {
+    '/' in slug -> "https://$slug".let { WebPage(it, pageName(it)) }
+    slug == PROPOSALS -> NumberOne
+    else -> folderOf(slug, from)
+}
+
+/** A file at its text, or at its [summary]. */
+internal fun reading(slug: String, summary: Boolean = false): Any = if (slug == PROPOSALS) NumberOne else ReadFile(slug, summary)
 
 /** A file opened at its folder, from the place [from] on the screen. */
 private fun folderOf(slug: String, from: Rect?) = ReadFile(slug, summary = true, from?.run { listOf(left, top, right, bottom) }.orEmpty())
@@ -112,15 +123,20 @@ fun ReaderApp() {
                 TabScreens(
                     onTab = { home = it },
                     onQuery = { navController.go(entry, Query) },
-                    onResume = { navController.go(entry, ReadFile(it)) },
+                    onResume = { navController.go(entry, reading(it)) },
                     onOpen = { slug, from -> navController.go(entry, fileOf(slug, from)) },
                 )
             }
             composable<Query> { entry ->
                 QueryScreen(
-                    onOpen = { slug, from -> navController.go(entry, folderOf(slug, from)) },
+                    onOpen = { slug, from -> navController.go(entry, fileOf(slug, from)) },
                     onBack = { navController.back(entry) },
                 )
+            }
+            composable<NumberOne> { entry ->
+                ProposalsScreen({ navController.back(entry) }, { navController.go(entry, Query) }) { slug, from ->
+                    navController.go(entry, fileOf(slug, from))
+                }
             }
             composable<ReadFile> { entry ->
                 val stage by entry.savedStateHandle.getStateFlow(STAGE, entry.startStage()).collectAsStateWithLifecycle()
@@ -133,7 +149,7 @@ fun ReaderApp() {
                             from = entry.toRoute<ReadFile>().place(),
                             onRead = { entry.savedStateHandle[STAGE] = Stage.READING },
                             onBack = { navController.back(entry) },
-                            onOpen = { slug, summary -> navController.go(entry, ReadFile(slug, summary)) },
+                            onOpen = { slug, summary -> navController.go(entry, reading(slug, summary)) },
                             onSite = { if (entry.isOnScreen()) navController.popBackStack(Tabs, inclusive = false) },
                             onWeb = { navController.go(entry, it) },
                             onFootage = { site, id, name, original, title ->
@@ -170,7 +186,7 @@ fun ReaderApp() {
                     page.hint,
                     page.hints,
                     page.sounds.zip(page.frames, Block::Sound),
-                    onFile = { navController.go(entry, ReadFile(it)) },
+                    onFile = { navController.go(entry, reading(it)) },
                     onShown = outside::shown,
                     onClose = { navController.back(entry) },
                 )

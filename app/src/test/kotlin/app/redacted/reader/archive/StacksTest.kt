@@ -5,6 +5,7 @@ import app.redacted.reader.model.ListedFile
 import app.redacted.reader.model.ObjectClass.EUCLID
 import app.redacted.reader.model.ObjectClass.KETER
 import app.redacted.reader.model.ObjectClass.SAFE
+import app.redacted.reader.model.Proposal
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -68,4 +69,18 @@ class StacksTest {
 
     @Test
     fun `a file that was opened is there, whatever an older list says`() = assertEquals(true, stacks("scp-005" to KETER).file(5).written)
+
+    @Test
+    fun `a file of 001 has its number and title, and 001 counts as opened with it`() {
+        val list = listOf(Proposal("lamp-duty", "Lamp Duty", "Dr. Lamp", 0), Proposal("shed", "Shed", "B. Shed", 1))
+        val stacks = Stacks(emptyMap(), Opened(listOf("lamp-duty"), mapOf("lamp-duty" to null)), list) { null }
+        val file = stacks.file("lamp-duty")
+        assertEquals(listOf("lamp-duty", 1, "Lamp Duty", true), listOf(file.slug, file.number, file.title, file.opened))
+        assertEquals("001" to "SCP-001", file.mark to file.name)
+        assertEquals(false, stacks.file("shed").opened)
+        assertEquals(true, stacks.file(1).opened)
+        assertEquals("scp-001", stacks.file(1).slug)
+        assertEquals("3000-J" to "SCP-3000-J", stacks.file("scp-3000-j").let { it.mark to it.name })
+        assertEquals(null to "A quiet tale", stacks.file("a-quiet-tale").let { it.mark to it.name })
+    }
 }

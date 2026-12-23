@@ -2,6 +2,7 @@ package app.redacted.reader.archive
 
 import android.app.Application
 import app.redacted.reader.data.ArchiveView
+import app.redacted.reader.reader.ProblemKind
 import app.redacted.reader.screenshots.Screenshots
 import org.junit.Test
 import org.robolectric.annotation.Config
@@ -71,4 +72,22 @@ class ArchivePictures : Screenshots() {
     private companion object {
         const val SIDEWAYS = "w891dp-h411dp-land-xhdpi"
     }
+
+    private fun proposals(name: String, dark: Boolean = true, fontScale: Float = 1f) = screenshot("proposals$name", dark = dark, fontScale = fontScale) { ProposalsPage(ProposalsState(madeUpProposals, null), ArchiveActions()) {} }
+
+    @Test
+    fun proposals() = proposals("")
+
+    @Test
+    fun proposalsLight() = proposals("-light", dark = false)
+
+    @Test
+    fun proposalsLarge() = proposals("-200", fontScale = 2f)
+
+    @Test
+    @Config(qualifiers = SIDEWAYS)
+    fun proposalsSideways() = proposals("-sideways")
+
+    @Test
+    fun proposalsMissing() = screenshot("proposals-missing") { ProposalsPage(ProposalsState(emptyList(), ProblemKind.OFFLINE), ArchiveActions()) {} }
 }
