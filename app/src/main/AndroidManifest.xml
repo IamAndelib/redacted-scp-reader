@@ -21,10 +21,12 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:windowSoftInputMode="adjustResize">
             <!-- Compose lays the screen out again when it turns or resizes: nothing is built anew, so a playing feed
                  and an open table go on as they were (the full table and the room turn the window to landscape). -->
+            <!-- One screen: opened from a store first and from the home screen later, it would be there twice. -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
