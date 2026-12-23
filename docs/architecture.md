@@ -70,7 +70,8 @@ the old one and then put in its place (`replaceSafely`), so a stop halfway or a 
 
 ## How it looks
 
-Colors, fonts and class symbols live in `core:designsystem` only. `RedactedTheme` is the look of the app, `PageTheme` the
+Colors, fonts, class symbols, the text sizes (`TextSize`) and the corners (`Rounding`) live in `core:designsystem` only; the
+pieces that cards share are in the reader's `CardPieces.kt`. `RedactedTheme` is the look of the app, `PageTheme` the
 page being read, which can have a color of its own.
 
 - **Literata** is for the story. The interface (titles, buttons, labels, messages) is **JetBrains Mono Nerd Font** in its
