@@ -42,7 +42,7 @@ import app.redacted.reader.designsystem.FactFont
 import kotlinx.coroutines.delay
 
 /** A wait shorter than this shows nothing: a flash of a loader reads as a flicker. */
-private const val QUIET_MS = 300L
+internal const val QUIET_MS = 300L
 
 /** How long one line takes to lift and settle again. */
 private const val LIFT_MS = 1200
@@ -52,7 +52,7 @@ private val LiftingLines = listOf(0.8f, 0.62f, 0.9f, 0.45f)
 
 /**
  * The one look of every wait (a file, the original, a picture, a recording): black bars lift off lines of text in turn,
- * over DECLASSIFYING…. It comes only after [QUIET_MS]; with the phone's animations off ([still]) it stands still. On the
+ * over DECLASSIFYING…. It comes only after [QUIET_MS], unless that was [waited] already; with the phone's animations off ([still]) it stands still. On the
  * black of a viewer, whatever the theme, it takes the viewer's [ink] and [words].
  */
 @Composable
@@ -61,8 +61,9 @@ internal fun Declassifying(
     still: Boolean = !ValueAnimator.areAnimatorsEnabled(),
     ink: Color = MaterialTheme.colorScheme.onSurface,
     words: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    waited: Boolean = false,
 ) {
-    var due by remember { mutableStateOf(false) }
+    var due by remember { mutableStateOf(waited) }
     LaunchedEffect(Unit) {
         delay(QUIET_MS)
         due = true

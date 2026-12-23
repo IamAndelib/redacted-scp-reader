@@ -4,6 +4,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
@@ -55,6 +56,26 @@ class CrossReferenceTest : ScreenTest() {
         screen.onNodeWithContentDescription("Close").assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp).performClick()
         screen.waitForIdle()
         assertEquals(listOf("close"), taps)
+    }
+
+    @Test
+    fun `tried again, the card keeps its problem until there is an answer, but another file starts afresh`() {
+        var reference by mutableStateOf(Reference("scp-131", ReaderState.Problem(ProblemKind.OFFLINE)))
+        screen.setContent { RedactedTheme { CrossReference(reference, "scp-173", {}, {}, {}) } }
+        screen.waitForIdle()
+        screen.mainClock.autoAdvance = false
+        fun shows(next: Reference) {
+            screen.runOnUiThread {
+                reference = next
+                Snapshot.sendApplyNotifications()
+            }
+            screen.mainClock.advanceTimeBy(100)
+        }
+        shows(Reference("scp-131", ReaderState.Loading))
+        screen.onNodeWithText("Retry").assertExists()
+        shows(Reference("scp-132", ReaderState.Loading))
+        screen.onNodeWithText("Retry").assertDoesNotExist()
+        screen.onNodeWithText("Access file").assertExists()
     }
 
     @Test

@@ -236,6 +236,21 @@ class BlocksTest : ScreenTest() {
     }
 
     @Test
+    fun `tried again, a picture that still can't be shown never blinks`() {
+        show(picture("broken.jpg"))
+        screen.waitUntil(5000) { screen.onAllNodesWithText("EXHIBIT NOT RECOVERED").fetchSemanticsNodes().isNotEmpty() }
+        screen.mainClock.autoAdvance = false
+        screen.onNodeWithText("Retry").performClick()
+        repeat(30) {
+            screen.mainClock.advanceTimeByFrame()
+            // The loader answers from another thread.
+            Thread.sleep(5)
+            screen.onNodeWithText("EXHIBIT NOT RECOVERED").assertExists()
+        }
+        assertEquals(2, pictures.asked.size)
+    }
+
+    @Test
     fun `a picture elsewhere isn't asked for before the reader says so`() {
         var always = 0
         show(picture("wide.jpg", server = "pictures.example.org"), actions = actions { always++ })

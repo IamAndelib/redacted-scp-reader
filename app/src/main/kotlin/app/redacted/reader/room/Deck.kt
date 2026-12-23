@@ -100,7 +100,6 @@ internal class Deck(private val player: Player) {
     fun retry() {
         if (feed != Feed.LOST) return
         feed = Feed.LOADING
-        canPlayHere = true
         player.reload()
     }
 

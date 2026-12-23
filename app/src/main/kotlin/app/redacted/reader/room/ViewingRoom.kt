@@ -84,6 +84,7 @@ import app.redacted.reader.reader.LocalBarIcons
 import app.redacted.reader.reader.TextAction
 import app.redacted.reader.reader.TurnMark
 import app.redacted.reader.reader.rememberWayUp
+import app.redacted.reader.reader.steady
 import kotlinx.coroutines.delay
 
 /** How often the deck looks whether its controls should fade. */
@@ -112,6 +113,7 @@ internal fun ViewingRoom(
     clock: () -> Long = { SystemClock.uptimeMillis() },
 ) {
     LocalBarIcons.current.Follow(light = false)
+    val feed = steady(deck.feed, waiting = deck.feed == Feed.LOADING)
     val wayUp = rememberWayUp()
     var now by remember { mutableLongStateOf(clock()) }
     LaunchedEffect(Unit) {
@@ -166,11 +168,16 @@ internal fun ViewingRoom(
                     stage(Modifier.fillMaxSize())
                     // Over the stage, so a player's own page never takes the room's taps.
                     Box(Modifier.matchParentSize().then(gestures))
-                    if (deck.feed == Feed.LOADING) {
+                    if (feed.now == Feed.LOADING) {
                         if (still ==
                             null
                         ) {
-                            Declassifying(Modifier.matchParentSize().background(ViewerGround), ink = ViewerWords, words = ViewerQuiet)
+                            Declassifying(
+                                Modifier.matchParentSize().background(ViewerGround),
+                                ink = ViewerWords,
+                                words = ViewerQuiet,
+                                waited = feed.waited,
+                            )
                         } else {
                             Linking(still, timeTop)
                         }
@@ -185,7 +192,7 @@ internal fun ViewingRoom(
                         )
                     }
                 }
-                when (deck.feed) {
+                when (feed.now) {
                     Feed.ENDED -> Ended(deck, name, onClose)
                     Feed.LOST -> Lost(deck, onOriginal)
                     else -> Unit

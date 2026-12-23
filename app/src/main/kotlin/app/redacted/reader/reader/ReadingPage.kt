@@ -36,7 +36,9 @@ fun ReadingPage(
     fromStart: Boolean = false,
     onReached: (ReachedPlace) -> Unit = {},
 ) {
-    val article = (state as? ReaderState.Shown)?.article
+    val steady = state.steady()
+    val now = steady.now
+    val article = (now as? ReaderState.Shown)?.article
     var sheet by rememberSaveable { mutableStateOf<SheetTab?>(null) }
     // Hidden while reading on; a tap in the middle of the page brings them back.
     var bars by rememberSaveable { mutableStateOf(true) }
@@ -52,15 +54,15 @@ fun ReadingPage(
                         if (article == null) null else ({ sheet = SheetTab.LIGHT }),
                     )
                 }
-                when (state) {
-                    ReaderState.Loading -> Loading()
+                when (now) {
+                    ReaderState.Loading -> Loading(steady.waited)
 
-                    is ReaderState.Problem -> ReadingProblem(state.kind, onRetry)
+                    is ReaderState.Problem -> ReadingProblem(now.kind, onRetry)
 
                     // Another version has other rows: what Android kept of the old one's place doesn't count for it.
-                    is ReaderState.Shown -> key(state.version) {
+                    is ReaderState.Shown -> key(now.version) {
                         ArticleView(
-                            state.article,
+                            now.article,
                             settings,
                             onChange,
                             onRefer,
@@ -71,7 +73,7 @@ fun ReadingPage(
                             onVideo = onVideo,
                             bars = bars,
                             onBars = { bars = it },
-                            resume = if (fromStart) null else state.resume,
+                            resume = if (fromStart) null else now.resume,
                             onReached = onReached,
                         ) { sheet = it }
                     }
@@ -82,4 +84,4 @@ fun ReadingPage(
 }
 
 @Composable
-private fun Loading() = Declassifying(Modifier.fillMaxSize())
+private fun Loading(waited: Boolean) = Declassifying(Modifier.fillMaxSize(), waited = waited)

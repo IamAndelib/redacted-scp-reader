@@ -56,6 +56,7 @@ import app.redacted.reader.model.siteOf
 import app.redacted.reader.reader.BlockActions
 import app.redacted.reader.reader.Declassifying
 import app.redacted.reader.reader.FootnoteCard
+import app.redacted.reader.reader.steady
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
@@ -110,7 +111,9 @@ fun OriginalScreen(
         resting = true
     }
     var waitedLong by remember { mutableStateOf(false) }
-    LaunchedEffect(url, generation) {
+    var tries by remember { mutableIntStateOf(0) }
+    LaunchedEffect(url, tries) {
+        waitedLong = false
         delay(LONGEST_COVER_MS)
         while (failed || web?.ask(HAS_DRAWN) != "true") delay(TRY_AGAIN_MS)
         waitedLong = true
@@ -152,6 +155,9 @@ fun OriginalScreen(
             delay(TRY_AGAIN_MS)
         }
     }
+    // The page stays covered while it comes in and finds its place; a page that never quite finishes shows anyway.
+    val covered = !failed && progress < 1f && !waitedLong && !marked
+    val unreachable = steady(failed, waiting = covered).now
     val host = remember(url) { siteOf(url).orEmpty() }
     BackHandler(onBack = onClose)
     Surface(Modifier.fillMaxSize()) {
@@ -206,18 +212,18 @@ fun OriginalScreen(
                         onRelease = { it.destroy() },
                     )
                 }
-                // The page stays covered while it comes in and finds its place; a page that never quite finishes shows anyway.
-                if (!failed && progress < 1f && !waitedLong &&
-                    !marked
-                ) {
+                if (covered) {
                     Surface(Modifier.fillMaxSize()) { Declassifying(Modifier.fillMaxSize()) }
                 }
-                PartPillAtBottom(parts.isNotEmpty() && onOriginal && resting && !failed) {
+                PartPillAtBottom(parts.isNotEmpty() && onOriginal && resting && !unreachable) {
                     PartPill(alone, { alone = it }, part, parts.size, { part = it })
                 }
-                if (failed) {
+                if (unreachable) {
                     Unreachable {
                         failed = false
+                        // Covered again from the start: under it still lies the web view's own page about the error.
+                        progress = 0f
+                        tries++
                         ready = false
                         if (crashed) {
                             crashed = false

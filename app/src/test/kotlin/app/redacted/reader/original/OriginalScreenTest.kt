@@ -179,6 +179,8 @@ class OriginalScreenTest : ScreenTest() {
         screen.waitForIdle()
         screen.runOnUiThread { shadowOf(view).lastEvaluatedJavascriptCallback?.onReceiveValue("false") }
         screen.onNodeWithText("Retry").performClick()
+        // NO CONNECTION stays a moment, in case the answer comes at once.
+        screen.mainClock.advanceTimeBy(400)
         screen.onNodeWithText("FRAGMENT").assertIsSelected()
     }
 
@@ -196,6 +198,27 @@ class OriginalScreenTest : ScreenTest() {
         val view = web()!!
         assertEquals(true, shadowOf(view).webViewClient.shouldOverrideUrlLoading(view, request("http://example.org/notes", page = true)))
         assertEquals("https://example.org/notes", shadowOf(view).lastLoadedUrl)
+    }
+
+    @Test
+    fun `tried again, NO CONNECTION stays until there is an answer, and then the page is covered while it comes`() {
+        show()
+        val view = web()!!
+        // Long enough for the first wait to be over.
+        screen.mainClock.advanceTimeBy(11_000)
+        screen.runOnUiThread {
+            shadowOf(view).webViewClient
+                .onReceivedError(view, request("https://scpwiki.com/scp-0000", page = true), TestWebResourceError(ERROR_HOST_LOOKUP, "offline"))
+            shadowOf(view).webChromeClient.onProgressChanged(view, 100)
+        }
+        screen.waitForIdle()
+        screen.mainClock.autoAdvance = false
+        screen.onNodeWithText("Retry").performClick()
+        screen.mainClock.advanceTimeBy(100)
+        screen.onNodeWithText("NO CONNECTION").assertExists()
+        screen.mainClock.advanceTimeBy(600)
+        screen.onNodeWithText("NO CONNECTION").assertDoesNotExist()
+        screen.onNodeWithText("DECLASSIFYING…").assertExists()
     }
 
     @Test

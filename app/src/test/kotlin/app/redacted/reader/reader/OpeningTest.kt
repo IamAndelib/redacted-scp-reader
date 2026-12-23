@@ -151,6 +151,31 @@ class OpeningTest : ScreenTest() {
     }
 
     @Test
+    fun `tried again, the folder stays as it is until there is an answer, and says it waits when that takes long`() {
+        open()
+        state = ReaderState.Problem(ProblemKind.OFFLINE)
+        screen.waitForIdle()
+        val folder = screen.onNodeWithTag(FOLDER).fetchSemanticsNode().boundsInRoot
+        screen.mainClock.autoAdvance = false
+        fun shows(next: ReaderState, ms: Long) {
+            screen.runOnUiThread {
+                state = next
+                Snapshot.sendApplyNotifications()
+            }
+            screen.mainClock.advanceTimeBy(ms)
+        }
+        // Without a connection the answer is there at once: nothing moves in between.
+        shows(ReaderState.Loading, 100)
+        screen.onNodeWithText("NOT ON THIS DEVICE").assertIsDisplayed()
+        assertEquals(folder, screen.onNodeWithTag(FOLDER).fetchSemanticsNode().boundsInRoot)
+        shows(ReaderState.Problem(ProblemKind.OFFLINE), 100)
+        assertEquals(folder, screen.onNodeWithTag(FOLDER).fetchSemanticsNode().boundsInRoot)
+        shows(ReaderState.Loading, 400)
+        screen.onNodeWithText("NOT ON THIS DEVICE").assertDoesNotExist()
+        screen.onNodeWithText("DECLASSIFYING…").assertIsDisplayed()
+    }
+
+    @Test
     fun `a problem shows in the folder's place and keeps its messages`() {
         open()
         state = ReaderState.Problem(ProblemKind.OFFLINE)

@@ -287,6 +287,20 @@ class ViewingRoomTest : ScreenTest() {
     }
 
     @Test
+    fun `tried again, FEED LOST stays until there is an answer, and LINKING comes when that takes long`() {
+        room()
+        act { deck.lost(canPlayHere = false) }
+        screen.onNodeWithText("Retry").performClick()
+        screen.mainClock.advanceTimeBy(100)
+        screen.onNodeWithText("FEED LOST").assertIsDisplayed()
+        screen.onNodeWithText("Open the wiki's page").assertIsDisplayed()
+        screen.onNodeWithText("LINKING").assertDoesNotExist()
+        screen.mainClock.advanceTimeBy(300)
+        screen.onNodeWithText("FEED LOST").assertDoesNotExist()
+        screen.onNodeWithText("LINKING").assertIsDisplayed()
+    }
+
+    @Test
     fun `a lost feed can be tried again, and one that can't play here offers the wiki's page`() {
         room()
         act { deck.lost(canPlayHere = false) }

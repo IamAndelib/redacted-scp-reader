@@ -89,7 +89,8 @@ fun OpeningScreen(
     onStart: () -> Unit = {},
     onPaper: (Rect) -> Unit = {},
 ) {
-    val file = state as? ReaderState.Shown
+    val steady = state.steady()
+    val file = steady.now as? ReaderState.Shown
     val article = file?.article
     val classLabel = article?.classes?.firstOrNull()
     // Until the page is there, the color the tapped folder had.
@@ -126,11 +127,11 @@ fun OpeningScreen(
                         ) {
                             if (article != null) {
                                 ReadButtons(article, file.resume, onRead, onStart)
-                            } else if (state is ReaderState.Problem) {
-                                Problem(state.kind, onRetry)
+                            } else if (steady.now is ReaderState.Problem) {
+                                Problem(steady.now.kind, onRetry)
                             } else {
                                 // A slow file: the folder says it is on its way, in the folder's own ink.
-                                Declassifying(Modifier.fillMaxWidth(), ink = OnClassColor, words = OnClassColor)
+                                Declassifying(Modifier.fillMaxWidth(), ink = OnClassColor, words = OnClassColor, waited = steady.waited)
                             }
                         }
                     }

@@ -52,6 +52,7 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CrossReference(reference: Reference, from: String, onAccess: () -> Unit, onRetry: () -> Unit, onClose: () -> Unit) {
+    val state = reference.state.steady(about = reference.slug).now
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     ModalBottomSheet(
@@ -63,10 +64,10 @@ fun CrossReference(reference: Reference, from: String, onAccess: () -> Unit, onR
     ) {
         Box {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp), Arrangement.spacedBy(20.dp)) {
-                FileLine(reference, from)
-                val problem = (reference.state as? ReaderState.Problem)?.kind
+                FileLine(reference.copy(state = state), from)
+                val problem = (state as? ReaderState.Problem)?.kind
                 // The list can be older than the page: once the page is there, it counts.
-                val unassigned = !LocalStacks.current.file(reference.slug).written && reference.state !is ReaderState.Shown
+                val unassigned = !LocalStacks.current.file(reference.slug).written && state !is ReaderState.Shown
                 val action = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 if (unassigned) return@Column
                 if (problem == null) {

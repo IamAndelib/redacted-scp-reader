@@ -24,6 +24,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -65,11 +66,15 @@ import app.redacted.reader.model.siteOf
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
+import coil3.request.ErrorResult
 import coil3.request.ImageRequest
 import coil3.size.Precision
 import coil3.size.SizeResolver
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import coil3.size.Size as CoilSize
@@ -124,15 +129,24 @@ private fun Loaded(picture: Block.Image, address: PictureAddress, actions: Block
     val density = LocalDensity.current.density
     val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
     val room = proportions.coerceIn(Proportions)
-    // As high as the picture would be, so the text below stays where it is.
-    if (failed) return CannotShow(onRetry = { tries++ }, Modifier.atLeast(room))
-
-    val description = picture.altText ?: stringResource(R.string.picture)
     val context = LocalContext.current
     val width = remember { FullWidth() }
     val request = remember(context, address) {
         ImageRequest.Builder(context).data(address.url).size(width).precision(Precision.INEXACT).build()
     }
+    val scope = rememberCoroutineScope()
+    var trying by remember { mutableStateOf<Job?>(null) }
+    if (failed) {
+        val retry = {
+            if (trying?.isActive != true) {
+                // The stamp stays while this can fail at once, as without a connection; then the picture has its room again.
+                trying = scope.launch { if (withTimeoutOrNull(QUIET_MS) { loader.execute(request) } !is ErrorResult) tries++ }
+            }
+        }
+        // As high as the picture would be, so the text below stays where it is.
+        return CannotShow(retry, Modifier.atLeast(room))
+    }
+    val description = picture.altText ?: stringResource(R.string.picture)
     // As wide as the wiki shows it, and never stretched past its own pixels: one CSS pixel is one dp, as in a browser.
     val widest = listOfNotNull(picture.width, natural.takeIf { it > 0 }).minOrNull()
     var frame by remember { mutableIntStateOf(0) }
