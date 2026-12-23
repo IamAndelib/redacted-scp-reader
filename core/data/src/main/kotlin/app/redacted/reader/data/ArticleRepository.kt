@@ -33,6 +33,12 @@ fun interface ArticleSource {
      * the page, the time the text on the phone is from, in milliseconds.
      */
     suspend fun refresh(slug: String): Long? = null
+
+    /**
+     * The opened file with the sounds that its pages play in frames, once the wiki gave them: that takes longer than the
+     * words, which don't wait for it. Row for row the same file. Null when there is nothing new.
+     */
+    suspend fun withSounds(slug: String): Article? = null
 }
 
 /** A file as its pages came: the first, then those of its later parts. */
@@ -55,6 +61,9 @@ private class Begun(val file: PagedFile?, val problem: ArticleResult = ArticleRe
 
 /** The wiki's page differs with every vote. What counts is what is read. */
 private fun Article.readsAs(other: Article) = title == other.title && blocks == other.blocks
+
+/** Naming the author is a condition of using the text, also when the page forgets to. */
+private fun Article.named(facts: ShippedFacts) = if (credits.isEmpty()) copy(credits = facts.authorsOf(slug)) else this
 
 /** The wiki's articles, kept on the phone once they were opened. The last ones stay in memory, ready to show. */
 internal class ArticleRepository(
@@ -118,6 +127,14 @@ internal class ArticleRepository(
         null
     }
 
+    override suspend fun withSounds(slug: String): Article? {
+        val kept = withContext(Dispatchers.IO) { pages.read(slug) } ?: return null
+        val before = listOf(kept.html) + kept.parts
+        val html = before.map { sounds.bring(it) }
+        if (html == before || !withContext(Dispatchers.IO) { pages.complete(kept, html.first(), html.drop(1)) }) return null
+        return read(kept.slug, html)?.let { ready(slug, it).article }
+    }
+
     /** The file if it is whole. One with a part missing has to ask the wiki first. */
     private suspend fun onPhone(slug: String): ArticleResult.Ready? {
         val ready = recent[slug] ?: kept(slug)?.takeIf { it.next == null }?.let { ready(slug, it) }
@@ -127,17 +144,13 @@ internal class ArticleRepository(
 
     private suspend fun kept(slug: String): PagedFile? {
         val kept = withContext(Dispatchers.IO) { pages.read(slug) } ?: return null
-        val before = listOf(kept.html) + kept.parts
-        // One that was kept while a frame didn't come, or by a version that didn't look into frames.
-        val html = before.map { sounds.bring(it) }
-        if (html != before) withContext(Dispatchers.IO) { pages.complete(kept, html.first(), html.drop(1)) }
-        return read(kept.slug, html)
+        return read(kept.slug, listOf(kept.html) + kept.parts)
     }
 
     private suspend fun ask(slug: String, part: Int = 0): PageResult {
         val wiki = withContext(Dispatchers.IO) { wiki }
         return when (val page = wiki.page(slug, part)) {
-            is PageResult.Page -> page.copy(html = sounds.bring(page.html))
+            is PageResult.Page -> page.copy(html = sounds.fill(page.html))
             else -> page
         }
     }
@@ -151,11 +164,8 @@ internal class ArticleRepository(
     }?.also { file -> pages.drop(1).takeWhile { file.next != null && file.add(it) } }
 
     private suspend fun ready(asked: String, file: PagedFile): ArticleResult.Ready = withContext(Dispatchers.Default) {
-        ArticleResult.Ready(file.article.named(), version = file.pages.hashCode())
-    }.also { ready -> if (file.pages.all { FramedSounds.unseen(it).isEmpty() }) recent.add(asked, ready) }
-
-    /** Naming the author is a condition of using the text, also when the page forgets to. */
-    private fun Article.named() = if (credits.isEmpty()) copy(credits = facts.authorsOf(slug)) else this
+        ArticleResult.Ready(file.article.named(facts), version = file.pages.hashCode())
+    }.also { recent.add(asked, it) }
 
     private companion object {
         const val FRESH = 60 * 60 * 1000L

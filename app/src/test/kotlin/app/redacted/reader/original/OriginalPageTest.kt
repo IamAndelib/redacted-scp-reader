@@ -68,6 +68,12 @@ class OriginalPageTest {
     }
 
     @Test
+    fun `a part alone stands in the middle, and one taller than the screen begins at the top`() {
+        val script = partScript("x", "L", "#000000", alone = true, ground = "#000000")
+        assertTrue(script.contains("min-height:100vh") && script.contains("'margin', 'auto 0', 'important'"))
+    }
+
+    @Test
     fun `each time, what the last time did is undone first, so switching needs no new page`() {
         val script = partScript("x", "L", "#000000", alone = true, ground = "#000000")
         val undo = script.indexOf("data-rd-kept")

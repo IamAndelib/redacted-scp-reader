@@ -35,13 +35,19 @@ class FramedSoundsTest {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 val path = request.url.encodedPath
                 synchronized(asked) { asked += path }
-                val html = pages[path] ?: return MockResponse.Builder().code(500).build()
-                return MockResponse.Builder().body(html).setHeader("Content-Type", "text/html").build()
+                // As the wiki does: what stands in a frame is on the server of its files.
+                val html = pages[path]
+                val answer = MockResponse.Builder()
+                return when {
+                    path == FRAME -> answer.code(302).setHeader("Location", STORED)
+                    html == null -> answer.code(500)
+                    else -> answer.body(html).setHeader("Content-Type", "text/html")
+                }.build()
             }
         }
         wiki.start()
         pages["/scp-173"] = withFrame
-        pages[FRAME] = player
+        pages[STORED] = player
     }
 
     @After
@@ -55,6 +61,8 @@ class FramedSoundsTest {
         WikiClient(wikiHttp("1", encryptedOnly = false), WikiBase(address)) { 0L }
     }
 
+    private val kept get() = KeptPages({ File(phone.root, "pages") }, { now })
+
     private fun offline() = repository("http://no-such-host.invalid/")
 
     private suspend fun ArticleSource.ready() = open("scp-173") as ArticleResult.Ready
@@ -63,68 +71,67 @@ class FramedSoundsTest {
 
     private val hum = listOf("https://sounds.example.org/hum.mp3")
 
+    /** Opens the file and waits for its sounds, as the reader does. */
+    private suspend fun ArticleSource.withSounds() = ready().let { opened -> withSounds("scp-173")?.let { opened.copy(article = it) } ?: opened }
+
     @Test
-    fun `a framed sound is part of the file, also without the wiki`() = runBlocking {
-        assertEquals(hum, repository().ready().sounds)
+    fun `the words come first, the sound when the wiki gives it, and from then on also without the wiki`() = runBlocking {
+        val articles = repository()
+        assertEquals(emptyList<String>(), articles.ready().sounds)
+        assertEquals("the words don't wait", listOf("/scp-173"), asked)
+        assertEquals(hum, articles.withSounds().sounds)
+        assertEquals(listOf("/scp-173", FRAME, STORED), asked)
+        assertEquals("opened again", hum, articles.ready().sounds)
         assertEquals(hum, offline().ready().sounds)
-        assertEquals(listOf("/scp-173", FRAME), asked)
     }
 
     @Test
-    fun `a frame that doesn't come leaves the file readable, and its sound comes later without a false change`() = runBlocking {
-        pages -= FRAME
-        val file = repository().ready()
+    fun `the file is the same row for row, so the reader stays where they are`() = runBlocking {
+        val articles = repository()
+        val opened = articles.ready().article.blocks
+        val after = articles.withSounds().article.blocks
+        assertEquals(opened.size, after.size)
+        assertEquals(opened.filter { it !is Block.Unsupported }, after.filter { it !is Block.Sound })
+    }
+
+    @Test
+    fun `a sound that didn't come is asked for again the next time, without a false change`() = runBlocking {
+        pages -= STORED
+        val file = repository().withSounds()
         assertEquals(emptyList<String>(), file.sounds)
         assertTrue("It hums." in file.article.blocks.plainText())
-        pages[FRAME] = player
+        pages[STORED] = player
+        val time = kept.read("scp-173")!!.time
         now += DAY
-        repository().refresh("scp-173")
+        val later = repository()
+        assertEquals(hum, later.withSounds().sounds)
+        assertEquals("the text is as old as it was", time, kept.read("scp-173")!!.time)
+        later.refresh("scp-173")
         assertEquals(hum, offline().ready().sounds)
         assertFalse("the text is the same", offline().ready().revised)
     }
 
     @Test
-    fun `a page that was on the phone before has its sound at once, and is as old as it was`() = runBlocking {
-        val kept = KeptPages({ File(phone.root, "pages") }, { now })
-        kept.write("scp-173", "scp-173", withFrame)
-        val time = kept.read("scp-173")!!.time
-        now += DAY
-        assertEquals(hum, repository().ready().sounds)
-        assertEquals(listOf(FRAME), asked)
-        assertEquals(time, kept.read("scp-173")!!.time)
-        assertEquals(hum, offline().ready().sounds)
-    }
-
-    @Test
-    fun `a sound that didn't come is asked for again when the file is opened again`() = runBlocking {
-        pages -= FRAME
-        val address = wiki.url("/").toString()
-        repository(address).ready()
-        pages[FRAME] = player
-        assertEquals(hum, repository(address).ready().sounds)
-    }
-
-    @Test
-    fun `a frame that holds something else is looked into once`() = runBlocking {
-        pages[FRAME] = "<html><body><p>The lamp answers.</p></body></html>"
-        repeat(2) { assertEquals(emptyList<String>(), repository().ready().sounds) }
-        assertEquals(listOf("/scp-173", FRAME), asked)
-    }
-
-    @Test
     fun `a sound that is known is not asked for again, nor lost`() = runBlocking {
-        repository().ready()
-        pages -= FRAME
+        repository().withSounds()
         now += DAY
         asked.clear()
-        repository().refresh("scp-173")
+        repository().apply { withSounds() }.refresh("scp-173")
         assertEquals(listOf("/scp-173"), asked)
         assertEquals(hum, offline().ready().sounds)
         assertFalse(offline().ready().revised)
     }
 
+    @Test
+    fun `a frame that holds something else is looked into once`() = runBlocking {
+        pages[STORED] = "<html><body><p>The lamp answers.</p></body></html>"
+        repeat(2) { assertEquals(emptyList<String>(), repository().withSounds().sounds) }
+        assertEquals(listOf("/scp-173", FRAME, STORED), asked)
+    }
+
     private companion object {
         const val DAY = 24 * 60 * 60 * 1000L
         const val FRAME = "/scp-173/html/63d4a27-42509"
+        const val STORED = "/local--html/scp-173/63d4a27-42509/wiki.example.org/"
     }
 }

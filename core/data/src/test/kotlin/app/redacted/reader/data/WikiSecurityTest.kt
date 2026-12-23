@@ -6,6 +6,7 @@ import app.redacted.reader.data.PageResult.Page
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import mockwebserver3.QueueDispatcher
 import okhttp3.Request
 import okhttp3.TlsVersion
 import okhttp3.tls.HandshakeCertificates
@@ -20,6 +21,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.net.InetAddress
 import java.net.UnknownServiceException
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.seconds
@@ -57,6 +59,36 @@ class WikiSecurityTest {
             .sslSocketFactory(phone.sslSocketFactory(), phone.trustManager).build()
         wiki.answer(body = "page")
         return runBlocking { WikiClient(http, WikiBase(wiki.url("/").toString())) { 0L }.page("scp-173") }
+    }
+
+    /** What the frame of a page gives when the wiki forwards it [to] another address; every name leads to the test's server. */
+    private fun framed(to: (port: Int) -> String): String? {
+        val everywhere = wikiHttp("1", encryptedOnly = false, callTimeout = 2.seconds).newBuilder().dns { listOf(InetAddress.getLoopbackAddress()) }.build()
+        wiki.enqueue(MockResponse.Builder().code(302).setHeader("Location", to(wiki.port)).build())
+        wiki.answer(body = "frame")
+        return runBlocking { WikiClient(everywhere, WikiBase("http://wiki.example.org:${wiki.port}/")) { 0L }.frame("/scp-0000/html/1") }
+    }
+
+    @Test
+    fun `a frame may be on the server of the wiki's files`() {
+        assertEquals("frame", framed { "http://wiki.wdfiles.com:$it/local--html/scp-0000/1/" })
+        assertEquals(2, wiki.requestCount)
+    }
+
+    @Test
+    fun `a frame may be nowhere else`() {
+        val elsewhere = listOf<(Int) -> String>(
+            { "http://example.com:$it/local--html/scp-0000/1/" },
+            { "http://wdfiles.com.example.com:$it/local--html/scp-0000/1/" },
+            { "http://wiki.wdfiles.com:$it/local--files/scp-0000/1" },
+            { "https://wiki.wdfiles.com:$it/local--html/scp-0000/1/" },
+        )
+        elsewhere.forEachIndexed { index, to ->
+            assertNull(framed(to))
+            assertEquals("only the wiki itself was asked", 1, wiki.requestCount - index)
+            // Takes the answer nobody asked for off the line.
+            wiki.dispatcher = QueueDispatcher()
+        }
     }
 
     private fun authority() = HeldCertificate.Builder().certificateAuthority(0).build()

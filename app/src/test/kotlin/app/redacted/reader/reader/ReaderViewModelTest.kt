@@ -77,6 +77,28 @@ class ReaderViewModelTest {
     }
 
     @Test
+    fun `the text shows before its sounds, which then take their places`() = runTest(main) {
+        val article = article.copy(blocks = listOf(text("The tape was copied."), Block.Unsupported("<iframe>", "/scp-173/html/1")))
+        val sounds = CompletableDeferred<Article?>()
+        val steps = mutableListOf<String>()
+        val source = object : ArticleSource {
+            override suspend fun open(slug: String) = ArticleResult.Ready(article, version = 7)
+
+            override suspend fun withSounds(slug: String) = sounds.await().also { steps += "sounds" }
+
+            override suspend fun refresh(slug: String): Long? = null.also { steps += "newer text" }
+        }
+        val viewModel = reader(source = source)
+        runCurrent()
+        assertEquals(ReaderState.Shown(article, version = 7), viewModel.state.value)
+        val heard = article.copy(blocks = article.blocks.dropLast(1) + Block.Sound("https://sounds.example.org/hum.mp3", "/scp-173/html/1"))
+        sounds.complete(heard)
+        runCurrent()
+        assertEquals("the same version: the page isn't built anew", ReaderState.Shown(heard, version = 7), viewModel.state.value)
+        assertEquals(listOf("sounds", "newer text"), steps)
+    }
+
+    @Test
     fun `a missing part is asked for while the file stays, whatever the answer`() = runTest(main) {
         val answer = CompletableDeferred<ArticleResult>()
         val longer = article.copy(title = "Longer")

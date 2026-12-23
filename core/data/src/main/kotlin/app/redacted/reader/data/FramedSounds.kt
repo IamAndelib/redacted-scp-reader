@@ -45,8 +45,8 @@ internal class FramedSounds(private val ask: suspend (frame: String) -> String?)
         private const val MOST = 40
         private const val SIDE_BY_SIDE = 3
 
-        /** The words come first: a sound that takes longer is there the next time. */
-        private val PATIENCE = 5.seconds
+        /** A frame takes the wiki 2 to 8 seconds. What takes longer than this in all is there the next time. */
+        private val PATIENCE = 60.seconds
 
         /** The frames of the page that nobody has looked into yet. */
         fun unseen(html: String): Set<String> = ownFrames(html) - knownSounds(html).keys

@@ -79,11 +79,15 @@ function (hint, label, color, alone, ground) {
       }
       if (parent !== document.body) {
         keep(parent);
-        parent.style.cssText += ';margin:0;padding:0;border:0;float:none;width:auto;min-width:0;max-width:none;background:transparent;box-shadow:none';
+        parent.style.cssText += ';margin:0;padding:0;border:0;height:auto;min-height:0;float:none;width:auto;min-width:0;max-width:none;background:transparent;box-shadow:none';
       }
     }
     [document.documentElement, document.body].forEach(function (e) { keep(e); e.style.background = ground; e.style.margin = '0'; });
-    document.body.style.padding = '24px 16px';
+    // In the middle, within reach of a thumb; one taller than the screen begins at the top.
+    document.body.style.cssText += ';padding:24px 16px;box-sizing:border-box;min-height:100vh;display:flex;flex-direction:column';
+    var top = found;
+    while (top.parentElement !== document.body) top = top.parentElement;
+    top.style.setProperty('margin', 'auto 0', 'important');
     var bare = getComputedStyle(found).backgroundColor === 'rgba(0, 0, 0, 0)';
     found.style.cssText += ';padding:12px;border-radius:8px' + (bare ? ';background:${ReadingRoomPaper.css()};color:${HazardBlack.css()}' : '');
     window.scrollTo(0, 0);

@@ -74,8 +74,19 @@ internal class WikiClient(private val http: OkHttpClient, base: WikiBase, clock:
     suspend fun frame(address: String): String? {
         if (pause.isOn) return null
         val full = home.resolve(address)?.takeIf { it.host == home.host && it.port == home.port } ?: return null
-        return ((get(full) as? Answer.Done)?.result as? PageResult.Page)?.html
+        val answer = when (val first = get(full, ::toFiles)) {
+            is Answer.Done -> first
+            is Answer.Forward -> get(first.to, ::toFiles)
+        }
+        return ((answer as? Answer.Done)?.result as? PageResult.Page)?.html
     }
+
+    /** The wiki keeps what stands in frames on the server of its files, where its pictures and sounds are too. */
+    private fun toFiles(to: HttpUrl): Boolean = to.scheme == home.scheme && to.port == home.port &&
+        (to.host == home.host || to.host.endsWith(".wdfiles.com")) && to.pathSegments.first() == "local--html"
+
+    /** Only to another page of the wiki: another server would learn who reads what. */
+    private fun toPage(to: HttpUrl): Boolean = to.pathSegments.singleOrNull()?.takeIf(::isSlug)?.let { to == address(it) } == true
 
     private fun address(slug: String) = home.newBuilder().addPathSegment(slug).build()
 
@@ -85,31 +96,34 @@ internal class WikiClient(private val http: OkHttpClient, base: WikiBase, clock:
         data class Forward(val to: HttpUrl) : Answer
     }
 
-    private suspend fun get(address: HttpUrl): Answer = suspendCancellableCoroutine { waiting ->
-        val call = http.newCall(Request.Builder().url(address).build())
-        waiting.invokeOnCancellation { call.cancel() }
-        call.enqueue(object : Callback {
-            override fun onFailure(call: Call, e: IOException) = waiting.resume(Answer.Done(problem(e)))
+    private suspend fun get(address: HttpUrl, mayForward: (HttpUrl) -> Boolean = ::toPage): Answer =
+        suspendCancellableCoroutine { waiting ->
+            val call = http.newCall(Request.Builder().url(address).build())
+            waiting.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) = waiting.resume(Answer.Done(problem(e)))
 
-            override fun onResponse(call: Call, response: Response) {
-                val answer = try {
-                    response.use(::read)
-                } catch (e: IOException) {
-                    Answer.Done(problem(e))
+                override fun onResponse(call: Call, response: Response) {
+                    val answer = try {
+                        response.use { read(it, mayForward) }
+                    } catch (e: IOException) {
+                        Answer.Done(problem(e))
+                    }
+                    waiting.resume(answer)
                 }
-                waiting.resume(answer)
-            }
-        })
-    }
+            })
+        }
 
-    private fun read(response: Response): Answer {
+    private fun read(response: Response, mayForward: (HttpUrl) -> Boolean): Answer {
         val address = response.request.url
         return when {
             response.isSuccessful -> Answer.Done(page(address, response))
 
             response.code == 404 -> Answer.Done(PageResult.NotFound)
 
-            response.isRedirect -> forward(address, response)
+            response.isRedirect ->
+                response.header("Location")?.let(address::resolve)?.takeIf(mayForward)?.let(Answer::Forward)
+                    ?: Answer.Done(PageResult.Failed)
 
             else -> {
                 pause.after(response)
@@ -126,13 +140,6 @@ internal class WikiClient(private val http: OkHttpClient, base: WikiBase, clock:
         } else {
             PageResult.Page(address.pathSegments.first(), response.body.string())
         }
-
-    /** Only to another page of the wiki: another server would learn who reads what. */
-    private fun forward(from: HttpUrl, response: Response): Answer {
-        val to = response.header("Location")?.let(from::resolve)
-        val slug = to?.pathSegments?.singleOrNull()?.takeIf(::isSlug)
-        return if (slug != null && to == address(slug)) Answer.Forward(to) else Answer.Done(PageResult.Failed)
-    }
 
     /** A server can have several addresses. [e] is the failure of one, the others are in its suppressed list. */
     private fun problem(e: IOException): PageResult {
