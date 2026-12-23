@@ -281,6 +281,7 @@ class ReadingPageTest : ScreenTest() {
         screen.onNodeWithText("Addendum").performClick()
         isAtTop("Addendum")
         screen.onNodeWithText("Backtrack").performClick()
+        screen.waitForIdle()
         assertEquals(before.value, screen.onNodeWithText("Last 0.", substring = true).getBoundsInRoot().top.value, 2f)
     }
 
@@ -348,6 +349,7 @@ class ReadingPageTest : ScreenTest() {
         screen.onNodeWithContentDescription("Sepia").assertHeightIsAtLeast(48.dp).performClick().assertIsSelected()
         assertEquals(ReaderTheme.SEPIA, settings.theme)
         screen.onNodeWithText("Same as the app").performClick()
+        screen.waitForIdle()
         assertEquals(null, settings.theme)
     }
 

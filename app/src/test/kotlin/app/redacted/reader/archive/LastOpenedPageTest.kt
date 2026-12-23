@@ -59,6 +59,7 @@ class LastOpenedPageTest : ScreenTest() {
     fun `the way back`() {
         show()
         screen.onNodeWithContentDescription("Back").performClick()
+        screen.waitForIdle()
         assertEquals(listOf("back"), done)
     }
 }

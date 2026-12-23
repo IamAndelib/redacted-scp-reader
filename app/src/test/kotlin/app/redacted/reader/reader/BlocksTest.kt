@@ -84,6 +84,7 @@ class BlocksTest : ScreenTest() {
         screen.onNodeWithText("3 SEGMENTS WITHHELD").assertIsDisplayed()
         screen.onAllNodesWithText("WITHHELD", substring = true).assertCountEquals(1)
         screen.onNodeWithText("Access originals").performClick()
+        screen.waitForIdle()
         assertEquals(listOf<String?>("a"), hints)
     }
 
@@ -94,6 +95,7 @@ class BlocksTest : ScreenTest() {
         screen.onNodeWithText("SEGMENT WITHHELD").assertIsDisplayed()
         screen.onNodeWithText("This portion resists transcription.").assertIsDisplayed()
         screen.onNodeWithText("Access original").performClick()
+        screen.waitForIdle()
         assertEquals(1, opened)
     }
 
@@ -258,6 +260,7 @@ class BlocksTest : ScreenTest() {
         screen.onNodeWithText("Held outside the archive.").assertIsDisplayed()
         assertEquals(emptyList<String>(), pictures.asked)
         screen.onNodeWithText("Always show these").performClick()
+        screen.waitForIdle()
         assertEquals(1, always)
         screen.onNodeWithText("Show picture").performClick()
         loaded().onNodeWithContentDescription("Picture").assertIsDisplayed()
@@ -277,6 +280,7 @@ class BlocksTest : ScreenTest() {
         show(picture("wide.jpg", credit = credit), actions = actions(links::add))
         loaded().onNodeWithContentDescription("Picture").performClick()
         screen.onNodeWithText("photos.example.org", useUnmergedTree = true).performClick()
+        screen.waitForIdle()
         assertEquals(listOf<LinkTarget>(LinkTarget.Web("https://photos.example.org/1")), links)
         screen.onNodeWithContentDescription("Close").performClick()
         screen.onNodeWithContentDescription("Close").assertDoesNotExist()
@@ -336,6 +340,7 @@ class BlocksTest : ScreenTest() {
         )
         loaded().onNodeWithContentDescription("Picture").performClick()
         screen.onNodeWithText("scpwiki.com", useUnmergedTree = true).performClick()
+        screen.waitForIdle()
         assertEquals(listOf<LinkTarget>(LinkTarget.File("art-hub")), links)
         screen.onNodeWithContentDescription("Close").assertDoesNotExist()
     }

@@ -63,6 +63,7 @@ class PartsOnPageTest : ScreenTest() {
         screen.onNodeWithTag("article").performScrollToNode(hasText("PART 2 NOT RETRIEVED"))
         screen.onNodeWithText("Retry").assertHeightIsAtLeast(48.dp).performClick()
         screen.onNodeWithText("Retrieving…").performClick()
+        screen.waitForIdle()
         assertEquals(1, asked)
         answer.complete(Unit)
         screen.onNodeWithText("Retry").assertIsDisplayed()

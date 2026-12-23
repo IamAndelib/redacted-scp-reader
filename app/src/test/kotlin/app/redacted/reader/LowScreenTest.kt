@@ -87,6 +87,7 @@ class LowScreenTest : ScreenTest() {
         assertEquals(891.dp, panel.right)
         screen.onNodeWithText("Description").assertIsDisplayed()
         screen.onNodeWithTag("side-panel").performClick()
+        screen.waitForIdle()
         assertTrue("a tap inside closed it", !closed)
         screen.onNodeWithTag("beside-panel").performTouchInput { click(Offset(20f, 200f)) }
         assertTrue(closed)

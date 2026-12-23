@@ -137,6 +137,7 @@ class ArchivePageTest : ScreenTest() {
     fun `the view is switched, and said`() {
         archive(madeUpStacks("scp-006"))
         screen.onNodeWithContentDescription("List").performClick()
+        screen.waitForIdle()
         assertEquals(ArchiveView.LIST, view)
         screen.onNodeWithContentDescription("List").assertIsSelected()
         screen.onNodeWithContentDescription("SCP-006, Lamp, Keter, opened").assertHasClickAction()
@@ -222,8 +223,10 @@ class ArchivePageTest : ScreenTest() {
         }
         val before = buttons()
         screen.onNode(hasText("100") and isSelectable()).performClick()
+        screen.waitForIdle()
         assertEquals(before, buttons())
         screen.onNode(hasContentDescription("Table") and isSelectable()).performClick()
+        screen.waitForIdle()
         assertEquals(before, buttons())
     }
 

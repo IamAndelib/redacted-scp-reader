@@ -63,6 +63,7 @@ class TextActionTest : ScreenTest() {
         listOf("Access original", "Outline").forEach {
             screen.onNodeWithText(it).performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
         }
+        screen.waitForIdle()
         assertEquals(listOf("original", "outline"), taps)
     }
 
@@ -88,6 +89,7 @@ class TextActionTest : ScreenTest() {
         val action = screen.onNodeWithText("Show the picture").assertHeightIsAtLeast(48.dp)
         // Near the top of its touch area, beside the words above, a tap still counts.
         action.performTouchInput { click(Offset(centerX, 2f)) }
+        screen.waitForIdle()
         assertEquals(1, taps)
     }
 

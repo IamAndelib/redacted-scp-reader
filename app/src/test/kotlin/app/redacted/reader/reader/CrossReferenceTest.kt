@@ -47,6 +47,7 @@ class CrossReferenceTest : ScreenTest() {
         state = ReaderState.Shown(Lamp)
         screen.onNodeWithText("Euclid · 1 min").assertIsDisplayed()
         screen.onNodeWithText("Access file").performClick()
+        screen.waitForIdle()
         assertEquals(listOf("access"), taps)
     }
 
@@ -85,6 +86,7 @@ class CrossReferenceTest : ScreenTest() {
         screen.onNodeWithText("NOT ON THIS DEVICE").assertIsDisplayed()
         screen.onNodeWithText("Access file").assertDoesNotExist()
         screen.onNodeWithText("Retry").performClick()
+        screen.waitForIdle()
         state = ReaderState.Problem(ProblemKind.NOT_FOUND)
         screen.onNodeWithText("Retry").assertDoesNotExist()
         assertEquals(listOf("again"), taps)

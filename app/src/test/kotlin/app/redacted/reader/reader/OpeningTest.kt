@@ -105,6 +105,7 @@ class OpeningTest : ScreenTest() {
             screen.onNodeWithText(it).assertIsDisplayed()
         }
         screen.onNodeWithText("Read · 1 min").assertIsDisplayed().assertHeightIsAtLeast(48.dp).performClick()
+        screen.waitForIdle()
         assertEquals(listOf("read"), taps)
     }
 
@@ -327,6 +328,7 @@ class OpeningTest : ScreenTest() {
         open()
         screen.onNodeWithText("Resume · 4 min left").assertHeightIsAtLeast(48.dp).performClick()
         screen.onNodeWithText("From the start").assertHeightIsAtLeast(48.dp).performClick()
+        screen.waitForIdle()
         assertEquals(listOf("read", "start"), taps)
         screen.onNodeWithText("REVISED SINCE LAST ACCESS").assertDoesNotExist()
     }

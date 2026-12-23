@@ -280,9 +280,11 @@ class ViewingRoomTest : ScreenTest() {
         act { deck.ended() }
         screen.onNodeWithText("END OF RECORDING").assertIsDisplayed()
         screen.onNodeWithText("Replay").performClick()
+        screen.mainClock.advanceTimeBy(TOUCH_SEEN)
         assertEquals(listOf("seek 0", "play"), asked)
         act { deck.ended() }
         screen.onNodeWithText("Return to file").performClick()
+        screen.mainClock.advanceTimeBy(TOUCH_SEEN)
         assertEquals(1, closed)
     }
 
@@ -291,7 +293,7 @@ class ViewingRoomTest : ScreenTest() {
         room()
         act { deck.lost(canPlayHere = false) }
         screen.onNodeWithText("Retry").performClick()
-        screen.mainClock.advanceTimeBy(100)
+        screen.mainClock.advanceTimeBy(TOUCH_SEEN + 100)
         screen.onNodeWithText("FEED LOST").assertIsDisplayed()
         screen.onNodeWithText("Open the wiki's page").assertIsDisplayed()
         screen.onNodeWithText("LINKING").assertDoesNotExist()
@@ -306,8 +308,10 @@ class ViewingRoomTest : ScreenTest() {
         act { deck.lost(canPlayHere = false) }
         screen.onNodeWithText("FEED LOST").assertIsDisplayed()
         screen.onNodeWithText("Open the wiki's page").performClick()
+        screen.mainClock.advanceTimeBy(TOUCH_SEEN)
         assertEquals(1, originals)
         screen.onNodeWithText("Retry").performClick()
+        screen.mainClock.advanceTimeBy(TOUCH_SEEN)
         assertEquals(listOf("reload"), asked)
     }
 
@@ -400,5 +404,10 @@ class ViewingRoomTest : ScreenTest() {
         screen.onNodeWithText("DECLASSIFYING…").assertExists()
         val seen = screen.onNodeWithTag("monitor").captureToImage().asAndroidBitmap()
         assertTrue("the bars should be light on black, brightest ${brightest(seen)}", brightest(seen) > 0.6f)
+    }
+
+    private companion object {
+        /** A button acts a moment after its touch. */
+        const val TOUCH_SEEN = 200L
     }
 }

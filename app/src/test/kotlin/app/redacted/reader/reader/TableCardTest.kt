@@ -185,6 +185,7 @@ class TableCardTest : ScreenTest() {
     fun `opened with the phone held sideways, the full table stays so, and its mark sets it upright and sideways again`() {
         show(wide)
         screen.onNodeWithText("Expand table · 7 rows").performClick()
+        screen.waitForIdle()
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, screen.activity.requestedOrientation)
         screen.onNodeWithContentDescription("Turn upright").performClick()
         screen.waitForIdle()

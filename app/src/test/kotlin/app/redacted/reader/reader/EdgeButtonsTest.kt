@@ -97,6 +97,7 @@ class EdgeButtonsTest : ScreenTest() {
         moveBy(5000)
         assertEquals(lowest, bottom("To the top"), 1f)
         screen.onNodeWithContentDescription("To the top").performClick()
+        screen.waitForIdle()
         assertEquals(listOf("top"), done)
     }
 }

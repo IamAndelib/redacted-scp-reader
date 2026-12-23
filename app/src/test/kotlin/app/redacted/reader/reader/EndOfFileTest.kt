@@ -5,6 +5,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
@@ -54,7 +55,13 @@ class EndOfFileTest : ScreenTest() {
         }
     }
 
-    private fun tap(text: String) = screen.onNodeWithText(text).performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
+    private fun tap(text: String) = press(screen.onNodeWithText(text))
+
+    /** A button acts a moment after its touch. */
+    private fun press(button: SemanticsNodeInteraction) {
+        button.performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
+        screen.waitForIdle()
+    }
 
     @Test
     fun `the credits name the file by its number and by what it is called`() {
@@ -88,7 +95,7 @@ class EndOfFileTest : ScreenTest() {
         screen.onNodeWithText("END OF FILE").assertExists()
     }
 
-    private fun tapSaid(said: String) = screen.onNodeWithContentDescription(said).performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
+    private fun tapSaid(said: String) = press(screen.onNodeWithContentDescription(said))
 
     @Test
     fun `the files before and after stand on one line with the way to Site`() {
@@ -188,6 +195,7 @@ class EndOfFileTest : ScreenTest() {
         screen.onNodeWithText("Site").assertDoesNotExist()
         screen.onNodeWithText("Archive").assertExists()
         screen.onNodeWithContentDescription("Back to Archive").performClick()
+        screen.waitForIdle()
         assertEquals(listOf("home"), done)
     }
 }

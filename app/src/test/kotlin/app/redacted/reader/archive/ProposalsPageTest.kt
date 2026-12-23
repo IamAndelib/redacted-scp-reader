@@ -53,6 +53,7 @@ class ProposalsPageTest : ScreenTest() {
         show()
         scrollTo("Orchard 2")
         screen.onNode(hasText("Orchard 2") and hasText("Dr. Lamp 2")).assertHasClickAction().assertHeightIsAtLeast(48.dp).performClick()
+        screen.waitForIdle()
         assertEquals(listOf("lamp-2"), done)
     }
 
@@ -72,6 +73,7 @@ class ProposalsPageTest : ScreenTest() {
         screen.onAllNodesWithText("Random file").fetchSemanticsNodes().let { assertTrue(it.isEmpty()) }
         screen.onNodeWithText("Retry").performClick()
         screen.onNodeWithContentDescription("Back").performClick()
+        screen.waitForIdle()
         assertEquals(listOf("retry", "back"), done)
     }
 }

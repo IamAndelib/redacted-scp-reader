@@ -161,6 +161,7 @@ class MediaTest : ScreenTest() {
         screen.onNodeWithText("Relayed from outside the archive.").assertIsDisplayed()
         assertTrue(web() == null)
         screen.onNodeWithText("EXTERNAL FEED · YOUTUBE").performClick()
+        screen.waitForIdle()
         assertEquals(video to "SCP-0000 · YOUTUBE", opened)
     }
 
