@@ -1,6 +1,7 @@
 package app.redacted.reader.parser
 
 import app.redacted.reader.model.Block
+import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 
 /** The wiki's boxes for a picture under something that a touch takes away: a blur, a plain cover, noise. */
@@ -27,12 +28,34 @@ private fun WikidotParser.compare(box: Element): Block {
     }
     val pictures = parts.filterIsInstance<Block.Image>()
     val captions = box.select(".scp-image-caption").filterNot { it.isHidden() }
-    if (parts.size != 2 || pictures.size != 2 ||
-        box.shownText() != captions.joinToString(" ") { it.shownText() }.trim()
-    ) {
-        return withheld(box)
+    val alone = box.shownText() == captions.joinToString(" ") { it.shownText() }.trim()
+    val slider = parts.filterIsInstance<Block.Compare>().singleOrNull()
+    return when {
+        !alone -> withheld(box)
+
+        slider != null && parts.size == pictures.size + 1 && pictures.all {
+            slider.holds(it)
+        } -> slider.copy(caption = captionSpans(captions))
+
+        parts.size == 2 && pictures.size == 2 -> Block.Compare(pictures[0], pictures[1], captionSpans(captions))
+
+        else -> withheld(box)
     }
-    return Block.Compare(pictures[0], pictures[1], captionSpans(captions))
+}
+
+private fun Block.Compare.holds(picture: Block.Image) = picture.src == first.src || picture.src == second.src
+
+/** The names under which the wiki's own slider keeps its two pictures. */
+private val SliderPicture = Regex("""const input(Left|Right)URL = "(https?://[^"]+)"""")
+
+/** The two pictures of the wiki's own slider, as a box this reader knows; null for any other page. */
+internal fun Document.sliderPictures(): String? {
+    if (selectFirst("#sliderImageParent") == null) return null
+    val named = select("script").flatMap { SliderPicture.findAll(it.data()) }.associate { it.groupValues[1] to it.groupValues[2] }
+    val pictures = listOf("Left" to "#top-img", "Right" to "#btm-img").mapNotNull { (side, part) ->
+        named[side]?.let { Element("img").attr("src", it).attr("alt", selectFirst(part)?.attr("alt").orEmpty().trim()).outerHtml() }
+    }
+    return if (pictures.size == 2) pictures.joinToString("", "<div class=\"scp-image-block ${TURNING.first()}\">", "</div>") else null
 }
 
 /** The address of the wiki's frame that shows pictures in turns, with their names in it. */

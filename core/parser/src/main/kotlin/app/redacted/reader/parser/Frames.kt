@@ -49,9 +49,11 @@ fun foundIn(html: String): String {
     val sound = soundIn(html)
     val page = readHtml(html)
     val code = page.lockCode()
+    val slider = page.sliderPictures()
     return when {
         sound != null -> PLAYS + sound
         code != null -> OPENS_WITH + code
+        slider != null -> READS + slider
         page.isProgram() -> if (page.needsOthers()) "" else RUNS
         page.body().showsSomething() -> READS + page.words()
         else -> EMPTY

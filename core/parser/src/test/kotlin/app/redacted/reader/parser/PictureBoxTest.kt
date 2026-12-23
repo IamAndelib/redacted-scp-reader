@@ -109,4 +109,18 @@ class PictureBoxTest {
         val framed = box("image-change", img("lamp.jpg") + img("shed.jpg") + "<iframe src=\"/scp-0000/html/1-2\"></iframe>")
         assertEquals(true, parse(framed).single() is Block.Unsupported)
     }
+
+    @Test
+    fun `the wiki's slider holds both pictures in its frame, and the one beside it only makes room`() {
+        val slider = """<html><head><script src="https://code.example.org/lib.js"></script></head><body><div class="revealer" id="sliderImageParent">
+            <div role="img" class="img" id="top-img" alt="A lamp."></div><div role="img" class="img" id="btm-img" alt="A lamp, lit."></div>
+            <input type="range" class="slider" id="slider"></div><script>const inputLeftURL = "$files/lamp.jpg";
+            const inputRightURL = "$files/lit.jpg";</script></body></html>"""
+        fun page(beside: String) = withFound(box("image-slide-revealer", """<iframe src="/scp-0000/html/1-2" class="html-block-iframe"></iframe><br/>${img(beside)}"""), mapOf("/scp-0000/html/1-2" to foundIn(slider)))
+        val both = Block.Compare(Block.Image("$files/lamp.jpg", altText = "A lamp."), Block.Image("$files/lit.jpg", altText = "A lamp, lit."), caption)
+        assertEquals(listOf(both), parse(page("lamp.jpg")))
+        assertEquals("another picture beside it isn't lost", true, parse(page("moth.jpg")).single() is Block.Unsupported)
+        val unnamed = slider.replace("$files/lit.jpg", "lit.jpg")
+        assertEquals("a picture of no known place", "", foundIn(unnamed))
+    }
 }
