@@ -20,8 +20,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.redacted.reader.designsystem.fadeWhereMore
+import app.redacted.reader.designsystem.oneStepUp
 import app.redacted.reader.designsystem.tabBehind
-import app.redacted.reader.designsystem.tabPanel
 import app.redacted.reader.designsystem.tabStrip
 import app.redacted.reader.model.Block
 import kotlin.math.abs
@@ -42,7 +42,7 @@ internal fun TabsView(tabs: Block.Tabs, actions: BlockActions, modifier: Modifie
     val chosen = folds.tab(path).coerceIn(0, (tabs.tabs.size - 1).coerceAtLeast(0))
     // One step up from whatever they sit on, page or fold, on a strip one step back: as in the reading sheet.
     val ground = ground()
-    val panel = tabPanel(ground)
+    val panel = oneStepUp(ground)
     val under = tabStrip(ground)
     Column(modifier.fillMaxWidth()) {
         val strip = rememberScrollState()

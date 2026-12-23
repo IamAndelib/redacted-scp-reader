@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasProgressBarRangeInfo
@@ -18,9 +19,13 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -114,6 +119,24 @@ class MediaTest : ScreenTest() {
         screen.mainClock.advanceTimeBy(1_000)
         screen.onNodeWithContentDescription("Loading").assertExists()
         screen.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo(0f, 0f..1f))).assertDoesNotExist()
+    }
+
+    @Test
+    fun `the handle of a sound can be dragged, and the sound goes there`() {
+        val url = "https://scp-wiki.wdfiles.com/local--files/scp-0000/hum.mp3"
+        ShadowMediaPlayer.addMediaInfo(DataSource.toDataSource(url), ShadowMediaPlayer.MediaInfo(60_000, 0))
+        page(sound(url))
+        screen.onNodeWithText("Hear", substring = true).performFirstLinkClick()
+        screen.mainClock.advanceTimeBy(1_000)
+        screen.onNodeWithContentDescription("Pause").performClick()
+        val line = screen.onNodeWithContentDescription("Time line").assertHeightIsAtLeast(44.dp)
+        line.performTouchInput { swipe(percentOffset(0.05f, 0.5f), center, durationMillis = 300) }
+        // A finger takes a moment to count as dragging, so the handle stops a little before the middle.
+        val there = hasText("00:2", substring = true) or hasText("00:3", substring = true)
+        screen.onNode(there).assertIsDisplayed()
+        screen.onNodeWithContentDescription("Play").performClick()
+        screen.mainClock.advanceTimeBy(600)
+        screen.onNode(there).assertIsDisplayed()
     }
 
     @Test

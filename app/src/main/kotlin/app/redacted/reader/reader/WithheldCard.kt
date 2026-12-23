@@ -53,7 +53,7 @@ internal fun Withheld(count: Int, onOpen: () -> Unit, modifier: Modifier = Modif
     val colors = MaterialTheme.colorScheme
     Column(
         modifier.fillMaxWidth()
-            .background(colors.surfaceContainerLow, Corner)
+            .background(cardGround(), Corner)
             .dashedBorder(colors.outline, Corner)
             .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp),
         Arrangement.spacedBy(4.dp),

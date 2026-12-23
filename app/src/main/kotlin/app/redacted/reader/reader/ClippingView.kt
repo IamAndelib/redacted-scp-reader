@@ -49,7 +49,7 @@ import app.redacted.reader.model.Span
 internal fun ClippingView(clipping: Block.Clipping, actions: BlockActions, modifier: Modifier = Modifier, plainAtFirst: Boolean = false) {
     var plain by rememberSaveable { mutableStateOf(plainAtFirst) }
     val colors = MaterialTheme.colorScheme
-    val paper = if (plain) colors.surfaceContainer else NewsprintPaper
+    val paper = if (plain) cardGround() else NewsprintPaper
     val ink = if (plain) colors.onSurface else NewsprintInk
     val faded = if (plain) colors.onSurfaceVariant else NewsprintFaded
     val scheme = if (plain) {

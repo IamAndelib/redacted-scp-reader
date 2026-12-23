@@ -41,6 +41,9 @@ internal class Deck(private val player: Player) {
         private set
     private var lastTouch by mutableLongStateOf(0L)
 
+    /** Whether a finger holds the time line: the position is then where the finger is. */
+    private var held = false
+
     /** The player has the recording, [length] long: it plays at once. */
     fun ready(length: Long) {
         this.length = length
@@ -49,7 +52,7 @@ internal class Deck(private val player: Player) {
     }
 
     fun progress(position: Long, length: Long) {
-        this.position = position
+        if (!held) this.position = position
         if (length > 0) this.length = length
     }
 
@@ -73,13 +76,30 @@ internal class Deck(private val player: Player) {
         seekTo(position + if (forward) SKIP_MS else -SKIP_MS)
     }
 
-    fun seekTo(ms: Long) {
-        if (feed != Feed.PLAYING && feed != Feed.PAUSED) return
-        position = ms.coerceIn(0L, length.coerceAtLeast(0L))
+    /** The finger on the time line has come to [ms]. The player is asked only once it lets go: a slow server can't follow a finger. */
+    fun hold(ms: Long) {
+        if (feed == Feed.LOADING || feed == Feed.LOST) return
+        held = true
+        position = within(ms)
+    }
+
+    /** The finger let go. Pulled back from its end, a recording waits there to be played. */
+    fun letGo() {
+        if (!held) return
+        held = false
+        if (feed == Feed.ENDED) feed = Feed.PAUSED
+        seekTo(position)
+    }
+
+    private fun seekTo(ms: Long) {
+        position = within(ms)
         player.seekTo(position)
     }
 
+    private fun within(ms: Long) = ms.coerceIn(0L, length.coerceAtLeast(0L))
+
     fun ended() {
+        held = false
         feed = Feed.ENDED
         position = length
     }
@@ -93,6 +113,7 @@ internal class Deck(private val player: Player) {
     }
 
     fun lost(canPlayHere: Boolean) {
+        held = false
         feed = Feed.LOST
         this.canPlayHere = canPlayHere
     }

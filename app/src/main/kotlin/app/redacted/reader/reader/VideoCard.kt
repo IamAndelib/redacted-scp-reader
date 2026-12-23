@@ -28,6 +28,7 @@ import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.designsystem.ViewerWords
+import app.redacted.reader.designsystem.oneStepUp
 import app.redacted.reader.model.Block
 import app.redacted.reader.original.VideoStill
 import app.redacted.reader.original.videoPlayer
@@ -39,16 +40,17 @@ import app.redacted.reader.room.scanLines
 @Composable
 internal fun VideoCard(video: Block.Video, actions: BlockActions, modifier: Modifier = Modifier) {
     val site = siteName(video.site).uppercase()
+    val card = cardGround()
     val name = listOfNotNull(LocalExhibits.current?.file, site).joinToString(" · ")
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainer)
+        modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(card)
             .clickable(enabled = videoPlayer(video.site, video.id) != null, role = Role.Button) { actions.onVideo(video, name) },
     ) {
         // The video's still on a monitor; dark while it loads, or for a site with none.
         Box(
             Modifier.fillMaxWidth().aspectRatio(
                 16f / 9f,
-            ).then(growingStill(video.site, video.id)).testTag("monitor").background(MaterialTheme.colorScheme.surfaceContainerHighest),
+            ).then(growingStill(video.site, video.id)).testTag("monitor").background(oneStepUp(card)),
             Alignment.Center,
         ) {
             Box(Modifier.matchParentSize().scanLines()) {

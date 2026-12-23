@@ -5,10 +5,10 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 
 /**
- * Where a chosen tab and its panel lie: one step up from the [ground] they sit on, as the reading sheet's panel is from
- * its strip. Lighter on a dark ground, darker on a light one, so it shows on the page and in a fold alike.
+ * Where a card lies, or a chosen tab and its panel: one step up from the [ground] they sit on, as the reading sheet's
+ * panel is from its strip. Lighter on a dark ground, darker on a light one, so it shows on the page and in a fold alike.
  */
-fun tabPanel(ground: Color): Color = if (ground.luminance() < 0.3f) lerp(ground, Color.White, 0.07f) else lerp(ground, Color.Black, 0.05f)
+fun oneStepUp(ground: Color): Color = if (ground.luminance() < 0.3f) lerp(ground, Color.White, 0.07f) else lerp(ground, Color.Black, 0.05f)
 
 /** The strip under a row of tabs: one step back from the [ground], the other way from the panel. */
 fun tabStrip(ground: Color): Color = if (ground.luminance() < 0.3f) lerp(ground, Color.Black, 0.25f) else lerp(ground, Color.White, 0.6f)

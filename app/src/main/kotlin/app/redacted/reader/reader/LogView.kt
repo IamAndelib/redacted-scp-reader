@@ -61,7 +61,7 @@ internal fun LogView(log: Block.Log, actions: BlockActions, modifier: Modifier =
         Column(
             modifier.fillMaxWidth().testTag(
                 "log",
-            ).background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(8.dp)).padding(16.dp),
+            ).background(cardGround(), RoundedCornerShape(8.dp)).padding(16.dp),
             Arrangement.spacedBy(12.dp),
         ) {
             log.title?.let {

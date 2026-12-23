@@ -109,7 +109,7 @@ internal fun TableView(
     window: Int = 0,
 ) {
     val grid = remember(table) { Grid(table) }
-    val background = MaterialTheme.colorScheme.surfaceContainerLow
+    val background = cardGround()
     val shaded = rowShade(background)
     val line = MaterialTheme.colorScheme.outlineVariant
     val shadow = MaterialTheme.colorScheme.scrim

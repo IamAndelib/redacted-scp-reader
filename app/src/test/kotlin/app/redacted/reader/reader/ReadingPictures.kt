@@ -28,6 +28,8 @@ import app.redacted.reader.model.Scheme
 import app.redacted.reader.model.Span
 import app.redacted.reader.model.Tab
 import app.redacted.reader.model.TableCell
+import app.redacted.reader.room.Deck
+import app.redacted.reader.room.Player
 import app.redacted.reader.screenshots.Screenshots
 import org.junit.Test
 import org.robolectric.annotation.Config
@@ -245,6 +247,27 @@ class ReadingPictures : Screenshots() {
         }
     }
 
+    /** A sound's card on the page and in an open fold, and its bar while it plays. */
+    @Test
+    fun soundInFold() = listOf(true, false).forEach { dark ->
+        val tape = Block.Sound("https://sounds.example.org/night-watch.mp3", "/scp-0000/html/1")
+        val fold = Block.Collapsible("+ Transcript", "- Close", listOf(tape, Block.Quote(listOf(text("The lamp hums at night.")))))
+        val deck = Deck(SilentPlayer).apply {
+            ready(220_000)
+            progress(72_000, 220_000)
+        }
+        screenshot("sound-fold-${if (dark) "dark" else "light"}", dark = dark) {
+            CompositionLocalProvider(LocalFolds provides Folds(listOf("1"))) {
+                Column(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(horizontal = PageMargin)) {
+                        pageRows(listOf(tape, fold)) { true }.forEach { PageRowView(it, actions()) }
+                    }
+                    SoundControls(deck, "night-watch.mp3") {}
+                }
+            }
+        }
+    }
+
     @Test
     fun video() = screenshot("video") { Page(listOf(text("The tape was copied."), Block.Video(Block.Video.YOUTUBE, "abcDEF12_-x"))) }
 
@@ -365,4 +388,15 @@ class ReadingPictures : Screenshots() {
             }
         }
     }
+}
+
+/** A player that plays nothing, for pictures. */
+private object SilentPlayer : Player {
+    override fun play() = Unit
+
+    override fun pause() = Unit
+
+    override fun seekTo(ms: Long) = Unit
+
+    override fun reload() = Unit
 }

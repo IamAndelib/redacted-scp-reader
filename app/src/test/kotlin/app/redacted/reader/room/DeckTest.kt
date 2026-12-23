@@ -111,4 +111,31 @@ class DeckTest {
         deck.toggle()
         assertTrue(deck.controlsShown(now = 60_000))
     }
+
+    @Test
+    fun `a finger on the line moves the time, and the player follows when it lets go`() {
+        val deck = Deck(player).apply { ready(60_000) }
+        asked.clear()
+        deck.hold(20_000)
+        deck.progress(1_000, 60_000)
+        deck.hold(90_000)
+        assertEquals(60_000L, deck.position)
+        assertEquals("nothing while it is held", emptyList<String>(), asked)
+        deck.hold(30_000)
+        deck.letGo()
+        assertEquals(listOf("seek 30000"), asked)
+        deck.progress(31_000, 60_000)
+        assertEquals(31_000L, deck.position)
+    }
+
+    @Test
+    fun `pulled back from its end, a recording waits there`() {
+        val deck = Deck(player).apply { ready(60_000) }
+        deck.ended()
+        asked.clear()
+        deck.hold(10_000)
+        deck.letGo()
+        assertEquals(Feed.PAUSED to 10_000L, deck.feed to deck.position)
+        assertEquals(listOf("seek 10000"), asked)
+    }
 }

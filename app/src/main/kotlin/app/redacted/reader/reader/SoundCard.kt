@@ -35,7 +35,7 @@ import app.redacted.reader.model.LinkTarget
 internal fun SoundCard(sound: Block.Sound, actions: BlockActions, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(colors.surfaceContainer)
+        modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(cardGround())
             .clickable(onClickLabel = stringResource(R.string.play), role = Role.Button) { actions.onLink(LinkTarget.Audio(sound.url)) }
             .padding(16.dp),
         Arrangement.spacedBy(14.dp),

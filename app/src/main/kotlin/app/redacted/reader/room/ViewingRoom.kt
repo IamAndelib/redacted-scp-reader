@@ -36,8 +36,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -300,20 +298,7 @@ private fun TimeCode(position: Long, jumped: Int?, modifier: Modifier) =
 private fun Controls(deck: Deck, onTouch: () -> Unit) = Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
     // The reader's accent, as on the dark side of their look: it reads on the black in light mode too.
     val accent = viewerAccent()
-    val timeLine = stringResource(R.string.time_line)
-    Slider(
-        value = if (deck.length > 0) deck.position.toFloat() / deck.length else 0f,
-        onValueChange = {
-            onTouch()
-            deck.seekTo((it * deck.length).toLong())
-        },
-        modifier = Modifier.semantics { contentDescription = timeLine }.testTag("timeline"),
-        colors = SliderDefaults.colors(
-            thumbColor = accent,
-            activeTrackColor = accent,
-            inactiveTrackColor = ViewerQuiet.copy(alpha = 0.4f),
-        ),
-    )
+    TimeLine(deck, accent, rest = ViewerQuiet.copy(alpha = 0.4f), onTouch = onTouch)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(deckTime(deck.position), color = ViewerQuiet, fontFamily = FactFont, fontSize = 12.sp)
         Spacer(Modifier.weight(1f))

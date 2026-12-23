@@ -87,7 +87,7 @@ internal fun ClassPanel(acs: Acs, onExplain: () -> Unit, modifier: Modifier = Mo
     val explain = stringResource(R.string.threat_assessment)
     val scales = scaleLines(acs)
     Column(
-        modifier.fillMaxWidth().clip(PanelShape).background(MaterialTheme.colorScheme.surfaceContainer)
+        modifier.fillMaxWidth().clip(PanelShape).background(cardGround())
             .clickable(role = Role.Button, onClickLabel = explain, onClick = onExplain)
             .clearAndSetSemantics { contentDescription = "$said. $explain" },
     ) {

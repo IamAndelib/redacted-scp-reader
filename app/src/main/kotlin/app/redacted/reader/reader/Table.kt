@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -123,7 +124,7 @@ internal fun TableBlock(table: Block.Table, actions: BlockActions, modifier: Mod
  */
 @Composable
 private fun TableCard(table: Block.Table, grid: Grid, actions: BlockActions, onExpand: () -> Unit) {
-    val ground = MaterialTheme.colorScheme.surfaceContainerLow
+    val ground = cardGround()
     val across = rememberScrollState()
     val down = rememberScrollState()
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(ground).padding(top = 12.dp)) {
@@ -219,7 +220,8 @@ private fun TableScreen(table: Block.Table, grid: Grid, actions: BlockActions, o
                     Text(tableSize(grid), Modifier.weight(1f).testTag("table-title"), fontWeight = FontWeight.SemiBold)
                     TurnMark(wayUp.sideways, wayUp.turn)
                 }
-                CompositionLocalProvider(LocalInTable provides true) {
+                // Here it lies on a screen of its own, whatever it came from.
+                CompositionLocalProvider(LocalInTable provides true, LocalGround provides Color.Unspecified) {
                     TableView(table, actions, Modifier.padding(horizontal = 12.dp).weight(1f, fill = false), pan = true)
                 }
             }

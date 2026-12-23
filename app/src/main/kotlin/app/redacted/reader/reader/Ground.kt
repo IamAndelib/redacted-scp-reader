@@ -5,7 +5,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.takeOrElse
+import app.redacted.reader.designsystem.oneStepUp
 import app.redacted.reader.designsystem.warningGround
 
 /** What the blocks here sit on, when it isn't the page: a fold's card. Tabs take their colors from it. */
@@ -20,3 +22,9 @@ internal fun ground(): Color = LocalGround.current.takeOrElse { MaterialTheme.co
 @Composable
 @ReadOnlyComposable
 internal fun foldGround(warns: Boolean): Color = if (warns) warningGround() else MaterialTheme.colorScheme.surfaceContainer
+
+/** A card among the blocks here: the page's own card, or in a fold or a tab one step up from that, so it doesn't run into it. */
+@Composable
+@ReadOnlyComposable
+internal fun cardGround(): Color =
+    if (LocalGround.current.isSpecified) oneStepUp(LocalGround.current) else MaterialTheme.colorScheme.surfaceContainer
