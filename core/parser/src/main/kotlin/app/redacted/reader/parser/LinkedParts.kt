@@ -8,7 +8,6 @@ import app.redacted.reader.parser.css.REVEALED
 import app.redacted.reader.parser.css.TARGET
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
-import org.jsoup.nodes.TextNode
 
 /** On a box around parts that a link shows: the link's words. */
 private const val LINKED = "data-linked"
@@ -31,7 +30,7 @@ internal fun placeLinkedParts(content: Element) {
 /** Lines with nothing but a link to the start of the part they are in ("Back to top"): the app's bar has one. */
 internal fun Element.waysToOwnStart(): List<Element> = select("[$TARGET]").flatMap { part ->
     part.linksTo(part.attr(TARGET)).flatMap { link ->
-        link.parents().take(1).filter { it.normalName() == "p" && it.saysOnly(listOf(link)) }
+        link.parents().take(1).filter { it.normalName() == "p" && it.holdsOnly(listOf(link)) }
     }
 }
 
@@ -57,7 +56,7 @@ private fun placeAsTabs(content: Element, parts: Map<String, List<Element>>): Bo
 
 /** The largest box around [link] that holds only links to the parts [ids], two or more, and one back to the front page. */
 private fun menuAround(link: Element, ids: Set<String>, content: Element): Element? {
-    val menu = link.parents().takeWhile { it != content }.takeWhile { it.saysOnly(it.select("a")) }.lastOrNull() ?: return null
+    val menu = link.parents().takeWhile { it != content }.takeWhile { it.holdsOnly(it.select("a")) }.lastOrNull() ?: return null
     val (pages, others) = menu.select("a").map { it.leadsTo() }.distinct().partition { it in ids }
     return menu.takeIf { pages.size > 1 && others == listOf("") }
 }
@@ -65,7 +64,7 @@ private fun menuAround(link: Element, ids: Set<String>, content: Element): Eleme
 private fun placeAsFolds(content: Element, parts: Map<String, List<Element>>) {
     val lines = LinkedHashMap<List<Node>, MutableList<Element>>()
     for ((id, shown) in parts) {
-        val link = content.linksTo(id).firstOrNull { link -> link.words().isNotEmpty() && shown.none(link::isIn) } ?: continue
+        val link = content.linksTo(id).firstOrNull { link -> link.linkWords().isNotEmpty() && shown.none(link::isIn) } ?: continue
         val line = link.line()
         // After the folds of the links before it in the same line.
         val before = line.last().following().takeWhile { it is Element && it.hasAttr(LINKED) }
@@ -73,7 +72,7 @@ private fun placeAsFolds(content: Element, parts: Map<String, List<Element>>) {
         lines.getOrPut(line) { mutableListOf() }.add(link)
     }
     // A line that says no more than its links is said by their folds.
-    lines.filter { (line, links) -> letters(line.joinToString("") { it.text() }) == links.letters() }.keys.flatten().forEach(Node::remove)
+    lines.filter { (line, links) -> letters(line.joinToString("") { it.textOf() }) == links.letters() }.keys.flatten().forEach(Node::remove)
 }
 
 /** The paragraph or heading the link is in, else the run of words around it. */
@@ -89,30 +88,11 @@ private fun Element.line(): List<Node> {
 
 private fun Node.following(): List<Node> = parent()?.childNodes().orEmpty().drop(siblingIndex() + 1)
 
-private fun linkedBox(link: Element, shown: List<Element>) = Element("div").attr(LINKED, link.words()).apply {
+private fun linkedBox(link: Element, shown: List<Element>) = Element("div").attr(LINKED, link.linkWords()).apply {
     shown.forEach { part ->
         listOf(GONE, REVEALED, TARGET, LEFT).forEach(part::removeAttr)
         appendChild(part)
     }
 }
-
-/** The links to the mark [id], without those the page hides. */
-private fun Element.linksTo(id: String) = select("a[href^=#]").filter { it.leadsTo() == id && !it.isHidden() }
-
-/** The mark on this page the link leads to: empty for the page itself, and null for a link to somewhere else. */
-private fun Element.leadsTo(): String? = attr("href").takeIf { it.startsWith("#") }?.trimStart('#')
-
-private fun Element.isIn(other: Element) = this === other || parents().any { it === other }
-
-/** The link's words, without the marks for the writing direction some links end in. */
-private fun Element.words() = text().trim { it.isWhitespace() || it.category == CharCategory.FORMAT }
-
-private fun Element.saysOnly(links: List<Element>) = links.isNotEmpty() && select("img").isEmpty() && letters(text()) == links.letters()
-
-private fun List<Element>.letters() = letters(joinToString("") { it.text() })
-
-private fun letters(text: String) = text.filter(Char::isLetterOrDigit)
-
-private fun Node.text() = if (this is Element) text() else (this as? TextNode)?.text().orEmpty()
 
 private val LINES = setOf("p", "h1", "h2", "h3", "h4", "h5", "h6")
