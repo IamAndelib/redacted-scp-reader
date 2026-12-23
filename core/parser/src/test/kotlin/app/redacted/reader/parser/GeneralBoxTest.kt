@@ -7,6 +7,8 @@ import app.redacted.reader.parser.css.readStyles
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.measureTime
 
 /** A box the reader knows nothing about shows what is in it, unless the page moves it or numbers it. Made-up words. */
 class GeneralBoxTest {
@@ -47,11 +49,50 @@ class GeneralBoxTest {
             ".odd { position: fixed }",
             ".odd { order: 2 }",
             ".odd { display: flex; flex-direction: column-reverse }",
-            ".odd { grid-area: 1 / 2 }",
         ).forEach { css ->
             assertTrue(css, parse("""<div class="odd"><p>The lamp hums in a dry room.</p></div>""", css).single() is Block.Unsupported)
         }
         assertEquals(listOf(said("Lamp.")), parse("""<div class="odd"><p>Lamp.</p></div>""", ".odd { position: relative }"))
+    }
+
+    private fun grid(first: String, second: String, third: String = "") = parse(
+        """<div style="display: grid"><div style="$first"><p>Lamp.</p></div><div style="$second"><p>Shed.</p></div><div style="$third"><p>Door.</p></div></div>""",
+    )
+
+    @Test
+    fun `a grid laid out in the order it is written is read as it stands`() {
+        val read = listOf(said("Lamp."), said("Shed."), said("Door."))
+        listOf(
+            grid("grid-row-start: 1", "grid-row-start: 2; grid-column-start: span 2", "grid-row-start: 2; grid-column-start: span 2"),
+            grid("grid-area: 1 / 1", "grid-area: 1 / 2 / 3 / 4", "grid-row: 2 / span 2; grid-column: 1"),
+            grid("grid-column: 1 / span 2", "", "grid-column: 1 / -1"),
+        ).forEach { assertEquals(read, it) }
+    }
+
+    @Test
+    fun `a grid that puts a part before one written earlier stays offered there`() {
+        listOf(
+            grid("grid-row: 2", "grid-row: 1", "grid-row: 3"),
+            grid("grid-area: 1 / 2", "grid-area: 1 / 1", "grid-area: 2 / 1"),
+            grid("grid-area: 1 / 1", "grid-area: 1 / 1", "grid-area: 2 / 1"),
+            grid("", "grid-row: 1", ""),
+            grid("", "grid-area: lamp", ""),
+            grid("", "grid-row: -1", ""),
+            grid("", "grid-row-end: 2", ""),
+        ).forEach { assertTrue(it.toString(), it[1] is Block.Unsupported) }
+    }
+
+    @Test
+    fun `a grid of 20,000 parts is read quickly`() {
+        val parts = (1..10_000).joinToString("") { """<div></div><div style="grid-row: ${it + 1}"><p>Lamp.</p></div>""" }
+        val time = measureTime { assertEquals(10_000, parse("""<div style="display: grid">$parts</div>""").size) }
+        assertTrue("$time", time < 3.seconds)
+    }
+
+    @Test
+    fun `a placed box with nothing in it is only decoration`() {
+        assertEquals(listOf(said("Lamp.")), parse("""<div style="position: absolute; opacity: 0.2"> </div><p>Lamp.</p>"""))
+        assertTrue(parse("""<div style="position: absolute"><canvas></canvas></div>""").single() is Block.Unsupported)
     }
 
     @Test

@@ -11,15 +11,22 @@ private val GENERAL_BOXES = INLINE - setOf("a", "br", "wbr") + setOf(
     "section", "article", "aside", "header", "footer", "main", "nav", "figure", "figcaption", "center", "label",
 )
 
+/** Tags that show nothing by themselves, with the general boxes. */
+private val BARE = setOf("div", "p", "br", "style", "script")
+
 /**
  * A box of a kind the reader doesn't know shows what is in it. It is offered from the original when the page moves it
  * out of reading order, or numbers something in it with a counter the reader can't count.
  */
 internal fun WikidotParser.generalBox(box: Element): List<Block> = when {
     box.leadsToTop() -> emptyList()
-    box.hasAttr(PLACED) || box.selectFirst("[$COUNTED]") != null -> offered(box)
+    box.selectFirst("[$COUNTED]") != null -> offered(box)
+    box.hasAttr(PLACED) -> if (box.isBare()) emptyList() else offered(box)
     else -> blocks(box)
 }
+
+/** Nothing but empty boxes: no words, and no part that could show or do something. */
+internal fun Element.isBare(): Boolean = !hasText() && allElements.all { it.normalName() in GENERAL_BOXES || it.normalName() in BARE }
 
 /** A button that floats over the page and leads to its top: the app's bar has one. */
 internal fun Element.leadsToTop(): Boolean {

@@ -6,17 +6,7 @@ internal val ASKED = setOf(
     "max-height", "min-height", "width", "max-width", "min-width", "overflow-x", "overflow-y", "padding-top", "padding-bottom",
     "padding-left", "padding-right",
     "transform", "scale", "position", "clip", "clip-path", "text-indent", "animation-name", "content", "order",
-    "flex-direction", "grid-placement",
-)
-
-private val GRID_PLACEMENT = setOf(
-    "grid-area",
-    "grid-row",
-    "grid-column",
-    "grid-row-start",
-    "grid-row-end",
-    "grid-column-start",
-    "grid-column-end",
+    "flex-direction", "grid-row-start", "grid-row-end", "grid-column-start",
 )
 
 /** The words every property takes: `inherit`, `initial` and the like. */
@@ -45,13 +35,27 @@ internal fun longhands(declaration: Declaration): List<Pair<String, String>> {
 
         property == "flex-flow" -> listOf("flex-direction" to value)
 
-        property in GRID_PLACEMENT -> listOf("grid-placement" to value)
+        property == "grid-row" -> lines(value).let { listOf("grid-row-start" to it[0], "grid-row-end" to (it.getOrNull(1) ?: "auto")) }
+
+        property == "grid-column" -> listOf("grid-column-start" to lines(value)[0])
+
+        // One name stands for the whole area; of numbers, those left out are for the grid to choose.
+        property == "grid-area" -> lines(value).let {
+            listOf(
+                "grid-row-start" to it[0],
+                "grid-column-start" to (it.getOrNull(1) ?: "auto"),
+                "grid-row-end" to (it.getOrNull(2) ?: "auto"),
+            )
+        }
 
         property == "all" && value.lowercase() in WIDE_KEYWORDS -> ASKED.map { it to value }
 
         else -> emptyList()
     }
 }
+
+/** The lines of a grid that a shorthand names, in the order it names them. */
+private fun lines(value: String) = value.split('/').map { it.trim() }
 
 private fun words(value: String) = if ("var(" in value) listOf(value) else value.splitOutside(' ').filter { it.isNotBlank() }
 

@@ -29,6 +29,8 @@ internal data class TextLook(
 
 /** Reads what the cascade decided into whether a part shows. */
 internal class Looks(private val cascade: Cascade, private val keyframes: Set<String>) {
+    private val grid = GridOrder(cascade)
+
     private fun Element.get(property: String, pseudo: String?, engaged: Boolean) =
         cascade.value(this, property, pseudo, engaged)?.trim()?.lowercase()
 
@@ -82,7 +84,7 @@ internal class Looks(private val cascade: Cascade, private val keyframes: Set<St
     fun placed(element: Element): String? = when {
         element.get("position", null, false) in setOf("absolute", "fixed") -> "position"
         element.get("order", null, false)?.toDoubleOrNull()?.let { it != 0.0 } == true -> "order"
-        element.get("grid-placement", null, false)?.let { it != "auto" && it !in WIDE_KEYWORDS } == true -> "grid"
+        grid.turns(element) -> "grid"
         element.get("flex-direction", null, false)?.contains("reverse") == true -> "reverse"
         else -> null
     }
