@@ -61,6 +61,7 @@ internal val LocalFlatFold = compositionLocalOf { false }
 /** A part the reader opens and closes: a band at the left, its name in capitals, what it holds, and + or −. */
 @Composable
 internal fun Fold(fold: Block.Collapsible, actions: BlockActions, modifier: Modifier) {
+    fold.passcode?.let { return PasscodeFold(fold, it, actions, modifier) }
     if (fold.asksLogin) return LoginFold(fold, actions, modifier)
     val folds = currentFolds()
     val path = LocalPath.current
@@ -124,7 +125,7 @@ internal fun FoldCard(
 }
 
 /**
- * The card of a fold: the [heading], which answers the touch, and when [open] what it holds, with the band down its whole
+ * The card of a fold: the [heading], which answers the touch when there is [onTurn], and when [open] what it holds, with the band down its whole
  * left side; the content's text starts where the heading's does. No closing line. Opened out as rows ([LocalFlatFold]),
  * it is the top of the card, and the rows below draw the rest ([foldFrames]).
  */
@@ -132,7 +133,7 @@ internal fun FoldCard(
 internal fun FoldShell(
     warns: Boolean,
     open: Boolean,
-    onTurn: () -> Unit,
+    onTurn: (() -> Unit)?,
     modifier: Modifier,
     heading: @Composable () -> Unit,
     content: @Composable () -> Unit,
@@ -147,7 +148,14 @@ internal fun FoldShell(
             .background(ground)
             .drawBehind { foldBand(warns, band, 0f, size.width) },
     ) {
-        Box(Modifier.clickable(role = Role.Button, onClick = onTurn).semantics { stateDescription = state }) { heading() }
+        val touch = if (onTurn ==
+            null
+        ) {
+            Modifier
+        } else {
+            Modifier.clickable(role = Role.Button, onClick = onTurn).semantics { stateDescription = state }
+        }
+        Box(touch) { heading() }
         if (open && !flat) {
             CompositionLocalProvider(LocalFlatFold provides false, LocalGround provides ground) {
                 Box(Modifier.padding(start = FoldIndent, end = FoldEndIndent, top = 4.dp, bottom = 16.dp)) { content() }

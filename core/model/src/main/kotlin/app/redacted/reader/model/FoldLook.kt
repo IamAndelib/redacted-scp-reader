@@ -15,7 +15,7 @@ private val Credentials = Regex(
 private val Closes = Regex("""^[^\p{L}]*((LOG|SIGN)[ -]?(OUT|OFF)|CLOSE|CLOSING|HIDE|COLLAPSE|RETURN)(?![\p{L}])""")
 
 /** Whether the fold plays a login: there is a form in front of it, or its label asks for credentials. */
-val Block.Collapsible.asksLogin: Boolean get() = login != null || asksLogin(showLabel)
+val Block.Collapsible.asksLogin: Boolean get() = login != null || passcode != null || asksLogin(showLabel)
 
 /** Whether a fold's label asks the reader to log in. */
 fun asksLogin(label: String): Boolean = Credentials.containsMatchIn(label.uppercase())

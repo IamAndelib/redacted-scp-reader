@@ -258,6 +258,13 @@
     </plurals>
     <string name="log_in">Log in</string>
     <string name="log_out">Log out</string>
+    <!-- A part of the page behind a passcode that is hidden in the story. "Override" opens it without the code. -->
+    <string name="passcode_required">Passcode required</string>
+    <string name="passcode">Passcode</string>
+    <string name="enter">Enter</string>
+    <string name="override_lock">Override</string>
+    <string name="access_denied">ACCESS DENIED</string>
+    <string name="access_overridden">ACCESS OVERRIDDEN</string>
     <string name="access_granted">ACCESS GRANTED</string>
     <string name="withheld_why">This portion resists transcription.</string>
     <string name="access_original">Access original</string>

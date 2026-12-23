@@ -5,11 +5,16 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import app.redacted.reader.ScreenTest
 import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.model.Block
+import app.redacted.reader.model.Passcode
 import org.junit.Test
 
 class LoginCardTest : ScreenTest() {
@@ -50,5 +55,30 @@ class LoginCardTest : ScreenTest() {
         show(loginForm.copy(showLabel = "Access Lamp Log"))
         screen.onNodeWithText("Access Lamp Log", substring = true).performClick()
         screen.onNodeWithText("The lamp hums at night.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a passcode opens its part, a wrong one is refused, and logging out locks it again`() {
+        show(locked)
+        screen.onNodeWithContentDescription("Passcode").performTextInput("moth")
+        screen.onNodeWithText("Enter").performClick()
+        screen.onNodeWithText("ACCESS DENIED").assertIsDisplayed()
+        screen.onAllNodesWithText("The lamp was never lit.").assertCountEquals(0)
+        screen.onNodeWithContentDescription("Passcode").performTextReplacement("lamp")
+        screen.onNodeWithContentDescription("Passcode").performImeAction()
+        screen.onNodeWithText("ACCESS GRANTED").assertIsDisplayed()
+        screen.onNodeWithText("The lamp was never lit.").assertIsDisplayed()
+        screen.onNodeWithText("Log out").performClick()
+        screen.onNodeWithText("Enter").assertIsDisplayed()
+        screen.onAllNodesWithText("The lamp was never lit.").assertCountEquals(0)
+    }
+
+    @Test
+    fun `a lock can be passed without the code, also when the app doesn't know it`() {
+        show(locked.copy(passcode = Passcode(null)))
+        screen.onNodeWithText("Enter").assertDoesNotExist()
+        screen.onNodeWithText("Override").performClick()
+        screen.onNodeWithText("ACCESS OVERRIDDEN").assertIsDisplayed()
+        screen.onNodeWithText("The lamp was never lit.").assertIsDisplayed()
     }
 }

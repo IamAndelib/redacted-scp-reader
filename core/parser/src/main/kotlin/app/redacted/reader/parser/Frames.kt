@@ -13,7 +13,7 @@ private val Frame = Regex("""<iframe[^>]*?\ssrc="(/[a-z0-9:_-]+/html/[0-9a-f-]+)
 private val KnownFrame = Regex("""\s$FOUND="([^"]*)" src="(/[^"]+)"""")
 
 /** What a frame holds is kept under this, in the page itself, so that both stay together on the phone. */
-private const val FOUND = "data-found"
+internal const val FOUND = "data-found"
 
 /** What was found starts with one of these; nothing at all for what the reader can neither read nor run. */
 private const val PLAYS = "sound:"
@@ -41,13 +41,17 @@ fun knownFrames(html: String): Map<String, String> = KnownFrame.findAll(html).as
 private val ESCAPES = listOf("&" to "&amp;", "\"" to "&quot;", "<" to "&lt;", ">" to "&gt;")
 
 /**
- * What the frame [html] holds, to be kept with the page: a sound, text to read, a program to run, or nothing that shows.
+ * What the frame [html] holds, to be kept with the page: a sound, text to read, a program to run, the code of a lock,
+ * or nothing that shows.
  * Empty when it can only be offered from the original, such as a program that needs another server than the wiki's.
  */
 fun foundIn(html: String): String {
-    soundIn(html)?.let { return PLAYS + it }
+    val sound = soundIn(html)
     val page = readHtml(html)
+    val code = page.lockCode()
     return when {
+        sound != null -> PLAYS + sound
+        code != null -> OPENS_WITH + code
         page.isProgram() -> if (page.needsOthers()) "" else RUNS
         page.body().showsSomething() -> READS + page.words()
         else -> EMPTY

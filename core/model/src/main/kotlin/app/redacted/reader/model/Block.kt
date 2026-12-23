@@ -58,6 +58,8 @@ sealed interface Block {
         val blocks: List<Block>,
         /** The form in front of it, on pages that play a login. */
         val login: Login? = null,
+        /** The lock in front of it, on pages whose readers have to find a passcode. */
+        val passcode: Passcode? = null,
     ) : Block
 
     /** An Anomaly Classification System bar, or an older class header, where the page has it. */
@@ -190,6 +192,13 @@ data class TableCell(val blocks: List<Block>, val header: Boolean = false, val c
 /** A form that only plays a login: its [title], and the fields as the author filled them in. */
 @Serializable
 data class Login(val title: String, val fields: List<LoginField>)
+
+/** The [code] that opens a part of the page; null when the wiki hasn't told it. */
+@Serializable
+data class Passcode(val code: String?) {
+    /** Whether [typed] is the code. Capitals and spaces around it don't matter: on a phone they come by themselves. */
+    fun opens(typed: String): Boolean = code != null && typed.trim().equals(code.trim(), ignoreCase = true)
+}
 
 /** [value] is empty where the page leaves it to the reader. */
 @Serializable
