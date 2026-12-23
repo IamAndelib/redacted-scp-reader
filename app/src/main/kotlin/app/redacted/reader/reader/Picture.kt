@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,6 +53,8 @@ import app.redacted.reader.R
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
+import app.redacted.reader.designsystem.Rounding
+import app.redacted.reader.designsystem.TextSize
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.LinkTarget
 import app.redacted.reader.model.PictureAddress
@@ -81,7 +82,7 @@ import coil3.size.Size as CoilSize
 /** Loads the pictures of articles. Null in previews and tests that need none. */
 val LocalPictures = staticCompositionLocalOf<ImageLoader?> { null }
 
-private val Frame = RoundedCornerShape(4.dp)
+private val Frame = Rounding.Card
 
 /** Room for a picture whose proportions nobody knows yet. Very long or wide ones are shown whole, inside these limits. */
 private const val UNKNOWN = 1.5f
@@ -311,7 +312,7 @@ internal fun Elsewhere(host: String, onShow: () -> Unit, onAlways: () -> Unit) =
         stringResource(R.string.picture_from, host.uppercase()),
         fontFamily = FactFont,
         fontWeight = FontWeight.Bold,
-        fontSize = 12.sp,
+        fontSize = TextSize.FINE,
         letterSpacing = 1.sp,
         textAlign = TextAlign.Center,
     )
@@ -352,8 +353,8 @@ internal fun CreditLine(credit: PictureCredit?, color: Color, modifier: Modifier
         if (said == null) modifier else modifier.semantics { contentDescription = said },
         color = color,
         fontFamily = FactFont,
-        fontSize = 11.sp,
-        lineHeight = 17.sp,
+        fontSize = TextSize.FINE,
+        lineHeight = 19.sp,
         letterSpacing = 0.6.sp,
     )
 }

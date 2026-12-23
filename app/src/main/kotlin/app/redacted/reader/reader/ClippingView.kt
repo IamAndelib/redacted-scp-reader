@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +37,8 @@ import app.redacted.reader.designsystem.NewsprintFaded
 import app.redacted.reader.designsystem.NewsprintInk
 import app.redacted.reader.designsystem.NewsprintLink
 import app.redacted.reader.designsystem.NewsprintPaper
+import app.redacted.reader.designsystem.Rounding
+import app.redacted.reader.designsystem.TextSize
 import app.redacted.reader.designsystem.TitleFont
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.Span
@@ -71,14 +73,15 @@ internal fun ClippingView(clipping: Block.Clipping, actions: BlockActions, modif
             CompositionLocalProvider(LocalContentColor provides ink) {
                 val card = Modifier.fillMaxWidth().testTag(
                     "clipping",
-                ).background(paper, RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp, bottomEnd = 12.dp)).padding(16.dp)
+                ).background(paper, Rounding.Card.copy(topEnd = CornerSize(0.dp))).padding(16.dp)
                 if (plain) {
                     PlainClipping(clipping, actions, card)
                     return@CompositionLocalProvider
                 }
                 Column(card, Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
                     val center = TextAlign.Center
-                    val masthead = TextStyle(fontFamily = TitleFont, fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.Black)
+                    val masthead =
+                        TextStyle(fontFamily = TitleFont, fontSize = TextSize.DISPLAY, lineHeight = 36.sp, fontWeight = FontWeight.Black)
                     SpanText(
                         clipping.masthead,
                         actions,
@@ -93,7 +96,7 @@ internal fun ClippingView(clipping: Block.Clipping, actions: BlockActions, modif
                             actions,
                             style = TextStyle(
                                 fontFamily = BookFont,
-                                fontSize = 16.sp,
+                                fontSize = TextSize.NAME,
                                 lineHeight = 22.sp,
                                 fontStyle = FontStyle.Italic,
                                 textAlign = center,
@@ -103,7 +106,7 @@ internal fun ClippingView(clipping: Block.Clipping, actions: BlockActions, modif
                     }
                     if (clipping.dateline.isNotEmpty()) Dateline(clipping.dateline, actions, ink, faded)
                     clipping.headlines.forEachIndexed { i, headline ->
-                        val size = if (i == 0) 22.sp else 18.sp
+                        val size = if (i == 0) TextSize.HEADING else TextSize.STORY
                         SpanText(
                             headline,
                             actions,
@@ -118,7 +121,9 @@ internal fun ClippingView(clipping: Block.Clipping, actions: BlockActions, modif
                         )
                     }
                     if (clipping.body.isNotEmpty()) {
-                        CompositionLocalProvider(LocalBodyText provides BookText.copy(color = ink, fontSize = 16.sp, lineHeight = 25.sp)) {
+                        CompositionLocalProvider(
+                            LocalBodyText provides BookText.copy(color = ink, fontSize = TextSize.NAME, lineHeight = 25.sp),
+                        ) {
                             TabContent(clipping.body, actions)
                         }
                     }
@@ -144,10 +149,10 @@ private fun PlainClipping(clipping: Block.Clipping, actions: BlockActions, modif
             Modifier.semantics {
                 heading()
             },
-            style = TextStyle(fontFamily = FactFont, fontSize = 12.sp, lineHeight = 17.sp, letterSpacing = 0.4.sp, color = muted),
+            style = TextStyle(fontFamily = FactFont, fontSize = TextSize.FINE, lineHeight = 17.sp, letterSpacing = 0.4.sp, color = muted),
         )
         clipping.headlines.forEach {
-            SpanText(it, actions, style = BookText.copy(fontWeight = FontWeight.Bold, fontSize = 19.sp, lineHeight = 25.sp))
+            SpanText(it, actions, style = BookText.copy(fontWeight = FontWeight.Bold, fontSize = TextSize.STORY, lineHeight = 24.sp))
         }
         if (clipping.body.isNotEmpty()) {
             CompositionLocalProvider(LocalPictureLines provides true) { TabContent(clipping.body, actions) }
@@ -163,7 +168,13 @@ private fun Dateline(cells: List<List<Span>>, actions: BlockActions, rule: Color
             SpanText(
                 it,
                 actions,
-                style = TextStyle(fontFamily = FactFont, fontSize = 11.sp, lineHeight = 15.sp, color = color, textAlign = TextAlign.Center),
+                style = TextStyle(
+                    fontFamily = FactFont,
+                    fontSize = TextSize.FINE,
+                    lineHeight = 16.sp,
+                    color = color,
+                    textAlign = TextAlign.Center,
+                ),
             )
         }
     }

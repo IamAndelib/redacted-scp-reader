@@ -21,6 +21,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
@@ -111,18 +112,19 @@ class FramedPartsTest : ScreenTest() {
     fun `a program sleeps until it is activated, then runs in its place`() {
         page(Block.Live(FRAME))
         screen.onNodeWithText("LIVE EXHIBIT").assertIsDisplayed()
-        screen.onNodeWithText("Dormant until activated. Contained.").assertIsDisplayed()
+        screen.onNodeWithText("Dormant. Contained.").assertIsDisplayed()
         assertNull(web())
-        screen.onNodeWithText("Activate").performClick()
+        screen.onNodeWithText("STANDBY").performClick()
         screen.waitForIdle()
         assertEquals("https://scpwiki.com$FRAME", shadowOf(web()).lastLoadedUrl)
-        screen.onNodeWithText("Activate").assertDoesNotExist()
+        screen.onNodeWithText("STANDBY").assertDoesNotExist()
+        screen.onNodeWithText("LIVE").assertIsDisplayed()
     }
 
     @Test
     fun `a running program has the wiki's servers and nothing else, and leads nowhere by itself`() {
         page(Block.Live(FRAME))
-        screen.onNodeWithText("Activate").performClick()
+        screen.onNodeWithText("STANDBY").performClick()
         screen.waitForIdle()
         val view = web()!!
         val guard = shadowOf(view).webViewClient
@@ -141,7 +143,7 @@ class FramedPartsTest : ScreenTest() {
     @Test
     fun `a program that can't be reached says so, with another try and the original`() {
         page(Block.Live(FRAME))
-        screen.onNodeWithText("Activate").performClick()
+        screen.onNodeWithText("STANDBY").performClick()
         screen.waitForIdle()
         val view = web()!!
         screen.runOnUiThread { shadowOf(view).webViewClient.onReceivedError(view, asks("https://scpwiki.com$FRAME"), null) }
@@ -151,6 +153,34 @@ class FramedPartsTest : ScreenTest() {
         screen.onNodeWithText("Retry").performClick()
         screen.waitForIdle()
         assertNotNull(web())
+    }
+
+    @Test
+    fun `deactivated, it sleeps again and its page is gone`() {
+        page(Block.Live(FRAME))
+        screen.onNodeWithText("STANDBY").performClick()
+        screen.waitForIdle()
+        val view = web()!!
+        screen.onNodeWithText("Deactivate").performClick()
+        screen.onNodeWithText("STANDBY").assertIsDisplayed()
+        assertNull(web())
+        assertTrue(shadowOf(view).wasDestroyCalled())
+    }
+
+    @Test
+    fun `over the whole screen the same program goes on, and comes back to its place`() {
+        page(Block.Live(FRAME))
+        screen.onNodeWithText("STANDBY").performClick()
+        screen.waitForIdle()
+        val view = web()!!
+        screen.onNodeWithContentDescription("Fill the screen").performClick()
+        screen.onNodeWithTag("live-screen").assertIsDisplayed()
+        assertNull("it isn't on the page meanwhile", web())
+        assertFalse(shadowOf(view).wasDestroyCalled())
+        screen.onNodeWithContentDescription("Turn sideways").assertIsDisplayed()
+        screen.onNodeWithContentDescription("Close").performClick()
+        screen.waitForIdle()
+        assertSame(view, web())
     }
 
     private fun asks(url: String, page: Boolean = true, redirect: Boolean = false, touched: Boolean = false) = object : WebResourceRequest {

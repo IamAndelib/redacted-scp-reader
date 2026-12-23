@@ -36,10 +36,12 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
 import app.redacted.reader.designsystem.BookFont
 import app.redacted.reader.designsystem.FactFont
+import app.redacted.reader.designsystem.TextSize
 import app.redacted.reader.designsystem.litLink
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.LinkTarget
@@ -49,8 +51,8 @@ import app.redacted.reader.model.mapText
 import app.redacted.reader.model.named
 import app.redacted.reader.model.plainText
 
-internal val BookText = TextStyle(fontFamily = BookFont, fontSize = 18.sp, lineHeight = 29.sp)
-private val FactText = TextStyle(fontFamily = FactFont, fontSize = 13.sp, lineHeight = 21.sp)
+internal val BookText = TextStyle(fontFamily = BookFont, fontSize = TextSize.STORY, lineHeight = 29.sp)
+private val FactText = TextStyle(fontFamily = FactFont, fontSize = TextSize.PLAIN, lineHeight = 23.sp)
 
 /** Every quote, list and fold takes some width. Beyond this many inside each other, no room is left for words. */
 private const val DEEPEST = 6
@@ -160,7 +162,7 @@ private fun Paragraph(block: Block.Paragraph, actions: BlockActions, modifier: M
 
 internal val SectionText = TextStyle(
     fontFamily = FactFont,
-    fontSize = 12.sp,
+    fontSize = TextSize.FINE,
     lineHeight = 18.sp,
     fontWeight = FontWeight.SemiBold,
     letterSpacing = 1.2.sp,
@@ -186,7 +188,8 @@ internal fun SpanText(
     aloud: List<Span> = spans,
 ) {
     val link = SpanStyle(MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline)
-    val bar = SpanStyle(style.color.takeOrElse { LocalContentColor.current })
+    // Its blocks overlap a little: side by side, a line of the page would show between them.
+    val bar = SpanStyle(style.color.takeOrElse { LocalContentColor.current }, letterSpacing = (-0.05).em)
     val lit = litLink()
     val tapped = rememberTappedLink()
     val swaps = rememberSwaps(spans)

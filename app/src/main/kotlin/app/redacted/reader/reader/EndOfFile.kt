@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalTextStyle
@@ -57,6 +56,8 @@ import app.redacted.reader.designsystem.Folder
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.designsystem.PaperOut
+import app.redacted.reader.designsystem.Rounding
+import app.redacted.reader.designsystem.TextSize
 import app.redacted.reader.designsystem.classInk
 import app.redacted.reader.designsystem.paperOnPage
 import app.redacted.reader.model.Article
@@ -82,7 +83,7 @@ internal fun EndOfFile(
         stringResource(R.string.end_of_file),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontFamily = FactFont,
-        fontSize = 12.sp,
+        fontSize = TextSize.FINE,
         lineHeight = 16.sp,
         fontWeight = FontWeight.SemiBold,
         letterSpacing = 1.sp,
@@ -117,7 +118,7 @@ private fun ClosedFolder(slug: String, objectClass: ObjectClass?) {
     ) {
         Folder(LocalStacks.current.file(slug).mark, objectClass) { paper.value }
         Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.file_closed), fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.file_closed), fontSize = TextSize.STORY, lineHeight = 25.sp, fontWeight = FontWeight.Bold)
             Text(
                 stringResource(R.string.back_in_archive),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -148,7 +149,7 @@ private fun WayOn(article: Article, onRefer: (slug: String) -> Unit, onSite: () 
             onSite,
             Modifier.semantics { contentDescription = back },
             color = paperOnPage(),
-            style = LocalTextStyle.current.copy(fontSize = noLargerThan(19.sp, 28.dp), fontWeight = FontWeight.Bold),
+            style = LocalTextStyle.current.copy(fontSize = noLargerThan(TextSize.STORY, 28.dp), fontWeight = FontWeight.Bold),
         )
         Box(Modifier.weight(1f), Alignment.CenterEnd) { (article.next ?: near(1))?.let { Neighbor(it, before = false, onRefer) } }
     }
@@ -165,7 +166,19 @@ private fun Neighbor(file: FileLink, before: Boolean, onRefer: (slug: String) ->
         Modifier.semantics { contentDescription = said },
         glyph = Glyphs.BACK.takeIf { before },
         glyphAfter = Glyphs.NEXT.takeIf { !before },
-        style = LocalTextStyle.current.copy(fontFamily = FactFont, fontSize = noLargerThan(15.sp, if (number != null) 24.dp else 18.dp)),
+        style = LocalTextStyle.current.copy(
+            fontFamily = FactFont,
+            fontSize = noLargerThan(
+                TextSize.NAME,
+                if (number !=
+                    null
+                ) {
+                    24.dp
+                } else {
+                    18.dp
+                },
+            ),
+        ),
     )
 }
 
@@ -179,8 +192,8 @@ private fun CrossReferences(slugs: List<String>, onRefer: (slug: String) -> Unit
     Text(
         stringResource(R.string.cross_references),
         Modifier.padding(top = 8.dp).semantics { heading() },
-        fontSize = 17.sp,
-        lineHeight = 24.sp,
+        fontSize = TextSize.STORY,
+        lineHeight = 25.sp,
         fontWeight = FontWeight.Bold,
     )
     Text(
@@ -207,18 +220,18 @@ private fun CitedFile(file: StackFile, onRefer: (slug: String) -> Unit) {
         Alignment.CenterVertically,
     ) {
         val strip = Modifier.size(width = 5.dp, height = 28.dp)
-        if (file.written) Box(strip.background(classInk(file.objectClass), RoundedCornerShape(2.dp))) else Slot("", strip)
+        if (file.written) Box(strip.background(classInk(file.objectClass), Rounding.Piece)) else Slot("", strip)
         Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
             Text(
                 file.name,
                 color = if (file.written) MaterialTheme.colorScheme.onSurface else quiet,
                 fontFamily = FactFont,
-                fontSize = 15.sp,
-                lineHeight = 22.sp,
+                fontSize = TextSize.NAME,
+                lineHeight = 23.sp,
                 fontWeight = FontWeight.SemiBold,
             )
             val title = if (file.written) file.calledToo.orEmpty() else stringResource(R.string.unassigned)
-            if (title.isNotEmpty()) Text(title, color = quiet, fontSize = 13.sp, lineHeight = 18.sp)
+            if (title.isNotEmpty()) Text(title, color = quiet, fontSize = TextSize.PLAIN, lineHeight = 19.sp)
         }
         if (file.written) Glyph(Glyphs.NEXT, null, size = 16.dp, color = MaterialTheme.colorScheme.primary)
     }

@@ -63,6 +63,7 @@ import app.redacted.reader.R
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
+import app.redacted.reader.designsystem.TextSize
 import app.redacted.reader.designsystem.ViewerGround
 import app.redacted.reader.designsystem.ViewerInk
 import app.redacted.reader.model.Block
@@ -171,7 +172,7 @@ private fun RowBar(at: Int, count: Int, onTurn: suspend (Int) -> Unit) {
             stringResource(R.string.picture_of, at + 1, count),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontFamily = FactFont,
-            fontSize = 12.sp,
+            fontSize = TextSize.FINE,
             letterSpacing = 1.sp,
         )
         IconButton({

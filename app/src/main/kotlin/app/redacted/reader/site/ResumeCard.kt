@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,6 +32,8 @@ import app.redacted.reader.archive.heading
 import app.redacted.reader.data.LogEntry
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
+import app.redacted.reader.designsystem.Rounding
+import app.redacted.reader.designsystem.TextSize
 import app.redacted.reader.designsystem.classFill
 import app.redacted.reader.record.howFar
 
@@ -44,7 +45,7 @@ internal fun ResumeCard(file: StackFile, entry: LogEntry, modifier: Modifier = M
     val progress = entry.progress ?: return
     val colors = MaterialTheme.colorScheme
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(colors.surfaceContainer)
+        modifier.fillMaxWidth().clip(Rounding.Card).background(colors.surfaceContainer)
             .strip(progress.percent / 100f, classFill(file.objectClass), colors.outlineVariant)
             .clickable(role = Role.Button, onClick = afterTouch(onResume))
             .heightIn(min = 92.dp).padding(start = StripWidth + 14.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
@@ -55,7 +56,7 @@ internal fun ResumeCard(file: StackFile, entry: LogEntry, modifier: Modifier = M
             Detail(stringResource(R.string.resume_file))
             Text(
                 file.heading(),
-                fontSize = 16.sp,
+                fontSize = TextSize.NAME,
                 lineHeight = 22.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

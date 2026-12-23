@@ -39,6 +39,7 @@ import app.redacted.reader.afterTouch
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
+import app.redacted.reader.designsystem.TextSize
 import app.redacted.reader.designsystem.fadeWhereMore
 import app.redacted.reader.reader.TextAction
 
@@ -54,7 +55,7 @@ internal fun ShelfHeading(name: String, detail: String = "", onOpen: (() -> Unit
 ) {
     // One for both: tapped together they open it once.
     val open = onOpen?.let { afterTouch(it) }
-    val style = LocalTextStyle.current.copy(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold)
+    val style = LocalTextStyle.current.copy(fontSize = TextSize.NAME, lineHeight = 22.sp, fontWeight = FontWeight.Bold)
     // With large text the numbers go below the name, and the arrow stays in the row.
     FlowRow(Modifier.weight(1f), Arrangement.spacedBy(10.dp), itemVerticalAlignment = Alignment.CenterVertically) {
         if (open == null) {
@@ -91,13 +92,14 @@ internal fun Detail(text: String, modifier: Modifier = Modifier) = Text(
     modifier,
     color = MaterialTheme.colorScheme.onSurfaceVariant,
     fontFamily = FactFont,
-    fontSize = 12.sp,
+    fontSize = TextSize.FINE,
     lineHeight = 16.sp,
 )
 
 /** What the archive has to say about the files below. */
 @Composable
-internal fun Remark(text: String) = Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp)
+internal fun Remark(text: String) =
+    Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = TextSize.PLAIN, lineHeight = 19.sp)
 
 /** The most folders on a shelf: beyond them it is quicker to open the whole. */
 private const val ON_SHELF = 10

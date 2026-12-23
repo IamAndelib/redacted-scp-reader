@@ -2,7 +2,6 @@ package app.redacted.reader.reader
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
@@ -10,21 +9,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
-import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.designsystem.ViewerWords
@@ -43,7 +36,7 @@ internal fun VideoCard(video: Block.Video, actions: BlockActions, modifier: Modi
     val card = cardGround()
     val name = listOfNotNull(LocalExhibits.current?.file, site).joinToString(" · ")
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(card)
+        modifier.card(card)
             .clickable(enabled = videoPlayer(video.site, video.id) != null, role = Role.Button) { actions.onVideo(video, name) },
     ) {
         // The video's still on a monitor; dark while it loads, or for a site with none.
@@ -60,9 +53,12 @@ internal fun VideoCard(video: Block.Video, actions: BlockActions, modifier: Modi
                 Glyph(Glyphs.PLAY, null, size = 28.dp, color = ViewerWords)
             }
         }
-        Column(Modifier.padding(16.dp), Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.video_on, site), fontFamily = FactFont, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
-            Text(stringResource(R.string.video_why), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        MediaBar {
+            MediaWords(
+                stringResource(R.string.video_on, site),
+                stringResource(R.string.video_why),
+                Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 8.dp),
+            )
         }
     }
 }

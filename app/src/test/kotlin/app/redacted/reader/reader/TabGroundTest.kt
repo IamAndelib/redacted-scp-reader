@@ -39,7 +39,7 @@ class TabGroundTest : ScreenTest() {
         val chosen = screen.onAllNodesWithTag(FILE_TAB, useUnmergedTree = true)[0].fetchSemanticsNode().boundsInRoot
         val other = screen.onAllNodesWithTag(FILE_TAB, useUnmergedTree = true)[1].fetchSemanticsNode().boundsInRoot
         val words = screen.onNodeWithText("First list.").fetchSemanticsNode().boundsInRoot
-        val ground = picture.getPixel(picture.width - 6, (chosen.top - 12).toInt().coerceAtLeast(1))
+        val ground = picture.getPixel(picture.width - 1, (chosen.top - 12).toInt().coerceAtLeast(0))
         val tab = picture.getPixel(chosen.left.toInt() + 4, chosen.center.y.toInt())
         val panel = picture.getPixel(words.left.toInt() - 4, words.center.y.toInt())
         val strip = picture.getPixel((other.right + 20).toInt(), other.center.y.toInt())

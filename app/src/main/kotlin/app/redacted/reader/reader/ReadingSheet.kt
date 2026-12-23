@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -40,7 +39,9 @@ import app.redacted.reader.R
 import app.redacted.reader.designsystem.BookFont
 import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.designsystem.RedactedTheme
+import app.redacted.reader.designsystem.Rounding
 import app.redacted.reader.designsystem.Scrim
+import app.redacted.reader.designsystem.TextSize
 import app.redacted.reader.designsystem.page
 import app.redacted.reader.designsystem.text
 import app.redacted.reader.liesLow
@@ -75,7 +76,7 @@ internal fun ReadingSheet(
     ModalBottomSheet(
         { onTab(null) },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+        shape = Rounding.Sheet,
         containerColor = colors.surfaceContainerHigh,
         scrimColor = scrim,
         dragHandle = null,
@@ -120,11 +121,11 @@ internal fun ColumnScope.SheetContent(
 private fun Light(theme: ReaderTheme?, onTheme: (ReaderTheme?) -> Unit) = Column(Modifier.selectableGroup(), Arrangement.spacedBy(12.dp)) {
     val colors = MaterialTheme.colorScheme
     // Larger than this it would not fit into a swatch.
-    val letters = with(LocalDensity.current) { minOf(17.sp.toPx(), 24.dp.toPx()).toSp() }
+    val letters = with(LocalDensity.current) { minOf(TextSize.STORY.toPx(), 24.dp.toPx()).toSp() }
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
         ReaderTheme.entries.forEach {
             val name = stringResource(it.label)
-            val shape = RoundedCornerShape(8.dp)
+            val shape = Rounding.Card
             Box(
                 Modifier.weight(1f).clip(shape).background(it.page)
                     .border(if (it == theme) 3.dp else 1.dp, if (it == theme) colors.primary else colors.outline, shape)
@@ -153,7 +154,7 @@ private fun Light(theme: ReaderTheme?, onTheme: (ReaderTheme?) -> Unit) = Column
         Alignment.CenterVertically,
     ) {
         RadioButton(theme == null, onClick = null)
-        Text(stringResource(R.string.same_as_app), fontSize = 16.sp, lineHeight = 22.sp)
+        Text(stringResource(R.string.same_as_app), fontSize = TextSize.NAME, lineHeight = 22.sp)
     }
 }
 

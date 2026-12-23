@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
 import app.redacted.reader.designsystem.FactFont
+import app.redacted.reader.designsystem.TextSize
 import app.redacted.reader.model.Block
 import kotlinx.coroutines.launch
 
@@ -62,7 +63,7 @@ private fun Named(name: String, modifier: Modifier = Modifier) = Row(
         Modifier.semantics { heading() },
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontFamily = FactFont,
-        fontSize = 12.sp,
+        fontSize = TextSize.FINE,
         lineHeight = 18.sp,
         fontWeight = FontWeight.SemiBold,
         letterSpacing = 1.sp,

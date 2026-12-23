@@ -2,7 +2,6 @@ package app.redacted.reader.reader
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -11,17 +10,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
@@ -30,6 +25,9 @@ import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.designsystem.HazardBlack
 import app.redacted.reader.designsystem.HazardYellow
+import app.redacted.reader.designsystem.Rounding
+import app.redacted.reader.designsystem.TextSize
+import app.redacted.reader.designsystem.isLargeText
 import app.redacted.reader.designsystem.warningInk
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.Login
@@ -73,30 +71,49 @@ private fun LoginForm(title: String, form: Login, button: String, onLogIn: () ->
             QuietLogin(field.name.uppercase())
             LoginField {
                 val value = field.value.ifEmpty { BLANK }
-                Text(value, Modifier.spokenAs(value), color = warningInk(), fontFamily = FactFont, fontSize = 14.sp, lineHeight = 20.sp)
+                Text(
+                    value,
+                    Modifier.spokenAs(value),
+                    color = warningInk(),
+                    fontFamily = FactFont,
+                    fontSize = TextSize.PLAIN,
+                    lineHeight = 20.sp,
+                )
             }
         }
     }
     LogIn(button, onLogIn, Modifier.fillMaxWidth())
 }
 
+/** Side by side, or with large text the button under the words, which would break in the middle of a word beside it. */
 @Composable
-private fun LoginLine(title: String, holds: String, button: String, onLogIn: () -> Unit) =
-    Row(LoginInset, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
+private fun LoginLine(title: String, holds: String, button: String, onLogIn: () -> Unit) {
+    val words = @Composable { modifier: Modifier ->
+        Column(modifier, Arrangement.spacedBy(3.dp)) {
             LoginTitle(title)
             if (holds.isNotEmpty()) QuietLogin(holds)
         }
-        LogIn(button, onLogIn)
     }
+    if (isLargeText()) {
+        Column(LoginInset, Arrangement.spacedBy(12.dp)) {
+            words(Modifier)
+            LogIn(button, onLogIn, Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(LoginInset, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            words(Modifier.weight(1f))
+            LogIn(button, onLogIn)
+        }
+    }
+}
 
 /** The box that something typed stands in. */
 @Composable
-internal fun LoginField(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    val shape = RoundedCornerShape(4.dp)
+private fun LoginField(content: @Composable BoxScope.() -> Unit) {
+    val shape = Rounding.Piece
     Box(
         Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background.copy(alpha = 0.5f), shape)
-            .border(1.dp, warningInk().copy(alpha = 0.4f), shape).heightIn(min = 40.dp).then(modifier)
+            .border(1.dp, warningInk().copy(alpha = 0.4f), shape).heightIn(min = 40.dp)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         Alignment.CenterStart,
         content = content,
@@ -120,40 +137,26 @@ internal fun LoggedIn(title: String, granted: String, onLogOut: () -> Unit, answ
 private fun Login.names(): String? =
     fields.map { it.value.ifEmpty { BLANK } }.filter { it.any(Char::isLetterOrDigit) || hasBars(it) }.joinToString(" · ").ifEmpty { null }
 
-/** The one filled button of a card that asks who the reader is. */
+/** The main step of a card that asks who the reader is, in the card's amber. */
 @Composable
-internal fun LogIn(word: String, onClick: () -> Unit, modifier: Modifier = Modifier) = Box(
-    modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(6.dp)).background(HazardYellow)
-        .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
-    Alignment.Center,
-) {
-    Text(word, color = HazardBlack, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
-}
+private fun LogIn(word: String, onClick: () -> Unit, modifier: Modifier = Modifier) =
+    MainButton(word, onClick, modifier, ground = HazardYellow, ink = HazardBlack)
 
 @Composable
 internal fun LoginTitle(text: String) = Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
     Glyph(Glyphs.LOCK, null, Modifier.padding(top = 2.dp), size = 15.dp, color = warningInk())
-    Text(
-        text.uppercase(),
-        Modifier.spokenAs(text),
-        color = warningInk(),
-        fontFamily = FactFont,
-        fontSize = 13.sp,
-        lineHeight = 19.sp,
-        fontWeight = FontWeight.SemiBold,
-        letterSpacing = 0.4.sp,
-    )
+    Text(text.uppercase(), Modifier.spokenAs(text), color = warningInk(), style = CardTitle)
 }
 
 @Composable
-internal fun QuietLogin(text: String, modifier: Modifier = Modifier) = Text(
+private fun QuietLogin(text: String) = Text(
     text,
-    modifier.spokenAs(text),
+    Modifier.spokenAs(text),
     // Mixed beforehand: see-through bars would show where they meet, and so would spaced ones.
     color = warningInk().copy(alpha = 0.75f).compositeOver(foldGround(FoldKind.ACCESS)),
     fontFamily = FactFont,
-    fontSize = 11.sp,
-    lineHeight = 15.sp,
+    fontSize = TextSize.FINE,
+    lineHeight = 16.sp,
     letterSpacing = if (hasBars(text)) 0.sp else 0.4.sp,
 )
 

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -19,6 +18,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import app.redacted.reader.designsystem.Rounding
 import app.redacted.reader.designsystem.fadeWhereMore
 import app.redacted.reader.designsystem.oneStepUp
 import app.redacted.reader.designsystem.tabBehind
@@ -27,8 +27,8 @@ import app.redacted.reader.model.Block
 import kotlin.math.abs
 
 /** The strip and the panel under it are one card: the strip rounds its top, the panel its bottom. */
-private val StripShape = RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp)
-private val PanelShape = RoundedCornerShape(bottomStart = 10.dp, bottomEnd = 10.dp)
+private val StripShape = Rounding.CardTop
+private val PanelShape = Rounding.CardBottom
 
 /**
  * A row of tabs and what the chosen one holds. Lists the page set side by side are tabs too,

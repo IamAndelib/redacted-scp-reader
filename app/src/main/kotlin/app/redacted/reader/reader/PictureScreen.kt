@@ -46,6 +46,7 @@ import app.redacted.reader.R
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
+import app.redacted.reader.designsystem.TextSize
 import app.redacted.reader.designsystem.ViewerGround
 import app.redacted.reader.designsystem.ViewerInk
 import app.redacted.reader.designsystem.ViewerQuiet
@@ -131,7 +132,7 @@ private fun ExhibitBar(file: String?, number: Int, count: Int, onClose: () -> Un
             Modifier.weight(1f).semantics { heading() },
             color = ViewerWords,
             fontFamily = FactFont,
-            fontSize = 12.sp,
+            fontSize = TextSize.FINE,
             letterSpacing = 0.7.sp,
         )
         IconButton(onClose, Modifier.size(48.dp).background(ViewerInk.copy(alpha = 0.08f), CircleShape)) {

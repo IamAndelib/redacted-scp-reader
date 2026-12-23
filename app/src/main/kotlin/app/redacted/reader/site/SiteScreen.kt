@@ -20,7 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.redacted.reader.R
@@ -52,7 +51,6 @@ internal fun SitePage(state: RecordState?, onLast: () -> Unit, onQuery: () -> Un
                 ScreenTitle(
                     stringResource(R.string.app_name),
                     if (low) Modifier.widthIn(max = 240.dp) else Modifier.weight(1f),
-                    if (low) 21.sp else 25.sp,
                 )
                 if (low) QueryBar(onQuery, Modifier.weight(1f))
             }

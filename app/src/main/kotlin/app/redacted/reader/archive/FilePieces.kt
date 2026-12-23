@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -51,6 +50,8 @@ import app.redacted.reader.R
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Folder
 import app.redacted.reader.designsystem.OnClassColor
+import app.redacted.reader.designsystem.Rounding
+import app.redacted.reader.designsystem.TextSize
 import app.redacted.reader.designsystem.TitledFolder
 import app.redacted.reader.designsystem.classFill
 import app.redacted.reader.designsystem.classInk
@@ -58,11 +59,11 @@ import app.redacted.reader.designsystem.symbol
 import app.redacted.reader.model.ObjectClass
 import app.redacted.reader.reader.title
 
-internal val Corners = RoundedCornerShape(4.dp)
+internal val Corners = Rounding.Piece
 
 /** How high a number's cell is at the normal text size. */
 internal val CellHeight = 46.dp
-private val FolderCorners = RoundedCornerShape(8.dp)
+private val FolderCorners = Rounding.Card
 
 /** Opens a file, whose folder comes out of the place [from] where it was tapped, if that was a place on the screen. */
 typealias OpenFile = (slug: String, from: Rect?) -> Unit
@@ -141,7 +142,7 @@ internal fun CellText(text: String, color: Color) = Text(
     fontWeight = FontWeight.SemiBold,
     lineHeight = 1.2.em,
     maxLines = 1,
-    autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = 13.sp),
+    autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = TextSize.PLAIN),
 )
 
 /**
@@ -171,13 +172,13 @@ internal fun FileRow(file: StackFile, onOpen: OpenFile, isLast: Boolean = false,
             Text(
                 file.heading(),
                 color = if (file.written) MaterialTheme.colorScheme.onSurface else quiet,
-                fontSize = 15.sp,
-                lineHeight = 21.sp,
+                fontSize = TextSize.NAME,
+                lineHeight = 22.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             val facts = listOfNotNull(file.site ?: state(file), progress).joinToString(" · ")
-            Text(facts, color = quiet, fontFamily = FactFont, fontSize = 12.sp, lineHeight = 18.sp)
+            Text(facts, color = quiet, fontFamily = FactFont, fontSize = TextSize.FINE, lineHeight = 18.sp)
         }
     }
     if (!isLast) HorizontalDivider()

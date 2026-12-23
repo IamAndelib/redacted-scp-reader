@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +52,8 @@ import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.designsystem.OnClassColor
+import app.redacted.reader.designsystem.Rounding
+import app.redacted.reader.designsystem.TextSize
 import app.redacted.reader.designsystem.fill
 import app.redacted.reader.designsystem.heat
 import app.redacted.reader.designsystem.symbol
@@ -227,10 +228,10 @@ private fun said(acs: Acs) = (
 
     ).joinToString(". ")
 
-private val PanelShape = RoundedCornerShape(8.dp)
+private val PanelShape = Rounding.Card
 private val PanelPadding = 14.dp
-private val LabelStyle = TextStyle(fontFamily = FactFont, fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.8.sp)
-private val ValueStyle = TextStyle(fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold)
+private val LabelStyle = TextStyle(fontFamily = FactFont, fontSize = TextSize.FINE, lineHeight = 15.sp, letterSpacing = 0.8.sp)
+private val ValueStyle = TextStyle(fontSize = TextSize.NAME, lineHeight = 20.sp, fontWeight = FontWeight.Bold)
 
 @get:StringRes
 internal val DisruptionClass.title: Int

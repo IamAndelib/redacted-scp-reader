@@ -5,14 +5,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,16 +21,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
+import app.redacted.reader.designsystem.TextSize
 import app.redacted.reader.designsystem.ViewerGround
 import app.redacted.reader.designsystem.ViewerQuiet
 import app.redacted.reader.designsystem.ViewerWords
@@ -53,7 +50,7 @@ internal fun FootageCard(footage: Block.Footage, actions: BlockActions, modifier
     val player = rememberFilePlayer(footage.url, started)
     val deck = player.deck
     val onOriginal = { actions.onOpenOriginal(null) }
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(cardGround())) {
+    Column(modifier.card()) {
         if (deck.feed == Feed.LOST && !full) {
             CannotShow(deck::retry, stamp = R.string.cannot_play, onOriginal = onOriginal)
         } else {
@@ -110,7 +107,7 @@ private fun Monitor(footage: Block.Footage, player: FilePlayer, started: Boolean
 private fun FootageBar(deck: Deck, started: Boolean, onPress: () -> Unit, onFill: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val isThere = started && deck.feed != Feed.LOADING
-    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+    MediaBar {
         val isPlaying = deck.feed == Feed.PLAYING
         IconButton(onPress, enabled = isThere || !started) {
             Glyph(if (isPlaying) Glyphs.PAUSE else Glyphs.PLAY, stringResource(if (isPlaying) R.string.pause else R.string.play))
@@ -121,7 +118,7 @@ private fun FootageBar(deck: Deck, started: Boolean, onPress: () -> Unit, onFill
             Modifier.padding(start = 10.dp),
             color = colors.onSurfaceVariant,
             fontFamily = FactFont,
-            fontSize = 12.sp,
+            fontSize = TextSize.FINE,
         )
         IconButton(onFill, enabled = isThere) { Glyph(Glyphs.EXPAND, stringResource(R.string.fill_screen), size = 18.dp) }
     }

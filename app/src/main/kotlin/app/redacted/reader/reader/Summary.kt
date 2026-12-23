@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -46,7 +45,9 @@ import app.redacted.reader.designsystem.OnClassColor
 import app.redacted.reader.designsystem.PaperInk
 import app.redacted.reader.designsystem.PaperQuiet
 import app.redacted.reader.designsystem.PaperWarning
+import app.redacted.reader.designsystem.Rounding
 import app.redacted.reader.designsystem.StampInk
+import app.redacted.reader.designsystem.TextSize
 import app.redacted.reader.designsystem.fill
 import app.redacted.reader.designsystem.paper
 import app.redacted.reader.designsystem.symbol
@@ -134,7 +135,7 @@ private fun ContentWarning(article: Article) {
                 Text(
                     stringResource(R.string.adults),
                     Modifier
-                        .border(1.5.dp, PaperWarning, RoundedCornerShape(3.dp))
+                        .border(1.5.dp, PaperWarning, Rounding.Piece)
                         .padding(horizontal = 6.dp)
                         .clearAndSetSemantics { contentDescription = spoken },
                     style = style,
@@ -167,11 +168,11 @@ private fun InThisFile(article: Article) {
 @Composable
 private fun ClassLine(label: ClassLabel) =
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(52.dp).background(label.main.fill, RoundedCornerShape(4.dp)), Alignment.Center) {
+        Box(Modifier.size(52.dp).background(label.main.fill, Rounding.Piece), Alignment.Center) {
             Icon(painterResource(label.main.symbol), null, Modifier.size(30.dp), OnClassColor)
         }
         Column {
-            Text(className(label), color = PaperInk, fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold)
+            Text(className(label), color = PaperInk, fontSize = TextSize.HEADING, lineHeight = 26.sp, fontWeight = FontWeight.Bold)
             Quiet(stringResource(label.main.about))
         }
     }
@@ -183,13 +184,14 @@ private fun Level(name: String, value: String, step: Int) = Row(
     Arrangement.spacedBy(12.dp),
     Alignment.CenterVertically,
 ) {
-    Text(name, Modifier.weight(1f), color = PaperInk, fontSize = 14.sp, lineHeight = 20.sp)
+    Text(name, Modifier.weight(1f), color = PaperInk, fontSize = TextSize.PLAIN, lineHeight = 20.sp)
     Meter(step, PaperInk, Modifier.clearAndSetSemantics {})
-    Text(value, Modifier.weight(1f), color = PaperInk, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
+    Text(value, Modifier.weight(1f), color = PaperInk, fontSize = TextSize.PLAIN, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
 }
 
 @Composable
-private fun Fact(text: String) = Text(text, color = PaperInk, fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
+private fun Fact(text: String) =
+    Text(text, color = PaperInk, fontSize = TextSize.NAME, lineHeight = 23.sp, fontWeight = FontWeight.SemiBold)
 
 /** A label in the archive's type and its value beside it, read out together. */
 @Composable
@@ -202,15 +204,15 @@ private fun Labelled(label: String, value: String) = Row(
         Modifier.width(76.dp).alignByBaseline(),
         color = PaperQuiet,
         fontFamily = FactFont,
-        fontSize = 11.sp,
-        lineHeight = 20.sp,
+        fontSize = TextSize.FINE,
+        lineHeight = 22.sp,
         letterSpacing = 1.sp,
     )
-    Text(value, Modifier.weight(1f).alignByBaseline(), color = PaperInk, fontSize = 14.sp, lineHeight = 20.sp)
+    Text(value, Modifier.weight(1f).alignByBaseline(), color = PaperInk, fontSize = TextSize.PLAIN, lineHeight = 20.sp)
 }
 
 @Composable
-private fun Quiet(text: String) = Text(text, color = PaperQuiet, fontSize = 13.sp, lineHeight = 20.sp)
+private fun Quiet(text: String) = Text(text, color = PaperQuiet, fontSize = TextSize.PLAIN, lineHeight = 22.sp)
 
 @Composable
 private fun DashedLine() = Spacer(

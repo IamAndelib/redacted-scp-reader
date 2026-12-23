@@ -30,6 +30,8 @@ fail_if_found "Comments describe the code, not how the work on it went" \
   '\b(round|sweep|ruling) [0-9]+\b|\bPERFORMANCE [0-9]|\(owner, [0-9]' --include='*.kt' --include='*.kts' --include='*.xml' app/src core/*/src gradle
 fail_if_found "Android and the tests on a PC disagree on what \\w, \\W, \\b and \\B match: name the characters" \
   '^[^/*]*"[^"]*\\[wWbB]' --include='*.kt' app/src/main core/*/src/main
+fail_if_found "Text sizes come from TextSize and corners from Rounding, both in core:designsystem" \
+  'fontSize = [0-9.]+\.sp|RoundedCornerShape\(' --include='*.kt' app/src/main
 fail_if_found "Actions must be pinned to a full commit" 'uses: [^@]*(@.{0,39}$|@[0-9a-f]{0,39}[^0-9a-f])' .github/workflows
 
 large=$(find app core docs tools -type f -size +500k -not -path '*/build/*')

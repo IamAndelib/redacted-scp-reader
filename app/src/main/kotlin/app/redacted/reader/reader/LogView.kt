@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,7 +22,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -35,6 +33,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.redacted.reader.designsystem.FactFont
+import app.redacted.reader.designsystem.Rounding
+import app.redacted.reader.designsystem.TextSize
+import app.redacted.reader.designsystem.isLargeText
 import app.redacted.reader.designsystem.speakerColor
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.LogField
@@ -43,8 +44,8 @@ import app.redacted.reader.model.Span
 import app.redacted.reader.model.mapText
 import app.redacted.reader.model.plainText
 
-private val LogText = TextStyle(fontFamily = FactFont, fontSize = 14.sp, lineHeight = 21.sp)
-private val LogLabel = TextStyle(fontFamily = FactFont, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold)
+private val LogText = TextStyle(fontFamily = FactFont, fontSize = TextSize.PLAIN, lineHeight = 21.sp)
+private val LogLabel = TextStyle(fontFamily = FactFont, fontSize = TextSize.PLAIN, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold)
 
 /**
  * A recording, without line numbers: a plain sheet, its head (title, fields) at the top, BEGIN and END rules, a color
@@ -55,17 +56,17 @@ internal fun LogView(log: Block.Log, actions: BlockActions, modifier: Modifier =
     val accent = MaterialTheme.colorScheme.primary
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val speakers = remember(log) { log.lines.filterIsInstance<LogLine.Said>().map { it.speaker }.distinct() }
-    val tall = LocalDensity.current.fontScale > 1.3f
+    val tall = isLargeText()
     // Nothing in a log is the name of a section.
     CompositionLocalProvider(LocalQuoted provides true) {
         Column(
             modifier.fillMaxWidth().testTag(
                 "log",
-            ).background(cardGround(), RoundedCornerShape(8.dp)).padding(16.dp),
+            ).background(cardGround(), Rounding.Card).padding(16.dp),
             Arrangement.spacedBy(12.dp),
         ) {
             log.title?.let {
-                Text(it.uppercase(), Modifier.semantics { heading() }, style = LogLabel.copy(letterSpacing = 1.sp), color = accent)
+                Text(it.uppercase(), Modifier.semantics { heading() }, style = CardTitle, color = accent)
             }
             if (log.fields.isNotEmpty()) {
                 Column {
@@ -78,8 +79,8 @@ internal fun LogView(log: Block.Log, actions: BlockActions, modifier: Modifier =
                                 actions,
                                 m,
                                 style = LogText.copy(
-                                    fontSize = 13.sp,
-                                    lineHeight = 19.sp,
+                                    fontSize = TextSize.PLAIN,
+                                    lineHeight = 20.sp,
                                     color =
                                     who ?: Color.Unspecified,
                                 ),

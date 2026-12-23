@@ -37,6 +37,7 @@ import app.redacted.reader.R
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
+import app.redacted.reader.designsystem.TextSize
 
 /**
  * FRAGMENT or SOURCE, and which of the file's withheld parts (‹ 1/3 ›), in one thin pill: the chosen word sits in a
@@ -72,7 +73,7 @@ internal fun PartPill(
                         stringResource(words),
                         color = if (chosen) colors.onSurface else colors.onSurfaceVariant,
                         fontFamily = FactFont,
-                        fontSize = 11.sp,
+                        fontSize = TextSize.FINE,
                         letterSpacing = 1.sp,
                         fontWeight = if (chosen) FontWeight.Bold else FontWeight.Normal,
                     )
@@ -84,7 +85,7 @@ internal fun PartPill(
             IconButton({
                 onPart(part - 1)
             }, Modifier.size(48.dp), enabled = part > 0) { Glyph(Glyphs.BACK, stringResource(R.string.previous_part), size = 16.dp) }
-            Text("${part + 1}/$count", fontFamily = FactFont, fontSize = 11.sp, color = colors.onSurfaceVariant)
+            Text("${part + 1}/$count", fontFamily = FactFont, fontSize = TextSize.FINE, color = colors.onSurfaceVariant)
             IconButton({
                 onPart(part + 1)
             }, Modifier.size(48.dp), enabled = part < count - 1) { Glyph(Glyphs.NEXT, stringResource(R.string.next_part), size = 16.dp) }

@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
+import app.redacted.reader.designsystem.TextSize
 
 /** Asks before the app forgets what was read. */
 @Composable
@@ -19,6 +20,6 @@ internal fun ClearQuestion(onKeep: () -> Unit, onClear: () -> Unit) = AlertDialo
         }) { Text(stringResource(R.string.clear)) }
     },
     dismissButton = { TextButton(onKeep) { Text(stringResource(R.string.keep)) } },
-    title = { Text(stringResource(R.string.clear_history_ask), fontSize = 18.sp, lineHeight = 24.sp) },
+    title = { Text(stringResource(R.string.clear_history_ask), fontSize = TextSize.STORY, lineHeight = 24.sp) },
     text = { Text(stringResource(R.string.clear_history_why)) },
 )

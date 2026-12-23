@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,12 +28,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.redacted.reader.designsystem.FactFont
+import app.redacted.reader.designsystem.Rounding
+import app.redacted.reader.designsystem.TextSize
 import app.redacted.reader.designsystem.tabBehind
 
 /** Marks each tab, so a test can find them all. */
 internal const val FILE_TAB = "file-tab"
 
-private val TabShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp)
+private val TabShape = Rounding.CardTop
 
 /**
  * Typewriter tabs on top of the panel they show (code tabs, the clipping switch, the sheet, columns of lists). The chosen
@@ -70,7 +71,7 @@ internal fun FileTabs(
                     .padding(horizontal = 14.dp, vertical = if (on) 8.dp else 6.dp),
                 color = if (on) ink else ink.copy(alpha = 0.85f),
                 fontFamily = FactFont,
-                fontSize = 11.sp,
+                fontSize = TextSize.FINE,
                 letterSpacing = 0.7.sp,
                 fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
                 maxLines = 1,

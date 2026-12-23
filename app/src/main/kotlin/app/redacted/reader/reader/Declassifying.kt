@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
 import app.redacted.reader.designsystem.FactFont
+import app.redacted.reader.designsystem.TextSize
 import kotlinx.coroutines.delay
 
 /** A wait shorter than this shows nothing: a flash of a loader reads as a flicker. */
@@ -82,7 +83,7 @@ internal fun Declassifying(
                 Modifier.padding(top = 6.dp).wrapContentWidth(Alignment.Start, unbounded = true),
                 color = words,
                 fontFamily = FactFont,
-                fontSize = 11.sp,
+                fontSize = TextSize.FINE,
                 letterSpacing = 1.3.sp,
                 maxLines = 1,
             )

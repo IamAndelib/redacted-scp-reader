@@ -2,14 +2,13 @@ package app.redacted.reader.reader
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
+import app.redacted.reader.designsystem.Rounding
 
 /** Where a pressed row shows its tint: soft corners, never a hard box. */
-private val RowPress = RoundedCornerShape(8.dp)
+private val RowPress = Rounding.Card
 
 /** A whole row that does something when tapped (an Outline line, a cross-reference). */
 internal fun Modifier.rowClick(role: Role? = null, onClick: () -> Unit): Modifier = clip(RowPress).clickable(role = role, onClick = onClick)

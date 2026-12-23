@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
@@ -31,6 +30,8 @@ import app.redacted.reader.designsystem.BookFont
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
+import app.redacted.reader.designsystem.Rounding
+import app.redacted.reader.designsystem.TextSize
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.Footnote
 import app.redacted.reader.model.Span
@@ -65,10 +66,14 @@ private fun FootnoteNotes(block: Block.Footnotes, actions: BlockActions) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         block.notes.forEach { note ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("${note.number}.", Modifier.widthIn(min = 22.dp), fontFamily = FactFont, fontSize = 14.sp, lineHeight = 26.sp)
+                Text("${note.number}.", Modifier.widthIn(min = 22.dp), fontFamily = FactFont, fontSize = TextSize.PLAIN, lineHeight = 26.sp)
                 val locked = note.number in LocalLockedNotes.current
                 Column {
-                    SpanText(if (locked) Redacted else note.spans, actions, style = BookText.copy(fontSize = 16.sp, lineHeight = 26.sp))
+                    SpanText(
+                        if (locked) Redacted else note.spans,
+                        actions,
+                        style = BookText.copy(fontSize = TextSize.NAME, lineHeight = 26.sp),
+                    )
                     if (!locked) More(note, actions)
                 }
             }
@@ -99,7 +104,7 @@ internal fun FootnoteCard(number: Int, words: String, note: Footnote?, actions: 
     ModalBottomSheet(
         onClose,
         sheetState = sheet,
-        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+        shape = Rounding.Sheet,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         dragHandle = null,
     ) {
@@ -118,7 +123,7 @@ internal fun FootnoteContent(number: Int, words: String, note: Footnote?, action
                 Modifier.weight(1f),
                 color = MaterialTheme.colorScheme.primary,
                 fontFamily = FactFont,
-                fontSize = 12.sp,
+                fontSize = TextSize.FINE,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 1.2.sp,
             )
@@ -130,8 +135,8 @@ internal fun FootnoteContent(number: Int, words: String, note: Footnote?, action
                     "“$words”",
                     Modifier.spokenAs(words),
                     fontFamily = BookFont,
-                    fontSize = 24.sp,
-                    lineHeight = 30.sp,
+                    fontSize = TextSize.HEADING,
+                    lineHeight = 28.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
                 SheetLine()

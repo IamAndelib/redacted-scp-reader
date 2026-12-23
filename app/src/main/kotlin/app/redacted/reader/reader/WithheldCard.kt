@@ -22,17 +22,13 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
-import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
+import app.redacted.reader.designsystem.Rounding
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.withheldAt
-
-private val Corner = RoundedCornerShape(8.dp)
 
 /** For parts of the page that the app can't draw: withheld, in the archive's voice, with the way to the original. */
 @Composable
@@ -53,8 +49,8 @@ internal fun Withheld(count: Int, onOpen: () -> Unit, modifier: Modifier = Modif
     val colors = MaterialTheme.colorScheme
     Column(
         modifier.fillMaxWidth()
-            .background(cardGround(), Corner)
-            .dashedBorder(colors.outline, Corner)
+            .background(cardGround(), Rounding.Card)
+            .dashedBorder(colors.outline, Rounding.Card)
             .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp),
         Arrangement.spacedBy(4.dp),
     ) {
@@ -63,11 +59,7 @@ internal fun Withheld(count: Int, onOpen: () -> Unit, modifier: Modifier = Modif
             Text(
                 if (count == 1) stringResource(R.string.withheld) else pluralStringResource(R.plurals.withheld_many, count, count),
                 color = colors.onSurfaceVariant,
-                fontFamily = FactFont,
-                fontSize = 12.sp,
-                lineHeight = 18.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 1.2.sp,
+                style = CardTitle,
             )
         }
         Text(stringResource(R.string.withheld_why), style = MaterialTheme.typography.bodyMedium)

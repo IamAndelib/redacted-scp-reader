@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -25,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -38,15 +36,15 @@ import app.redacted.reader.designsystem.BookFont
 import app.redacted.reader.designsystem.FolderFan
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
+import app.redacted.reader.designsystem.Rounding
+import app.redacted.reader.designsystem.TextSize
+import app.redacted.reader.designsystem.isLargeText
 import app.redacted.reader.liesLow
 import app.redacted.reader.model.PROPOSALS
 import app.redacted.reader.model.Proposal
 import app.redacted.reader.model.fileName
 import app.redacted.reader.reader.Declassifying
 import app.redacted.reader.reader.ReadingProblem
-
-/** Beyond this text size the count and the card would leave the list no room, so they slide away with it. */
-private const val LARGE = 1.3f
 
 /** The files that all claim the number 001, by the series they were written in, and a card that opens any one of them. */
 @Composable
@@ -59,7 +57,7 @@ internal fun ProposalsPage(state: ProposalsState, actions: ArchiveActions, onRet
         drawn = slug
         actions.onOpen(slug, from)
     }
-    val slides = liesLow() || LocalDensity.current.fontScale > LARGE
+    val slides = liesLow() || isLargeText()
     val top: (@Composable () -> Unit)? = if (files.isEmpty()) null else ({ Top(files.size, random) })
     ArchiveFrame(
         fileName(PROPOSALS),
@@ -99,15 +97,15 @@ private fun Top(count: Int, onRandom: (from: Rect?) -> Unit) = Column {
 private fun RandomCard(count: Int, onRandom: (from: Rect?) -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(
-        Modifier.padding(top = 12.dp).clip(RoundedCornerShape(8.dp)).background(colors.surfaceContainer).opensFrom(onRandom)
+        Modifier.padding(top = 12.dp).clip(Rounding.Card).background(colors.surfaceContainer).opensFrom(onRandom)
             .fillMaxWidth().heightIn(min = 76.dp).padding(horizontal = 16.dp, vertical = 12.dp),
         Arrangement.spacedBy(16.dp),
         Alignment.CenterVertically,
     ) {
         FolderFan(edge = colors.surfaceContainer)
         Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.random_file), fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold)
-            Text(stringResource(R.string.random_of, count), color = colors.onSurfaceVariant, fontSize = 12.sp, lineHeight = 17.sp)
+            Text(stringResource(R.string.random_file), fontSize = TextSize.NAME, lineHeight = 22.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.random_of, count), color = colors.onSurfaceVariant, fontSize = TextSize.FINE, lineHeight = 17.sp)
         }
         Icon(painterResource(R.drawable.shuffle), null, Modifier.size(21.dp), colors.primary)
     }
@@ -124,8 +122,8 @@ private fun ProposalRow(file: Proposal, isLast: Boolean, onOpen: OpenFile) = Col
             Text(
                 file.title,
                 fontFamily = BookFont,
-                fontSize = 17.sp,
-                lineHeight = 23.sp,
+                fontSize = TextSize.STORY,
+                lineHeight = 24.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -133,7 +131,7 @@ private fun ProposalRow(file: Proposal, isLast: Boolean, onOpen: OpenFile) = Col
             Text(
                 file.codeName,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 12.sp,
+                fontSize = TextSize.FINE,
                 lineHeight = 17.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

@@ -41,6 +41,7 @@ import app.redacted.reader.archive.Side
 import app.redacted.reader.data.LogEntry
 import app.redacted.reader.data.Progress
 import app.redacted.reader.designsystem.FactFont
+import app.redacted.reader.designsystem.TextSize
 import app.redacted.reader.liesLow
 import app.redacted.reader.reader.TextAction
 import app.redacted.reader.reader.readingTime
@@ -70,7 +71,7 @@ internal fun LogPage(state: RecordState?, today: LocalDate, onOpen: OpenFile, on
             Arrangement.spacedBy(8.dp),
             Alignment.CenterVertically,
         ) {
-            ScreenTitle(stringResource(R.string.log), Modifier.weight(1f), if (low) 21.sp else 25.sp)
+            ScreenTitle(stringResource(R.string.log), Modifier.weight(1f))
             if (isEmpty == false) TextAction(stringResource(R.string.clear_history), { asks = true }, inLine = true)
         }
         if (isEmpty == true) Line(stringResource(R.string.log_empty), Modifier.padding(horizontal = Side, vertical = 14.dp))
@@ -131,7 +132,7 @@ internal fun Line(text: String, modifier: Modifier = Modifier) = Text(
     modifier,
     color = MaterialTheme.colorScheme.onSurfaceVariant,
     fontFamily = FactFont,
-    fontSize = 12.sp,
+    fontSize = TextSize.FINE,
     lineHeight = 18.sp,
     fontWeight = FontWeight.SemiBold,
     letterSpacing = 1.sp,

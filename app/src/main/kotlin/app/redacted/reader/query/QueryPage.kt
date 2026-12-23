@@ -67,6 +67,7 @@ import app.redacted.reader.archive.overMargins
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
+import app.redacted.reader.designsystem.TextSize
 import app.redacted.reader.liesLow
 import app.redacted.reader.reader.TextAction
 
@@ -152,7 +153,7 @@ private fun LastQuery(query: String, onAgain: () -> Unit, onForget: () -> Unit) 
         Alignment.CenterVertically,
     ) {
         Icon(painterResource(R.drawable.asked_before), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(query, Modifier.weight(1f), fontSize = 15.sp, lineHeight = 21.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(query, Modifier.weight(1f), fontSize = TextSize.NAME, lineHeight = 22.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         IconButton(afterTouch(onForget)) {
             Glyph(Glyphs.CLOSE, stringResource(R.string.clear_query, query), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -196,7 +197,7 @@ private fun Stamp(text: String) = Text(
     Modifier.padding(top = 14.dp, bottom = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
     color = MaterialTheme.colorScheme.onSurfaceVariant,
     fontFamily = FactFont,
-    fontSize = 12.sp,
+    fontSize = TextSize.FINE,
     lineHeight = 16.sp,
     fontWeight = FontWeight.SemiBold,
     letterSpacing = 1.sp,
@@ -209,7 +210,7 @@ private fun QueryField(field: TextFieldState, onBack: () -> Unit, modifier: Modi
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (starts()) focus.requestFocus() }
     val hint = stringResource(R.string.query_hint)
-    val style = LocalTextStyle.current.copy(color = colors.onSurface, fontSize = 15.sp, lineHeight = 21.sp)
+    val style = LocalTextStyle.current.copy(color = colors.onSurface, fontSize = TextSize.NAME, lineHeight = 22.sp)
     BasicTextField(
         field,
         modifier.padding(horizontal = Side).fillMaxWidth().focusRequester(focus),

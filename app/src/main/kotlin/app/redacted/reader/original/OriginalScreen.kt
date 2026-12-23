@@ -46,6 +46,7 @@ import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.designsystem.HazardYellow
 import app.redacted.reader.designsystem.ReadingRoomGround
+import app.redacted.reader.designsystem.TextSize
 import app.redacted.reader.designsystem.css
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.Footnote
@@ -170,7 +171,7 @@ fun OriginalScreen(
                 IconButton(onClose) { Glyph(Glyphs.CLOSE, stringResource(R.string.close)) }
                 Text(title, Modifier.weight(1f), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Glyph(Glyphs.GLOBE, null, size = 14.dp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(host, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 1)
+                Text(host, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = TextSize.FINE, maxLines = 1)
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 key(generation) {

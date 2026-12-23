@@ -5,15 +5,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +41,8 @@ import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Folder
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
+import app.redacted.reader.designsystem.Rounding
+import app.redacted.reader.designsystem.TextSize
 import app.redacted.reader.model.ArticleType
 import app.redacted.reader.model.ObjectClass
 import app.redacted.reader.model.minutes
@@ -60,7 +59,7 @@ fun CrossReference(reference: Reference, from: String, onAccess: () -> Unit, onR
     ModalBottomSheet(
         onClose,
         sheetState = sheet,
-        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+        shape = Rounding.Sheet,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         dragHandle = null,
     ) {
@@ -72,9 +71,7 @@ fun CrossReference(reference: Reference, from: String, onAccess: () -> Unit, onR
                 val unassigned = !LocalStacks.current.file(reference.slug).written && state !is ReaderState.Shown
                 if (unassigned) return@Column
                 if (problem == null) {
-                    Button(onAccess, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(6.dp)) {
-                        Text(stringResource(R.string.access_file))
-                    }
+                    MainButton(stringResource(R.string.access_file), onAccess, Modifier.fillMaxWidth())
                 } else if (problem != ProblemKind.NOT_FOUND) {
                     TextAction(stringResource(R.string.try_again), onRetry, Modifier.offset(x = -LINK_SIDE))
                 }
@@ -122,12 +119,12 @@ private fun FileLine(reference: Reference, from: String) =
                     heading()
                 },
                 fontFamily = BookFont,
-                fontSize = 27.sp,
-                lineHeight = 33.sp,
+                fontSize = TextSize.DISPLAY,
+                lineHeight = 37.sp,
                 fontWeight = FontWeight.SemiBold,
             )
             known.calledToo?.takeUnless { unassigned }?.let {
-                Text(it, fontFamily = BookFont, fontSize = 17.sp, lineHeight = 23.sp)
+                Text(it, fontFamily = BookFont, fontSize = TextSize.STORY, lineHeight = 24.sp)
             }
             // A file with a title on the list was assigned, whatever became of its page.
             val isGone = known.title.isNotEmpty() && (reference.state as? ReaderState.Problem)?.kind == ProblemKind.NOT_FOUND
@@ -141,7 +138,7 @@ private fun FileLine(reference: Reference, from: String) =
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = FactFont,
-                fontSize = 14.sp,
+                fontSize = TextSize.PLAIN,
                 lineHeight = 21.sp,
             )
         }

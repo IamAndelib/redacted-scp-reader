@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
 import app.redacted.reader.designsystem.FactFont
+import app.redacted.reader.designsystem.Rounding
+import app.redacted.reader.designsystem.TextSize
 
 /** In place of the text when the file could not be fetched. */
 @Composable
@@ -46,12 +47,12 @@ internal fun ReadingProblem(kind: ProblemKind, onRetry: () -> Unit) {
 internal fun Stamp(words: String, ink: Color, modifier: Modifier = Modifier, small: Boolean = false) = Text(
     words,
     modifier.rotate(if (small) -1.5f else -3f)
-        .border(if (small) 1.5.dp else 2.dp, ink, RoundedCornerShape(3.dp))
+        .border(if (small) 1.5.dp else 2.dp, ink, Rounding.Piece)
         .padding(horizontal = if (small) 7.dp else 8.dp, vertical = 3.dp)
         .then(if (small) Modifier else Modifier.semantics { heading() }),
     color = ink,
     fontFamily = FactFont,
     fontWeight = FontWeight.Bold,
-    fontSize = if (small) 10.5.sp else 13.sp,
+    fontSize = if (small) TextSize.FINE else TextSize.PLAIN,
     letterSpacing = if (small) 1.3.sp else 1.2.sp,
 )

@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -61,6 +60,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastForEachIndexed
 import app.redacted.reader.designsystem.FactFont
+import app.redacted.reader.designsystem.Rounding
+import app.redacted.reader.designsystem.TextSize
 import app.redacted.reader.designsystem.rowShade
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.Span
@@ -72,8 +73,8 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.max
 
-private val CellText = TextStyle(fontSize = 15.sp, lineHeight = 21.sp)
-private val HeaderText = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold)
+private val CellText = TextStyle(fontSize = TextSize.PLAIN, lineHeight = 20.sp)
+private val HeaderText = TextStyle(fontSize = TextSize.PLAIN, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold)
 private val Number = Regex("""[−\-+±~≈<>]?\s?[\d.,:/%°×x\s]*\d[\d.,:/%°]*\s?\p{L}{0,3}|[—–\-?]+|N/A|n/a""")
 private val NarrowestColumn = 48.dp
 private val WidestColumn = 260.dp
@@ -142,7 +143,7 @@ internal fun TableView(
             // Behind the header row while it stays.
             Box(Modifier.background(background))
         },
-        modifier = modifier.fillMaxWidth().background(background, RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 4.dp)
+        modifier = modifier.fillMaxWidth().background(background, Rounding.Card).padding(horizontal = 8.dp, vertical = 4.dp)
             // How wide the page is, before the table may slide.
             .layout { measurable, constraints ->
                 lines.viewport = constraints.maxWidth

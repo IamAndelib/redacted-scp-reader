@@ -68,6 +68,7 @@ import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.designsystem.RecordingRed
+import app.redacted.reader.designsystem.TextSize
 import app.redacted.reader.designsystem.ViewerGround
 import app.redacted.reader.designsystem.ViewerInk
 import app.redacted.reader.designsystem.ViewerQuiet
@@ -253,18 +254,6 @@ private fun Modifier.roomGestures(deck: Deck, onTap: () -> Unit, onTouch: () -> 
         )
     }
 
-/** ✕, what is playing and whose, and at the end what [more] there is (the turn mark). */
-@Composable
-private fun RoomBar(kind: String, name: String, onClose: () -> Unit, more: @Composable () -> Unit) =
-    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClose) { Glyph(Glyphs.CLOSE, stringResource(R.string.close), color = ViewerInk) }
-        Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
-            Text(kind, color = ViewerQuiet, fontFamily = FactFont, fontSize = 11.sp, letterSpacing = 1.sp)
-            Text(name, color = ViewerWords, fontFamily = FactFont, fontSize = 13.sp)
-        }
-        more()
-    }
-
 /**
  * A red dot and the time in typewriter figures, on the picture, as a recorder writes it; after a double tap, how far it
  * [jumped] beside it ("+10", "−20").
@@ -273,7 +262,7 @@ private fun RoomBar(kind: String, name: String, onClose: () -> Unit, more: @Comp
 private fun TimeCode(position: Long, jumped: Int?, modifier: Modifier) =
     Row(modifier.testTag("time-code"), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
         Box(Modifier.size(8.dp).background(RecordingRed, CircleShape))
-        Text(deckTime(position), color = ViewerInk, fontFamily = FactFont, fontSize = 12.sp, letterSpacing = 1.sp)
+        Text(deckTime(position), color = ViewerInk, fontFamily = FactFont, fontSize = TextSize.FINE, letterSpacing = 1.sp)
         if (jumped != null && jumped != 0) {
             Text(
                 if (jumped >
@@ -285,7 +274,7 @@ private fun TimeCode(position: Long, jumped: Int?, modifier: Modifier) =
                 },
                 color = ViewerInk,
                 fontFamily = FactFont,
-                fontSize = 12.sp,
+                fontSize = TextSize.FINE,
                 fontWeight = FontWeight.Bold,
             )
         }
@@ -297,13 +286,18 @@ private fun Controls(deck: Deck, onTouch: () -> Unit) = Column(Modifier.fillMaxW
     val accent = viewerAccent()
     TimeLine(deck, accent, rest = ViewerQuiet.copy(alpha = 0.4f), onTouch = onTouch)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(deckTime(deck.position), color = ViewerQuiet, fontFamily = FactFont, fontSize = 12.sp)
+        Text(deckTime(deck.position), color = ViewerQuiet, fontFamily = FactFont, fontSize = TextSize.FINE)
         Spacer(Modifier.weight(1f))
         val back = stringResource(R.string.skip_back)
-        IconButton({
-            onTouch()
-            deck.skip(forward = false)
-        }, Modifier.semantics { contentDescription = back }) { Text("↺10", color = ViewerInk, fontFamily = FactFont, fontSize = 14.sp) }
+        IconButton(
+            {
+                onTouch()
+                deck.skip(forward = false)
+            },
+            Modifier.semantics {
+                contentDescription = back
+            },
+        ) { Text("↺10", color = ViewerInk, fontFamily = FactFont, fontSize = TextSize.PLAIN) }
         Spacer(Modifier.width(SKIP_GAP))
         IconButton({
             onTouch()
@@ -319,12 +313,17 @@ private fun Controls(deck: Deck, onTouch: () -> Unit) = Column(Modifier.fillMaxW
         }
         Spacer(Modifier.width(SKIP_GAP))
         val on = stringResource(R.string.skip_forward)
-        IconButton({
-            onTouch()
-            deck.skip(forward = true)
-        }, Modifier.semantics { contentDescription = on }) { Text("10↻", color = ViewerInk, fontFamily = FactFont, fontSize = 14.sp) }
+        IconButton(
+            {
+                onTouch()
+                deck.skip(forward = true)
+            },
+            Modifier.semantics {
+                contentDescription = on
+            },
+        ) { Text("10↻", color = ViewerInk, fontFamily = FactFont, fontSize = TextSize.PLAIN) }
         Spacer(Modifier.weight(1f))
-        Text(deckTime(deck.length), color = ViewerQuiet, fontFamily = FactFont, fontSize = 12.sp)
+        Text(deckTime(deck.length), color = ViewerQuiet, fontFamily = FactFont, fontSize = TextSize.FINE)
     }
 }
 
@@ -347,7 +346,7 @@ private fun BoxScope.Linking(still: @Composable (Modifier) -> Unit, top: Dp) {
         Alignment.CenterVertically,
     ) {
         Box(Modifier.size(8.dp).alpha(blink).background(RecordingRed, CircleShape))
-        Text(stringResource(R.string.linking), color = ViewerInk, fontFamily = FactFont, fontSize = 12.sp, letterSpacing = 1.sp)
+        Text(stringResource(R.string.linking), color = ViewerInk, fontFamily = FactFont, fontSize = TextSize.FINE, letterSpacing = 1.sp)
     }
     LinearProgressIndicator(
         Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(2.dp).testTag("running-line"),
@@ -371,7 +370,12 @@ private fun Ended(deck: Deck, name: String, onReturn: () -> Unit) = Panel {
         fontWeight = FontWeight.Bold,
         letterSpacing = 1.5.sp,
     )
-    Text("${deckTime(deck.length)} · ${name.substringAfterLast(" · ")}", color = ViewerQuiet, fontFamily = FactFont, fontSize = 12.sp)
+    Text(
+        "${deckTime(deck.length)} · ${name.substringAfterLast(" · ")}",
+        color = ViewerQuiet,
+        fontFamily = FactFont,
+        fontSize = TextSize.FINE,
+    )
     TextAction(stringResource(R.string.replay), deck::replay, glyph = Glyphs.AGAIN, color = ViewerInk, centred = true)
     TextAction(stringResource(R.string.return_to_file), onReturn, glyph = Glyphs.RETURN, color = ViewerInk, centred = true)
 }
@@ -388,7 +392,7 @@ private fun Lost(deck: Deck, onOriginal: () -> Unit) = Panel {
         fontWeight = FontWeight.Bold,
         letterSpacing = 1.5.sp,
     )
-    Text(stringResource(R.string.feed_lost_why), color = ViewerQuiet, fontSize = 14.sp)
+    Text(stringResource(R.string.feed_lost_why), color = ViewerQuiet, fontSize = TextSize.PLAIN)
     TextAction(stringResource(R.string.try_again), deck::retry, glyph = Glyphs.AGAIN, color = ViewerInk, centred = true)
     if (!deck.canPlayHere) {
         TextAction(

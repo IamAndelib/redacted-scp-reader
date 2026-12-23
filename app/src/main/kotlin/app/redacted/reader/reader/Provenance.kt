@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,7 +21,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -36,6 +34,9 @@ import app.redacted.reader.R
 import app.redacted.reader.archive.LocalStacks
 import app.redacted.reader.archive.calledToo
 import app.redacted.reader.designsystem.FactFont
+import app.redacted.reader.designsystem.Rounding
+import app.redacted.reader.designsystem.TextSize
+import app.redacted.reader.designsystem.isLargeText
 import app.redacted.reader.model.Article
 import app.redacted.reader.model.CreditRole
 import app.redacted.reader.model.LinkTarget
@@ -50,14 +51,14 @@ private const val FEW = 3
 /** Who wrote it, where it comes from and its license: showing them is a condition of using the text. */
 @Composable
 internal fun Provenance(article: Article, onWeb: (url: String) -> Unit) = Column(
-    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(8.dp))
+    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, Rounding.Card)
         .padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 8.dp),
 ) {
     Text(
         stringResource(R.string.provenance),
         Modifier.semantics { heading() },
-        fontSize = 17.sp,
-        lineHeight = 24.sp,
+        fontSize = TextSize.STORY,
+        lineHeight = 25.sp,
         fontWeight = FontWeight.Bold,
     )
     val called = LocalStacks.current.file(article.slug).calledToo
@@ -100,7 +101,7 @@ private fun Fact(label: String, together: Boolean = true, value: @Composable () 
     val labelText = @Composable { width: Modifier ->
         Text(label, width, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
     }
-    if (LocalDensity.current.fontScale > LARGE_TEXT) {
+    if (isLargeText()) {
         Column(modifier, Arrangement.spacedBy(4.dp)) {
             labelText(Modifier)
             value()
@@ -113,9 +114,6 @@ private fun Fact(label: String, together: Boolean = true, value: @Composable () 
         }
     }
 }
-
-/** Above this text size the labels no longer fit beside the values. */
-private const val LARGE_TEXT = 1.3f
 
 private val LabelWidth = 84.dp
 
@@ -153,7 +151,7 @@ private fun UnnamedAuthor() = Fact(pluralStringResource(R.plurals.by_author, 1))
             stringResource(R.string.no_author),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontFamily = FactFont,
-            fontSize = 13.sp,
+            fontSize = TextSize.PLAIN,
             letterSpacing = 1.sp,
         )
     }

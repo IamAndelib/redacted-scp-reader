@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,7 +37,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,6 +46,8 @@ import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.designsystem.HazardBlack
 import app.redacted.reader.designsystem.HazardYellow
+import app.redacted.reader.designsystem.Rounding
+import app.redacted.reader.designsystem.TextSize
 import app.redacted.reader.designsystem.warningInk
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.asksLogin
@@ -100,19 +100,15 @@ internal fun FoldCard(
                     label.uppercase(),
                     Modifier.spokenAs(label).semantics { if (!hasBars(label)) text = spoken },
                     color = ink,
-                    fontFamily = FactFont,
-                    fontSize = 13.sp,
-                    lineHeight = 19.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 0.4.sp,
+                    style = CardTitle,
                 )
                 if (holds.isNotEmpty()) {
                     Text(
                         holds,
                         color = if (warns) ink.copy(alpha = 0.75f) else colors.onSurfaceVariant,
                         fontFamily = FactFont,
-                        fontSize = 11.sp,
-                        lineHeight = 15.sp,
+                        fontSize = TextSize.FINE,
+                        lineHeight = 16.sp,
                         letterSpacing = 0.4.sp,
                     )
                 }
@@ -164,9 +160,9 @@ internal fun FoldShell(
     }
 }
 
-private val FoldShape = RoundedCornerShape(8.dp)
-private val FoldTop = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp)
-private val FoldBottom = RoundedCornerShape(bottomStart = 8.dp, bottomEnd = 8.dp)
+private val FoldShape = Rounding.Card
+private val FoldTop = Rounding.CardTop
+private val FoldBottom = Rounding.CardBottom
 
 /** The band of a fold's card from [left], [width] wide: plain, striped when the fold warns, none where a login is asked for. */
 private fun DrawScope.foldBand(kind: FoldKind, band: Color, left: Float, width: Float) {

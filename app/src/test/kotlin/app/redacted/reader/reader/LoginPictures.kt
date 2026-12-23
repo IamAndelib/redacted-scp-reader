@@ -1,8 +1,10 @@
 package app.redacted.reader.reader
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -47,5 +49,28 @@ class LoginPictures : Screenshots() {
         }
         picture("login-200", fontScale = 2f)
         picture("login-open-200", fontScale = 2f, open = listOf("1", "3", "4"))
+    }
+
+    /** The terminal of a passcode as it goes: a refusal, a code half typed, shut after the third, and one whose code isn't on file. */
+    private fun terminal(name: String, dark: Boolean = true, fontScale: Float = 1f) = screenshot(name, dark = dark, fontScale = fontScale) {
+        Column(Modifier.fillMaxWidth().padding(PageMargin), Arrangement.spacedBy(16.dp)) {
+            listOf(0 to "", 1 to "", 2 to "moth", 3 to "").forEach { (refused, code) ->
+                Terminal(0, {
+                    val says = if (refused > 0) "ACCESS DENIED" else "Passcode"
+                    if (refused == 3) ShutLine(says) else CodeLine(rememberTextFieldState(code), says) {}
+                }) {
+                    Lamps(refused, 3)
+                    TerminalKey(if (refused == 3) "Override" else "Enter") {}
+                }
+            }
+            BlockView(locked.copy(passcode = Passcode(null)), actions())
+        }
+    }
+
+    @Test
+    fun terminals() {
+        terminal("passcode-dark")
+        terminal("passcode-light", dark = false)
+        terminal("passcode-200", fontScale = 2f)
     }
 }

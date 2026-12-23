@@ -5,11 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -29,8 +26,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
-import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
+import app.redacted.reader.designsystem.TextSize
 import app.redacted.reader.liesLow
 
 /**
@@ -70,7 +67,7 @@ internal fun PlaceBar(section: String, minutesLeft: Int, onOutline: () -> Unit) 
 private fun SectionName(name: String, modifier: Modifier = Modifier) = Text(
     name,
     modifier,
-    fontSize = 14.sp,
+    fontSize = TextSize.PLAIN,
     lineHeight = 20.sp,
     fontWeight = FontWeight.SemiBold,
     maxLines = 1,
@@ -81,8 +78,8 @@ private fun SectionName(name: String, modifier: Modifier = Modifier) = Text(
 private fun MinutesLeft(minutes: Int) = Text(
     stringResource(R.string.minutes_left, readingTime(minutes)),
     color = MaterialTheme.colorScheme.onSurfaceVariant,
-    fontSize = 13.sp,
-    lineHeight = 18.sp,
+    fontSize = TextSize.PLAIN,
+    lineHeight = 19.sp,
 )
 
 /** Draws [color] on below, as far as the page keeps clear of Android's bar and the screen's corners. */
@@ -101,7 +98,4 @@ internal val BacktrackHeight = 72.dp
 /** Back to where the last jump started. */
 @Composable
 internal fun BacktrackButton(onClick: () -> Unit) =
-    Button(onClick, Modifier.padding(12.dp).heightIn(min = 48.dp), shape = RoundedCornerShape(6.dp)) {
-        Glyph(Glyphs.RETURN, null, Modifier.padding(end = 8.dp), size = 18.dp)
-        Text(stringResource(R.string.backtrack))
-    }
+    MainButton(stringResource(R.string.backtrack), onClick, Modifier.padding(12.dp), glyph = Glyphs.RETURN)

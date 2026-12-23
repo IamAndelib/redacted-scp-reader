@@ -261,7 +261,7 @@
     <string name="always_show">Always show these</string>
     <string name="redacted">redacted</string>
     <!-- How many footnotes stay hidden while their part of the page is locked. -->
-    <string name="redacted_count">%1$d redacted</string>
+    <string name="redacted_count">%1$d REDACTED</string>
     <string name="withheld">SEGMENT WITHHELD</string>
     <plurals name="withheld_many">
         <item quantity="one">%1$d SEGMENT WITHHELD</item>
@@ -275,7 +275,10 @@
     <string name="enter">Enter</string>
     <string name="override_lock">Override</string>
     <string name="access_denied">ACCESS DENIED</string>
-    <string name="access_denied_of">ACCESS DENIED · %1$d OF %2$d</string>
+    <!-- Spoken for the lamps that count the wrong codes. -->
+    <string name="refused_of">%1$d of %2$d refused</string>
+    <!-- The wiki never tells the code of this lock. -->
+    <string name="code_missing">CODE NOT ON FILE</string>
     <string name="access_overridden">ACCESS OVERRIDDEN</string>
     <string name="access_granted">ACCESS GRANTED</string>
     <string name="withheld_why">This portion resists transcription.</string>
@@ -302,8 +305,12 @@
     <string name="recovered_footage">RECOVERED FOOTAGE</string>
     <!-- A small program of the author's, such as a terminal: it runs only after a tap. -->
     <string name="live">LIVE EXHIBIT</string>
-    <string name="live_why">Dormant until activated. Contained.</string>
+    <string name="live_why">Dormant. Contained.</string>
+    <string name="live_standby">STANDBY</string>
+    <string name="live_now">LIVE</string>
+    <!-- Read aloud: what a touch on the dark screen does. -->
     <string name="activate">Activate</string>
+    <string name="deactivate">Deactivate</string>
     <string name="cannot_play">RECORDING NOT RECOVERED</string>
     <string name="video_on">EXTERNAL FEED · %1$s</string>
     <!-- The viewing room. -->

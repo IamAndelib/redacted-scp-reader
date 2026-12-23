@@ -2,18 +2,13 @@ package app.redacted.reader.reader
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -23,24 +18,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
-import app.redacted.reader.designsystem.FactFont
-import app.redacted.reader.designsystem.warningInk
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.Passcode
 import kotlinx.coroutines.flow.collectLatest
@@ -98,43 +82,34 @@ private fun Modifier.staysInView(wanted: Boolean): Modifier {
 private fun LockParts(title: String, passcode: Passcode, onOpen: (Boolean) -> Unit) {
     val typed = rememberTextFieldState()
     var refused by rememberSaveable { mutableIntStateOf(0) }
+    val shut = passcode.code == null || refused >= TRIES
     val enter = {
         when {
             passcode.opens(typed.text.toString()) -> onOpen(true)
-            typed.text.isNotBlank() -> refused++
+
+            typed.text.isNotBlank() -> {
+                refused++
+                typed.clearText()
+            }
         }
     }
     LoginTitle(title)
-    if (passcode.code != null) {
-        val hint = stringResource(R.string.passcode)
-        val style = TextStyle(warningInk(), 14.sp, fontFamily = FactFont, lineHeight = 20.sp)
-        BasicTextField(
-            typed,
-            Modifier.fillMaxWidth().semantics { contentDescription = hint },
-            textStyle = style,
-            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Go),
-            onKeyboardAction = { enter() },
-            lineLimits = TextFieldLineLimits.SingleLine,
-            cursorBrush = SolidColor(warningInk()),
-            decorator = { words ->
-                LoginField(Modifier.heightIn(min = 48.dp)) {
-                    if (typed.text.isEmpty()) Text(hint, color = warningInk().copy(alpha = 0.75f), style = style)
-                    words()
-                }
-            },
-        )
-    }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-        if (passcode.code != null) {
-            LogIn(stringResource(R.string.enter), enter)
-        }
-        if (passcode.code == null || refused >= TRIES) {
-            TextAction(stringResource(R.string.override_lock), { onOpen(false) }, color = warningInk())
-        }
-    }
-    if (refused > 0) {
-        val denied =
-            if (refused < TRIES) stringResource(R.string.access_denied_of, refused, TRIES) else stringResource(R.string.access_denied)
-        QuietLogin(denied, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-    }
+    Terminal(
+        refused,
+        line = {
+            when {
+                passcode.code == null -> Line(stringResource(R.string.code_missing))
+                shut -> ShutLine(stringResource(R.string.access_denied))
+                else -> CodeLine(typed, stringResource(if (refused > 0) R.string.access_denied else R.string.passcode), enter)
+            }
+        },
+        foot = {
+            if (passcode.code == null) Spacer(Modifier) else Lamps(refused, TRIES)
+            if (shut) {
+                TerminalKey(stringResource(R.string.override_lock)) { onOpen(false) }
+            } else {
+                TerminalKey(stringResource(R.string.enter), enter)
+            }
+        },
+    )
 }

@@ -17,13 +17,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
 import app.redacted.reader.designsystem.BookFont
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.FolderEdge
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
+import app.redacted.reader.designsystem.TextSize
 import app.redacted.reader.designsystem.symbol
 import app.redacted.reader.liesLow
 import app.redacted.reader.model.ClassLabel
@@ -37,7 +37,7 @@ internal fun TopBar(name: String, label: ClassLabel?, onBack: () -> Unit, onSett
         if (onSettings != null) {
             val settings = stringResource(R.string.reading_settings)
             // Larger than this it would not fit into the button.
-            val size = with(LocalDensity.current) { minOf(18.sp.toPx(), 26.dp.toPx()).toSp() }
+            val size = with(LocalDensity.current) { minOf(TextSize.STORY.toPx(), 26.dp.toPx()).toSp() }
             IconButton(onSettings, Modifier.padding(end = 8.dp).semantics { contentDescription = settings }) {
                 Text(
                     stringResource(R.string.letters),
@@ -58,7 +58,7 @@ internal fun TopBar(name: String, label: ClassLabel?, onBack: () -> Unit, onSett
         name,
         Modifier.weight(1f, fill = false).padding(end = 4.dp).semantics { heading() }.spokenAs(name),
         fontFamily = FactFont,
-        fontSize = 15.sp,
+        fontSize = TextSize.NAME,
         fontWeight = FontWeight.SemiBold,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,

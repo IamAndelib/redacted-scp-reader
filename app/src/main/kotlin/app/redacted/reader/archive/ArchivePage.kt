@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.LazyGridScope
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,6 +30,8 @@ import app.redacted.reader.R
 import app.redacted.reader.data.ArchiveView
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
+import app.redacted.reader.designsystem.Rounding
+import app.redacted.reader.designsystem.TextSize
 import app.redacted.reader.designsystem.TitleFont
 import app.redacted.reader.model.numberText
 import app.redacted.reader.model.numbersIn
@@ -126,11 +127,11 @@ private fun Jokes(files: List<StackFile>, view: ArchiveView, actions: ArchiveAct
 @Composable
 private fun Tile(name: String, detail: String, says: String, modifier: Modifier, onOpen: () -> Unit) {
     Column(
-        modifier.clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceContainer)
+        modifier.clip(Rounding.Card).background(MaterialTheme.colorScheme.surfaceContainer)
             .clickable(role = Role.Button, onClick = onOpen).clearAndSetSemantics { text = AnnotatedString(says) }
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
-        Text(name, fontFamily = TitleFont, fontSize = 20.sp, lineHeight = 24.sp)
+        Text(name, fontFamily = TitleFont, fontSize = TextSize.HEADING, lineHeight = 26.sp)
         Detail(detail)
     }
 }
@@ -138,9 +139,9 @@ private fun Tile(name: String, detail: String, says: String, modifier: Modifier,
 /** Leads to many files, in the list. */
 @Composable
 private fun WholeLine(name: String, detail: String, onOpen: () -> Unit) = Column {
-    val row = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onOpen)
+    val row = Modifier.clip(Rounding.Card).clickable(role = Role.Button, onClick = onOpen)
     Row(row.fillMaxWidth().heightIn(min = 56.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        Text(name, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold)
+        Text(name, fontSize = TextSize.NAME, lineHeight = 22.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.weight(1f))
         Detail(detail)
         Glyph(Glyphs.NEXT, null, size = 16.dp, color = MaterialTheme.colorScheme.primary)

@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -53,6 +52,8 @@ import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.designsystem.OnClassColor
+import app.redacted.reader.designsystem.Rounding
+import app.redacted.reader.designsystem.TextSize
 import app.redacted.reader.designsystem.fill
 import app.redacted.reader.designsystem.rungColors
 import app.redacted.reader.designsystem.symbol
@@ -71,7 +72,7 @@ internal fun ThreatCard(acs: Acs, onClose: () -> Unit) {
     ModalBottomSheet(
         onClose,
         sheetState = sheet,
-        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+        shape = Rounding.Sheet,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         dragHandle = null,
     ) {
@@ -88,12 +89,12 @@ internal fun ThreatContent(acs: Acs, onClose: () -> Unit) = Box(Modifier.fillMax
             Modifier.padding(end = 36.dp).semantics { heading() },
             color = MaterialTheme.colorScheme.primary,
             fontFamily = FactFont,
-            fontSize = 12.sp,
+            fontSize = TextSize.FINE,
             fontWeight = FontWeight.SemiBold,
             letterSpacing = 1.2.sp,
         )
         Explained({
-            Box(Modifier.size(40.dp).background(acs.containment.fill, RoundedCornerShape(4.dp)), Alignment.Center) {
+            Box(Modifier.size(40.dp).background(acs.containment.fill, Rounding.Piece), Alignment.Center) {
                 Icon(painterResource(acs.containment.symbol), null, Modifier.size(24.dp), OnClassColor)
             }
         }, className(acs.label), stringResource(acs.containment.outlook))
@@ -140,7 +141,7 @@ private fun Ladder(name: String, steps: List<Pair<Int, Int>>, at: Int) {
                 name.uppercase(),
                 Modifier.weight(1f),
                 fontFamily = FactFont,
-                fontSize = 12.sp,
+                fontSize = TextSize.FINE,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp,
             )
@@ -148,7 +149,7 @@ private fun Ladder(name: String, steps: List<Pair<Int, Int>>, at: Int) {
                 stringResource(R.string.step_of, at),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = FactFont,
-                fontSize = 12.sp,
+                fontSize = TextSize.FINE,
             )
         }
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(3.dp)) {
@@ -160,7 +161,7 @@ private fun Ladder(name: String, steps: List<Pair<Int, Int>>, at: Int) {
         Text(
             if (shown == at) meanings[at - 1] else stringResource(R.string.step_meaning, titles[shown - 1], meanings[shown - 1]),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 14.sp,
+            fontSize = TextSize.PLAIN,
             lineHeight = 20.sp,
         )
     }
@@ -171,7 +172,7 @@ private fun Ladder(name: String, steps: List<Pair<Int, Int>>, at: Int) {
 private fun Rung(title: String, step: Int, at: Int, chosen: Boolean, modifier: Modifier, onTap: () -> Unit) {
     val (behind, words) = rungColors(step, at, MaterialTheme.colorScheme)
     val said = stringResource(R.string.step_said, title, step)
-    val shape = RoundedCornerShape(3.dp)
+    val shape = Rounding.Piece
     // The whole finger-high box takes the touch; the tint shows on the chip alone.
     val press = remember { MutableInteractionSource() }
     Box(
@@ -211,16 +212,21 @@ private fun Explained(sign: @Composable () -> Unit, name: String, about: String)
     Row(Modifier.semantics(mergeDescendants = true) {}, Arrangement.spacedBy(14.dp)) {
         Box(Modifier.clearAndSetSemantics {}) { sign() }
         Column {
-            Text(name, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
-            Text(about, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 20.sp)
+            Text(name, fontSize = TextSize.NAME, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
+            Text(about, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = TextSize.PLAIN, lineHeight = 20.sp)
         }
     }
 
 @Composable
-private fun Step(step: String) =
-    Box(Modifier.size(40.dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(4.dp)), Alignment.Center) {
-        Text(step, color = MaterialTheme.colorScheme.onPrimary, fontFamily = FactFont, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-    }
+private fun Step(step: String) = Box(Modifier.size(40.dp).background(MaterialTheme.colorScheme.primary, Rounding.Piece), Alignment.Center) {
+    Text(
+        step,
+        color = MaterialTheme.colorScheme.onPrimary,
+        fontFamily = FactFont,
+        fontSize = TextSize.STORY,
+        fontWeight = FontWeight.Bold,
+    )
+}
 
 /** What containing a class takes, in the archive's words. */
 @get:StringRes

@@ -5,11 +5,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -71,7 +73,8 @@ class LoginCardTest : ScreenTest() {
         show(locked)
         screen.onNodeWithContentDescription("Passcode").performTextInput("moth")
         screen.onNodeWithText("Enter").performClick()
-        screen.onNodeWithText("ACCESS DENIED · 1 OF 3").assertIsDisplayed()
+        screen.onNodeWithText("ACCESS DENIED").assertIsDisplayed()
+        screen.onNodeWithContentDescription("1 of 3 refused").assertIsDisplayed()
         screen.onAllNodesWithText("The lamp was never lit.").assertCountEquals(0)
         screen.onNodeWithContentDescription("Passcode").performTextReplacement("lamp")
         screen.onNodeWithContentDescription("Passcode").performImeAction()
@@ -90,13 +93,30 @@ class LoginCardTest : ScreenTest() {
     @Test
     fun `a lock can be passed without the code only after three wrong ones`() {
         show(locked)
-        listOf("ACCESS DENIED · 1 OF 3", "ACCESS DENIED · 2 OF 3", "ACCESS DENIED").forEach {
+        (1..3).forEach {
             screen.onNodeWithText("Override").assertDoesNotExist()
             attempt("moth")
-            screen.onNodeWithText(it).assertIsDisplayed()
+            screen.onNodeWithText("ACCESS DENIED").assertIsDisplayed()
+            screen.onNodeWithContentDescription("$it of 3 refused").assertIsDisplayed()
         }
+        // Shut: nothing to type in, and nothing to enter.
+        screen.onAllNodes(hasSetTextAction()).assertCountEquals(0)
+        screen.onNodeWithText("Enter").assertDoesNotExist()
         screen.onNodeWithText("Override").performClick()
         screen.onNodeWithText("ACCESS OVERRIDDEN").assertIsDisplayed()
+    }
+
+    @Test
+    fun `what is typed shows as asterisks, and a refusal empties the field to type again`() {
+        show(locked)
+        val field = screen.onNodeWithContentDescription("Passcode")
+        field.performTextInput("moth")
+        field.assert(hasText("****"))
+        screen.onNodeWithText("Enter").performClick()
+        field.assert(hasText("****").not())
+        screen.onNodeWithText("ACCESS DENIED").assertIsDisplayed()
+        field.performTextInput("l")
+        screen.onNodeWithText("ACCESS DENIED").assertDoesNotExist()
     }
 
     @Test
@@ -123,6 +143,7 @@ class LoginCardTest : ScreenTest() {
     fun `a lock the app doesn't know the code of can be passed at once`() {
         show(locked.copy(passcode = Passcode(null)))
         screen.onNodeWithText("Enter").assertDoesNotExist()
+        screen.onNodeWithText("CODE NOT ON FILE").assertIsDisplayed()
         screen.onNodeWithText("Override").performClick()
         screen.onNodeWithText("ACCESS OVERRIDDEN").assertIsDisplayed()
         screen.onNodeWithText("The lamp was never lit.").assertIsDisplayed()
@@ -142,6 +163,6 @@ class LoginCardTest : ScreenTest() {
         screen.onNodeWithText("Enter").assertIsDisplayed()
         screen.onNodeWithContentDescription("Passcode").performTextInput("moth")
         screen.onNodeWithContentDescription("Passcode").performImeAction()
-        screen.onNodeWithText("ACCESS DENIED · 1 OF 3").assertIsDisplayed()
+        screen.onNodeWithContentDescription("1 of 3 refused").assertIsDisplayed()
     }
 }

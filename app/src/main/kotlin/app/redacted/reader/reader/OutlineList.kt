@@ -22,7 +22,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -34,6 +33,8 @@ import app.redacted.reader.R
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
+import app.redacted.reader.designsystem.TextSize
+import app.redacted.reader.designsystem.isLargeText
 import app.redacted.reader.model.Section
 
 /** How long each section of a long file takes, and how long is [left] in the whole file. */
@@ -47,7 +48,7 @@ internal fun ColumnScope.Outline(sections: List<Section>, current: Section?, tim
     }
     val here = sections.indexOf(current)
     // Beside a time in large letters, a name would break in the middle of a word.
-    val isLarge = LocalDensity.current.fontScale > 1.3f
+    val isLarge = isLargeText()
     val atHere = remember { BringIntoViewRequester() }
     if (times != null) {
         val count = pluralStringResource(R.plurals.sections, sections.size, sections.size)
@@ -78,7 +79,7 @@ internal fun ColumnScope.Outline(sections: List<Section>, current: Section?, tim
                 Text(
                     section.title,
                     Modifier.spokenAs(section.title),
-                    fontSize = 16.sp,
+                    fontSize = TextSize.NAME,
                     lineHeight = 22.sp,
                     fontWeight = if (index == here) FontWeight.Bold else FontWeight.Normal,
                 )
@@ -110,6 +111,6 @@ private fun Aside(text: String, modifier: Modifier = Modifier) = Text(
     modifier,
     color = MaterialTheme.colorScheme.onSurfaceVariant,
     fontFamily = FactFont,
-    fontSize = 12.sp,
+    fontSize = TextSize.FINE,
     lineHeight = 16.sp,
 )

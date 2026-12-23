@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -16,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import app.redacted.reader.designsystem.Rounding
 import app.redacted.reader.model.Acs
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.ClassLabel
@@ -115,7 +115,7 @@ class ReadingPictures : Screenshots() {
                 )
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+                    shape = Rounding.Sheet,
                 ) {
                     FootnoteContent(1, "a smell of rain", note, actions()) {}
                 }
@@ -152,7 +152,7 @@ class ReadingPictures : Screenshots() {
         Surface(
             Modifier.padding(top = 18.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+            shape = Rounding.Sheet,
         ) {
             ThreatContent(acs) {}
         }
@@ -169,6 +169,14 @@ class ReadingPictures : Screenshots() {
     @Test
     @Config(qualifiers = "w320dp-h640dp-xhdpi")
     fun classBarNarrow() = screenshot("class-bar-320") { Box(Modifier.padding(24.dp)) { ClassPanel(bar, {}) } }
+
+    /** The oldest headers say who may read the file, and strike out what it was. */
+    @Test
+    fun classBarClearance() = listOf(Triple("dark", true, 1f), Triple("light", false, 1f), Triple("200", true, 2f)).forEach { (name, dark, scale) ->
+        screenshot("class-bar-clearance-$name", dark = dark, fontScale = scale) {
+            Bar(Acs(ObjectClass.SAFE, 2, access = "Classified", formerly = listOf("Euclid")))
+        }
+    }
 
     @Test
     fun classBarEsoteric() = screenshot("class-bar-esoteric") {

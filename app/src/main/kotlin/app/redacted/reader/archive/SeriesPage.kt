@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import app.redacted.reader.data.ArchiveView
+import app.redacted.reader.designsystem.Rounding
 import app.redacted.reader.liesLow
 import app.redacted.reader.model.hundredsIn
 import app.redacted.reader.model.numberText
@@ -60,7 +60,7 @@ private fun Hundreds(hundreds: List<IntRange>, picked: Int?, onPick: (Int) -> Un
     Arrangement.spacedBy(7.dp),
 ) {
     val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(4.dp)
+    val shape = Rounding.Piece
     hundreds.withIndex().chunked(if (liesLow()) hundreds.size else 5).forEach { row ->
         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             row.forEach { (index, numbers) ->

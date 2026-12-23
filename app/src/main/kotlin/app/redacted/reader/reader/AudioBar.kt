@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -17,11 +16,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
 import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
+import app.redacted.reader.designsystem.Rounding
+import app.redacted.reader.designsystem.TextSize
 import app.redacted.reader.room.Deck
 import app.redacted.reader.room.Feed
 import app.redacted.reader.room.TimeLine
@@ -39,7 +39,7 @@ internal fun SoundControls(deck: Deck, name: String, onClose: () -> Unit) {
     Surface(
         Modifier.fillMaxWidth(),
         color = colors.surfaceContainerHigh,
-        shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp),
+        shape = Rounding.Sheet,
     ) {
         Row(
             Modifier.heightIn(
@@ -55,10 +55,17 @@ internal fun SoundControls(deck: Deck, name: String, onClose: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Glyph(Glyphs.SOUND, null, size = 14.dp, color = colors.onSurfaceVariant)
-                    Text(name, Modifier.weight(1f), fontFamily = FactFont, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        name,
+                        Modifier.weight(1f),
+                        fontFamily = FactFont,
+                        fontSize = TextSize.PLAIN,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                     if (isThere && deck.length > 0) {
                         val time = "${deckTime(deck.position)} / ${deckTime(deck.length)}"
-                        Text(time, color = colors.onSurfaceVariant, fontFamily = FactFont, fontSize = 12.sp)
+                        Text(time, color = colors.onSurfaceVariant, fontFamily = FactFont, fontSize = TextSize.FINE)
                     }
                 }
                 when (deck.feed) {

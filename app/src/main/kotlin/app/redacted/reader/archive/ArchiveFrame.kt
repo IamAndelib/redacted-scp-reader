@@ -28,7 +28,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -51,13 +50,14 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
 import app.redacted.reader.data.ArchiveView
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
+import app.redacted.reader.designsystem.Rounding
+import app.redacted.reader.designsystem.TextSize
 import app.redacted.reader.liesLow
 import app.redacted.reader.query.QueryBar
 
@@ -141,19 +141,19 @@ private fun Head(title: String, view: ArchiveView?, actions: ArchiveActions, bac
             IconButton(back, Modifier.offset(x = (-14).dp).size(48.dp)) { Glyph(Glyphs.BACK, stringResource(R.string.back)) }
         }
         val place = Modifier.offset(x = if (back != null) (-20).dp else 0.dp)
-        ScreenTitle(title, if (low) place.widthIn(max = 240.dp).padding(end = 10.dp) else place.weight(1f), if (low) 21.sp else 25.sp)
+        ScreenTitle(title, if (low) place.widthIn(max = 240.dp).padding(end = 10.dp) else place.weight(1f))
         if (low) QueryBar(actions.onQuery, Modifier.weight(1f))
         if (view != null) ViewSwitch(view, actions.onView)
     }
 
-/** The name at the top of a screen, up to [largest] and smaller where it wouldn't fit. */
+/** The name at the top of a screen, smaller where it wouldn't fit. */
 @Composable
-internal fun ScreenTitle(text: String, modifier: Modifier, largest: TextUnit) = Text(
+internal fun ScreenTitle(text: String, modifier: Modifier) = Text(
     text,
     modifier.semantics { heading() },
     fontWeight = FontWeight.Bold,
     maxLines = 1,
-    autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = largest),
+    autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = TextSize.HEADING),
 )
 
 /** Something as wide as the screen between smaller things. */
@@ -179,7 +179,7 @@ private val ArchiveView.icon
 @Composable
 private fun ViewSwitch(view: ArchiveView, onView: (ArchiveView) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(8.dp)
+    val shape = Rounding.Card
     Row(Modifier.clip(shape).border(1.dp, colors.outline, shape).selectableGroup()) {
         ArchiveView.entries.forEach {
             val chosen = it == view
