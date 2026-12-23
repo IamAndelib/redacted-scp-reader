@@ -1,8 +1,11 @@
 package app.redacted.reader.reader
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,11 +30,13 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -167,13 +172,19 @@ private fun Rung(title: String, step: Int, at: Int, chosen: Boolean, modifier: M
     val (behind, words) = rungColors(step, at, MaterialTheme.colorScheme)
     val said = stringResource(R.string.step_said, title, step)
     val shape = RoundedCornerShape(3.dp)
+    // The whole finger-high box takes the touch; the tint shows on the chip alone.
+    val press = remember { MutableInteractionSource() }
     Box(
-        modifier.heightIn(min = 48.dp).selectable(chosen, role = Role.Button, onClick = onTap).semantics { contentDescription = said },
+        modifier.heightIn(min = 48.dp).selectable(chosen, press, indication = null, role = Role.Button, onClick = onTap)
+            .semantics { contentDescription = said },
         Alignment.Center,
     ) {
         // The other steps' words are marked when chosen; the file's own step stands out already.
         val mark = if (chosen && step != at) Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, shape) else Modifier
-        Box(Modifier.fillMaxWidth().height(34.dp).background(behind, shape).then(mark).padding(horizontal = 2.dp), Alignment.Center) {
+        val chip = Modifier.fillMaxWidth().height(
+            34.dp,
+        ).clip(shape).background(behind).then(mark).indication(press, LocalIndication.current)
+        Box(chip.padding(horizontal = 2.dp), Alignment.Center) {
             // In dp: five steps share the width, whatever the text size; the name is also in the line below and spoken.
             val (smallest, largest) = with(LocalDensity.current) { 6.dp.toSp() to 10.dp.toSp() }
             Text(

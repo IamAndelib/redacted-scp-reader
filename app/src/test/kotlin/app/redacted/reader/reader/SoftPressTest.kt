@@ -15,8 +15,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import app.redacted.reader.ScreenTest
 import app.redacted.reader.designsystem.RedactedTheme
+import app.redacted.reader.model.Acs
 import app.redacted.reader.model.Article
 import app.redacted.reader.model.Block
+import app.redacted.reader.model.DisruptionClass
+import app.redacted.reader.model.ObjectClass
 import app.redacted.reader.model.Section
 import app.redacted.reader.model.Span
 import org.junit.Assert.assertEquals
@@ -46,6 +49,12 @@ class SoftPressTest : ScreenTest() {
     fun `the page look that follows the app`() {
         show { SheetContent(SheetTab.LIGHT, {}, sections, sections[0], {}, null) {} }
         assertSoft("Same as the app")
+    }
+
+    @Test
+    fun `a step of the threat card's ladder, in the shape of its chip`() {
+        show { ThreatContent(Acs(ObjectClass.KETER, disruption = DisruptionClass.EKHI)) {} }
+        assertSoft("Amida, step 5", screen.onNodeWithContentDescription("Amida", substring = true))
     }
 
     @Test
