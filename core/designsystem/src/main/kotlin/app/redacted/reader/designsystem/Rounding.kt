@@ -4,7 +4,7 @@ import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 
-/** The three roundings of the app. */
+/** The roundings of the app. */
 object Rounding {
     /** Small pieces: a button, a field, a stamp, a square with a symbol. */
     val Piece = RoundedCornerShape(4.dp)
@@ -18,6 +18,9 @@ object Rounding {
 
     /** What comes up from below. */
     val Sheet = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
+
+    /** The glass of an old tube screen, which bulges. */
+    val Tube = RoundedCornerShape(24.dp)
 }
 
 private val Square = CornerSize(0.dp)
