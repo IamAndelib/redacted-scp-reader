@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.rules.Timeout
+import kotlin.time.measureTime
 
 class CssReaderTest {
     /** A reader that stops moving through the text fails here instead of stalling the build. */
@@ -152,9 +153,9 @@ class CssReaderTest {
     @Test
     fun `a megabyte of nonsense reads in well under a second`() {
         for (junk in listOf("{(\"[/*;}".repeat(130_000), "a{".repeat(500_000), "@media all{".repeat(100_000))) {
-            val started = System.nanoTime()
-            readStyles(junk)
-            assertTrue((System.nanoTime() - started) / 1_000_000 < 1_000)
+            // The fastest of three: a busy machine can hold up one, slow code holds up all.
+            val took = (1..3).minOf { measureTime { readStyles(junk) } }
+            assertTrue("$took", took.inWholeMilliseconds < 1_000)
         }
     }
 }

@@ -108,7 +108,8 @@ class FileSearchTest {
         val large = FileSearch((1..9999).map { ListedFile(it, "The ${words[it]} of ${words[(it * 31) % 10_000]} ${words[it / 3]}") })
         large.find("warm up")
         listOf("the", "qwertz asdfgh yxcvbn", "a", "${words[5000]}x ${words[70]}", "z".repeat(200)).forEach { query ->
-            val took = measureTime { assertTrue(large.find(query).files.size <= 50) }
+            // The fastest of three: a busy machine can hold up one, slow code holds up all.
+            val took = (1..3).minOf { measureTime { assertTrue(large.find(query).files.size <= 50) } }
             assertTrue("$query took $took", took.inWholeMilliseconds < 300)
         }
     }

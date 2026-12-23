@@ -6,6 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.time.measureTime
 
 /** The HTML copies the structure of the wiki's license boxes; names and words are made up. */
 class PictureCreditsTest {
@@ -109,10 +110,9 @@ class PictureCreditsTest {
     fun `a hostile license box with 5,000 entries is read quickly`() {
         val box = (1..5_000).joinToString("") { entry("$it.jpg") }
         read("<p>a</p>", entry("warm-up.jpg"))
-        val start = System.nanoTime()
-        assertEquals(5_000, read("<p>a</p>", box).pictureCredits.size)
-        val millis = (System.nanoTime() - start) / 1_000_000
-        assertTrue("$millis ms", millis < 2_000)
+        // The fastest of three: a busy machine can hold up one, slow code holds up all.
+        val took = (1..3).minOf { measureTime { assertEquals(5_000, read("<p>a</p>", box).pictureCredits.size) } }
+        assertTrue("$took", took.inWholeMilliseconds < 2_000)
     }
 
     @Test

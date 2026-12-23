@@ -7,6 +7,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.rules.Timeout
+import kotlin.time.measureTime
 
 /** What a page's CSS does to its parts, as a phone's browser shows them at rest. Made-up pages and CSS. */
 class StylesTest {
@@ -219,9 +220,9 @@ class StylesTest {
     fun `many rules on a large page take well under a second`() {
         val css = (1..5_000).joinToString(" ") { ".c$it .d${it % 50}:not(:hover) > p:nth-child(2n+1) { display: none; color: red }" }
         val body = (1..2_000).joinToString("") { "<div class='c${it % 70} d${it % 50}'><p>words $it</p><p>more</p></div>" }
-        val started = System.nanoTime()
-        page(css, body)
-        assertTrue((System.nanoTime() - started) / 1_000_000 < 3_000)
+        // The fastest of three: a busy machine can hold up one, slow code holds up all.
+        val took = (1..3).minOf { measureTime { page(css, body) } }
+        assertTrue("$took", took.inWholeMilliseconds < 3_000)
     }
 
     @Test
