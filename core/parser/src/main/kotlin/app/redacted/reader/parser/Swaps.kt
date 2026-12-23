@@ -21,11 +21,13 @@ internal fun Element.swapInside(): Swapped? {
  * before it, without a name of their own, are a label and nothing to touch.
  */
 internal fun Element.swapBeside(): Swapped? {
-    val canBeTouched = (normalName() == "span" || className().isNotBlank()) && isInText() && listOf(this).haveWords()
-    if (!canBeTouched || isUnder()) return null
     var next: Node? = nextSibling()
     while (next is TextNode && next.isBlank) next = next.nextSibling()
-    return (next as? Element)?.takeIf { it.isInText() && it.isUnder() }?.let { Swapped(listOf(this), it) }
+    // First what most parts fail at once: this is asked of every part of every page.
+    val under = (next as? Element)?.takeIf { it.isUnder() && it.isInText() }
+    if (under == null || isUnder()) return null
+    val canBeTouched = (normalName() == "span" || className().isNotBlank()) && isInText() && listOf(this).haveWords()
+    return if (canBeTouched) Swapped(listOf(this), under) else null
 }
 
 /** Whether the part is the other side of the one before it, and so is read with that one. */
@@ -45,9 +47,12 @@ internal fun Element.hidesWords(): Boolean {
 /** Stands in a line of text and holds nothing but text. */
 private fun Element.isInText(): Boolean = normalName() in INLINE && children().all { it.isInText() }
 
-/** All its words show only at a touch. */
-private fun Element.isUnder(): Boolean =
-    hasText() && (isRevealed() || (textNodes().all { it.isBlank } && children().filter { it.hasText() }.all { it.isUnder() }))
+/** All its words show only at a touch: its own, or those of the parts in it, a few deep. */
+private fun Element.isUnder(deep: Int = 4): Boolean = when {
+    isRevealed() -> hasText()
+    deep == 0 || childrenSize() == 0 || textNodes().any { !it.isBlank } -> false
+    else -> children().all { it.isUnder(deep - 1) || it.childNodeSize() == 0 } && hasText()
+}
 
 private fun List<Node>.haveWords() = any {
     if (it is Element) {

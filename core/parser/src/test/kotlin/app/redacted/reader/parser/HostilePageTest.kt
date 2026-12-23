@@ -3,6 +3,8 @@ package app.redacted.reader.parser
 import app.redacted.reader.model.Article
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.Span
+import app.redacted.reader.parser.css.Styles
+import app.redacted.reader.parser.css.readStyles
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -74,6 +76,18 @@ class HostilePageTest {
         val found = page.blocks.flatMap { generateSequence(listOf(it)) { b -> b.flatMap { (it as? Block.Quote)?.blocks.orEmpty() }.ifEmpty { null } }.flatten() }
         val cells = found.filterIsInstance<Block.Table>().single().rows.first().map { cell -> cell.blocks.joinToString { "$it" } }
         assertTrue("$cells", cells.size == 2 && "Lamp" in cells[0] && "Wick" in cells[1])
+    }
+
+    @Test
+    fun `thousands of nested parts with words for a touch at the bottom don't crash`() {
+        val css = ".a .b { display: none } .a:hover .b { display: inline }"
+        val html = "<p>" + "<span class=a>".repeat(3_000) + "lamp<span class=b>moth</span>" + "</span>".repeat(3_000) + "</p>"
+        val beside = "<p>" + "<span class=a>lamp</span><span class=b>moth</span>".repeat(3_000) + "</p>"
+        onSmallStack {
+            val parser = { WikidotParser(styles = Styles(listOf(readStyles(css)))) }
+            parser().parse("""<div id="page-content">$html</div>""")
+            parser().parse("""<div id="page-content">$beside</div>""")
+        }
     }
 
     @Test
