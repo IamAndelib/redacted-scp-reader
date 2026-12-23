@@ -230,6 +230,8 @@ class WikidotParser(
 
         element.hasClass("scp-image-block") -> pictureBox(element)
 
+        element.hasClass("carousel-container") -> carouselBox(element)
+
         element.hasClass("blockquote") -> listOf(Block.Quote(blocks(element)))
 
         element.hasClass("footnotes-footer") -> listOf(footnotes(element))

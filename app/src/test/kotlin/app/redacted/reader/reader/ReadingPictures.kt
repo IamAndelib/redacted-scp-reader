@@ -13,6 +13,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.redacted.reader.model.Acs
@@ -277,6 +278,26 @@ class ReadingPictures : Screenshots() {
     ).forEach { (name, dark, scale) ->
         screenshot(name, dark = dark, fontScale = scale) {
             Page(listOf(Block.Footage("https://scp-wiki.wdfiles.com/local--files/scp-0000/shed.mp4"), Block.Live("/scp-0000/html/1"), text("It ends here.")))
+        }
+    }
+
+    /** Pictures that do something at a touch: a covered one, two over each other, and a row. */
+    @Test
+    fun pictureSets() = listOf(
+        Triple("sets-dark", true, 1f),
+        Triple("sets-light", false, 1f),
+        Triple("sets-200", true, 2f),
+    ).forEach { (name, dark, scale) ->
+        screenshot(name, dark = dark, fontScale = scale) {
+            WithPictures(MadeUpPictures(LocalContext.current)) {
+                Page(
+                    listOf(
+                        picture("wide.jpg", "The shed.").copy(obscured = true),
+                        Block.Compare(picture("wide.jpg"), picture("other-wide.jpg"), words("Before and after.")),
+                        Block.PictureRow(listOf(picture("wide.jpg"), picture("huge.jpg")), words("Two lamps.")),
+                    ),
+                )
+            }
         }
     }
 

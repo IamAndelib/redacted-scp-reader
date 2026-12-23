@@ -13,6 +13,8 @@ private fun links(blocks: List<Block>): Sequence<String> = blocks.asSequence().f
         is Block.Heading -> links(block.spans)
         is Block.Paragraph -> if (block.isPreviousAndNext()) emptySequence() else links(block.spans)
         is Block.Image -> links(block.caption)
+        is Block.Compare -> links(block.caption)
+        is Block.PictureRow -> links(block.caption)
         is Block.Footnotes -> block.notes.asSequence().flatMap { links(it.spans) }
         else -> links(block.inside)
     }

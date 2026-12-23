@@ -8,6 +8,10 @@ fun Block.plainText(): String = when (this) {
 
     is Block.Image -> caption.plainText()
 
+    is Block.Compare -> caption.plainText()
+
+    is Block.PictureRow -> caption.plainText()
+
     is Block.Quote -> blocks.plainText()
 
     is Block.Framed -> blocks.plainText()

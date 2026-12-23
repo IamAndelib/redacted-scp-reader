@@ -24,8 +24,11 @@ internal fun WikidotParser.linkedPicture(link: Element): Block? {
     return if (opensPicture && link.shownText().isBlank() && !link.showsNothing()) picture(picture) else null
 }
 
-/** The wiki's box for a picture, which can hold a frame that was looked into in its place. */
-internal fun WikidotParser.pictureBox(box: Element): List<Block> {
+/** The wiki's box for a picture, or for a few that do something at a touch. */
+internal fun WikidotParser.pictureBox(box: Element): List<Block> = pictureSet(box)?.let(::listOf) ?: framedPicture(box)
+
+/** The wiki's box for one picture, which can hold a frame that was looked into in its place. */
+private fun WikidotParser.framedPicture(box: Element): List<Block> {
     val frame: Element = box.select("iframe").singleOrNull() ?: return listOf(image(box))
     val shown = framed(frame)
     if (shown.any { it is Block.Unsupported }) return listOf(withheld(box))
@@ -37,7 +40,7 @@ internal fun WikidotParser.pictureBox(box: Element): List<Block> {
 }
 
 /** A picture in the wiki's box, with its captions. */
-private fun WikidotParser.image(box: Element): Block {
+internal fun WikidotParser.image(box: Element): Block {
     val element = box.withoutCloseUp()
     val captions = element.select(".scp-image-caption").filterNot { it.isHidden() }
     val picture = element.select("img").singleOrNull()
@@ -58,7 +61,7 @@ private fun WikidotParser.image(box: Element): Block {
 private fun Element.withoutCloseUp(): Element =
     if (hasClass("image-click-fullscreen")) clone().apply { select(".image-click-fullscreen-image, .mobile-exit").remove() } else this
 
-private fun WikidotParser.captionSpans(captions: List<Element>): List<Span> {
+internal fun WikidotParser.captionSpans(captions: List<Element>): List<Span> {
     val paragraphs = captions.flatMap { it.select("p").ifEmpty { listOf(it) } }
     return paragraphs.map { spans(it.childNodes()).trimmed() }.filter { it.isNotEmpty() }
         .reduceOrNull { all, next -> all + Span.LineBreak + next }.orEmpty()

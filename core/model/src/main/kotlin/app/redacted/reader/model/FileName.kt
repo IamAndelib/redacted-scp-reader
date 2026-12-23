@@ -32,6 +32,10 @@ internal val Block.inside: List<Block>
 
         is Block.Framed -> blocks
 
+        is Block.Compare -> listOf(first, second)
+
+        is Block.PictureRow -> pictures
+
         is Block.Collapsible -> blocks
 
         is Block.ListBlock -> items.flatten()

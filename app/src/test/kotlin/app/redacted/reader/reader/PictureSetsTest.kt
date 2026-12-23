@@ -1,0 +1,96 @@
+package app.redacted.reader.reader
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.swipeLeft
+import app.redacted.reader.ScreenTest
+import app.redacted.reader.designsystem.RedactedTheme
+import app.redacted.reader.model.Block
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Pictures that do something at a touch: covered ones, two over each other, and a row. */
+class PictureSetsTest : ScreenTest() {
+    private val pictures by lazy { MadeUpPictures(screen.activity) }
+
+    private fun page(vararg blocks: Block, others: Boolean = false) = screen.setContent {
+        RedactedTheme {
+            WithPictures(pictures) {
+                Column(Modifier.verticalScroll(rememberScrollState())) { BlockColumn(blocks.toList(), actions(always = others)) }
+            }
+        }
+    }
+
+    private fun loaded(count: Int = 1) = screen.waitUntil(5000) { screen.onAllNodesWithContentDescription("Picture").fetchSemanticsNodes().size >= count }
+
+    @Test
+    fun `an obscured picture is revealed at a touch, in its place, and only then opens larger`() {
+        page(picture("wide.jpg").copy(obscured = true))
+        screen.onNodeWithText("OBSCURED").assertIsDisplayed()
+        screen.onAllNodesWithContentDescription("Picture").fetchSemanticsNodes().let { assertTrue(it.isEmpty()) }
+        screen.onNodeWithText("Reveal").performClick()
+        screen.onNodeWithText("OBSCURED").assertDoesNotExist()
+        loaded()
+        screen.onNodeWithContentDescription("Picture").performClick()
+        screen.onNodeWithTag("exhibits").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a swipe through the file's pictures doesn't come upon an obscured one`() {
+        val clear = picture("wide.jpg")
+        val hidden = picture("tall.jpg").copy(obscured = true)
+        assertEquals(listOf(clear), viewable(Exhibits("SCP-0000", listOf(clear, hidden)), clear, showOthers = false).pictures)
+        assertEquals(listOf(clear, hidden), viewable(Exhibits("SCP-0000", listOf(clear, hidden)), hidden, showOthers = false).pictures)
+    }
+
+    private fun shared() = screen.onNodeWithTag("compare").fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current
+
+    @Test
+    fun `a drag anywhere on two pictures moves the line between them, and stops at their edges`() {
+        page(Block.Compare(picture("wide.jpg"), picture("huge.jpg"), words("Before and after.")))
+        assertEquals(0.5f, shared(), 0.01f)
+        screen.onNodeWithTag("compare").performTouchInput { swipe(percentOffset(0.2f, 0.2f), percentOffset(0.45f, 0.2f), 400) }
+        assertTrue("${shared()}", shared() in 0.6f..0.76f)
+        screen.onNodeWithTag("compare").performTouchInput { swipe(percentOffset(0.95f, 0.8f), percentOffset(0.01f, 0.8f), 400) }
+        assertEquals(0f, shared(), 0.1f)
+        screen.onNodeWithText("Before and after.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a row shows one picture at a time, by swipe or arrow, and says which`() {
+        page(Block.PictureRow(listOf(picture("wide.jpg"), picture("huge.jpg"), picture("tall.jpg")), words("Three lamps.")))
+        screen.onNodeWithText("1 OF 3").assertIsDisplayed()
+        screen.onNodeWithContentDescription("Previous picture").assertIsNotEnabled()
+        screen.onNodeWithContentDescription("Next picture").performClick()
+        screen.onNodeWithText("2 OF 3").assertIsDisplayed()
+        screen.onNodeWithTag("row").performTouchInput { swipeLeft() }
+        screen.onNodeWithText("3 OF 3").assertIsDisplayed()
+        screen.onNodeWithContentDescription("Next picture").assertIsNotEnabled()
+        screen.onNodeWithText("Three lamps.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `sets with a picture from elsewhere ask first, once for all of them`() {
+        val far = picture("wide.jpg", server = "pictures.example.org")
+        page(Block.PictureRow(listOf(picture("huge.jpg"), far, far)))
+        screen.onNodeWithText("EXTERNAL EXHIBIT · PICTURES.EXAMPLE.ORG").assertIsDisplayed()
+        assertTrue(pictures.asked.isEmpty())
+        screen.onNodeWithText("Show picture").performClick()
+        screen.onNodeWithText("1 OF 3").assertIsDisplayed()
+        assertEquals(0, screen.onAllNodesWithTag("compare").fetchSemanticsNodes().size)
+    }
+}

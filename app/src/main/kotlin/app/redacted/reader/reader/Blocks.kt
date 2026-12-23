@@ -85,6 +85,8 @@ fun BlockView(block: Block, actions: BlockActions, modifier: Modifier = Modifier
         is Block.ListBlock -> BulletList(block, actions, modifier)
         is Block.Collapsible -> Fold(block, actions, modifier)
         is Block.Image -> Picture(block, actions, modifier)
+        is Block.Compare -> CompareView(block, actions, modifier)
+        is Block.PictureRow -> PictureRowView(block, actions, modifier)
         is Block.Code -> CodeView(block, modifier)
         Block.Divider -> HorizontalDivider(modifier.padding(vertical = 8.dp))
         is Block.Footnotes -> FootnoteList(block, actions, modifier)

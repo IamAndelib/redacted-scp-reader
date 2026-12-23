@@ -42,4 +42,55 @@ class PictureBoxTest {
             assertEquals(address, true, parse("""<a href="$address">${img()}</a>""").single() is Block.Unsupported)
         }
     }
+
+    private fun box(kind: String, inside: String, caption: String = """<div class="scp-image-caption show">The lamp.</div>""") = """<div class="$kind scp-image-block block-right" style="max-width:300px;" data-feature="image-feature">
+            <div class="$kind-image" style="max-width:300px;">$inside</div>$caption</div>"""
+
+    private val lamp = Block.Image("$files/lamp.jpg")
+    private val caption = listOf(Span.Text("The lamp."))
+
+    @Test
+    fun `a picture the page covers until a touch is one picture, and known as covered`() {
+        val cover = """<div class="image-block-slide-reveal-top"></div><div class="image-block-slide-reveal-bottom">${img()}</div>"""
+        val noise = """${img()}<iframe src="/scp-0000/html/1-2" class="image html-block-iframe"></iframe>"""
+        val covered = listOf(lamp.copy(caption = caption, obscured = true))
+        assertEquals("blurred", covered, parse(box("image-blur-reveal", img())))
+        assertEquals("behind a plain cover", covered, parse(box("image-block-slide-reveal", cover)))
+        assertEquals("under noise", covered, parse(box("image-hover-noise-reveal", noise)))
+    }
+
+    @Test
+    fun `a picture that turns into another is both, the shown one first`() {
+        val both = """<a href="$files/lamp.jpg">${img()}</a><br/>${img("shed.jpg")}"""
+        val compare = listOf(Block.Compare(lamp, Block.Image("$files/shed.jpg"), caption))
+        assertEquals(compare, parse(box("image-change", both)))
+        assertEquals(compare, parse(box("image-slide-revealer", both)))
+    }
+
+    @Test
+    fun `the upper one can be in a frame of the author's own`() {
+        fun page(frame: String) = box("image-slide-revealer", """<iframe $frame src="/scp-0000/html/1-2"></iframe><br/>${img("shed.jpg")}""")
+        val found = "data-found=\"page:&lt;img src=&quot;$files/lamp.jpg&quot;&gt;\""
+        assertEquals(listOf(Block.Compare(lamp, Block.Image("$files/shed.jpg"), caption)), parse(page(found)))
+        assertEquals("not looked into yet", true, parse(page("")).single() is Block.Unsupported)
+    }
+
+    private fun carousel(images: String, caption: String = "<p>The lamp.</p>") = """<div class="carousel-container right">
+        <iframe src="https://scp-wiki.wikidot.com/local--code/component%3Acarousel/1#?images=$images&amp;links={${'$'}links}&amp;wiki=scp-wiki&amp;page=SCP-0000&amp;interval=3"></iframe>
+        <div class="carousel-caption-wrapper"><div class="carousel-caption false">$caption</div></div></div>"""
+
+    @Test
+    fun `pictures that take turns are a row, wherever they are kept`() {
+        val shed = "https://pictures.example.org/shed%20two.jpg"
+        val row = Block.PictureRow(listOf(lamp, Block.Image("$files/no%20lamp.png"), Block.Image(shed)), caption)
+        assertEquals(listOf(row), parse(carousel("lamp.jpg,no%20lamp.png,$shed")))
+        assertEquals("a name that was never filled in", listOf(row.copy(caption = emptyList())), parse(carousel("lamp.jpg,no%20lamp.png,$shed", "<p>{${'$'}caption}</p>")))
+        assertEquals("only one", listOf(lamp.copy(caption = caption)), parse(carousel("lamp.jpg")))
+    }
+
+    @Test
+    fun `a row whose pictures lead somewhere stays offered, so the links aren't lost`() {
+        val linked = carousel("lamp.jpg,shed.jpg").replace("{${'$'}links}", "/scp-0001,/scp-0002")
+        assertEquals(true, parse(linked).first() is Block.Unsupported)
+    }
 }

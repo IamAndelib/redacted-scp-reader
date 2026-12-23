@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -59,6 +60,7 @@ import app.redacted.reader.model.Block
 import app.redacted.reader.model.LinkTarget
 import app.redacted.reader.model.PictureAddress
 import app.redacted.reader.model.PictureCredit
+import app.redacted.reader.model.Span
 import app.redacted.reader.model.pictureAddress
 import app.redacted.reader.model.plainText
 import app.redacted.reader.model.siteOf
@@ -97,20 +99,34 @@ internal fun Picture(picture: Block.Image, actions: BlockActions, modifier: Modi
     if (LocalPictureLines.current && !shown) return PictureLine(picture, modifier) { shown = true }
     val address = remember(picture.src) { pictureAddress(picture.src) }
     var wanted by rememberSaveable { mutableStateOf(false) }
+    PictureFrame(picture.caption, listOf(picture.credit), actions, modifier) {
+        when {
+            address == null -> CannotShow(onRetry = null)
+            address.onWiki || actions.showOthers || wanted -> Obscured(picture.obscured) { Loaded(picture, address, actions) }
+            else -> Elsewhere(address.host, { wanted = true }, actions.onShowOthers)
+        }
+    }
+}
+
+/** What is round every picture of the page: a thin line, and under it the [caption] and who made it, each of the [credits] once. */
+@Composable
+internal fun PictureFrame(
+    caption: List<Span>,
+    credits: List<PictureCredit?>,
+    actions: BlockActions,
+    modifier: Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     Column(
         modifier.fillMaxWidth().testTag(
             "picture-frame",
         ).clip(Frame).background(colors.surfaceContainer).border(1.dp, colors.outlineVariant, Frame),
     ) {
-        when {
-            address == null -> CannotShow(onRetry = null)
-            address.onWiki || actions.showOthers || wanted -> Loaded(picture, address, actions)
-            else -> Elsewhere(address.host, { wanted = true }, actions.onShowOthers)
-        }
+        content()
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), Arrangement.spacedBy(4.dp)) {
-            if (picture.caption.isNotEmpty()) SpanText(picture.caption, actions, style = MaterialTheme.typography.bodyMedium)
-            CreditLine(picture.credit, colors.onSurfaceVariant)
+            if (caption.isNotEmpty()) SpanText(caption, actions, style = MaterialTheme.typography.bodyMedium)
+            credits.distinct().forEach { CreditLine(it, colors.onSurfaceVariant) }
         }
     }
 }
@@ -225,16 +241,20 @@ private fun Loaded(picture: Block.Image, address: PictureAddress, actions: Block
             }
         }
     }
-    if (alone) {
-        val onLink = { target: LinkTarget ->
-            // The card about a page of the wiki comes up on the page, behind this picture.
-            if (target is LinkTarget.File) alone = false
-            actions.onLink(target)
-        }
-        val exhibits = LocalExhibits.current
-        val shown = remember(exhibits, picture, actions.showOthers) { viewable(exhibits, picture, actions.showOthers) }
-        PictureScreen(shown, shown.pictures.indexOfFirst { it === picture }.coerceAtLeast(0), loader, onLink) { alone = false }
+    if (alone) Enlarged(picture, actions, loader) { alone = false }
+}
+
+/** The [picture] full screen, among the others of the file. */
+@Composable
+internal fun Enlarged(picture: Block.Image, actions: BlockActions, loader: ImageLoader, onClose: () -> Unit) {
+    val exhibits = LocalExhibits.current
+    val shown = remember(exhibits, picture, actions.showOthers) { viewable(exhibits, picture, actions.showOthers) }
+    val onLink = { target: LinkTarget ->
+        // The card about a page of the wiki comes up on the page, behind this picture.
+        if (target is LinkTarget.File) onClose()
+        actions.onLink(target)
     }
+    PictureScreen(shown, shown.pictures.indexOfFirst { it === picture }.coerceAtLeast(0), loader, onLink, onClose)
 }
 
 /** A picture as one line, "Picture: what it shows", that shows the picture in its place when tapped. */
@@ -252,12 +272,12 @@ private fun isSmall(widest: Int?, frame: Int, density: Float) = widest != null &
 
 /**
  * The file's exhibits the viewer may show, with [opened] among them: pictures from other servers only when the reader
- * lets them load, as on the page.
+ * lets them load, as on the page, and never one that the page obscures and nobody asked for.
  */
-private fun viewable(exhibits: Exhibits?, opened: Block.Image, showOthers: Boolean): Exhibits {
+internal fun viewable(exhibits: Exhibits?, opened: Block.Image, showOthers: Boolean): Exhibits {
     val allowed = exhibits?.pictures.orEmpty().filter {
         it === opened ||
-            pictureAddress(it.src)?.let { address -> address.onWiki || showOthers } == true
+            (!it.obscured && pictureAddress(it.src)?.let { address -> address.onWiki || showOthers } == true)
     }
     return if (allowed.any { it === opened }) Exhibits(exhibits?.file, allowed) else Exhibits(exhibits?.file, listOf(opened))
 }
@@ -274,7 +294,7 @@ private fun Modifier.atLeast(proportions: Float) = layout { measurable, constrai
     layout(content.width, content.height) { content.place(0, 0) }
 }
 
-private fun Size.proportions(): Float? = if (isSpecified && width > 0 && height > 0) width / height else null
+internal fun Size.proportions(): Float? = if (isSpecified && width > 0 && height > 0) width / height else null
 
 /**
  * For what is on the page and doesn't come, in the page's own place: a [stamp], another try, and where the app can't do more
@@ -293,7 +313,7 @@ internal fun CannotShow(
 }
 
 @Composable
-private fun Elsewhere(host: String, onShow: () -> Unit, onAlways: () -> Unit) = Message {
+internal fun Elsewhere(host: String, onShow: () -> Unit, onAlways: () -> Unit) = Message {
     Glyph(Glyphs.PICTURE, null, size = 28.dp)
     Text(
         stringResource(R.string.picture_from, host.uppercase()),

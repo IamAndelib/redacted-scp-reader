@@ -100,6 +100,8 @@ private fun Element.readable(): String {
     // What a player says to a browser that can't play it.
     select("video, audio").filter { player(it) != null }.forEach { it.empty() }
     dropFormWords()
+    // A row of pictures without a caption keeps the name of what was never filled in.
+    select(".carousel-caption").filter { it.text().startsWith("{$") }.forEach { it.empty() }
     // A picture splits the words around it, as the page shows them; the parser makes it a block of its own. A user's
     // small picture belongs to their name.
     select("img").filter { img -> img.parents().none { it.hasClass("printuser") } }.forEach { it.before(" ").after(" ") }
@@ -168,6 +170,8 @@ private fun String.words() = split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotE
 private fun Block.children(): List<Block> = when (this) {
     is Block.Quote -> blocks
     is Block.Framed -> blocks
+    is Block.Compare -> listOf(first, second)
+    is Block.PictureRow -> pictures
     is Block.ListBlock -> items.flatten()
     is Block.Collapsible -> blocks
     is Block.Table -> rows.flatten().flatMap { it.blocks }
@@ -181,6 +185,8 @@ internal fun Block.text(): String = when (this) {
     is Block.Heading -> spans.shownText()
     is Block.Paragraph -> spans.shownText()
     is Block.Image -> caption.shownText()
+    is Block.Compare -> caption.shownText()
+    is Block.PictureRow -> caption.shownText()
     is Block.Unsupported -> readHtml(html).body().readable()
     is Block.Collapsible -> "${login?.words().orEmpty()} $showLabel $hideLabel"
     is Block.Code -> text

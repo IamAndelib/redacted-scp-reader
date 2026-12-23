@@ -52,6 +52,10 @@ private fun contents(block: Block): FoldContents = when (block) {
 
     is Block.Image -> FoldContents(block.caption.words(), pictures = 1)
 
+    is Block.Compare -> FoldContents(block.caption.words(), pictures = 2)
+
+    is Block.PictureRow -> FoldContents(block.caption.words(), pictures = block.pictures.size)
+
     is Block.Quote -> foldContents(block.blocks)
 
     is Block.Framed -> foldContents(block.blocks)

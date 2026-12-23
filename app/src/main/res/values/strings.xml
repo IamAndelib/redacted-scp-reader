@@ -240,6 +240,15 @@
     <string name="picture_from">EXTERNAL EXHIBIT · %1$s</string>
     <string name="picture_elsewhere">Held outside the archive.</string>
     <string name="show_picture">Show picture</string>
+    <!-- A picture the page itself hides until a touch. -->
+    <string name="obscured">OBSCURED</string>
+    <string name="reveal">Reveal</string>
+    <!-- Two pictures over each other, with a line between them to move. -->
+    <string name="compare_said">Two pictures, the line between them moves</string>
+    <!-- Pictures that take turns: which one, of how many. -->
+    <string name="picture_of">%1$d OF %2$d</string>
+    <string name="previous_picture">Previous picture</string>
+    <string name="next_picture">Next picture</string>
     <string name="always_show">Always show these</string>
     <string name="redacted">redacted</string>
     <string name="withheld">SEGMENT WITHHELD</string>

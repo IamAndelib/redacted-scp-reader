@@ -24,7 +24,19 @@ sealed interface Block {
         val altText: String? = null,
         /** How wide the wiki shows it, in CSS pixels; null when the page doesn't say. */
         val width: Int? = null,
+        /** The page covers it until a touch, mostly because it is hard to look at. */
+        val obscured: Boolean = false,
     ) : Block
+
+    /** Two pictures laid over each other: the [first] is what the page shows, the [second] what a touch turns it into. */
+    @Serializable
+    @SerialName("compare")
+    data class Compare(val first: Image, val second: Image, val caption: List<Span> = emptyList()) : Block
+
+    /** Pictures the page shows one after another in the same place. */
+    @Serializable
+    @SerialName("row")
+    data class PictureRow(val pictures: List<Image>, val caption: List<Span> = emptyList()) : Block
 
     @Serializable
     @SerialName("quote")

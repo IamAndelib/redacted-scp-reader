@@ -27,7 +27,7 @@ internal fun picture(
     server: String = "scp-wiki.wdfiles.com",
 ) = Block.Image("https://$server/$name", listOf(Span.Text(caption)), credit)
 
-/** Pictures without a network: "wide.jpg" is 2:1, "huge.jpg" 2:1 and wider than any phone, "tall.jpg" 1:2, "small.jpg" 120 by 60 pixels, "slow.jpg" waits for [arrive], "late.jpg" too and then fails like anything else. */
+/** Pictures without a network: "wide.jpg" is 2:1, "other-wide.jpg" too in another color, "huge.jpg" 2:1 and wider than any phone, "tall.jpg" 1:2, "small.jpg" 120 by 60 pixels, "slow.jpg" waits for [arrive], "late.jpg" too and then fails like anything else. */
 internal class MadeUpPictures(context: Context) {
     val asked = mutableListOf<String>()
     val sizes = mutableListOf<Size>()
@@ -42,13 +42,13 @@ internal class MadeUpPictures(context: Context) {
                     if (name in listOf("slow.jpg", "slow-wide.jpg", "late.jpg")) arrive.await()
                     val (width, height) = when (name) {
                         "slow-wide.jpg" -> 900 to 200
-                        "wide.jpg" -> 600 to 300
+                        "wide.jpg", "other-wide.jpg" -> 600 to 300
                         "huge.jpg" -> 3000 to 1500
                         "small.jpg" -> 120 to 60
                         "tall.jpg", "slow.jpg" -> 300 to 600
                         else -> error("Not a picture")
                     }
-                    ImageFetchResult(ColorImage(0xFF557799.toInt(), width, height), false, DataSource.NETWORK)
+                    ImageFetchResult(ColorImage(if (name == "other-wide.jpg") 0xFFAA8855.toInt() else 0xFF557799.toInt(), width, height), false, DataSource.NETWORK)
                 }
             },
             Uri::class,

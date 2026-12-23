@@ -63,6 +63,7 @@ internal fun WikidotParser.framed(frame: Element): List<Block> {
         found.startsWith(RUNS) -> listOf(Block.Live(address))
         found.startsWith(EMPTY) -> asOne(emptyList())
         found.startsWith(READS) -> asOne(another(found.removePrefix(READS)))
+        isCarousel(frame) -> listOf(carousel(frame))
         else -> listOf(video(address) ?: withheld(frame))
     }
 }
