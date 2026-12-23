@@ -26,8 +26,8 @@ import app.redacted.reader.R
 import app.redacted.reader.archive.LocalStacks
 import app.redacted.reader.model.fileName
 import app.redacted.reader.model.pageName
+import app.redacted.reader.model.pageWith
 import app.redacted.reader.model.sourceUrl
-import app.redacted.reader.model.withheldParts
 
 /** A file: its summary in a folder, then its text. [shown] is the screen's own coming and going, [from] where its
  * folder comes from. */
@@ -54,7 +54,7 @@ fun ReaderScreen(
     val stacks by viewModel.stacks.collectAsStateWithLifecycle()
     val original = stringResource(R.string.original_of)
     val copyFrom by viewModel.copyFrom.collectAsStateWithLifecycle()
-    // Not kept when Android closes the app: by then the place in the file is on the record.
+    // Not kept when Android closes the app, nor when the file gets longer: then its place is on the record.
     var fromStart by remember { mutableStateOf(false) }
     var paper by remember { mutableStateOf(Rect.Zero) }
     val grown = animateFloatAsState(if (stage == Stage.READING) 1f else 0f, tween(GROW, easing = Arrive), label = "page")
@@ -68,8 +68,7 @@ fun ReaderScreen(
             }) { paper = it }
         }
         // Without the settings the page would show up in the wrong color first.
-        val known = settings
-        if (reading && known != null) {
+        settings?.takeIf { reading }?.let { known ->
             Box(Modifier.fillMaxSize().growFrom({ paper }, { grown.value })) {
                 ReadingPage(
                     fileName(slug),
@@ -82,10 +81,14 @@ fun ReaderScreen(
                     { url -> onWeb(url, pageName(url), null, emptyList()) },
                     onSite,
                     onOriginal = { hint ->
-                        val parts = (state as? ReaderState.Shown)?.article?.blocks?.let(::withheldParts).orEmpty()
-                        onWeb(sourceUrl(slug), original.format(fileName(slug)), hint, parts)
+                        val page = pageWith(hint, (state as? ReaderState.Shown)?.article?.blocks.orEmpty())
+                        onWeb(sourceUrl(slug, page.part), original.format(fileName(slug)), hint, page.withheld)
                     },
                     onVideo = { video, name -> onFootage(video.site, video.id, name, sourceUrl(slug), original.format(fileName(slug))) },
+                    onRetrieve = {
+                        fromStart = false
+                        viewModel.retrieve()
+                    },
                     fromStart = fromStart,
                     onReached = viewModel::reached,
                 )

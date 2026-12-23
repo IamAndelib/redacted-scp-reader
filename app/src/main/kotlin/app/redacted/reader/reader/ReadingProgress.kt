@@ -3,6 +3,7 @@ package app.redacted.reader.reader
 import app.redacted.reader.data.Progress
 import app.redacted.reader.data.ReadingRecord
 import app.redacted.reader.model.Article
+import app.redacted.reader.model.ArticleFlag
 import app.redacted.reader.model.ArticleText
 import app.redacted.reader.model.ReadingMark
 import app.redacted.reader.model.minutesLeft
@@ -26,6 +27,9 @@ internal class ReadingProgress(private val record: ReadingRecord, private val ba
         val words = ArticleText(article.blocks)
         val left = minutesLeft(article.blocks)
         val sections = outline(article.blocks)
+
+        /** The end of a file with a part missing isn't its end. */
+        val isWhole = ArticleFlag.PARTIAL !in article.flags
     }
 
     private val lock = Mutex()
@@ -67,7 +71,7 @@ internal class ReadingProgress(private val record: ReadingRecord, private val ba
         val mark = withContext(background.dispatcher) { text.words.mark(place.path, place.part, place.folds) }
         val share = mark?.share ?: 0f
         val percent = (share * 100).toInt()
-        endedAt = if (place.isAtEnd) share else endedAt?.takeIf { (it - share) * text.words.length <= LOOK_BACK }
+        endedAt = if (place.isAtEnd && text.isWhole) share else endedAt?.takeIf { (it - share) * text.words.length <= LOOK_BACK }
         if (endedAt != null) {
             record.read(slug, Progress.Finished, null)
         } else if (mark != null) {

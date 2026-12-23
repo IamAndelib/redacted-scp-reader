@@ -31,8 +31,8 @@ fun siteOf(url: String?): String? = try {
     null
 }
 
-/** Where readers find the original page. */
-fun sourceUrl(slug: String): String = "https://scpwiki.com/$slug"
+/** Where readers find the original page, or the one of a later [part]. */
+fun sourceUrl(slug: String, part: Int = 0): String = "https://scpwiki.com/$slug" + if (part > 0) "/offset/$part" else ""
 
 /** What happens when someone taps a link in an article. */
 sealed interface LinkTarget {
@@ -71,6 +71,19 @@ fun linkTarget(href: String): LinkTarget {
         // Android knows web addresses only by a scheme in small letters.
         LinkTarget.Web(scheme + address.toString().drop(address.scheme.length))
     }
+}
+
+/** The part of the file [slug] that a link leads to: 2 for `/scp-0000/offset/2`, 0 for its first page. Null for any other link. */
+fun partLinked(href: String, slug: String): Int? {
+    val address = try {
+        URI("$WIKI/").resolve(URI(href.trim()))
+    } catch (_: URISyntaxException) {
+        return null
+    }
+    val path = address.path.orEmpty().lowercase().split('/').filter { it.isNotEmpty() }
+    val at = path.indexOf("offset")
+    if (address.host?.lowercase() !in WikiHosts || path.firstOrNull() != slug || at < 1) return null
+    return path.getOrNull(at + 1)?.toIntOrNull()?.takeIf { it >= 0 }
 }
 
 /**

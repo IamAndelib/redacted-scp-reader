@@ -2,6 +2,7 @@ package app.redacted.reader.reader
 
 import app.redacted.reader.data.Progress
 import app.redacted.reader.model.Article
+import app.redacted.reader.model.ArticleFlag
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.Span
 import app.redacted.reader.query.FakeRecord
@@ -68,6 +69,15 @@ class ReadingProgressTest {
         // Back to the middle: they read it again.
         reading.reached(at(20))
         assertEquals(listOf(20), resume()?.path)
+    }
+
+    @Test
+    fun `the end of a file with a part missing is not its end`() = runTest {
+        val reading = ReadingProgress(record, Background(), "scp-173")
+        record.open("scp-173", null)
+        reading.resume(article().copy(flags = setOf(ArticleFlag.PARTIAL)))
+        reading.reached(at(61, end = true))
+        assertEquals(listOf(61), resume()?.path)
     }
 
     @Test

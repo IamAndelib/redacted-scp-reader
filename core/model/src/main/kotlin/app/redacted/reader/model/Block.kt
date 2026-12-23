@@ -99,6 +99,11 @@ sealed interface Block {
         val lines: List<LogLine>,
     ) : Block
 
+    /** Where the next part begins of a file that the wiki gives in several, or would if it weren't [missing]. */
+    @Serializable
+    @SerialName("part")
+    data class Part(val number: Int, val of: Int, val missing: Boolean = false) : Block
+
     /** Something the parser can't convert yet. The reader offers the original page instead. */
     @Serializable
     @SerialName("unsupported")

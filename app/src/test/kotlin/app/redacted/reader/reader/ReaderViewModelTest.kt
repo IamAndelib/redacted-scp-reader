@@ -25,6 +25,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -73,6 +74,25 @@ class ReaderViewModelTest {
         ReaderViewModel(source, settings, record, StackSource(lists, record, ShippedFacts()), SavedStateHandle(), Background(main), "scp-6001")
         runCurrent()
         assertEquals(listOf("scp-6001", "lists from 6"), asked)
+    }
+
+    @Test
+    fun `a missing part is asked for while the file stays, whatever the answer`() = runTest(main) {
+        val answer = CompletableDeferred<ArticleResult>()
+        val longer = article.copy(title = "Longer")
+        val answers = ArrayDeque(listOf<suspend () -> ArticleResult>({ ArticleResult.Ready(article) }, { ArticleResult.Offline }, { answer.await() }))
+        val viewModel = ReaderViewModel({ answers.removeFirst()() }, settings, record, stackSource, SavedStateHandle(), Background(main), "scp-173")
+        runCurrent()
+        viewModel.retrieve()
+        assertEquals(ReaderState.Shown(article), viewModel.state.value)
+        val asking = launch { viewModel.retrieve() }
+        runCurrent()
+        assertEquals(ReaderState.Shown(article), viewModel.state.value)
+        assertTrue(asking.isActive)
+        answer.complete(ArticleResult.Ready(longer))
+        runCurrent()
+        assertEquals(ReaderState.Shown(longer), viewModel.state.value)
+        assertFalse(asking.isActive)
     }
 
     @Test

@@ -38,7 +38,12 @@ internal fun readHtml(html: String): Document = Parser.htmlParser().apply { setM
  * What it can't turn into a block of its own becomes [Block.Unsupported], so nothing disappears without a trace. The
  * page's [styles] decide what is hidden and what CSS writes.
  */
-class WikidotParser(credits: List<PictureCredit> = emptyList(), private val styles: Styles = Styles.NONE) {
+class WikidotParser(
+    credits: List<PictureCredit> = emptyList(),
+    private val styles: Styles = Styles.NONE,
+    /** How many footnotes the parts of the file before this page have. */
+    private val notesBefore: Int = 0,
+) {
     private val pictures = PictureIndex(credits)
 
     fun parse(html: String): List<Block> {
@@ -50,7 +55,8 @@ class WikidotParser(credits: List<PictureCredit> = emptyList(), private val styl
         styles.apply(content)
         about.clear()
         warning = null
-        val notes = popUpNotes(content)
+        content.countNotesFrom(notesBefore)
+        val notes = popUpNotes(content, notesBefore)
         val story = findLogs(blocks(content)).withNotes(notes)
         // Notes by the authors (credits, thanks, licenses of pictures) are kept, folded, at the end.
         val label = warning

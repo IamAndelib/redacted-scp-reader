@@ -64,6 +64,19 @@ class ReadingPictures : Screenshots() {
     @Test
     fun largeText() = screenshot("page-200", fontScale = 2f) { Page(page.take(3)) }
 
+    private val parted = listOf(
+        text("The lamp hummed all night."),
+        Block.Part(2, 3),
+        text("Then the glass broke."),
+        Block.Part(3, 3, missing = true),
+    )
+
+    @Test
+    fun parts() = listOf(true, false).forEach { dark -> screenshot("parts-${if (dark) "dark" else "light"}", dark = dark) { Page(parted) } }
+
+    @Test
+    fun partsLargeText() = screenshot("parts-200", fontScale = 2f) { Page(parted) }
+
     @Test
     fun rightToLeft() = screenshot("page-rtl", direction = LayoutDirection.Rtl) { Page(page) }
 

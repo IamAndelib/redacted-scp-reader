@@ -72,6 +72,8 @@ data class BlockActions(
     val onFootnote: (number: Int, words: String) -> Unit = { _, _ -> },
     /** A video's card was tapped: the video, and whose it is ("SCP-506 · YOUTUBE"). */
     val onVideo: (Block.Video, name: String) -> Unit = { _, _ -> },
+    /** Asks the wiki for the part of the file that is missing, and comes back with its answer. */
+    val onRetrieve: suspend () -> Unit = {},
 )
 
 @Composable
@@ -93,6 +95,7 @@ fun BlockView(block: Block, actions: BlockActions, modifier: Modifier = Modifier
         is Block.Log -> LogView(block, actions, modifier)
         is Block.Clipping -> ClippingView(block, actions, modifier)
         is Block.Video -> VideoCard(block, actions, modifier)
+        is Block.Part -> PartLine(block, actions.onRetrieve, modifier)
     }
 }
 

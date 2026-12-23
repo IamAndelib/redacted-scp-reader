@@ -32,6 +32,7 @@ fun ReadingPage(
     onSite: () -> Unit,
     onOriginal: (hint: String?) -> Unit = {},
     onVideo: (Block.Video, name: String) -> Unit = { _, _ -> },
+    onRetrieve: suspend () -> Unit = {},
     /** From its start, even when there is a place to go on at. */
     fromStart: Boolean = false,
     onReached: (ReachedPlace) -> Unit = {},
@@ -71,6 +72,7 @@ fun ReadingPage(
                             sheet,
                             onOriginal = onOriginal,
                             onVideo = onVideo,
+                            onRetrieve = onRetrieve,
                             bars = bars,
                             onBars = { bars = it },
                             resume = if (fromStart) null else now.resume,

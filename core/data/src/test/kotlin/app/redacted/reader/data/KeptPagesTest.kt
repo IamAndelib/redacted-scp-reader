@@ -24,6 +24,16 @@ class KeptPagesTest {
     }
 
     @Test
+    fun `keeps the parts of a file with it`() {
+        // A sign that ends a page here is no sign of the page's.
+        pages.write("scp-2", "scp-2", "first\u0000", listOf("second", "third"))
+        assertEquals("first\uFFFD", pages.read("scp-2")?.html)
+        assertEquals(listOf("second", "third"), pages.read("scp-2")?.parts)
+        pages.write("scp-2", "scp-2", "alone")
+        assertEquals(emptyList<String>(), pages.read("scp-2")?.parts)
+    }
+
+    @Test
     fun `a damaged page counts as none, wherever it was cut`() {
         pages.write("scp-2", "scp-2", "<p>It hums.</p>".repeat(50))
         val file = folder.listFiles()!!.single()

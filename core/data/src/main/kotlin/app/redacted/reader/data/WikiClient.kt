@@ -55,10 +55,12 @@ internal class WikiClient(private val http: OkHttpClient, base: WikiBase, clock:
     private val home = base.url.toHttpUrl()
     private val pause = Pause(clock)
 
-    suspend fun page(slug: String): PageResult {
+    /** The page [slug], or a later [part] of a file that has several. */
+    suspend fun page(slug: String, part: Int = 0): PageResult {
         if (!isSlug(slug)) return PageResult.NotFound
         if (pause.isOn) return PageResult.Failed
         var address = address(slug)
+        if (part > 0) address = address.newBuilder().addPathSegment("offset").addPathSegment("$part").build()
         repeat(MAX_FORWARDS + 1) {
             when (val answer = get(address)) {
                 is Answer.Done -> return answer.result
@@ -115,7 +117,7 @@ internal class WikiClient(private val http: OkHttpClient, base: WikiBase, clock:
         } else if (response.body.source().request(MAX_BYTES + 1)) {
             PageResult.Failed
         } else {
-            PageResult.Page(address.pathSegments.last(), response.body.string())
+            PageResult.Page(address.pathSegments.first(), response.body.string())
         }
 
     /** Only to another page of the wiki: another server would learn who reads what. */

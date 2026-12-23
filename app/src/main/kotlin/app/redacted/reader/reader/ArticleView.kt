@@ -57,6 +57,8 @@ import app.redacted.reader.model.fileNumber
 import app.redacted.reader.model.footnotes
 import app.redacted.reader.model.minutesLeft
 import app.redacted.reader.model.outline
+import app.redacted.reader.model.partLinked
+import app.redacted.reader.model.startOfPart
 import app.redacted.reader.model.wordsBefore
 import kotlinx.coroutines.launch
 
@@ -76,6 +78,7 @@ internal fun ArticleView(
     sheet: SheetTab?,
     onOriginal: (hint: String?) -> Unit = {},
     onVideo: (Block.Video, name: String) -> Unit = { _, _ -> },
+    onRetrieve: suspend () -> Unit = {},
     /** Whether the bars above and below the page show. */
     bars: Boolean = true,
     onBars: (Boolean) -> Unit = {},
@@ -166,13 +169,19 @@ internal fun ArticleView(
             onLink = { target ->
                 when (target) {
                     is LinkTarget.File -> onRefer(target.slug)
-                    is LinkTarget.Web -> onWeb(target.url)
+
+                    // A part of this file is on this page.
+                    is LinkTarget.Web -> partLinked(target.url, article.slug)?.let(article.blocks::startOfPart)
+                        ?.let { jump(Section("", listOf(it))) } ?: onWeb(target.url)
+
                     is LinkTarget.Audio -> sound = target.url
+
                     LinkTarget.None -> Unit
                 }
             },
             onOpenOriginal = onOriginal,
             onVideo = onVideo,
+            onRetrieve = onRetrieve,
             showOthers = settings.otherPictures,
             onShowOthers = { onChange { it.copy(otherPictures = true) } },
             onFootnote = { number, words -> note = number to words },

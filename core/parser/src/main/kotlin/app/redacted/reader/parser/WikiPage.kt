@@ -16,7 +16,10 @@ import java.time.Instant
 /** Turns a whole page of the wiki, as a browser gets it, into an [Article]. */
 class WikiPage {
     /** Null when [html] isn't a complete page. The line with the revision is near the end of every page. */
-    fun article(html: String, slug: String): Article? {
+    fun article(html: String, slug: String): Article? = read(html, slug)?.article
+
+    /** The same, with what a file in parts needs. [notesBefore] is how many footnotes the parts before this page have. */
+    internal fun read(html: String, slug: String, notesBefore: Int = 0): PageReading? {
         val page = readHtml(html)
         val content = page.selectFirst("#page-content") ?: return null
         val information = page.selectFirst("#page-info") ?: return null
@@ -26,9 +29,9 @@ class WikiPage {
         // Before the parser reads the page, which moves parts of it.
         val warnings = contentWarnings(content)
         val title = page.selectFirst("#page-title")?.text().orEmpty().ifEmpty { slug }
-        val led = neighbours(WikidotParser(pictureCredits, stylesOf(page)).parse(content), title)
+        val led = neighbours(WikidotParser(pictureCredits, stylesOf(page), notesBefore).parse(content), title)
         val acs = content.selectFirst(".anom-bar-container")?.let(::classBar) ?: content.selectFirst("div.scale")?.let(::classScale)
-        return Article(
+        val article = Article(
             slug = slug,
             title = title,
             sourceUrl = sourceUrl(slug),
@@ -48,11 +51,10 @@ class WikiPage {
             previous = led.previous,
             next = led.next,
         )
+        return PageReading(article, partsLinked(content, slug), maxOf(notesBefore, content.highestFootnote()))
     }
 
     private fun type(tags: List<String>) = TYPES.entries.find { it.key in tags }?.value ?: ArticleType.OTHER
-
-    private fun rating(page: Document) = page.selectFirst(".rate-points .number")?.text()?.removePrefix("+")?.toIntOrNull()
 
     /** Who the page itself names, in [content]. Empty for many old pages, and for some that leave it out on purpose. */
     internal fun credits(content: Element, citation: Element? = citation(content)): List<Credit> =
@@ -112,6 +114,8 @@ class WikiPage {
         )
     }
 }
+
+private fun rating(page: Document) = page.selectFirst(".rate-points .number")?.text()?.removePrefix("+")?.toIntOrNull()
 
 /** The page's style blocks, from its head and its content, in their order. Imported sheets aren't fetched. */
 internal fun stylesOf(page: Element): Styles = Styles(page.select("style").map { readStyles(it.data()) })

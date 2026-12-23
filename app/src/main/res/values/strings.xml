@@ -66,6 +66,13 @@
         <item quantity="one">%1$d section</item>
         <item quantity="other">%1$d sections</item>
     </plurals>
+    <plurals name="parts">
+        <item quantity="one">%1$d part</item>
+        <item quantity="other">%1$d parts</item>
+    </plurals>
+    <string name="part_missing_fact">Part %1$d not retrieved</string>
+    <string name="part_of">PART %1$d OF %2$d</string>
+    <string name="part_missing">PART %1$d NOT RETRIEVED</string>
     <plurals name="pictures">
         <item quantity="one">%1$d picture</item>
         <item quantity="other">%1$d pictures</item>

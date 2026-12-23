@@ -114,6 +114,15 @@ class ReaderViewModel @AssistedInject constructor(
         }
     }
 
+    /** Asks again for the part that is missing. What is shown stays until there is more of it. */
+    suspend fun retrieve() {
+        if (loading?.isActive == true) return
+        viewModelScope.launch {
+            val state = stateOf(slug, progress)
+            if (state is ReaderState.Shown) current.value = state
+        }.also { loading = it }.join()
+    }
+
     /** The page came to rest at [spot], or is being left: then this still ends what it began. */
     fun reached(spot: ReachedPlace) {
         viewModelScope.launch {

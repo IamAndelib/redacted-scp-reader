@@ -47,7 +47,7 @@ internal object DataModule {
     @Singleton
     fun articles(@ApplicationContext context: Context, facts: ShippedFacts, wiki: Lazy<WikiClient>): ArticleSource {
         val pages = KeptPages({ File(context.noBackupFilesDir, "pages") }, System::currentTimeMillis)
-        return ArticleRepository(facts, pages, System::currentTimeMillis, wiki::get)
+        return ArticleRepository(facts, pages, System::currentTimeMillis, connect = wiki::get)
     }
 
     @Provides

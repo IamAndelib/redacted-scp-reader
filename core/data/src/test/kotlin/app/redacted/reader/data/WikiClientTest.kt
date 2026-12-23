@@ -45,6 +45,13 @@ class WikiClientTest {
     }
 
     @Test
+    fun `gets a part of a file`() = runBlocking {
+        wiki.answer(body = "<p>on</p>")
+        assertEquals(PageResult.Page("scp-2", "<p>on</p>"), client().page("scp-2", part = 3))
+        assertEquals("/scp-2/offset/3", wiki.takeRequest().url.encodedPath)
+    }
+
+    @Test
     fun `follows the wiki to another page`() = runBlocking {
         wiki.answer(301, "", "Location" to wiki.url("/taboo").toString())
         wiki.answer(body = "here")

@@ -50,6 +50,7 @@ import app.redacted.reader.designsystem.paper
 import app.redacted.reader.designsystem.symbol
 import app.redacted.reader.model.Article
 import app.redacted.reader.model.ArticleFlag
+import app.redacted.reader.model.Block
 import app.redacted.reader.model.ClassLabel
 import app.redacted.reader.model.ObjectClass
 import app.redacted.reader.model.fileName
@@ -139,11 +140,14 @@ private fun ContentWarning(article: Article) {
 private fun InThisFile(article: Article) {
     val sections = remember(article) { outline(article.blocks).size }
     val pictures = remember(article) { pictures(article.blocks).size }
-    if (sections > 0 || pictures > 0) {
+    val parts = remember(article) { article.blocks.filterIsInstance<Block.Part>() }
+    if (sections > 0 || pictures > 0 || parts.isNotEmpty()) {
         DashedLine()
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Quiet(stringResource(R.string.in_this_file))
             if (sections > 0) Fact(pluralStringResource(R.plurals.sections, sections, sections))
+            parts.lastOrNull()?.let { Fact(pluralStringResource(R.plurals.parts, it.of, it.of)) }
+            parts.firstOrNull { it.missing }?.let { Fact(stringResource(R.string.part_missing_fact, it.number)) }
             if (pictures > 0) Fact(pluralStringResource(R.plurals.pictures, pictures, pictures))
         }
     }
