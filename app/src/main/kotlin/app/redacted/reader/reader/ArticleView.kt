@@ -106,7 +106,7 @@ internal fun ArticleView(
     // Pages saved before class bars were kept in their place have the bar only as the page's class. A bar the page hides
     // in a fold stays there.
     val bar = remember(article) { article.acs?.takeIf { classBars(article.blocks).isEmpty() } }
-    // What stands above the first block: the class bar's tiles and the name.
+    // What stands above the first block: the class bar and the name.
     val titles = listOf(bar != null, named).count { it }
     val sections = remember(article) { outline(article.blocks) }
     // An open fold's blocks are rows of their own: the list holds rows, the article blocks.

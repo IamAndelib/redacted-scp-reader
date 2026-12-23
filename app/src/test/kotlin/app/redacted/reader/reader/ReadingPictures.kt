@@ -145,7 +145,7 @@ class ReadingPictures : Screenshots() {
     @Composable
     private fun Bar(acs: Acs) = Column {
         Page(listOf(fact("Item #:", "SCP-0000")))
-        Box(Modifier.padding(horizontal = 24.dp)) { ClassTiles(acs, {}) }
+        Box(Modifier.padding(horizontal = 24.dp)) { ClassPanel(acs, {}) }
         Surface(
             Modifier.padding(top = 18.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -161,16 +161,16 @@ class ReadingPictures : Screenshots() {
     }
 
     @Test
-    fun classBarLargeText() = screenshot("class-bar-200", fontScale = 2f) { Box(Modifier.padding(24.dp)) { ClassTiles(bar, {}) } }
+    fun classBarLargeText() = screenshot("class-bar-200", fontScale = 2f) { Box(Modifier.padding(24.dp)) { ClassPanel(bar, {}) } }
 
     @Test
     @Config(qualifiers = "w320dp-h640dp-xhdpi")
-    fun classBarNarrow() = screenshot("class-bar-320") { Box(Modifier.padding(24.dp)) { ClassTiles(bar, {}) } }
+    fun classBarNarrow() = screenshot("class-bar-320") { Box(Modifier.padding(24.dp)) { ClassPanel(bar, {}) } }
 
     @Test
     fun classBarEsoteric() = screenshot("class-bar-esoteric") {
         Box(Modifier.padding(24.dp)) {
-            ClassTiles(Acs(ObjectClass.ESOTERIC, 6, "Ticonderoga", DisruptionClass.AMIDA, RiskClass.CRITICAL), {})
+            ClassPanel(Acs(ObjectClass.ESOTERIC, 6, "Ticonderoga", DisruptionClass.AMIDA, RiskClass.CRITICAL), {})
         }
     }
 

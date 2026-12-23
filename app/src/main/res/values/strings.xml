@@ -102,9 +102,7 @@
     <string name="kind_guide">Guide</string>
     <string name="next_file">NEXT FILE</string>
     <string name="footnote">FOOTNOTE %1$d</string>
-    <string name="class_tile">CLASS</string>
-    <string name="disruption_tile">DISRUPT.</string>
-    <string name="risk_tile">RISK</string>
+    <string name="class_label">CLASS</string>
     <string name="disruption">Disruption</string>
     <string name="risk">Risk</string>
     <string name="level_of">%1$s: %2$s, %3$d of 5</string>

@@ -10,16 +10,16 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +43,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
 import app.redacted.reader.designsystem.FactFont
+import app.redacted.reader.designsystem.Glyph
+import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.designsystem.OnClassColor
 import app.redacted.reader.designsystem.fill
 import app.redacted.reader.designsystem.heat
@@ -51,110 +53,93 @@ import app.redacted.reader.model.Acs
 import app.redacted.reader.model.DisruptionClass
 import app.redacted.reader.model.RiskClass
 
-/** The tiles, and the card that explains them when they are tapped. */
+/** The class bar, and the card that explains it when it is tapped. */
 @Composable
 internal fun ClassBarView(acs: Acs, modifier: Modifier = Modifier) {
     var explained by rememberSaveable { mutableStateOf(false) }
-    ClassTiles(acs, { explained = true }, modifier)
+    ClassPanel(acs, { explained = true }, modifier)
     if (explained) ThreatCard(acs) { explained = false }
 }
 
-/** Disruption or risk as the tiles show it. [step] is null for a scale the page made up. */
-private class ScaleLine(val tile: String, val said: String, val value: String, val step: Int?)
+/** Disruption or risk as the panel shows it. [step] is null for a scale the page made up. */
+private class ScaleLine(val name: String, val said: String, val value: String, val step: Int?)
 
 @Composable
 private fun scaleLines(acs: Acs): List<ScaleLine> {
     @Composable
-    fun line(tile: Int, kind: Int, known: Int?, step: Int?, written: String?): ScaleLine? {
+    fun line(kind: Int, known: Int?, step: Int?, written: String?): ScaleLine? {
         val value = known?.let { stringResource(it) } ?: written ?: return null
         val name = stringResource(kind)
-        return ScaleLine(
-            stringResource(tile),
-            if (step != null) stringResource(R.string.level_of, name, value, step) else stringResource(R.string.scale_named, name, value),
-            value,
-            step,
-        )
+        val said =
+            if (step != null) stringResource(R.string.level_of, name, value, step) else stringResource(R.string.scale_named, name, value)
+        return ScaleLine(name, said, value, step)
     }
     return listOfNotNull(
-        line(
-            R.string.disruption_tile,
-            R.string.disruption,
-            acs.disruption?.title,
-            acs.disruption?.let {
-                it.ordinal + 1
-            },
-            acs.disruptionName,
-        ),
-        line(R.string.risk_tile, R.string.risk, acs.risk?.title, acs.risk?.let { it.ordinal + 1 }, acs.riskName),
+        line(R.string.disruption, acs.disruption?.title, acs.disruption?.let { it.ordinal + 1 }, acs.disruptionName),
+        line(R.string.risk, acs.risk?.title, acs.risk?.let { it.ordinal + 1 }, acs.riskName),
     )
 }
 
-/** The class bar of the page: class, disruption and risk. One button, which explains them. */
+/** The class bar of the page, in one piece: the class on top, disruption and risk under it. One button, which explains them. */
 @Composable
-internal fun ClassTiles(acs: Acs, onExplain: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ClassPanel(acs: Acs, onExplain: () -> Unit, modifier: Modifier = Modifier) {
     val said = said(acs)
     val explain = stringResource(R.string.threat_assessment)
-    val name = className(acs.label)
-    val scales = scaleLines(acs).map { Triple(it.tile, it.value, it.step) }
-    val classTile = @Composable { tile: Modifier ->
-        Row(tile.background(acs.containment.fill, Tile).padding(TilePadding), Arrangement.spacedBy(SymbolGap), Alignment.CenterVertically) {
-            Icon(painterResource(acs.containment.symbol), null, Modifier.size(SymbolSize), OnClassColor)
-            Named(stringResource(R.string.class_tile), name, OnClassColor)
+    val scales = scaleLines(acs)
+    Column(
+        modifier.fillMaxWidth().clip(PanelShape).background(MaterialTheme.colorScheme.surfaceContainer)
+            .clickable(role = Role.Button, onClickLabel = explain, onClick = onExplain)
+            .clearAndSetSemantics { contentDescription = "$said. $explain" },
+    ) {
+        Row(
+            Modifier.fillMaxWidth().background(acs.containment.fill).padding(PanelPadding),
+            Arrangement.spacedBy(12.dp),
+            Alignment.CenterVertically,
+        ) {
+            Icon(painterResource(acs.containment.symbol), null, Modifier.size(26.dp), OnClassColor)
+            Named(stringResource(R.string.class_label), className(acs.label), OnClassColor, Modifier.weight(1f))
+            Glyph(Glyphs.NEXT, null, size = 18.dp, color = OnClassColor)
+        }
+        if (scales.isNotEmpty()) Scales(scales)
+    }
+}
+
+/** Beside each other with a line between, or one under the other where a word would have to break. */
+@Composable
+private fun Scales(scales: List<ScaleLine>) = BoxWithConstraints {
+    val measurer = rememberTextMeasurer()
+    val widest = scales.maxOf { scale ->
+        listOf(scale.name.uppercase() to LabelStyle, scale.value to ValueStyle).maxOf { (text, style) ->
+            text.split(' ').maxOf { measurer.measure(it, style, softWrap = false).size.width }
         }
     }
-    val scaleTiles = @Composable { tile: Modifier -> scales.forEach { (label, value, step) -> Scale(label, value, step, tile) } }
-    val button = modifier.fillMaxWidth().heightIn(
-        min = 48.dp,
-    ).clip(Tile).clickable(role = Role.Button, onClickLabel = explain, onClick = onExplain)
-        .clearAndSetSemantics { contentDescription = "$said. $explain" }
-    BoxWithConstraints(button) {
-        // Each tile needs room for its longest word: no word is broken.
-        val measurer = rememberTextMeasurer()
-        val density = LocalDensity.current
-        fun widest(vararg words: Pair<String, TextStyle>) = with(density) {
-            words.maxOf { (text, style) -> text.split(' ').maxOf { measurer.measure(it, style, softWrap = false).size.width } }.toDp()
+    val needs = with(LocalDensity.current) { widest.toDp() } + PanelPadding * 2
+    if (needs <= maxWidth / scales.size) {
+        Row(Modifier.height(IntrinsicSize.Min)) {
+            scales.forEachIndexed { index, scale ->
+                if (index > 0) VerticalDivider()
+                Scale(scale, Modifier.weight(1f))
+            }
         }
-        val classNeeds =
-            TilePadding * 2 + SymbolSize + SymbolGap + widest(stringResource(R.string.class_tile) to LabelStyle, name to ValueStyle)
-        val scaleNeeds =
-            scales.maxOfOrNull { (label, value) -> TilePadding * 2 + maxOf(MeterWidth, widest(label to LabelStyle, value to ValueStyle)) }
-                ?: 0.dp
-        val share = (maxWidth - TileGap * scales.size) / (scales.size + 1)
-        val pairShare = (maxWidth - TileGap * (scales.size - 1).coerceAtLeast(0)) / scales.size.coerceAtLeast(1)
-        when {
-            classNeeds <= share && scaleNeeds <= share -> Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(TileGap)) {
-                classTile(Modifier.weight(1f).fillMaxHeight())
-                scaleTiles(Modifier.weight(1f).fillMaxHeight())
-            }
-
-            scaleNeeds <= pairShare -> Column(verticalArrangement = Arrangement.spacedBy(TileGap)) {
-                classTile(Modifier.fillMaxWidth())
-                if (scales.isNotEmpty()) {
-                    Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(TileGap)) {
-                        scaleTiles(Modifier.weight(1f).fillMaxHeight())
-                    }
-                }
-            }
-
-            else -> Column(verticalArrangement = Arrangement.spacedBy(TileGap)) {
-                classTile(Modifier.fillMaxWidth())
-                scaleTiles(Modifier.fillMaxWidth())
+    } else {
+        Column {
+            scales.forEachIndexed { index, scale ->
+                if (index > 0) HorizontalDivider()
+                Scale(scale, Modifier.fillMaxWidth())
             }
         }
     }
 }
 
 @Composable
-private fun Scale(name: String, value: String, step: Int?, modifier: Modifier) {
-    Column(modifier.background(MaterialTheme.colorScheme.surfaceContainer, Tile).padding(TilePadding), Arrangement.spacedBy(6.dp)) {
-        Named(name, value, MaterialTheme.colorScheme.onSurface)
-        // A scale of the page's own has no steps to fill.
-        if (step != null) Meter(step, MaterialTheme.colorScheme.onSurface)
-    }
+private fun Scale(scale: ScaleLine, modifier: Modifier) = Column(modifier.padding(PanelPadding), Arrangement.spacedBy(6.dp)) {
+    Named(scale.name.uppercase(), scale.value, MaterialTheme.colorScheme.onSurface)
+    // A scale of the page's own has no steps to fill.
+    if (scale.step != null) Meter(scale.step, MaterialTheme.colorScheme.onSurface)
 }
 
 @Composable
-private fun Named(name: String, value: String, color: Color) = Column {
+private fun Named(name: String, value: String, color: Color, modifier: Modifier = Modifier) = Column(modifier) {
     Text(name, color = color.copy(alpha = 0.8f), style = LabelStyle)
     Text(value, color = color, style = ValueStyle)
 }
@@ -181,20 +166,16 @@ internal fun Meter(step: Int, ink: Color, modifier: Modifier = Modifier, square:
     }
 }
 
-/** What a screen reader says for the tiles. */
+/** What a screen reader says for the panel. */
 @Composable
 private fun said(acs: Acs) = (
-    listOf("${stringResource(R.string.class_tile).lowercase().replaceFirstChar { it.uppercase() }}: ${className(acs.label)}") +
+    listOf("${stringResource(R.string.class_label).lowercase().replaceFirstChar { it.uppercase() }}: ${className(acs.label)}") +
         scaleLines(acs).map { it.said }
 
     ).joinToString(". ")
 
-private val Tile = RoundedCornerShape(6.dp)
-private val TilePadding = 12.dp
-private val TileGap = 6.dp
-private val SymbolSize = 26.dp
-private val SymbolGap = 10.dp
-private val MeterWidth = 58.dp
+private val PanelShape = RoundedCornerShape(8.dp)
+private val PanelPadding = 14.dp
 private val LabelStyle = TextStyle(fontFamily = FactFont, fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.8.sp)
 private val ValueStyle = TextStyle(fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold)
 

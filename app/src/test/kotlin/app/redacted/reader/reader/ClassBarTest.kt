@@ -2,11 +2,14 @@ package app.redacted.reader.reader
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isHeading
@@ -28,6 +31,7 @@ import app.redacted.reader.model.DisruptionClass
 import app.redacted.reader.model.ObjectClass
 import app.redacted.reader.model.ReaderSettings
 import app.redacted.reader.model.RiskClass
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -41,7 +45,7 @@ class ClassBarTest : ScreenTest() {
     @Test
     fun `the page starts with the class, disruption and risk`() {
         read(Lamp.copy(acs = acs))
-        // The words drawn on the tiles are in the screen pictures; a screen reader hears them written out.
+        // The words drawn on the panel are in the screen pictures; a screen reader hears them written out.
         screen.onNode(
             hasClickAction() and hasContentDescription("Class: Euclid. Disruption: Vlam, 2 of 5. Risk: Caution, 2 of 5. Threat assessment"),
         )
@@ -64,6 +68,16 @@ class ClassBarTest : ScreenTest() {
     }
 
     @Test
+    fun `it is one piece, without the page showing between its parts`() {
+        screen.setContent { RedactedTheme { Surface { Box(Modifier.width(360.dp)) { ClassBarView(acs) } } } }
+        val bar = screen.onNode(hasContentDescription("Class:", substring = true)).captureToImage().asAndroidBitmap()
+        val page = bar.getPixel(0, 0)
+        val corner = with(screen.density) { 10.dp.roundToPx() }
+        val seen = (corner until bar.height - corner).sumOf { y -> (0 until bar.width).count { x -> bar.getPixel(x, y) == page } }
+        assertEquals("pixels of the page inside the bar", 0, seen)
+    }
+
+    @Test
     fun `an esoteric class shows the name its page gives it`() {
         read(
             Lamp.copy(
@@ -75,7 +89,7 @@ class ClassBarTest : ScreenTest() {
     }
 
     @Test
-    fun `a page without the bar has no tiles`() {
+    fun `a page without the bar has no class bar`() {
         read(Lamp)
         screen.onNode(hasContentDescription("Class:", substring = true)).assertDoesNotExist()
     }
