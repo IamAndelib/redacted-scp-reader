@@ -30,6 +30,8 @@ internal val Block.inside: List<Block>
     get() = when (this) {
         is Block.Quote -> blocks
 
+        is Block.Notice -> blocks
+
         is Block.Framed -> blocks
 
         is Block.Compare -> listOf(first, second)

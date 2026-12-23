@@ -86,6 +86,7 @@ fun BlockView(block: Block, actions: BlockActions, modifier: Modifier = Modifier
         is Block.Heading -> SectionName(block.spans, actions, modifier)
         is Block.Paragraph -> Paragraph(block, actions, modifier)
         is Block.Quote -> Quote(block, actions, modifier)
+        is Block.Notice -> NoticeCard(block, actions, modifier)
         is Block.ListBlock -> BulletList(block, actions, modifier)
         is Block.Collapsible -> Fold(block, actions, modifier)
         is Block.Image -> Picture(block, actions, modifier)

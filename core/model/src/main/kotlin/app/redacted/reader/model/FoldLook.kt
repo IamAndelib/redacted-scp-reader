@@ -58,6 +58,8 @@ private fun contents(block: Block): FoldContents = when (block) {
 
     is Block.Quote -> foldContents(block.blocks)
 
+    is Block.Notice -> foldContents(listOf(Block.Heading(1, block.title)) + block.blocks)
+
     is Block.Framed -> foldContents(block.blocks)
 
     is Block.ListBlock -> foldContents(block.items.flatten())

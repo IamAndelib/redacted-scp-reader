@@ -14,6 +14,8 @@ fun Block.plainText(): String = when (this) {
 
     is Block.Quote -> blocks.plainText()
 
+    is Block.Notice -> "${title.plainText()} ${blocks.plainText()}"
+
     is Block.Framed -> blocks.plainText()
 
     is Block.ListBlock -> items.flatten().plainText()

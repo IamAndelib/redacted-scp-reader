@@ -28,6 +28,8 @@ private fun sections(blocks: List<Block>, above: List<Int>): List<Section> = blo
     when (block) {
         is Block.Heading -> section(block.spans.plainText().trim())
 
+        is Block.Notice -> section(block.title.plainText().trim())
+
         is Block.Paragraph -> section(block.named()?.name)
 
         is Block.Collapsible -> section(knownName(block.showLabel.replace(FoldMarks, ""))) + sections(block.blocks, path)

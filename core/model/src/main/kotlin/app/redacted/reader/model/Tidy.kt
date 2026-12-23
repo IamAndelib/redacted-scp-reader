@@ -13,6 +13,7 @@ private fun List<Block>.tidy(): List<Block> {
             is Block.Paragraph -> block.takeUnless { it.spans.all(Span::isBlank) }
             is Block.Collapsible -> block.copy(blocks = block.blocks.tidy().dropWhile { it == Block.Divider })
             is Block.Quote -> block.copy(blocks = block.blocks.tidy())
+            is Block.Notice -> block.copy(blocks = block.blocks.tidy())
             is Block.Framed -> block.copy(blocks = block.blocks.tidied())
             is Block.Tabs -> block.copy(tabs = block.tabs.map { it.copy(blocks = it.blocks.tidy()) })
             is Block.Footnotes -> block.copy(notes = block.notes.map { it.copy(more = it.more.tidy()) })

@@ -281,6 +281,14 @@ class ReadingPictures : Screenshots() {
         }
     }
 
+    /** An order that the page sets apart. */
+    @Test
+    fun notices() = listOf(Triple("notice-dark", true, 1f), Triple("notice-light", false, 1f), Triple("notice-200", true, 2f)).forEach { (name, dark, scale) ->
+        val lines = listOf(listOf(Span.Bold(words("THE LAMP IS OUT"))), words("Whoever reads on has already been counted."), listOf(Span.Bold(words("0000"))))
+        val notice = Block.Notice(words("By order of the shed council"), lines.map(Block::Paragraph))
+        screenshot(name, dark = dark, fontScale = scale) { Page(listOf(text("The room stays shut."), notice, text("One guard reported a smell of rain."))) }
+    }
+
     /** Words that others take the place of, before and after a tap. */
     @Test
     fun swaps() = listOf(Triple("swaps-dark", true, 1f), Triple("swaps-light", false, 1f), Triple("swaps-200", true, 2f)).forEach { (name, dark, scale) ->

@@ -62,6 +62,11 @@ sealed interface Block {
         val passcode: Passcode? = null,
     ) : Block
 
+    /** An order or a warning that the page sets apart under a large [title]. */
+    @Serializable
+    @SerialName("notice")
+    data class Notice(val title: List<Span>, val blocks: List<Block>) : Block
+
     /** An Anomaly Classification System bar, or an older class header, where the page has it. */
     @Serializable
     @SerialName("class-bar")

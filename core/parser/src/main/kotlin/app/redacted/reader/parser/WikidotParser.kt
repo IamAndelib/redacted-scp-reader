@@ -232,6 +232,8 @@ class WikidotParser(
 
         element.hasClass("carousel-container") -> carouselBox(element)
 
+        element.hasClass("orderwrapper") -> notice(element)?.let(::listOf) ?: generalBox(element)
+
         element.hasClass("pass-wrapper") -> locked(element)?.let(::listOf) ?: generalBox(element)
 
         element.hasClass("blockquote") -> listOf(Block.Quote(blocks(element)))

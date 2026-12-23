@@ -171,6 +171,7 @@ private fun String.words() = split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotE
 
 private fun Block.children(): List<Block> = when (this) {
     is Block.Quote -> blocks
+    is Block.Notice -> blocks
     is Block.Framed -> blocks
     is Block.Compare -> listOf(first, second)
     is Block.PictureRow -> pictures
@@ -185,6 +186,7 @@ private fun Block.children(): List<Block> = when (this) {
 
 internal fun Block.text(): String = when (this) {
     is Block.Heading -> spans.shownText()
+    is Block.Notice -> title.shownText()
     is Block.Paragraph -> spans.shownText()
     is Block.Image -> caption.shownText()
     is Block.Compare -> caption.shownText()

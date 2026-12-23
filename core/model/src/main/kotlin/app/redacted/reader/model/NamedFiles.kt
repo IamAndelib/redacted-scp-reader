@@ -11,6 +11,7 @@ fun namedFiles(article: Article): List<String> = links(article.blocks)
 private fun links(blocks: List<Block>): Sequence<String> = blocks.asSequence().flatMap { block ->
     when (block) {
         is Block.Heading -> links(block.spans)
+        is Block.Notice -> links(block.title) + links(block.blocks)
         is Block.Paragraph -> if (block.isPreviousAndNext()) emptySequence() else links(block.spans)
         is Block.Image -> links(block.caption)
         is Block.Compare -> links(block.caption)
