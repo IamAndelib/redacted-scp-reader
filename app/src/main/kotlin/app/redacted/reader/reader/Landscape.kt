@@ -12,6 +12,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
@@ -31,7 +35,7 @@ private const val TABLET_DP = 600
  * already, and Android 16 ignores the request there.
  */
 @Composable
-internal fun Landscape(sideways: Boolean = true) {
+internal fun Landscape(sideways: Boolean) {
     val activity = LocalActivity.current ?: return
     val phone = turnsHere()
     DisposableEffect(activity, phone) {
@@ -47,12 +51,27 @@ internal fun Landscape(sideways: Boolean = true) {
     LaunchedEffect(activity, phone, sideways) { if (phone) holds[activity]?.ask(sideways) }
 }
 
+/** How a page over the screen lies: [sideways] or upright, and [turn] to set it the other way. */
+internal class WayUp(val sideways: Boolean, val turn: () -> Unit)
+
+/**
+ * The way up of a full table or a video: it opens the way the phone is held and follows it, until the reader turns it
+ * with its [TurnMark]; from then on it lies as chosen, also with auto-rotate off, until it closes.
+ */
+@Composable
+internal fun rememberWayUp(): WayUp {
+    var chosen by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    val sideways = chosen ?: (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE)
+    chosen?.let { Landscape(it) }
+    return WayUp(sideways) { chosen = !sideways }
+}
+
 /** Whether [Landscape] turns the screen here: on a phone, not on a tablet. */
 @Composable
 @ReadOnlyComposable
 internal fun turnsHere(): Boolean = LocalConfiguration.current.smallestScreenWidthDp < TABLET_DP
 
-/** The mark that turns a screen held by [Landscape] upright, or back to lying [sideways]; shown on a phone only. */
+/** The mark that turns a page upright, or to lying [sideways]; shown on a phone only. */
 @Composable
 internal fun TurnMark(sideways: Boolean, onTurn: () -> Unit, color: Color = Color.Unspecified) {
     if (!turnsHere()) return

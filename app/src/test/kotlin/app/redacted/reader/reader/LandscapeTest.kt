@@ -21,8 +21,8 @@ class LandscapeTest : ScreenTest() {
     private var second by mutableStateOf(false)
 
     private fun show() = screen.setContent {
-        if (first) Landscape()
-        if (second) Landscape()
+        if (first) Landscape(sideways = true)
+        if (second) Landscape(sideways = true)
     }
 
     private fun set(a: Boolean, b: Boolean) {

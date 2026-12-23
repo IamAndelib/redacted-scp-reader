@@ -1,6 +1,5 @@
 package app.redacted.reader.reader
 
-import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -48,7 +47,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -208,10 +206,7 @@ private fun tableSize(grid: Grid) = stringResource(
  */
 @Composable
 private fun TableScreen(table: Block.Table, grid: Grid, actions: BlockActions, onClose: () -> Unit) {
-    // What the reader chose with the mark; until then the screen follows the phone.
-    var chosen by rememberSaveable { mutableStateOf<Boolean?>(null) }
-    val sideways = chosen ?: (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE)
-    chosen?.let { Landscape(it) }
+    val wayUp = rememberWayUp()
     PageDialog(onClose, MaterialTheme.colorScheme.surface) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.safeDrawingPadding()) {
@@ -222,7 +217,7 @@ private fun TableScreen(table: Block.Table, grid: Grid, actions: BlockActions, o
                 ) {
                     IconButton(onClose) { Glyph(Glyphs.CLOSE, stringResource(R.string.close)) }
                     Text(tableSize(grid), Modifier.weight(1f).testTag("table-title"), fontWeight = FontWeight.SemiBold)
-                    TurnMark(sideways, { chosen = !sideways })
+                    TurnMark(wayUp.sideways, wayUp.turn)
                 }
                 CompositionLocalProvider(LocalInTable provides true) {
                     TableView(table, actions, Modifier.padding(horizontal = 12.dp).weight(1f, fill = false), pan = true)

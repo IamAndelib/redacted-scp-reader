@@ -46,7 +46,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,10 +80,10 @@ import app.redacted.reader.designsystem.ViewerWords
 import app.redacted.reader.designsystem.onViewerAccent
 import app.redacted.reader.designsystem.viewerAccent
 import app.redacted.reader.reader.Declassifying
-import app.redacted.reader.reader.Landscape
 import app.redacted.reader.reader.LocalBarIcons
 import app.redacted.reader.reader.TextAction
 import app.redacted.reader.reader.TurnMark
+import app.redacted.reader.reader.rememberWayUp
 import kotlinx.coroutines.delay
 
 /** How often the deck looks whether its controls should fade. */
@@ -97,8 +96,8 @@ private const val TICK_MS = 250L
  * says so beside the time code; Back, the side swipe or ✕ closes the room. At the end: END OF RECORDING; a lost feed:
  * FEED LOST, and the wiki's page in the app ([onOriginal]) when the feed may not play in apps. A feed with a [still]
  * shows it while linking, with a blinking LINKING and a running line, until the first frame; one without shows the
- * loader; [grow] lets the stage grow from the card it was opened from. On a phone the window turns to landscape while
- * the room is open.
+ * loader; [grow] lets the stage grow from the card it was opened from. It opens the way the phone is held; the turn mark
+ * lays it sideways or upright.
  */
 @Composable
 internal fun ViewingRoom(
@@ -113,8 +112,7 @@ internal fun ViewingRoom(
     clock: () -> Long = { SystemClock.uptimeMillis() },
 ) {
     LocalBarIcons.current.Follow(light = false)
-    var sideways by rememberSaveable { mutableStateOf(true) }
-    Landscape(sideways)
+    val wayUp = rememberWayUp()
     var now by remember { mutableLongStateOf(clock()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -206,8 +204,8 @@ internal fun ViewingRoom(
                 // Hidden, the bar is out of TalkBack's reach too.
                 Box(if (barShown) Modifier else Modifier.clearAndSetSemantics {}) {
                     RoomBar(kind, name, onClose) {
-                        TurnMark(sideways, {
-                            sideways = !sideways
+                        TurnMark(wayUp.sideways, {
+                            wayUp.turn()
                             touch()
                         }, color = ViewerInk)
                     }

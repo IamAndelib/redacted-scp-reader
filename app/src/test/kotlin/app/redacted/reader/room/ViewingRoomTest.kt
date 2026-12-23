@@ -164,15 +164,32 @@ class ViewingRoomTest : ScreenTest() {
     }
 
     @Test
-    fun `the turn mark sets the room upright and sideways again, on a phone`() {
-        room()
+    fun `the room opens the way the phone is held, and only its mark turns it, until it is closed`() {
+        var there by mutableStateOf(true)
+        deck.ready(60_000)
+        screen.setContent { RedactedTheme { if (there) ViewingRoom("EXTERNAL FEED", "SCP-0000", deck, { Box(it) }, {}, {}) } }
+        screen.waitForIdle()
+        // Nothing is asked for: the screen stays as it is, and follows the phone.
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, screen.activity.requestedOrientation)
+        screen.onNodeWithContentDescription("Turn sideways").performClick()
+        screen.mainClock.advanceTimeBy(600)
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, screen.activity.requestedOrientation)
         screen.onNodeWithContentDescription("Turn upright").performClick()
         screen.mainClock.advanceTimeBy(600)
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, screen.activity.requestedOrientation)
-        screen.onNodeWithContentDescription("Turn sideways").performClick()
+        screen.runOnUiThread { there = false }
+        screen.waitForIdle()
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, screen.activity.requestedOrientation)
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h360dp-land")
+    fun `opened with the phone held sideways, the room stays so, and its mark sets it upright`() {
+        room()
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, screen.activity.requestedOrientation)
+        screen.onNodeWithContentDescription("Turn upright").performClick()
         screen.mainClock.advanceTimeBy(600)
-        assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, screen.activity.requestedOrientation)
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, screen.activity.requestedOrientation)
     }
 
     @Test
@@ -292,17 +309,6 @@ class ViewingRoomTest : ScreenTest() {
         screen.onNodeWithTag("still").assertDoesNotExist()
         screen.onNodeWithText("LINKING").assertDoesNotExist()
         screen.onNodeWithTag("running-line").assertDoesNotExist()
-    }
-
-    @Test
-    fun `the room turns the window to landscape on a phone while it is open, and back when it closes`() {
-        var there by mutableStateOf(true)
-        screen.setContent { RedactedTheme { if (there) ViewingRoom("EXTERNAL FEED", "SCP-0000", deck, { Box(it) }, {}, {}) } }
-        screen.waitForIdle()
-        assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, screen.activity.requestedOrientation)
-        screen.runOnUiThread { there = false }
-        screen.waitForIdle()
-        assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, screen.activity.requestedOrientation)
     }
 
     @Test
