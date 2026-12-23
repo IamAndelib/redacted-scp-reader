@@ -99,7 +99,7 @@ internal fun AudioBar(url: String, onClose: () -> Unit, modifier: Modifier = Mod
             Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Glyph(Glyphs.SOUND, null, size = 14.dp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(fileOf(url), fontFamily = FactFont, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(soundName(url), fontFamily = FactFont, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (failed) {
                     Stamp(stringResource(R.string.cannot_play), MaterialTheme.colorScheme.error, small = true)
@@ -114,4 +114,5 @@ internal fun AudioBar(url: String, onClose: () -> Unit, modifier: Modifier = Mod
     }
 }
 
-private fun fileOf(url: String) = url.toUri().lastPathSegment ?: url
+/** The name of the sound's file. */
+internal fun soundName(url: String) = url.toUri().lastPathSegment ?: url

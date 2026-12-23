@@ -253,6 +253,7 @@
     <string name="plain">Plain</string>
     <string name="play">Play</string>
     <string name="pause">Pause</string>
+    <string name="sound">AUDIO RECORDING</string>
     <string name="cannot_play">RECORDING NOT RECOVERED</string>
     <string name="video_on">EXTERNAL FEED · %1$s</string>
     <!-- The viewing room. -->

@@ -95,6 +95,7 @@ fun BlockView(block: Block, actions: BlockActions, modifier: Modifier = Modifier
         is Block.Log -> LogView(block, actions, modifier)
         is Block.Clipping -> ClippingView(block, actions, modifier)
         is Block.Video -> VideoCard(block, actions, modifier)
+        is Block.Sound -> SoundCard(block, actions, modifier)
         is Block.Part -> PartLine(block, actions.onRetrieve, modifier)
     }
 }

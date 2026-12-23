@@ -77,6 +77,11 @@ sealed interface Block {
         }
     }
 
+    /** A sound the page plays in a player of its own. */
+    @Serializable
+    @SerialName("sound")
+    data class Sound(val url: String) : Block
+
     /** A newspaper cutting: the paper's name, a line under it, the dateline between rules, headlines, and its story. */
     @Serializable
     @SerialName("clipping")

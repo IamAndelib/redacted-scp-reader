@@ -70,6 +70,13 @@ internal class WikiClient(private val http: OkHttpClient, base: WikiBase, clock:
         return PageResult.Failed
     }
 
+    /** The author's own page in the frame at [address], such as `/scp-0000/html/…`, or null. */
+    suspend fun frame(address: String): String? {
+        if (pause.isOn) return null
+        val full = home.resolve(address)?.takeIf { it.host == home.host && it.port == home.port } ?: return null
+        return ((get(full) as? Answer.Done)?.result as? PageResult.Page)?.html
+    }
+
     private fun address(slug: String) = home.newBuilder().addPathSegment(slug).build()
 
     private sealed interface Answer {

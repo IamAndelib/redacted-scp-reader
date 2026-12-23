@@ -72,6 +72,7 @@ internal class ArticleRepository(
     private val opening = Mutex()
     private val refreshing = Mutex()
     private val recent = Recent()
+    private val sounds = FramedSounds()
 
     override suspend fun open(slug: String): ArticleResult =
         onPhone(slug) ?: begin(slug).run { file?.let { completed(slug, it) } ?: problem }
@@ -98,10 +99,12 @@ internal class ArticleRepository(
         val kept = withContext(Dispatchers.IO) { pages.read(slug)?.also { pages.markRevised(it.slug, false) } } ?: return null
         // A time in the future is from a clock that was wrong.
         if (clock() - kept.time in 0 until FRESH) return null
+        val before = listOf(kept.html) + kept.parts
+        before.forEach(sounds::learn)
         val page = ask(slug) as? PageResult.Page ?: return kept.time
         val new = read(page.slug, listOf(page.html)) ?: return kept.time
         new.bringParts { ask(new.slug, it) }
-        val old = read(kept.slug, listOf(kept.html) + kept.parts)
+        val old = read(kept.slug, before.map(sounds::fill))
         // A newer text with a part missing is worth less than an older one that is whole.
         if (new.next != null && old != null && old.next == null) return kept.time
         // Also when the reader leaves the file now: a text that is newer always says so.
@@ -125,7 +128,13 @@ internal class ArticleRepository(
     private suspend fun kept(slug: String): PagedFile? =
         withContext(Dispatchers.IO) { pages.read(slug) }?.let { read(it.slug, listOf(it.html) + it.parts) }
 
-    private suspend fun ask(slug: String, part: Int = 0) = withContext(Dispatchers.IO) { wiki }.page(slug, part)
+    private suspend fun ask(slug: String, part: Int = 0): PageResult {
+        val wiki = withContext(Dispatchers.IO) { wiki }
+        return when (val page = wiki.page(slug, part)) {
+            is PageResult.Page -> page.copy(html = sounds.bring(page.html, wiki))
+            else -> page
+        }
+    }
 
     private suspend fun keep(asked: String, file: PagedFile): Boolean =
         withContext(Dispatchers.IO) { pages.write(asked, file.slug, file.pages.first(), file.pages.drop(1)) }

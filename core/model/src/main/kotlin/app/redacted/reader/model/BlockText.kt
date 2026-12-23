@@ -14,7 +14,7 @@ fun Block.plainText(): String = when (this) {
     is Block.Footnotes -> notes.joinToString("\n") { it.spans.plainText() }
     is Block.Log -> words()
     is Block.Clipping -> headText() + "\n" + body.plainText()
-    Block.Divider, is Block.Unsupported, is Block.ClassBar, is Block.Video, is Block.Part -> ""
+    Block.Divider, is Block.Unsupported, is Block.ClassBar, is Block.Video, is Block.Sound, is Block.Part -> ""
 }
 
 @JvmName("plainTextOfBlocks")

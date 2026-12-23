@@ -149,7 +149,7 @@ class WikidotParser(
         // Never visible on the wiki either.
         "script", "style" -> emptyList()
 
-        "iframe" -> listOf(video(element.attr("src")) ?: withheld(element))
+        "iframe" -> listOf(framed(element))
 
         in GENERAL_BOXES -> generalBox(element)
 

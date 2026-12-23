@@ -17,7 +17,7 @@ fun isWikiServer(host: String?): Boolean {
 }
 
 /**
- * What the script for the original page is given: the part's start [hint] (its words, or its picture's file name), the
+ * What the script for the original page is given: the part's start [hint] (its words, its picture's file name, or its frame's address), the
  * [label] and [color] that mark it, whether it is shown [alone] (Fragment) or in the whole page (Source), and the [ground]
  * of the room it is shown alone in.
  */
@@ -52,6 +52,7 @@ function (hint, label, color, alone, ground) {
     var e = all[i];
     var picture = e.tagName === 'IMG' && (e.getAttribute('src') || '').split('?')[0].split('/').pop() === hint;
     if (picture) { found = e.parentElement || e; break; }
+    if (e.tagName === 'IFRAME' && e.getAttribute('src') === hint) { found = e; break; }
     if (words(e).indexOf(hint) === 0 && (found === null || found.contains(e))) found = e;
   }
   if (found === null) return false;

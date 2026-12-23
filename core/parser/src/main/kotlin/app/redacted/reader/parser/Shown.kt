@@ -7,14 +7,14 @@ import app.redacted.reader.parser.css.PLACED
 import app.redacted.reader.parser.css.REVEALED
 import org.jsoup.nodes.Element
 
-/** A part the reader can't draw, with a hint to find it in the original: its first words, or else its picture. */
+/** A part the reader can't draw, with a hint to find it in the original: its first words, else its picture, else its address. */
 internal fun withheld(element: Element): Block.Unsupported {
     val words = element.shownText().replace(Regex("\\s+"), " ").trim()
     val picture = (element.selectFirst("img[src]") ?: element.takeIf { it.normalName() == "img" })?.fileName()?.ifBlank { null }
     val hint = when {
         words.length >= FEW_WORDS -> words.take(HINT).trimEnd()
         picture != null -> picture
-        else -> words.ifBlank { null }
+        else -> words.ifBlank { null } ?: element.attr("src").ifBlank { null }
     }
     return Block.Unsupported(handedOn(element), hint)
 }

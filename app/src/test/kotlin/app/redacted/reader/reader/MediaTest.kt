@@ -90,6 +90,13 @@ class MediaTest : ScreenTest() {
     }
 
     @Test
+    fun `a sound the page has a player for plays in the page`() {
+        page(Block.Sound("https://scp-wiki.wdfiles.com/local--files/scp-0000/hum.mp3"))
+        screen.onNodeWithText("AUDIO RECORDING").performClick()
+        screen.onNodeWithContentDescription("Close").assertIsDisplayed()
+    }
+
+    @Test
     fun `a sound from elsewhere plays at once, without asking`() {
         page(sound("https://sounds.example.org/hum.mp3"))
         screen.onNodeWithText("Hear", substring = true).performFirstLinkClick()
