@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -229,8 +228,8 @@ private fun Loaded(picture: Block.Image, address: PictureAddress, actions: Block
             if (loading) Declassifying(Modifier.matchParentSize())
             // Says the picture opens larger; the tap is the picture's own.
             if (!loading) {
-                PictureMark(Glyphs.EXPAND, null, Modifier.align(Alignment.BottomEnd).testTag("expand").padding(2.dp))
-                onObscure?.let { ObscureMark(it, Modifier.align(Alignment.BottomEnd).offset(x = (-26).dp, y = 11.dp)) }
+                PictureMark(Glyphs.EXPAND, null, Modifier.align(Alignment.BottomEnd).padding(MARK_IN).testTag("expand"))
+                onObscure?.let { ObscureMark(it, Modifier.align(Alignment.TopEnd)) }
             }
         }
     }

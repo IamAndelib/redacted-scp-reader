@@ -96,8 +96,8 @@ class ExhibitTest : ScreenTest() {
         loaded(1)
         val picture = screen.onAllNodesWithContentDescription("Picture").onFirst().getBoundsInRoot()
         val mark = screen.onAllNodesWithTag("expand", useUnmergedTree = true).onFirst().getBoundsInRoot()
-        assertEquals(picture.right.value, mark.right.value, 4f)
-        assertEquals(picture.bottom.value, mark.bottom.value, 4f)
+        assertEquals(10f, (picture.right - mark.right).value, 1f)
+        assertEquals(10f, (picture.bottom - mark.bottom).value, 1f)
     }
 
     @Test

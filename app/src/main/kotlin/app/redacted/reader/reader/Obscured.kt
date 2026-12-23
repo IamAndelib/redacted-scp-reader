@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -67,13 +68,23 @@ internal fun Obscured(hides: Boolean, content: @Composable (onObscure: (() -> Un
     }
 }
 
-/** Covers the picture again: a crossed eye at its corner, beside the mark that says it opens larger. */
+private val MARK = 22.dp
+
+/** How far a mark on a picture stands from the picture's edges. */
+internal val MARK_IN = 10.dp
+
+private val TOUCH = 48.dp
+
+/** How much of the touch area round a mark reaches past the picture. */
+private val PAST = (TOUCH - MARK) / 2 - MARK_IN
+
+/** Covers the picture again: a crossed eye at its top right, above the mark that says it opens larger. */
 @Composable
-internal fun ObscureMark(onObscure: () -> Unit, modifier: Modifier) = IconButton(onObscure, modifier.size(48.dp)) {
+internal fun ObscureMark(onObscure: () -> Unit, modifier: Modifier) = IconButton(onObscure, modifier.offset(PAST, -PAST).size(TOUCH)) {
     PictureMark(Glyphs.HIDE, stringResource(R.string.obscure))
 }
 
 /** A small mark on a picture, clear on light ones and dark ones. */
 @Composable
 internal fun PictureMark(glyph: String, label: String?, modifier: Modifier = Modifier) =
-    Glyph(glyph, label, modifier, size = 22.dp, color = ViewerInk, shadow = Shadow(ViewerGround, blurRadius = 6f))
+    Glyph(glyph, label, modifier, size = MARK, color = ViewerInk, shadow = Shadow(ViewerGround, blurRadius = 6f))

@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -59,6 +60,20 @@ class PictureSetsTest : ScreenTest() {
         screen.onNodeWithText("OBSCURED").assertIsDisplayed()
         screen.onNodeWithTag("exhibits").assertDoesNotExist()
         screen.onNodeWithContentDescription("Obscure").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the mark that covers a picture again is at its top right, away from the one that says it opens`() {
+        page(picture("huge.jpg").copy(obscured = true))
+        screen.onNodeWithText("Reveal").performClick()
+        loaded()
+        val shown = screen.onNodeWithContentDescription("Picture").getUnclippedBoundsInRoot()
+        val touch = screen.onNodeWithContentDescription("Obscure").getUnclippedBoundsInRoot()
+        val opens = screen.onNodeWithTag("expand", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        // The mark stands in the middle of what can be touched, straight above the other one, as far from the edges.
+        assertEquals(10f + 22f / 2, (shown.right - (touch.left + touch.right) / 2).value, 1f)
+        assertEquals(10f + 22f / 2, ((touch.top + touch.bottom) / 2 - shown.top).value, 1f)
+        assertEquals(((opens.left + opens.right) / 2).value, ((touch.left + touch.right) / 2).value, 1f)
     }
 
     @Test
