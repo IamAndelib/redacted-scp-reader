@@ -6,20 +6,17 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,7 +26,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -37,7 +40,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -106,29 +109,51 @@ internal fun ClassPanel(acs: Acs, onExplain: () -> Unit, modifier: Modifier = Mo
 
 /** Beside each other with a line between, or one under the other where a word would have to break. */
 @Composable
-private fun Scales(scales: List<ScaleLine>) = BoxWithConstraints {
-    val measurer = rememberTextMeasurer()
-    val widest = scales.maxOf { scale ->
-        listOf(scale.name.uppercase() to LabelStyle, scale.value to ValueStyle).maxOf { (text, style) ->
-            text.split(' ').maxOf { measurer.measure(it, style, softWrap = false).size.width }
+private fun Scales(scales: List<ScaleLine>) = Layout({
+    scales.forEach { Scale(it, Modifier.fillMaxWidth()) }
+    repeat(scales.size - 1) { Box(Modifier.background(DividerDefaults.color)) }
+}, measurePolicy = ScalesPolicy(scales.size))
+
+/** Lays out [count] scales and the lines between them, which come after them. */
+private class ScalesPolicy(private val count: Int) : MeasurePolicy {
+    override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
+        val scales = measurables.take(count)
+        val line = DividerDefaults.Thickness.roundToPx()
+        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else beside(scales, line)
+        val longestWord = scales.maxOf { it.minIntrinsicWidth(Constraints.Infinity) }
+        return if (longestWord * count <= width) beside(measurables, width, line) else under(measurables, width, line)
+    }
+
+    private fun beside(scales: List<IntrinsicMeasurable>, line: Int) =
+        scales.maxOf { it.maxIntrinsicWidth(Constraints.Infinity) } * count + line * (count - 1)
+
+    private fun MeasureScope.beside(measurables: List<Measurable>, width: Int, line: Int): MeasureResult {
+        val each = (width - line * (count - 1)) / count
+        val scales = measurables.take(count).map { it.measure(Constraints.fixedWidth(each)) }
+        val height = scales.maxOf { it.height }
+        val lines = measurables.drop(count).map { it.measure(Constraints.fixed(line, height)) }
+        return layout(width, height) {
+            scales.forEachIndexed { i, scale -> scale.placeRelative(i * (each + line), 0) }
+            lines.forEachIndexed { i, between -> between.placeRelative(i * (each + line) + each, 0) }
         }
     }
-    val needs = with(LocalDensity.current) { widest.toDp() } + PanelPadding * 2
-    if (needs <= maxWidth / scales.size) {
-        Row(Modifier.height(IntrinsicSize.Min)) {
-            scales.forEachIndexed { index, scale ->
-                if (index > 0) VerticalDivider()
-                Scale(scale, Modifier.weight(1f))
-            }
-        }
-    } else {
-        Column {
-            scales.forEachIndexed { index, scale ->
-                if (index > 0) HorizontalDivider()
-                Scale(scale, Modifier.fillMaxWidth())
+
+    private fun MeasureScope.under(measurables: List<Measurable>, width: Int, line: Int): MeasureResult {
+        val scales = measurables.take(count).map { it.measure(Constraints.fixedWidth(width)) }
+        val lines = measurables.drop(count).map { it.measure(Constraints.fixed(width, line)) }
+        return layout(width, scales.sumOf { it.height } + line * (count - 1)) {
+            var top = 0
+            scales.forEachIndexed { i, scale ->
+                scale.placeRelative(0, top)
+                top += scale.height
+                lines.getOrNull(i)?.placeRelative(0, top)
+                top += line
             }
         }
     }
+
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int) =
+        measurables.take(count).maxOf { it.minIntrinsicWidth(height) }
 }
 
 @Composable

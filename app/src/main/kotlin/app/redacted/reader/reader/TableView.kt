@@ -77,10 +77,10 @@ private val HeaderText = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fontWei
 private val Number = Regex("""[−\-+±~≈<>]?\s?[\d.,:/%°×x\s]*\d[\d.,:/%°]*\s?\p{L}{0,3}|[—–\-?]+|N/A|n/a""")
 private val NarrowestColumn = 48.dp
 private val WidestColumn = 260.dp
-private val PictureColumn = 200.dp
+internal val PictureColumn = 200.dp
 
 /** A picture in a table that wraps is never narrower than this. */
-private val SmallestPicture = 96.dp
+internal val SmallestPicture = 96.dp
 private val CellPadding = 8.dp
 
 /** About how high a row of short cells is, before the rows are measured. */

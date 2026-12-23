@@ -8,7 +8,6 @@ import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.aspectRatio
@@ -37,7 +36,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.LayoutModifier
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -49,6 +54,8 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.redacted.reader.R
@@ -64,6 +71,7 @@ import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** The room for pictures that share one, until the first of them is there. */
 private const val FIRST_ROOM = 4f / 3f
@@ -79,7 +87,7 @@ internal fun CompareView(compare: Block.Compare, actions: BlockActions, modifier
             val room = rememberRoom(actions)
             val drag = rememberDraggableState { line = (line + it / wide).coerceIn(0f, 1f) }
             val said = stringResource(R.string.compare_said)
-            BoxWithConstraints(
+            Box(
                 room.modifier.onPlaced { wide = it.size.width.coerceAtLeast(1) }.testTag("compare")
                     .draggable(drag, Orientation.Horizontal)
                     .semantics {
@@ -106,7 +114,11 @@ internal fun CompareView(compare: Block.Compare, actions: BlockActions, modifier
                     Modifier.fillMaxSize().drawWithContent { clipRect(right = size.width * line) { this@drawWithContent.drawContent() } },
                     room::fit,
                 )
-                Handle(Modifier.absoluteOffset(x = maxWidth * line - HANDLE / 2).width(HANDLE).fillMaxHeight())
+                Handle(
+                    Modifier.absoluteOffset {
+                        IntOffset((wide * line - HANDLE.toPx() / 2).roundToInt(), 0)
+                    }.width(HANDLE).fillMaxHeight(),
+                )
             }
         }
     }
@@ -191,7 +203,7 @@ private class SharedRoom(private val actions: BlockActions, start: Float, privat
         private set
     private var place: LayoutCoordinates? = null
 
-    val modifier get() = Modifier.fillMaxWidth().onPlaced { place = it }.aspectRatio(proportions)
+    val modifier get() = Modifier.then(PictureWidths).fillMaxWidth().onPlaced { place = it }.aspectRatio(proportions)
 
     /** The first picture is so much wider than high: its room follows, and what is being read below stays where it is. */
     fun fit(actual: Float) {
@@ -203,6 +215,24 @@ private class SharedRoom(private val actions: BlockActions, start: Float, privat
         proportions = room
         onFit(room)
     }
+}
+
+/** Says how large pictures would like to be, as a table asks before it draws them: a row of them can't tell by itself. */
+private object PictureWidths : LayoutModifier {
+    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
+        val pictures = measurable.measure(constraints)
+        return layout(pictures.width, pictures.height) { pictures.placeRelative(0, 0) }
+    }
+
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int) = SmallestPicture.roundToPx()
+
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int) = PictureColumn.roundToPx()
+
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int) =
+        maxIntrinsicHeight(measurable, width)
+
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int) =
+        measurable.maxIntrinsicHeight(if (width == Constraints.Infinity) PictureColumn.roundToPx() else width)
 }
 
 @Composable
