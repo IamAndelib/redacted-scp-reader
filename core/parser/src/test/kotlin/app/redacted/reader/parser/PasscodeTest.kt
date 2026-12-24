@@ -67,4 +67,11 @@ class PasscodeTest {
         assertEquals(listOf("Paragraph", "Paragraph", "Collapsible", "Paragraph"), blocks.map { it::class.simpleName })
         assertTrue("The lamp is a moth." in blocks[2].toString() && "It closes." in blocks[3].toString())
     }
+
+    @Test
+    fun `a lock built another way is offered from the original, not left out`() {
+        val other = page.replace(Regex("<iframe.*</iframe>"), "")
+        val last = WikidotParser(styles = Styles(listOf(readStyles(css)))).parse(other).last()
+        assertTrue(last.toString(), last is Block.Unsupported)
+    }
 }

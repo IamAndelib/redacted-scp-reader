@@ -16,6 +16,9 @@ internal sealed interface Translated {
 private const val NEVER = ":not(*)"
 private const val ALWAYS = ":is(*)"
 
+/** A point of a foldable list, open or not. */
+private const val EITHER = ":is(.unfolded, .folded)"
+
 private val INTERACTION = setOf("hover", "focus", "focus-within", "focus-visible", "active", "target", "target-within")
 private val STRUCTURE = setOf(
     "root",
@@ -37,9 +40,9 @@ private val NOT_READ = setOf(
 )
 
 /** Translates the part of a selector Jsoup matches ([Selector.element]), of a rule that [hides] what it finds or not. */
-internal fun translate(selector: String, hides: Boolean = false): Translated = Translator(selector, hides).run()
+internal fun translate(selector: String, hides: Boolean = false): Translated = Translator(selector, hides, negated = false).run()
 
-private class Translator(private val text: String, private val hides: Boolean) {
+private class Translator(private val text: String, private val hides: Boolean, private val negated: Boolean) {
     private val rest = StringBuilder()
     private val engaged = StringBuilder()
     private var outcome: Translated? = null
@@ -109,8 +112,8 @@ private class Translator(private val text: String, private val hides: Boolean) {
     private fun className() {
         val end = text.nameEnd(i + 1)
         when (text.substring(i + 1, end)) {
-            "folded" -> both(".folded", NEVER)
-            "unfolded" -> both(".unfolded", if (hides) NEVER else ":is(.unfolded, .folded)")
+            "folded" -> both(".folded", if (hides && negated) EITHER else NEVER)
+            "unfolded" -> both(".unfolded", if (hides && !negated) NEVER else EITHER)
             else -> both(text.substring(i, end))
         }
         i = end
@@ -132,7 +135,7 @@ private class Translator(private val text: String, private val hides: Boolean) {
 
     /** `:is()`, `:not()` and `:has()`, each selector inside translated too. */
     private fun list(name: String, inside: String) {
-        val parts = inside.splitOutside(',').map { translate(it.trim(), hides) }
+        val parts = inside.splitOutside(',').map { Translator(it.trim(), hides, negated != (name == "not")).run() }
         parts.firstOrNull { it !is Translated.Query }?.let { return fail(it) }
         val queries = parts.filterIsInstance<Translated.Query>()
         both(

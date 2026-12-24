@@ -238,7 +238,7 @@ class WikidotParser(
 
         element.hasClass("orderwrapper") -> notice(element)?.let(::listOf) ?: generalBox(element)
 
-        element.hasClass("pass-wrapper") -> locked(element) ?: generalBox(element)
+        element.hasClass("pass-wrapper") -> locked(element) ?: offered(element)
 
         element.hasClass("blockquote") -> listOf(Block.Quote(blocks(element)))
 

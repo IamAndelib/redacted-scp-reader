@@ -56,7 +56,8 @@ class PartedFile private constructor(private val slug: String, first: PageReadin
     }
 
     private fun isAnotherLook(blocks: List<Block>): Boolean {
-        val runs = runs(blocks)
+        // A picture, or a word or two: nothing to compare.
+        val runs = runs(blocks).ifEmpty { return false }
         val known = parts.flatMapTo(mutableSetOf()) { runs(it.article.blocks) }
         return runs.count { it !in known } <= runs.size * if (menu == null) NEW else NEW_IN_MENU
     }

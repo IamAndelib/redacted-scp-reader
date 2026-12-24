@@ -31,7 +31,10 @@ private fun proposalsIn(list: Element): List<Proposal> {
     var series: Int? = null
     return list.children().mapNotNull { line ->
         if (line.hasClass("divider")) {
-            series = SeriesHeading.matchEntire(line.text().trim())?.run { groupValues[1].toInt() - 1 }?.takeIf { it in 0 until SERIES }
+            series =
+                SeriesHeading.matchEntire(line.text().trim())?.run {
+                    groupValues[1].toIntOrNull()?.minus(1)
+                }?.takeIf { it in 0 until SERIES }
             null
         } else {
             series?.let { proposal(line, it) }

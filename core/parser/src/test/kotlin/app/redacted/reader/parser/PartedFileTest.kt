@@ -137,4 +137,12 @@ class PartedFileTest {
         while (file.next != null) file.add(page("<p>Lamp ${file.next} burns apart from every other one</p>${link(file.next!! + 1)}"))
         assertTrue("${file.text().size}", file.text().count { it is Block.Part } < 50)
     }
+
+    @Test
+    fun `a part with hardly a word, or only a picture, is a part`() {
+        val file = file("<p>It hums.</p>${link(1)}", """<img src="https://scp-wiki.wdfiles.com/local--files/scp-0000/lamp.png">${link(2, "on")}""")
+        assertEquals(2, file.next)
+        file.add(page("<p>Gone.</p>"))
+        assertEquals("Gone.", file.text().last())
+    }
 }

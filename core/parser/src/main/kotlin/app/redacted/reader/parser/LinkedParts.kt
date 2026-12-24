@@ -43,7 +43,7 @@ internal fun WikidotParser.linkedPart(box: Element): List<Block>? = when {
 
 private fun placeAsTabs(content: Element, parts: Map<String, List<Element>>): Boolean {
     val front = content.select("[$LEFT]").filter { left -> parts.values.flatten().none { it.isIn(left) || left.isIn(it) } }
-    val menu = parts.keys.firstNotNullOfOrNull { id -> content.linksTo(id).firstOrNull()?.let { menuAround(it, parts.keys, content) } }
+    val menu = parts.keys.asSequence().flatMap(content::linksTo).firstNotNullOfOrNull { menuAround(it, parts.keys, content) }
     if (front.isEmpty() || menu == null) return false
     val site = Element("div").attr(SITE, "")
     front.first().before(site)
@@ -72,7 +72,7 @@ private fun placeAsFolds(content: Element, parts: Map<String, List<Element>>) {
         lines.getOrPut(line) { mutableListOf() }.add(link)
     }
     // A line that says no more than its links is said by their folds.
-    lines.filter { (line, links) -> letters(line.joinToString("") { it.textOf() }) == links.letters() }.keys.flatten().forEach(Node::remove)
+    lines.filter { (line, links) -> line.holdOnly(links) }.keys.flatten().forEach(Node::remove)
 }
 
 /** The paragraph or heading the link is in, else the run of words around it. */

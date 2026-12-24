@@ -47,4 +47,10 @@ class ProposalListTest {
         assertEquals(emptyList<Proposal>(), proposalList(odd))
         assertEquals(emptyList<Proposal>(), proposalList("<html><body>Sorry</body></html>"))
     }
+
+    @Test
+    fun `a heading with an impossible number is no series`() {
+        val html = """<div id="page-content"><div><div class="divider">Series 99999999999</div><p><a href="/early">CODE NAME: Early</a> - A lamp</p></div></div>"""
+        assertEquals(emptyList<Any>(), proposalList(html))
+    }
 }

@@ -251,6 +251,15 @@ class StylesTest {
     }
 
     @Test
+    fun `a rule for points that are not open, or not closed, hides nothing for good`() {
+        listOf("unfolded" to "folded", "folded" to "unfolded").forEach { (named, now) ->
+            val page = page("li:not(.$named) > .inside { display: none }", "<ul><li class=$now><div id=x class=inside>lamp</div></li></ul>")
+            assertEquals(named, "display", page.gone("x"))
+            assertTrue(named, page.getElementById("x")!!.hasAttr(REVEALED))
+        }
+    }
+
+    @Test
     fun `of two declarations in one rule the later wins`() {
         assertEquals("display", page(".a { display: block; display: none }", "<p id=x class=a>lamp</p>").gone("x"))
         assertEquals("", page(".a { display: none; display: block }", "<p id=x class=a>lamp</p>").gone("x"))

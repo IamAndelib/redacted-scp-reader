@@ -100,4 +100,30 @@ class LinkedPartsTest {
         val ring = """<div class="firstFile"><p><a href="#u-target-b">b</a></p></div><div class="secondFile"><p><a href="#u-target">a</a></p></div>"""
         assertTrue(parse(ring, css).isNotEmpty())
     }
+
+    @Test
+    fun `a line that also holds a picture or another link stays`() {
+        val picture = """<img src="https://scp-wiki.wdfiles.com/local--files/scp-0000/lamp.png">"""
+        val behind = """<div class="firstFile"><p>First.</p></div>"""
+        val beside = parse("""<div class="generalFile"><p><a href="#u-target">one</a> <a href="/scp-0001">→</a></p><p>End.</p></div>$behind""", swaps)
+        assertTrue(beside.toString(), "scp-0001" in beside.toString())
+        val pictured = parse("""<div class="generalFile"><p>$picture<a href="#u-target">one</a></p><p>End.</p></div>$behind""", swaps)
+        assertTrue(pictured.toString(), "lamp.png" in pictured.toString())
+    }
+
+    @Test
+    fun `a link in a hidden box doesn't take the text away from the one that shows`() {
+        val html = """<div class="gone"><p><a href="#u-target">one</a></p></div>
+            <div class="generalFile"><p>See <a href="#u-target">one</a>.</p></div><div class="firstFile"><p>First.</p></div>"""
+        assertTrue(fold("one", said("First.")) in parse(html, "$swaps .gone { display: none }"))
+    }
+
+    @Test
+    fun `a menu is found also when the page links to its parts before it`() {
+        val html = """<div class="generalFile"><p>See <a href="#u-target">the lamp</a> or <a href="#u-target-b">the moth</a>.</p></div>
+            <div class="menu"><a href="#">Front</a> <a href="#u-target">Lamp</a> <a href="#u-target-b">Moth</a></div>
+            <div class="firstFile"><p>First.</p></div><div class="secondFile"><p>Second.</p></div>"""
+        val tabs = parse(html, swaps).filterIsInstance<Block.Tabs>().single()
+        assertEquals(listOf("Front", "Lamp", "Moth"), tabs.tabs.map { it.title })
+    }
 }
