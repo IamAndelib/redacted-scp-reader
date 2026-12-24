@@ -53,6 +53,17 @@ class PageStyleTest {
     }
 
     @Test
+    fun `only the story is stretched to both sides`() {
+        val page = ReaderSettings(alignment = ReaderAlignment.JUSTIFIED).pageStyle()
+        val title = BookText.copy(fontSize = 32.sp)
+        listOf("a fact" to small, "a title" to title, "a table's cell" to TextStyle(fontSize = 14.sp)).forEach { (what, style) ->
+            assertEquals(what, TextAlign.Unspecified to Hyphens.Unspecified, page.of(style).run { textAlign to hyphens })
+        }
+        val centered = ReaderSettings(alignment = ReaderAlignment.CENTER).pageStyle()
+        listOf(small, title, BookText).forEach { assertEquals(TextAlign.Center, centered.of(it).textAlign) }
+    }
+
+    @Test
     fun `code grows too, but no side and no hyphens are put to it`() {
         val style = ReaderSettings(textSize = 27, alignment = ReaderAlignment.JUSTIFIED).pageStyle().letters(small)
         assertEquals(21f, style.fontSize.value, 0.01f)

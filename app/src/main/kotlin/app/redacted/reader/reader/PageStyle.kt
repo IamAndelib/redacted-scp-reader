@@ -33,13 +33,14 @@ internal data class PageStyle(
     val gap: Dp,
 ) {
     /** [style] as the reader wants it. What is smaller or larger than the story stays so; facts keep their own letters. */
-    fun of(style: TextStyle): TextStyle = letters(style).copy(
-        textAlign = if (style.textAlign == TextAlign.Unspecified) alignment.align else style.textAlign,
-        hyphens = if (justified) Hyphens.Auto else style.hyphens,
-        lineBreak = if (justified) LineBreak.Paragraph else style.lineBreak,
+    fun of(style: TextStyle): TextStyle {
+        val read = letters(style)
+        if (style.textAlign != TextAlign.Unspecified) return read
+        if (alignment != ReaderAlignment.JUSTIFIED) return read.copy(textAlign = alignment.align)
+        if (!style.tellsTheStory()) return read
         // The wiki is English, whatever the phone speaks: it decides where a word may break.
-        localeList = if (justified) English else style.localeList,
-    )
+        return read.copy(textAlign = alignment.align, hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph, localeList = English)
+    }
 
     /** Only its letters and lines as the reader wants them: code and the marks of a list stay where they are. */
     fun letters(style: TextStyle): TextStyle {
@@ -52,8 +53,6 @@ internal data class PageStyle(
             letterSpacing = spaced(style.letterSpacing),
         )
     }
-
-    private val justified get() = alignment == ReaderAlignment.JUSTIFIED
 
     private fun family(written: FontFamily?) = if (written == BookFont ||
         (written == null && font != Written.font)
@@ -69,6 +68,9 @@ internal data class PageStyle(
         return if (written.isSpecified && written.isSp) (written.value + more).sp else more.sp
     }
 }
+
+/** Headings, facts and cells are short: stretched to both sides, they are more gap than word. */
+private fun TextStyle.tellsTheStory() = fontFamily == BookFont && fontSize.value <= BookText.fontSize.value
 
 private val English = LocaleList("en")
 
