@@ -42,21 +42,12 @@ import app.redacted.reader.model.ReaderSettings
 /** The letters of the page, their size, and the side they stand at. */
 @Composable
 internal fun TextTab(settings: ReaderSettings, aside: Aside, onTry: SettingsChange, onChange: SettingsChange) = with(aside) {
-    val panel = MaterialTheme.colorScheme.surfaceContainerHigh
     GroupName(stringResource(R.string.font), Modifier.away())
     Fonts(settings.font, Modifier.away()) { font -> onChange { it.copy(font = font) } }
-    val size = stringResource(R.string.text_size)
-    PillSlider(
-        size,
-        settings.textSize,
-        ReaderSettings.TEXT_SIZES,
-        { value -> slide(size, onTry) { it.copy(textSize = value) } },
-        { letGo(onChange) },
-        Modifier.padding(horizontal = SheetSide).stays(size, panel),
-    )
+    SettingSlider(R.string.text_size, settings.textSize, ReaderSettings.TEXT_SIZES, aside, onTry, onChange) { copy(textSize = it) }
     GroupName(stringResource(R.string.alignment), Modifier.away())
     Alignments(settings.alignment, Modifier.away()) { side -> onChange { it.copy(alignment = side) } }
-    Reset(settings, onChange, Modifier.away()) { it.withoutText() }
+    Reset(settings, onChange, Modifier.away()) { it.withDefaultText() }
 }
 
 /** Every font in its own letters, in a row that slides sideways and fades where there is more. */

@@ -40,29 +40,11 @@ import app.redacted.reader.model.ReaderTheme
 /** The colors of the page, how bright it is and how warm. */
 @Composable
 internal fun LightTab(settings: ReaderSettings, aside: Aside, onTry: SettingsChange, onChange: SettingsChange) = with(aside) {
-    val panel = MaterialTheme.colorScheme.surfaceContainerHigh
-    val inside = Modifier.padding(horizontal = SheetSide)
     GroupName(stringResource(R.string.page_color), Modifier.away())
     PageColors(settings.theme, Modifier.away()) { theme -> onChange { it.copy(theme = theme) } }
-    val brightness = stringResource(R.string.brightness)
-    PillSlider(
-        brightness,
-        settings.brightness,
-        ReaderSettings.BRIGHTNESS,
-        { value -> slide(brightness, onTry) { it.copy(brightness = value) } },
-        { letGo(onChange) },
-        inside.stays(brightness, panel),
-    )
-    val warmth = stringResource(R.string.warmth)
-    PillSlider(
-        warmth,
-        settings.warmth,
-        ReaderSettings.WARMTH,
-        { value -> slide(warmth, onTry) { it.copy(warmth = value) } },
-        { letGo(onChange) },
-        inside.stays(warmth, panel),
-    )
-    Reset(settings, onChange, Modifier.away()) { it.withoutLight() }
+    SettingSlider(R.string.brightness, settings.brightness, ReaderSettings.BRIGHTNESS, aside, onTry, onChange) { copy(brightness = it) }
+    SettingSlider(R.string.warmth, settings.warmth, ReaderSettings.WARMTH, aside, onTry, onChange) { copy(warmth = it) }
+    Reset(settings, onChange, Modifier.away()) { it.withDefaultLight() }
 }
 
 @Composable
@@ -87,8 +69,7 @@ private fun PageColors(theme: ReaderTheme?, modifier: Modifier, onTheme: (Reader
             ) {
                 Text(
                     stringResource(R.string.letters),
-                    Modifier.clearAndSetSemantics {
-                    },
+                    Modifier.clearAndSetSemantics {},
                     color = it.text,
                     fontFamily = BookFont,
                     fontSize = letters,

@@ -27,7 +27,7 @@ internal fun SpacingTab(settings: ReaderSettings, onChange: SettingsChange) {
             onChange { it.copy(paragraphGap = value) }
         }
     }
-    Reset(settings, onChange) { it.withoutSpacing() }
+    Reset(settings, onChange) { it.withDefaultSpacing() }
 }
 
 /** Tenths, without the ones that say nothing: 0, 0.5, 1. */

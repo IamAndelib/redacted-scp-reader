@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 
 /**
@@ -59,5 +60,16 @@ class BarIcons {
 internal fun Window.stripBehindButtons(shown: Boolean) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) isNavigationBarContrastEnforced = shown
 }
+
+/** The same for the window of a sheet or a dialog, which has a strip of its own. */
+@Composable
+internal fun NoStripAtNight(window: Window?) {
+    val dimmed = LocalNightLayer.current != NightLayer.None
+    SideEffect { window?.stripBehindButtons(!dimmed) }
+}
+
+/** The window of the sheet or dialog this is called in; null outside of one. */
+@Composable
+internal fun dialogWindow(): Window? = (LocalView.current.parent as? DialogWindowProvider)?.window
 
 val LocalBarIcons = staticCompositionLocalOf { BarIcons() }

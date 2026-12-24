@@ -87,27 +87,32 @@ internal fun PillSlider(
                     Box(Modifier.size(wide, high).background(colors.primary, CircleShape))
                 }
             },
-            track = { state ->
-                val full = colors.primary
-                val rest = colors.outline.copy(alpha = 0.4f)
-                Box(
-                    Modifier.fillMaxWidth().height(6.dp).drawBehind {
-                        val pill = state.coercedValueAsFraction * size.width
-                        // The line reaches as far as the pill does at both ends; a little ground shows beside the pill.
-                        val beyond = 9.dp.toPx()
-                        val gap = 13.dp.toPx()
-                        val round = CornerRadius(size.height / 2)
-                        // The pill starts at the right where the phone reads from there.
-                        scale(if (layoutDirection == LayoutDirection.Rtl) -1f else 1f, 1f) {
-                            fun line(color: Color, start: Float, end: Float) {
-                                if (end > start) drawRoundRect(color, Offset(start, 0f), Size(end - start, size.height), round)
-                            }
-                            line(full, -beyond, pill - gap)
-                            line(rest, pill + gap, size.width + beyond)
-                        }
-                    },
-                )
-            },
+            track = { Line(it) },
         )
     }
+}
+
+/** The line the pill slides on, full up to the pill. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Line(state: SliderState) {
+    val full = MaterialTheme.colorScheme.primary
+    val rest = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+    Box(
+        Modifier.fillMaxWidth().height(6.dp).drawBehind {
+            val pill = state.coercedValueAsFraction * size.width
+            // The line reaches as far as the pill does at both ends; a little ground shows beside the pill.
+            val beyond = 9.dp.toPx()
+            val gap = 13.dp.toPx()
+            val round = CornerRadius(size.height / 2)
+            // The pill starts at the right where the phone reads from there.
+            scale(if (layoutDirection == LayoutDirection.Rtl) -1f else 1f, 1f) {
+                fun line(color: Color, start: Float, end: Float) {
+                    if (end > start) drawRoundRect(color, Offset(start, 0f), Size(end - start, size.height), round)
+                }
+                line(full, -beyond, pill - gap)
+                line(rest, pill + gap, size.width + beyond)
+            }
+        },
+    )
 }

@@ -13,7 +13,6 @@ import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 
 /**
@@ -36,11 +35,10 @@ internal fun PageDialog(onClose: () -> Unit, ground: Color, night: NightLayer = 
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val view = LocalView.current
         val light = ground.luminance() > 0.5f
-        val dimmed = LocalNightLayer.current != NightLayer()
+        val window = dialogWindow()
+        NoStripAtNight(window)
         SideEffect {
-            val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
-            window.stripBehindButtons(!dimmed)
-            WindowCompat.getInsetsController(window, view).run {
+            window?.let { WindowCompat.getInsetsController(it, view) }?.run {
                 isAppearanceLightStatusBars = light
                 isAppearanceLightNavigationBars = light
             }

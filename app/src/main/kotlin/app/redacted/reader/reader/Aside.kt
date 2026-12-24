@@ -1,5 +1,9 @@
 package app.redacted.reader.reader
 
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -11,6 +15,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.redacted.reader.model.ReaderSettings
 
@@ -49,5 +54,27 @@ internal class Aside {
                 drawRoundRect(panel, Offset(-more, -more), whole, CornerRadius(more))
             }
         },
+    )
+}
+
+/** The slider for one of the settings, by the name of its [label]: the panel steps [aside] while it is held. */
+@Composable
+internal fun SettingSlider(
+    @StringRes label: Int,
+    value: Int,
+    range: IntRange,
+    aside: Aside,
+    onTry: SettingsChange,
+    onChange: SettingsChange,
+    change: ReaderSettings.(Int) -> ReaderSettings,
+) = with(aside) {
+    val name = stringResource(label)
+    PillSlider(
+        name,
+        value,
+        range,
+        { new -> slide(name, onTry) { it.change(new) } },
+        { letGo(onChange) },
+        Modifier.padding(horizontal = SheetSide).stays(name, MaterialTheme.colorScheme.surfaceContainerHigh),
     )
 }

@@ -71,7 +71,7 @@ private val WidestText = 640.dp
 private const val LONG_FILE = 30
 private val JustNumber = Regex("""SCP-\S+""")
 
-/** The text, the bar that says where in it the reader is, and the sheet with its outline and the page's colors. */
+/** The text, the bar that says where in it the reader is, and the sheet with its outline and the reading settings. */
 @Composable
 internal fun ArticleView(
     article: Article,
@@ -347,7 +347,6 @@ private fun LazyListState.readShare(before: List<Int>, titles: Int, rows: List<P
  */
 @Composable
 internal fun PageRowView(row: PageRow, actions: BlockActions, modifier: Modifier = Modifier) {
-    val depth = row.frames.size
     val page = LocalPageStyle.current
     val framed = modifier.widthIn(max = WidestText).fillMaxWidth().foldFrames(row.frames, closing = row is FoldEnd)
     when (row) {
@@ -357,13 +356,7 @@ internal fun PageRowView(row: PageRow, actions: BlockActions, modifier: Modifier
             LocalFlatFold provides row.flat,
             LocalGround provides (row.frames.lastOrNull()?.let { foldGround(it.kind) } ?: Color.Unspecified),
         ) {
-            val gap = if (depth == 0) {
-                page.gap
-            } else if (row.first) {
-                4.dp
-            } else {
-                page.gap
-            }
+            val gap = if (row.first && row.frames.isNotEmpty()) 4.dp else page.gap
             BlockView(row.block, actions, framed.padding(start = row.frames.start(), end = row.frames.end(), top = gap))
         }
 

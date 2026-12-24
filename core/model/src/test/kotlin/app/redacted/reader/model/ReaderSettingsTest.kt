@@ -11,15 +11,15 @@ class ReaderSettingsTest {
     @Test
     fun `a reset takes back what its tab holds and nothing else`() {
         val start = ReaderSettings()
-        assertEquals(changed.copy(theme = start.theme, brightness = start.brightness, warmth = start.warmth), changed.withoutLight())
-        assertEquals(changed.copy(font = start.font, textSize = start.textSize, alignment = start.alignment), changed.withoutText())
+        assertEquals(changed.copy(theme = start.theme, brightness = start.brightness, warmth = start.warmth), changed.withDefaultLight())
+        assertEquals(changed.copy(font = start.font, textSize = start.textSize, alignment = start.alignment), changed.withDefaultText())
         val spacing = changed.copy(
             lineSpacing = start.lineSpacing,
             letterSpacing = start.letterSpacing,
             margins = start.margins,
             paragraphGap = start.paragraphGap,
         )
-        assertEquals(spacing, changed.withoutSpacing())
+        assertEquals(spacing, changed.withDefaultSpacing())
     }
 
     @Test

@@ -30,7 +30,6 @@ import app.redacted.reader.R
 import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.designsystem.Scrim
 import app.redacted.reader.designsystem.fadeWhereMore
-import app.redacted.reader.designsystem.text
 import app.redacted.reader.liesLow
 import app.redacted.reader.model.ReaderSettings
 import app.redacted.reader.model.Section
@@ -66,15 +65,14 @@ internal fun ReadingSheet(
     // A held slider that goes away, as when the phone is turned, is never told that the finger let go.
     DisposableEffect(tab, low) { onDispose { if (aside.held != null) aside.letGo(save) } }
     // Beside a held slider only the page is seen, which has its own.
-    val night = if (aside.held == null) LocalNightLayer.current else NightLayer()
-    if (low) {
-        SidePanel({ onTab(null) }, scrim, ground, night) {
-            SheetContent(tab, onTab, sections, current, onJump, settings, times, onTry, aside, onChange)
-        }
-        return@RedactedTheme
-    }
-    LowSheet({ onTab(null) }, ground = ground, scrim = scrim, night = night) {
+    val night = if (aside.held == null) LocalNightLayer.current else NightLayer.None
+    val content: @Composable ColumnScope.() -> Unit = {
         SheetContent(tab, onTab, sections, current, onJump, settings, times, onTry, aside, onChange)
+    }
+    if (low) {
+        SidePanel({ onTab(null) }, scrim, ground, night, content)
+    } else {
+        LowSheet({ onTab(null) }, ground = ground, scrim = scrim, night = night, content = content)
     }
 }
 

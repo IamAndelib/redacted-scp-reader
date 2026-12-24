@@ -34,13 +34,13 @@ data class ReaderSettings(
     )
 
     /** Page color, brightness and warmth as they were at first. */
-    fun withoutLight() = DEFAULT.let { copy(theme = it.theme, brightness = it.brightness, warmth = it.warmth) }
+    fun withDefaultLight() = DEFAULT.let { copy(theme = it.theme, brightness = it.brightness, warmth = it.warmth) }
 
     /** Font, text size and alignment as they were at first. */
-    fun withoutText() = DEFAULT.let { copy(font = it.font, textSize = it.textSize, alignment = it.alignment) }
+    fun withDefaultText() = DEFAULT.let { copy(font = it.font, textSize = it.textSize, alignment = it.alignment) }
 
     /** Every kind of room between words as it was at first. */
-    fun withoutSpacing() = DEFAULT.let {
+    fun withDefaultSpacing() = DEFAULT.let {
         copy(lineSpacing = it.lineSpacing, letterSpacing = it.letterSpacing, margins = it.margins, paragraphGap = it.paragraphGap)
     }
 

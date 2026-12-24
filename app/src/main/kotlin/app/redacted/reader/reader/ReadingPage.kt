@@ -59,7 +59,7 @@ fun ReadingPage(
     }
     val night = shown.nightLayer()
     PageTheme(shown.theme) {
-        LocalBarIcons.current.Follow(dimmed = night != NightLayer())
+        LocalBarIcons.current.Follow(dimmed = night != NightLayer.None)
         Surface(Modifier.fillMaxSize().under(night)) {
             Column(Modifier.safeDrawingPadding()) {
                 AnimatedVisibility(bars || article == null, enter = expandVertically(), exit = shrinkVertically()) {

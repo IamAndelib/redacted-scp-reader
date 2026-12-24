@@ -26,23 +26,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogWindowProvider
 import app.redacted.reader.R
 
 /** What a sheet holds, at the side of a low screen and as high as it. A tap beside it closes it, as Back does. */
 @Composable
 internal fun SidePanel(onClose: () -> Unit, scrim: Color, ground: Color, night: NightLayer, content: @Composable ColumnScope.() -> Unit) =
     // Only the panel gets the layer: the page beside it shows through and has its own.
-    PageDialog(onClose, MaterialTheme.colorScheme.surfaceContainerHigh, NightLayer()) {
+    PageDialog(onClose, MaterialTheme.colorScheme.surfaceContainerHigh, NightLayer.None) {
         // The page behind keeps its colors: only [scrim] darkens it.
-        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        val window = dialogWindow()
         SideEffect { window?.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND) }
         Box(Modifier.fillMaxSize()) {
             val close = stringResource(R.string.close)
