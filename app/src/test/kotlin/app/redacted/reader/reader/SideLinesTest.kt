@@ -16,7 +16,7 @@ import org.junit.Test
 class SideLinesTest : ScreenTest() {
     private fun show(vararg blocks: Block) = screen.setContent { RedactedTheme { Column { blocks.forEach { BlockView(it, actions()) } } } }
 
-    private fun startOf(words: String) = screen.onNodeWithText(words, useUnmergedTree = true).getBoundsInRoot().left.value
+    private fun startOf(words: String) = screen.onNodeWithText(words, substring = true, useUnmergedTree = true).getBoundsInRoot().left.value
 
     @Test
     fun `a quote takes little of the line's room, also in a folder and in another quote`() {
