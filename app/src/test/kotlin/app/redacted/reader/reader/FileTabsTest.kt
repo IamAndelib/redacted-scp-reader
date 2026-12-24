@@ -66,7 +66,7 @@ class FileTabsTest : ScreenTest() {
         }
         val isTab = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
         screen.onNodeWithText("Log").assert(isTab).assertIsSelected()
-        screen.onNodeWithText("Notes").assert(isTab).assertIsNotSelected().performClick()
+        screen.onNodeWithText("Notes, not opened").assert(isTab).assertIsNotSelected().performClick()
         screen.onNodeWithText("Notes").assertIsSelected()
         screen.onNodeWithText("Twice.").assert(hasText("Twice."))
     }

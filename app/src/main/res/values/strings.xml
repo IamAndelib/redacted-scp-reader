@@ -225,6 +225,11 @@
     <string name="reading_settings">Reading settings</string>
     <string name="letters" translatable="false">Aa</string>
     <string name="outline">Outline</string>
+    <string name="pages">PAGES</string>
+    <string name="pages_opened">%1$d OF %2$d OPENED</string>
+    <string name="pages_read">%1$d of %2$d pages</string>
+    <string name="next_page">NEXT PAGE</string>
+    <string name="tab_unopened">%1$s, not opened</string>
     <string name="no_sections">NO SECTIONS ON FILE</string>
     <string name="section_read">Read</string>
     <string name="you_are_here">You are here</string>

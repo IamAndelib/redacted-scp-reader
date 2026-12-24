@@ -35,7 +35,7 @@ fun Block.plainText(): String = when (this) {
     is Block.Clipping -> headText() + "\n" + body.plainText()
 
     Block.Divider, is Block.Unsupported, is Block.ClassBar, is Block.Video, is Block.Sound, is Block.Footage, is Block.Live,
-    is Block.Part,
+    is Block.Part, Block.Contents,
     -> ""
 }
 

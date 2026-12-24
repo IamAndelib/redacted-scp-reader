@@ -34,7 +34,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -53,19 +52,23 @@ import app.redacted.reader.model.Block
 import app.redacted.reader.model.LinkTarget
 import app.redacted.reader.model.ReaderSettings
 import app.redacted.reader.model.Section
+import app.redacted.reader.model.TabPage
 import app.redacted.reader.model.classBars
 import app.redacted.reader.model.fileNumber
 import app.redacted.reader.model.footnotes
 import app.redacted.reader.model.minutesLeft
 import app.redacted.reader.model.outline
 import app.redacted.reader.model.partLinked
+import app.redacted.reader.model.readShare
 import app.redacted.reader.model.sectionMinutes
 import app.redacted.reader.model.startOfPart
+import app.redacted.reader.model.tabPages
+import app.redacted.reader.model.unopened
 import app.redacted.reader.model.wordsBefore
 import kotlinx.coroutines.launch
 
 /** Lines longer than this are hard to follow, so wide screens keep a margin. */
-private val WidestText = 640.dp
+internal val WidestText = 640.dp
 
 /** From this many minutes on, the outline says how long each section takes. */
 private const val LONG_FILE = 30
@@ -150,6 +153,13 @@ internal fun ArticleView(
         }
     }
 
+    /** The next page behind these tabs begins at its top, under the tabs. */
+    fun turnPage(tabs: List<Int>, page: Int) {
+        folds.choose(tabs, page)
+        folds.find(tabs) { place.list.dispatchRawDelta(it - top[0]) }
+        scope.launch { place.goTo(Place(rows.rowOf(tabs).coerceAtLeast(0) + titles, 0f)) }
+    }
+
     // The place bar and the buttons above it come and go together.
     val offersEdges = bars && placeBar
 
@@ -172,7 +182,7 @@ internal fun ArticleView(
     }
 
     var sound by rememberSaveable { mutableStateOf<String?>(null) }
-    val actions = remember(article, settings.otherPictures) {
+    val actions = remember(article, settings.otherPictures, sections.size) {
         BlockActions(
             onLink = { target ->
                 when (target) {
@@ -193,6 +203,9 @@ internal fun ArticleView(
             showOthers = settings.otherPictures,
             onShowOthers = { onChange { it.copy(otherPictures = true) } },
             onFootnote = { number, words -> note = number to words },
+            onPage = ::turnPage,
+            sections = sections.size,
+            onOutline = { onSheet(SheetTab.OUTLINE) },
         )
     }
     val reading = remember {
@@ -264,7 +277,10 @@ internal fun ArticleView(
         if (!bars) {
             // While the bars are away, a thin line in the class's color says how far the reader is.
             val before = remember(article) { wordsBefore(article.blocks) }
-            val read by remember(before, titles) { derivedStateOf { place.list.readShare(before, titles, rows) } }
+            val pages = remember(article) { tabPages(article.blocks) }
+            val read by remember(before, titles) {
+                derivedStateOf { place.list.readShare(before, pages.unopened(folds::isSeen), titles, rows) }
+            }
             val color = article.classes.firstOrNull()?.main?.fill ?: MaterialTheme.colorScheme.primary
             Box(
                 Modifier.align(Alignment.TopStart).testTag("progress").fillMaxWidth().height(2.dp).drawBehind {
@@ -324,42 +340,17 @@ private val NoteSaver = Saver<Pair<Int, String>?, String>(
 /**
  * How far the reader is, from 0 to 1: the words above the top of the screen, out of all of them, as "min left"
  * counts; long blocks and short ones weigh what they hold. [before] is [wordsBefore] of the blocks, which come after
- * [titles] items.
+ * [titles] items; the pages [unopened] behind its tabs are not read.
  */
-private fun LazyListState.readShare(before: List<Int>, titles: Int, rows: List<PageRow>): Float {
-    val total = before.last()
-    if (!canScrollForward || total == 0) return if (canScrollForward) 0f else 1f
+private fun LazyListState.readShare(before: List<Int>, unopened: List<TabPage>, titles: Int, rows: List<PageRow>): Float {
+    if (!canScrollForward) return readShare(before, unopened, before.lastIndex, 0f)
     val first = layoutInfo.visibleItemsInfo.firstOrNull() ?: return 0f
     val row = first.index - titles
     if (row < 0) return 0f
-    val block = rows.getOrNull(row)?.path?.first() ?: return 1f
-    if (block >= before.lastIndex) return 1f
+    val block = rows.getOrNull(row)?.path?.first() ?: before.lastIndex
     // The part of the first block already above the top of the screen. An open fold is several rows, each an equal part.
     val start = rows.indexOfFirst { it.path.first() == block }
-    val count = rows.count { it.path.first() == block }
+    val count = rows.count { it.path.first() == block }.coerceAtLeast(1)
     val above = (row - start + (-first.offset).toFloat() / first.size.coerceAtLeast(1)) / count
-    return ((before[block] + (before[block + 1] - before[block]) * above.coerceIn(0f, 1f)) / total).coerceIn(0f, 1f)
-}
-
-/**
- * One row of the page's list (see [pageRows]), [WidestText] wide at most, with the room above it. Inside a fold the
- * card's ground fills that room too, so the card stays one.
- */
-@Composable
-internal fun PageRowView(row: PageRow, actions: BlockActions, modifier: Modifier = Modifier) {
-    val page = LocalPageStyle.current
-    val framed = modifier.widthIn(max = WidestText).fillMaxWidth().foldFrames(row.frames, closing = row is FoldEnd)
-    when (row) {
-        is BlockRow -> CompositionLocalProvider(
-            LocalPath provides row.path,
-            LocalSiblings provides row.siblings,
-            LocalFlatFold provides row.flat,
-            LocalGround provides (row.frames.lastOrNull()?.let { foldGround(it.kind) } ?: Color.Unspecified),
-        ) {
-            val gap = if (row.first && row.frames.isNotEmpty()) 4.dp else page.gap
-            BlockView(row.block, actions, framed.padding(start = row.frames.start(), end = row.frames.end(), top = gap))
-        }
-
-        is FoldEnd -> Box(framed.height(16.dp))
-    }
+    return readShare(before, unopened, block, above)
 }

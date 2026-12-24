@@ -123,6 +123,18 @@ class ReadingPictures : Screenshots() {
         }
     }
 
+    /** Where the page has its table of contents, and a login that is only a picture of one. */
+    @Test
+    fun outlineLineAndLogin() = listOf(true, false).forEach { dark ->
+        screenshot("outline-line-${if (dark) "dark" else "light"}", dark = dark) {
+            Column(Modifier.fillMaxWidth().padding(24.dp)) {
+                val actions = actions().copy(sections = 84)
+                listOf(text("Please count the lamps."), Block.Contents, text("The first night was quiet."), loginForm.copy(blocks = emptyList()))
+                    .forEach { BlockView(it, actions, Modifier.padding(bottom = 16.dp)) }
+            }
+        }
+    }
+
     /** An open fold with an open warning inside, as rows of the page's list. */
     @Test
     fun openFold() = listOf(true, false).forEach { dark ->

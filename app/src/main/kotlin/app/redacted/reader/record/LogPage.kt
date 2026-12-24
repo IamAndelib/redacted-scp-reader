@@ -120,10 +120,16 @@ private fun dayName(day: LocalDate?, today: LocalDate): String {
     }
 }
 
-/** "Finished", or how long is left. */
+/** "Finished", how many of its pages were opened, or how long is left. */
 @Composable
-internal fun howFar(progress: Progress): String =
-    if (progress.isFinished) stringResource(R.string.finished) else stringResource(R.string.minutes_left, readingTime(progress.minutesLeft))
+internal fun howFar(progress: Progress): String {
+    val pages = progress.pages
+    return when {
+        progress.isFinished -> stringResource(R.string.finished)
+        pages != null -> stringResource(R.string.pages_read, pages.opened, pages.all)
+        else -> stringResource(R.string.minutes_left, readingTime(progress.minutesLeft))
+    }
+}
 
 /** A short line in the archive's type, such as the name of a day. */
 @Composable

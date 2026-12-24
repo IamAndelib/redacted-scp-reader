@@ -1,10 +1,12 @@
 package app.redacted.reader.reader
 
+import app.redacted.reader.data.PagesOpened
 import app.redacted.reader.data.Progress
 import app.redacted.reader.model.Article
 import app.redacted.reader.model.ArticleFlag
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.Span
+import app.redacted.reader.model.Tab
 import app.redacted.reader.query.FakeRecord
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -69,6 +71,18 @@ class ReadingProgressTest {
         // Back to the middle: they read it again.
         reading.reached(at(20))
         assertEquals(listOf(20), resume()?.path)
+    }
+
+    @Test
+    fun `with pages left behind its tabs a file isn't finished at the end, until all were opened`() = runTest {
+        val tabs = Block.Tabs(listOf("Lamps", "Rooms", "Staff").map { Tab(it, blocks.take(10)) })
+        val reading = opened(blocks.take(10) + tabs)
+        reading.reached(at(10, 0, part = 0.9f, end = true, folds = listOf("seen:10.0")))
+        assertEquals(PagesOpened(1, 3), progress?.pages)
+        assertEquals(50, progress?.percent)
+        assertEquals(listOf("seen:10.0"), resume(blocks.take(10) + tabs)?.folds)
+        reading.reached(at(10, 2, part = 0.9f, end = true, folds = listOf("seen:10.0", "seen:10.1", "seen:10.2")))
+        assertEquals(Progress.Finished, progress)
     }
 
     @Test

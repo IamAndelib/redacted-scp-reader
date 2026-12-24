@@ -11,8 +11,11 @@ class PageRowsTest {
     private val page = listOf(text("Top"), fold, text("End"))
 
     private fun List<PageRow>.shape() = map { row ->
-        val what = if (row is BlockRow) "block" else "end"
-        "$what ${row.path.joinToString(".")} in ${row.frames.joinToString(",") { it.path.joinToString(".") }}"
+        val what = when (row) {
+            is BlockRow -> "block"
+            is CardEdge -> if (row.top) "top" else "end"
+        }
+        "$what ${row.path.joinToString(".")} in ${row.frame?.path.orEmpty().joinToString(".")}"
     }
 
     @Test
@@ -25,15 +28,31 @@ class PageRowsTest {
     )
 
     @Test
-    fun `an open fold inside an open fold opens out the same way`() = assertEquals(
-        listOf("block 0 in ", "block 1 in ", "block 1.0 in 1", "block 1.1 in 1", "block 1.1.0 in 1,1.1", "end 1.1 in 1,1.1", "block 1.2 in 1", "end 1 in 1", "block 2 in "),
-        pageRows(page) { true }.shape(),
-    )
+    fun `a fold that opens inside another has the page to itself, and the card around it goes on below`() {
+        val rows = pageRows(page) { true }
+        assertEquals(
+            listOf(
+                "block 0 in ", "block 1 in ", "block 1.0 in 1", "end 1.1 in 1", "block 1.1 in ", "block 1.1.0 in 1.1", "end 1.1 in 1.1",
+                "top 1.2 in 1", "block 1.2 in 1", "end 1 in 1", "block 2 in ",
+            ),
+            rows.shape(),
+        )
+        assertEquals(listOf("Warning"), (rows[4] as BlockRow).within)
+    }
+
+    @Test
+    fun `a card with nothing after the fold inside it doesn't open again`() {
+        val last = Block.Collapsible("+ Outer", "- Outer", listOf(text("A"), inner, inner))
+        assertEquals(
+            listOf("block 0 in ", "block 0.0 in 0", "end 0.1 in 0", "block 0.1 in ", "block 0.1.0 in 0.1", "end 0.1 in 0.1", "block 0.2 in ", "block 0.2.0 in 0.2", "end 0.2 in 0.2"),
+            pageRows(listOf(last)) { true }.shape(),
+        )
+    }
 
     @Test
     fun `a fold that warns says so to every row inside it`() {
         val rows = pageRows(page) { true }
-        assertEquals(listOf(FoldKind.WARNING), rows.first { it.path == listOf(1, 0) }.frames.map { it.kind })
+        assertEquals(listOf(FoldKind.WARNING), listOf(rows.first { it.path == listOf(1, 0) }.frame?.kind))
     }
 
     @Test
@@ -45,7 +64,7 @@ class PageRowsTest {
     @Test
     fun `the first row of a fold knows it is first, and keys are all different`() {
         val rows = pageRows(page) { true }
-        assertEquals(listOf(listOf(1, 0), listOf(1, 1, 0)), rows.filterIsInstance<BlockRow>().filter { it.first && it.frames.isNotEmpty() }.map { it.path })
+        assertEquals(listOf(listOf(1, 0), listOf(1, 1, 0), listOf(1, 2)), rows.filterIsInstance<BlockRow>().filter { it.first && it.frame != null }.map { it.path })
         assertEquals(rows.size, rows.map { it.key }.toSet().size)
     }
 

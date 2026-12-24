@@ -1,13 +1,19 @@
 package app.redacted.reader.reader
 
+import app.redacted.reader.data.PagesOpened
 import app.redacted.reader.data.Progress
 import app.redacted.reader.data.ReadingRecord
 import app.redacted.reader.model.Article
 import app.redacted.reader.model.ArticleFlag
 import app.redacted.reader.model.ArticleText
 import app.redacted.reader.model.ReadingMark
+import app.redacted.reader.model.minutes
 import app.redacted.reader.model.minutesLeft
 import app.redacted.reader.model.outline
+import app.redacted.reader.model.readShare
+import app.redacted.reader.model.tabPages
+import app.redacted.reader.model.unopened
+import app.redacted.reader.model.wordsBefore
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -27,6 +33,8 @@ internal class ReadingProgress(private val record: ReadingRecord, private val ba
         val words = ArticleText(article.blocks)
         val left = minutesLeft(article.blocks)
         val sections = outline(article.blocks)
+        val pages = tabPages(article.blocks)
+        val before = wordsBefore(article.blocks)
 
         /** The end of a file with a part missing isn't its end. */
         val isWhole = ArticleFlag.PARTIAL !in article.flags
@@ -70,15 +78,22 @@ internal class ReadingProgress(private val record: ReadingRecord, private val ba
     private suspend fun note(place: ReachedPlace, text: Text) {
         val mark = withContext(background.dispatcher) { text.words.mark(place.path, place.part, place.folds) }
         val share = mark?.share ?: 0f
-        val percent = (share * 100).toInt()
-        endedAt = if (place.isAtEnd && text.isWhole) share else endedAt?.takeIf { (it - share) * text.words.length <= LOOK_BACK }
+        val folds = Folds.of(place.folds)
+        val unopened = text.pages.unopened(folds::isSeen)
+        val isAtEnd = place.isAtEnd && text.isWhole
+        // What was never opened isn't read, wherever the reader is.
+        val opened = readShare(text.before, unopened, text.before.lastIndex, 0f)
+        val percent = ((if (isAtEnd) opened else minOf(share, opened)) * 100).toInt()
+        endedAt = if (isAtEnd && unopened.isEmpty()) share else endedAt?.takeIf { (it - share) * text.words.length <= LOOK_BACK }
         if (endedAt != null) {
             record.read(slug, Progress.Finished, null)
         } else if (mark != null) {
             val block = place.path.first()
             // In steps: the record is written again only when it says something new.
             val step = (percent / STEP * STEP).coerceAtLeast(1)
-            record.read(slug, Progress(step, text.left[block], text.sections.at(block)?.title), mark)
+            val pages = PagesOpened(text.pages.count { folds.isSeen(it.path) }, text.pages.size).takeIf { isAtEnd && unopened.isNotEmpty() }
+            val left = if (pages == null) text.left[block] else unopened.minutes()
+            record.read(slug, Progress(step, left, text.sections.at(block)?.title, pages), mark)
         }
     }
 

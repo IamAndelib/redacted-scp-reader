@@ -15,7 +15,7 @@ fun minutesLeft(blocks: List<Block>): List<Int> =
 fun wordsBefore(blocks: List<Block>): List<Int> = blocks.runningFold(0) { sum, block -> sum + words(listOf(block)) }
 
 @JvmName("minutesForWords")
-private fun minutes(words: Int) = (words / WORDS_PER_MINUTE).roundToInt().coerceAtLeast(1)
+internal fun minutes(words: Int) = (words / WORDS_PER_MINUTE).roundToInt().coerceAtLeast(1)
 
 /**
  * How long each of the [sections] of [blocks] takes, up to the next one. Those of an outline: in reading order, each with
@@ -41,7 +41,7 @@ private fun Block.wordsBefore(path: List<Int>): Int {
     }
 }
 
-private fun words(blocks: List<Block>): Int = blocks.sumOf { words(it.plainText()) }
+internal fun words(blocks: List<Block>): Int = blocks.sumOf { words(it.plainText()) }
 
 /** Letter by letter: a file can have a hundred thousand words, and they are counted while it opens. */
 @JvmName("wordsOfText")

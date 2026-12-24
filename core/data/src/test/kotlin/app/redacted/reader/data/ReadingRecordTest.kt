@@ -268,4 +268,11 @@ class ReadingRecordTest {
         assertEquals(1, record.log.first().size)
         assertEquals(stopped, record.mark("scp-002"))
     }
+
+    @Test
+    fun `how many pages were opened is kept, and an entry without them reads as before`() {
+        val entry = LogEntry("scp-002", ObjectClass.EUCLID, 1_000, Progress(25, 3, "Lamps", PagesOpened(1, 4)))
+        assertEquals(entry, logEntry(entry.line()))
+        assertEquals(null, logEntry("scp-002\tEUCLID\t1000\t25\t3\tLamps").progress?.pages)
+    }
 }

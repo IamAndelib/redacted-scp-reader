@@ -14,12 +14,13 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 
 /**
- * Which folds of an article are open, and which tab of each row of tabs is chosen. A fold is known by the way to it: its
+ * Which folds of an article are open, which tab of each row of tabs is chosen, and which were seen. A fold is known by the way to it: its
  * place in the article, then in each fold or tab.
  */
-class Folds(open: List<String> = emptyList(), tabs: Map<String, Int> = emptyMap()) {
+class Folds(open: List<String> = emptyList(), tabs: Map<String, Int> = emptyMap(), seen: List<String> = emptyList()) {
     private val open = mutableStateListOf<String>().apply { addAll(open) }
     private val tabs = mutableStateMapOf<String, Int>().apply { putAll(tabs) }
+    private val seen = mutableStateListOf<String>().apply { addAll(seen) }
 
     /** The chosen tab of the tabs at [path]; the first until one is chosen. */
     fun tab(path: List<Int>): Int = tabs[path.key()] ?: 0
@@ -27,6 +28,14 @@ class Folds(open: List<String> = emptyList(), tabs: Map<String, Int> = emptyMap(
     fun choose(path: List<Int>, tab: Int) {
         tabs[path.key()] = tab
     }
+
+    /** Whether the page behind a tab, at [path], was ever on the screen. */
+    fun isSeen(path: List<Int>) = path.key() in seen
+
+    fun see(path: List<Int>) {
+        if (!isSeen(path)) seen.add(path.key())
+    }
+
     private var target by mutableStateOf<List<Int>?>(null)
     private var onFound: (Float) -> Unit = {}
 
@@ -45,9 +54,14 @@ class Folds(open: List<String> = emptyList(), tabs: Map<String, Int> = emptyMap(
         open.addAll(closed)
         // Where the way goes through tabs, the next step is the tab to choose. Other steps don't read it.
         for (depth in 1 until path.size) tabs[path.take(depth).key()] = path[depth]
+        find(path, onFound)
+        return closed
+    }
+
+    /** [onFound] gets the height on the screen of the block at [path], when it isn't one of the page's own, as soon as it is drawn. */
+    fun find(path: List<Int>, onFound: (Float) -> Unit) {
         this.onFound = onFound
         target = path.takeIf { it.size > 1 }
-        return closed
     }
 
     fun close(folds: List<String>) {
@@ -66,7 +80,7 @@ class Folds(open: List<String> = emptyList(), tabs: Map<String, Int> = emptyMap(
     }
 
     /** What is open and chosen, to be kept. */
-    internal fun saved(): List<String> = open.toList() + tabs.map { (key, tab) -> tabWord(key, tab) }
+    internal fun saved(): List<String> = open.toList() + tabs.map { (key, tab) -> tabWord(key, tab) } + seen.map { SEEN + it }
 
     companion object {
         val Saver = listSaver<Folds, String>(
@@ -76,13 +90,16 @@ class Folds(open: List<String> = emptyList(), tabs: Map<String, Int> = emptyMap(
 
         /** The folds that [saved] has put into words. */
         internal fun of(saved: List<String>): Folds {
-            val (tabs, open) = saved.partition { it.startsWith(TAB) }
-            return Folds(open, tabs.associate { it.removePrefix(TAB).substringBefore('=') to (it.substringAfter('=').toIntOrNull() ?: 0) })
+            val (seen, others) = saved.partition { it.startsWith(SEEN) }
+            val (tabs, open) = others.partition { it.startsWith(TAB) }
+            val chosen = tabs.associate { it.removePrefix(TAB).substringBefore('=') to (it.substringAfter('=').toIntOrNull() ?: 0) }
+            return Folds(open, chosen, seen.map { it.removePrefix(SEEN) })
         }
     }
 }
 
 private const val TAB = "tab:"
+private const val SEEN = "seen:"
 
 /** The row of tabs [key] showing [tab], as it is kept; [Folds.of] reads it. */
 private fun tabWord(key: String, tab: Int) = "$TAB$key=$tab"

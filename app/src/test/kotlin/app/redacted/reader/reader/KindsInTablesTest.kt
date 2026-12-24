@@ -51,6 +51,7 @@ class KindsInTablesTest : ScreenTest() {
         Block.ClassBar(Acs(ObjectClass.EUCLID, 2, null, DisruptionClass.VLAM, RiskClass.CAUTION)),
         Block.Tabs(listOf(Tab("One", listOf(lamp)), Tab("Two", listOf(lamp)))),
         Block.Divider,
+        Block.Contents,
         Block.Code("lamp = off"),
         Block.Footnotes(listOf(Footnote(1, words("A moth.")))),
         Block.Video(Block.Video.YOUTUBE, "abc"),

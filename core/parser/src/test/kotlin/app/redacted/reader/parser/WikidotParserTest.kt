@@ -10,6 +10,15 @@ import org.junit.Test
 
 /** The HTML copies Wikidot's structure; the words are made up, so no wiki text is stored here. */
 class WikidotParserTest {
+    @Test
+    fun `the page's own table of contents is one line, and other boxes of that name stay`() {
+        val list = """<div id="toc"><div id="toc-action-bar"><a href="javascript:;">Fold</a><a style="display: none" href="javascript:;">Unfold</a></div>
+            <div class="title">Table of Contents</div><div id="toc-list"><div><a href="#toc0">The lamp</a></div></div></div>"""
+        val page = { box: String -> """<div id="page-content">$box<h2 id="toc0"><span>The lamp</span></h2></div>""" }
+        assertEquals(listOf(Block.Contents, Block.Heading(2, listOf(Span.Text("The lamp")))), WikidotParser().parse(page(list)))
+        assertTrue(WikidotParser().parse(page("""<div id="toc"><p>Made by hand.</p></div>""")).plainText().contains("Made by hand."))
+    }
+
     private fun parse(html: String) = WikidotParser().parse("""<div id="page-content">$html</div>""")
 
     private fun text(value: String) = Span.Text(value)

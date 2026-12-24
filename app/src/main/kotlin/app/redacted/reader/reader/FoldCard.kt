@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -26,11 +27,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -124,7 +122,7 @@ internal fun FoldCard(
 /**
  * The card of a fold: the [heading], which answers the touch when there is [onTurn], and when [open] what it holds, with the band down its whole
  * left side; the content's text starts where the heading's does. No closing line. Opened out as rows ([LocalFlatFold]),
- * it is the top of the card, and the rows below draw the rest ([foldFrames]).
+ * it is the top of the card, and the rows below draw the rest ([foldSide], [FoldEdge]).
  */
 @Composable
 internal fun FoldShell(
@@ -177,39 +175,21 @@ private fun DrawScope.foldBand(kind: FoldKind, band: Color, left: Float, width: 
     }
 }
 
-/**
- * The part of the open folds' cards beside a row of the page that lies inside them ([frames], the outermost first): each
- * fold's ground and band, the inner ones set in where their fold's text starts. [closing] rounds off the innermost: it
- * is the bottom of that fold's card.
- */
+/** The part of an open fold's card beside a row of the page that lies in it: its ground and its band. */
 @Composable
-internal fun Modifier.foldFrames(frames: List<FoldFrame>, closing: Boolean = false): Modifier {
-    if (frames.isEmpty()) return this
-    val grounds = frames.map { foldGround(it.kind) }
+internal fun Modifier.foldSide(kind: FoldKind): Modifier {
+    val ground = foldGround(kind)
     val band = MaterialTheme.colorScheme.outline
     return drawBehind {
-        frames.forEachIndexed { depth, frame ->
-            val around = frames.take(depth)
-            val start = around.start().toPx()
-            val end = around.end().toPx()
-            val left = if (layoutDirection == LayoutDirection.Ltr) start else end
-            val width = size.width - start - end
-            val ground = grounds[depth]
-            if (closing && depth == frames.lastIndex) {
-                val outline = FoldBottom.createOutline(Size(width, size.height), layoutDirection, this)
-                translate(left = left) {
-                    clipPath(androidx.compose.ui.graphics.Path().apply { addOutline(outline) }) {
-                        drawRect(ground, size = Size(width, size.height))
-                        foldBand(frame.kind, band, 0f, width)
-                    }
-                }
-            } else {
-                drawRect(ground, Offset(left, 0f), Size(width, size.height))
-                foldBand(frame.kind, band, left, width)
-            }
-        }
+        drawRect(ground)
+        foldBand(kind, band, 0f, size.width)
     }
 }
+
+/** The rounded edge of an open fold's card, at its [top] or its bottom. */
+@Composable
+internal fun FoldEdge(kind: FoldKind, top: Boolean, modifier: Modifier) =
+    Box(modifier.height(if (top) 12.dp else 16.dp).clip(if (top) FoldTop else FoldBottom).foldSide(kind))
 
 /** Yellow and black stripes, like tape across a door. */
 private fun DrawScope.hazard(x: Float, width: Float) {

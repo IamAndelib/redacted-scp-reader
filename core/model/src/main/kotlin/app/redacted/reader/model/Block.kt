@@ -80,6 +80,11 @@ sealed interface Block {
         val columns: Boolean = false,
     ) : Block
 
+    /** Where the page has its own table of contents: the outline holds the same names. */
+    @Serializable
+    @SerialName("contents")
+    data object Contents : Block
+
     @Serializable
     @SerialName("divider")
     data object Divider : Block

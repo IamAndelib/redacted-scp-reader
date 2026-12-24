@@ -216,7 +216,7 @@ class ReadingPageTest : ScreenTest() {
         val heading = item("b15")
         assertEquals(heading + 1, item("b15.0"))
         assertEquals(heading + 15, item("b15.14"))
-        assertEquals(heading + 16, item("e15"))
+        assertEquals(heading + 16, item("e15/15"))
         // Its text starts where the heading's text starts.
         assertEquals(
             screen.onNodeWithText("Files", useUnmergedTree = true).getBoundsInRoot().left,

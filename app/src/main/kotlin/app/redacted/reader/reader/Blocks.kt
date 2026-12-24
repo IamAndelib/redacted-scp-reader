@@ -76,6 +76,11 @@ data class BlockActions(
     val onVideo: (Block.Video, name: String) -> Unit = { _, _ -> },
     /** Asks the wiki for the part of the file that is missing, and comes back with its answer. */
     val onRetrieve: suspend () -> Unit = {},
+    /** The next of the pages behind the tabs at this place; null where only the tabs themselves can turn. */
+    val onPage: ((tabs: List<Int>, page: Int) -> Unit)? = null,
+    /** How many sections the outline has. */
+    val sections: Int = 0,
+    val onOutline: () -> Unit = {},
 )
 
 @Composable
@@ -100,6 +105,8 @@ fun BlockView(block: Block, actions: BlockActions, modifier: Modifier = Modifier
         is Block.PictureRow -> PictureRowView(block, actions, modifier)
 
         is Block.Code -> CodeView(block, modifier)
+
+        Block.Contents -> OutlineLine(actions.sections, actions.onOutline, modifier)
 
         Block.Divider -> HorizontalDivider(modifier.padding(vertical = 8.dp))
 

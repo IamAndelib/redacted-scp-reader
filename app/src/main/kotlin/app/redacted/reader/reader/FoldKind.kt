@@ -25,8 +25,3 @@ internal val Block.Collapsible.kind: FoldKind
         warns -> FoldKind.WARNING
         else -> FoldKind.PLAIN
     }
-
-/** Where the text inside these folds starts and ends, from the edges of the outermost card. */
-internal fun List<FoldFrame>.start(): Dp = fold(0.dp) { all, frame -> all + frame.kind.start }
-
-internal fun List<FoldFrame>.end(): Dp = fold(0.dp) { all, frame -> all + frame.kind.end }

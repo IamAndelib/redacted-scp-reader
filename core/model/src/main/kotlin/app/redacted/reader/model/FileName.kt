@@ -52,6 +52,6 @@ internal val Block.inside: List<Block>
 
         is Block.Heading, is Block.Paragraph, is Block.Image, is Block.Code, Block.Divider,
         is Block.Unsupported, is Block.ClassBar, is Block.Log, is Block.Video, is Block.Sound, is Block.Footage, is Block.Live,
-        is Block.Part,
+        is Block.Part, Block.Contents,
         -> emptyList()
     }

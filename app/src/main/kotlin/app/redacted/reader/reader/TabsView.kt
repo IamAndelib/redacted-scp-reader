@@ -1,27 +1,46 @@
 package app.redacted.reader.reader
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.DisableSelection
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.redacted.reader.R
+import app.redacted.reader.designsystem.FactFont
+import app.redacted.reader.designsystem.Glyph
+import app.redacted.reader.designsystem.Glyphs
 import app.redacted.reader.designsystem.Rounding
+import app.redacted.reader.designsystem.TextSize
+import app.redacted.reader.designsystem.accentOn
 import app.redacted.reader.designsystem.fadeWhereMore
 import app.redacted.reader.designsystem.oneStepUp
-import app.redacted.reader.designsystem.tabBehind
 import app.redacted.reader.designsystem.tabStrip
 import app.redacted.reader.model.Block
 import kotlin.math.abs
@@ -44,28 +63,84 @@ internal fun TabsView(tabs: Block.Tabs, actions: BlockActions, modifier: Modifie
     val ground = ground()
     val panel = oneStepUp(ground)
     val under = tabStrip(ground)
+    val count = tabs.tabs.size
+    // Lists side by side are read one or the other; pages are read all.
+    val arePages = !tabs.columns
+    LaunchedEffect(path, chosen) { if (arePages) folds.see(path + chosen) }
     Column(modifier.fillMaxWidth()) {
+        if (arePages) PagesLine((0 until count).count { it == chosen || folds.isSeen(path + it) }, count)
         val strip = rememberScrollState()
         FileTabs(
             tabs.tabs.map { it.title },
             chosen,
             { folds.choose(path, it) },
             panel,
-            Modifier.fillMaxWidth().background(under, StripShape).padding(start = 6.dp).fadeWhereMore(strip).horizontalScroll(strip),
-            behind = tabBehind(panel, under),
+            Modifier.fillMaxWidth().background(
+                under,
+                StripShape,
+            ).padding(start = 6.dp, top = 6.dp).fadeWhereMore(strip).horizontalScroll(strip),
+            // They lie on the strip as sheets of their own: seen at once, not only when looked for.
+            behind = oneStepUp(panel),
+            lit = true,
+            isNew = { arePages && !folds.isSeen(path + it) },
         )
         // Each tab has places of its own, so a fold opened in one doesn't open the one at the same place in another.
         tabs.tabs.getOrNull(chosen)?.let { tab ->
-            val swipe = if (tabs.columns) Modifier.swipeBetween(chosen, tabs.tabs.size) { folds.choose(path, it) } else Modifier
-            Column(Modifier.fillMaxWidth().then(swipe).background(panel, PanelShape).padding(14.dp), Arrangement.spacedBy(12.dp)) {
-                // What the tab holds sits on its panel: tabs inside it step up from there.
-                CompositionLocalProvider(LocalPath provides path + chosen, LocalGround provides panel) {
-                    if (tabs.columns) ColumnTab(tab.blocks, actions) else TabContent(tab.blocks, actions)
+            val swipe = if (tabs.columns) Modifier.swipeBetween(chosen, count) { folds.choose(path, it) } else Modifier
+            Column(Modifier.fillMaxWidth().then(swipe).background(panel, PanelShape).clip(PanelShape)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), Arrangement.spacedBy(12.dp)) {
+                    // What the tab holds sits on its panel: tabs inside it step up from there.
+                    CompositionLocalProvider(LocalPath provides path + chosen, LocalGround provides panel) {
+                        if (tabs.columns) ColumnTab(tab.blocks, actions) else TabContent(tab.blocks, actions)
+                    }
+                }
+                val next = chosen + 1
+                if (arePages && next < count) {
+                    NextPage(tabs.tabs[next].title, accentOn(panel)) { actions.onPage?.invoke(path, next) ?: folds.choose(path, next) }
                 }
             }
         }
     }
 }
+
+/** "PAGES", and how many of them were opened. */
+@Composable
+private fun PagesLine(opened: Int, all: Int) = DisableSelection {
+    Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), Arrangement.SpaceBetween) {
+        SmallLine(stringResource(R.string.pages))
+        SmallLine(stringResource(R.string.pages_opened, opened, all))
+    }
+}
+
+/** At the end of a page, where the reader is when the next one is due. */
+@Composable
+private fun NextPage(title: String, ink: Color, onClick: () -> Unit) = DisableSelection {
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    Row(
+        Modifier.fillMaxWidth().clickable(
+            role = Role.Button,
+            onClick = onClick,
+        ).heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 10.dp),
+        Arrangement.spacedBy(12.dp),
+        Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            SmallLine(stringResource(R.string.next_page))
+            Text(title, Modifier.spokenAs(title), color = ink, style = CardTitle)
+        }
+        Glyph(Glyphs.NEXT, null, size = 14.dp, color = ink)
+    }
+}
+
+@Composable
+private fun SmallLine(words: String) = Text(
+    words,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    fontFamily = FactFont,
+    fontSize = TextSize.FINE,
+    lineHeight = 18.sp,
+    letterSpacing = 0.6.sp,
+)
 
 /** A sideways swipe of 48 dp or more moves to the next or the previous of [count], as a reader turns pages. */
 private fun Modifier.swipeBetween(chosen: Int, count: Int, onChoose: (Int) -> Unit): Modifier = composed {

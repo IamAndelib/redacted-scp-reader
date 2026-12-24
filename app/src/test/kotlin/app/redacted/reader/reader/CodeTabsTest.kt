@@ -66,7 +66,7 @@ class CodeTabsTest : ScreenTest() {
         show(Block.Tabs(listOf(Tab("Log", listOf(text("It hums."))), Tab("Notes", listOf(text("Twice."))))))
         screen.onNodeWithText("It hums.").assertIsDisplayed()
         screen.onNodeWithText("Twice.").assertDoesNotExist()
-        val tab = { name: String -> screen.onNode(hasText(name) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)) }
+        val tab = { name: String -> screen.onNode(hasText(name, substring = true) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)) }
         tab("Log").assertIsSelected()
         tab("Notes").assertIsNotSelected().performClick()
         screen.onNodeWithText("Twice.").assertIsDisplayed()
@@ -88,7 +88,7 @@ class CodeTabsTest : ScreenTest() {
         }
         screen.onNodeWithText("A").performClick()
         screen.onNodeWithText("Inside A.").assertIsDisplayed()
-        screen.onNode(hasText("Notes") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
+        screen.onNode(hasText("Notes", substring = true) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
         screen.onNodeWithText("B").assertIsDisplayed()
         screen.onNodeWithText("Inside B.").assertDoesNotExist()
     }

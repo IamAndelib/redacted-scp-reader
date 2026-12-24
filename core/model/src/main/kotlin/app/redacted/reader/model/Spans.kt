@@ -36,7 +36,8 @@ internal fun Block.ownWords(): List<Span> = when (this) {
     is Block.Clipping -> masthead + subtitle + dateline.flatten() + headlines.flatten()
 
     is Block.Quote, is Block.Framed, is Block.ListBlock, is Block.Table, is Block.Collapsible, is Block.Tabs, is Block.ClassBar,
-    is Block.Code, is Block.Video, is Block.Sound, is Block.Footage, is Block.Live, is Block.Part, is Block.Unsupported, Block.Divider,
+    is Block.Code, is Block.Video, is Block.Sound, is Block.Footage, is Block.Live,
+    is Block.Part, Block.Contents, is Block.Unsupported, Block.Divider,
     -> emptyList()
 }
 
