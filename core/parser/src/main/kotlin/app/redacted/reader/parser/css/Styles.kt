@@ -23,6 +23,9 @@ internal const val PLACED = "data-css-placed"
 /** On a part whose `::before` or `::after` writes a counter, which the reader can't number. */
 internal const val COUNTED = "data-css-counted"
 
+/** On an item of a list that the page shows with no dot or number before it. */
+internal const val UNMARKED = "data-css-unmarked"
+
 /** On the content, once its styles are applied. */
 private const val APPLIED = "data-css-applied"
 
@@ -63,6 +66,7 @@ class Styles(pageSheets: List<StyleSheet>) {
             if (element in inContent) {
                 mark(element, looks, matched.interactive, rest, touched)
                 markLinked(element, matched)
+                if (element.normalName() == "li" && looks.unmarked(element)) element.attr(UNMARKED, "")
             }
         }
     }

@@ -55,4 +55,23 @@ class PlainPartsTest {
         val box = """<div class="up"><p>The lamp is watching. <a href="#page-top">Up</a></p></div>"""
         assertEquals(true, parse(box, ".up { position: fixed; bottom: 0 }").single() is Block.Unsupported)
     }
+
+    @Test
+    fun `a list of one item without a dot is only a frame`() {
+        val html = """<ul class="wrapper"><li class="unfolded"><div><p>It hums.</p></div><div><p>Continue</p></div></li></ul>"""
+        assertEquals(listOf(said("It hums."), said("Continue")), parse(html, "ul.wrapper { list-style: none; margin: 0 }"))
+        assertEquals("with one it is a list", listOf(Block.ListBlock(false, listOf(listOf(said("It hums."), said("Continue"))))), parse(html))
+    }
+
+    @Test
+    fun `a list has dots where the page shows them`() {
+        val html = """<ul class="a"><li>One.</li><li>Two.</li></ul>"""
+        fun marked(css: String) = (parse(html, css).single() as Block.ListBlock).marked
+        listOf("", ".a { list-style: square inside }", ".a { list-style: none } .a li { list-style: disc }", ".a { list-style: none url(lamp.png) }")
+            .forEach { assertEquals(it, true, marked(it)) }
+        listOf(".a { list-style: none }", ".a li { list-style-type: none }", ".a li { display: inline-block }", ".a { list-style: none inside !important }")
+            .forEach { assertEquals(it, false, marked(it)) }
+        // The page draws a mark of its own instead.
+        assertEquals(true, marked(".a { list-style: none } .a li::before { content: '»' }"))
+    }
 }

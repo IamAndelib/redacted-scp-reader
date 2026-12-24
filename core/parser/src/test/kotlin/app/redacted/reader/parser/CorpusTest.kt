@@ -3,6 +3,7 @@ package app.redacted.reader.parser
 import app.redacted.reader.model.ArticleFlag
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.outline
+import app.redacted.reader.model.placeOf
 import app.redacted.reader.parser.css.COMPONENTS
 import app.redacted.reader.parser.css.COUNTED
 import app.redacted.reader.parser.css.GONE
@@ -21,6 +22,9 @@ import org.junit.Test
 import java.io.File
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
+
+/** A link to words on its own page, as a block's text for programmers has it. */
+private val InPage = Regex("""Link\(href=#([^,]+), """)
 
 /**
  * Runs the parser on real pages and checks that no word gets lost. The pages aren't in the repository: set the
@@ -56,6 +60,9 @@ class CorpusTest {
             var hidden = 0
             var hiddenPages = 0
             var leading = 0
+            var links = 0
+            var leadThere = 0
+            var bare = 0
             var styled = 0
             var importing = 0
             val warnings = mutableListOf<ContentWarnings>()
@@ -96,6 +103,11 @@ class CorpusTest {
                 found.singleOrNull()?.let { alone.merge(it, 1, Int::plus) }
                 if (found.isNotEmpty()) held += found
                 deepest = maxOf(deepest, blocks.depth())
+                InPage.findAll(blocks.toString()).forEach { link ->
+                    links++
+                    if (blocks.placeOf(link.groupValues[1]) != null) leadThere++
+                }
+                bare += blocks.everyBlock().count { it is Block.ListBlock && !it.marked }
                 val logged = blocks.everyBlock().count { it is Block.Log }
                 logs += logged
                 if (logged > 0) logPages++
@@ -134,6 +146,7 @@ class CorpusTest {
                     "${warnings.count { ArticleFlag.WARNED in it.flags }} only that they do, ${warnings.count { ArticleFlag.ADULT in it.flags }} for adults",
             )
             report.appendLine("  Parts by layer: $layers")
+            report.appendLine("  $leadThere of $links links to words on their page lead there; $bare lists without dots")
             report.appendLine(
                 "  $outlined with two or more sections, $credited of $pictures pictures with a license, $barsRead of $bars class bars read",
             )

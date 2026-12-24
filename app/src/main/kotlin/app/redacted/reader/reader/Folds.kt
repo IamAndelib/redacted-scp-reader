@@ -46,16 +46,19 @@ class Folds(open: List<String> = emptyList(), tabs: Map<String, Int> = emptyMap(
     }
 
     /**
-     * Opens every fold on the way to [path] and returns the ones that were closed. [onFound] gets its height on the screen
+     * Opens every fold on the way to [path], and returns what [close] needs to undo it: the ones that were closed, and the tabs
+     * that were chosen. [onFound] gets its height on the screen
      * as soon as it is drawn.
      */
     fun reveal(path: List<Int>, onFound: (Float) -> Unit): List<String> {
         val closed = (1..path.size).map { path.take(it).key() }.filterNot(open::contains)
         open.addAll(closed)
         // Where the way goes through tabs, the next step is the tab to choose. Other steps don't read it.
-        for (depth in 1 until path.size) tabs[path.take(depth).key()] = path[depth]
+        val ways = (1 until path.size).map { path.take(it) to path[it] }
+        val turned = ways.filter { (way, tab) -> tab(way) != tab }.map { (way, _) -> tabWord(way.key(), tab(way)) }
+        ways.forEach { (way, tab) -> choose(way, tab) }
         find(path, onFound)
-        return closed
+        return closed + turned
     }
 
     /** [onFound] gets the height on the screen of the block at [path], when it isn't one of the page's own, as soon as it is drawn. */
@@ -64,8 +67,11 @@ class Folds(open: List<String> = emptyList(), tabs: Map<String, Int> = emptyMap(
         target = path.takeIf { it.size > 1 }
     }
 
-    fun close(folds: List<String>) {
-        open.removeAll(folds)
+    /** Undoes what [reveal] said it did. */
+    fun close(changes: List<String>) {
+        val (turned, opened) = changes.partition { it.startsWith(TAB) }
+        open.removeAll(opened)
+        tabs.putAll(chosenTabs(turned))
     }
 
     fun mark(path: List<Int>): Modifier = if (target != path) {
@@ -92,8 +98,7 @@ class Folds(open: List<String> = emptyList(), tabs: Map<String, Int> = emptyMap(
         internal fun of(saved: List<String>): Folds {
             val (seen, others) = saved.partition { it.startsWith(SEEN) }
             val (tabs, open) = others.partition { it.startsWith(TAB) }
-            val chosen = tabs.associate { it.removePrefix(TAB).substringBefore('=') to (it.substringAfter('=').toIntOrNull() ?: 0) }
-            return Folds(open, chosen, seen.map { it.removePrefix(SEEN) })
+            return Folds(open, chosenTabs(tabs), seen.map { it.removePrefix(SEEN) })
         }
     }
 }
@@ -103,6 +108,10 @@ private const val SEEN = "seen:"
 
 /** The row of tabs [key] showing [tab], as it is kept; [Folds.of] reads it. */
 private fun tabWord(key: String, tab: Int) = "$TAB$key=$tab"
+
+/** The other way round: the tab each of [words] chooses, by where it is. */
+private fun chosenTabs(words: List<String>): Map<String, Int> =
+    words.associate { it.removePrefix(TAB).substringBefore('=') to (it.substringAfter('=').toIntOrNull() ?: 0) }
 
 private fun List<Int>.key() = joinToString(".")
 

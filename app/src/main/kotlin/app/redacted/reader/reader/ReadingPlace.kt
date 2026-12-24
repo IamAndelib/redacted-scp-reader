@@ -62,8 +62,9 @@ class ReadingPlace(start: Place) {
      * that has to wait for it would be cancelled, and with it the following of the place.
      */
     private suspend fun putBack(place: Place) {
-        list.requestScrollToItem(place.index)
-        // The paragraph's new height is known once it has been measured at the top.
+        // By the height it had, so the page stays put until the new one is known: a visit to its top would show as a jump.
+        list.requestScrollToItem(place.index, list.heightOf(place.index)?.let { (place.part * it).roundToInt() } ?: 0)
+        // The paragraph's new height is known once it has been measured there.
         repeat(2) { withFrameNanos { } }
         list.heightOf(place.index)?.let { list.requestScrollToItem(place.index, (place.part * it).roundToInt()) }
     }

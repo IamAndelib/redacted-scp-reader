@@ -23,6 +23,12 @@ class WikiAddressTest {
     }
 
     @Test
+    fun `a link to a mark leads to words on the page, a bare one nowhere`() {
+        assertEquals(LinkTarget.Mark("A2"), linkTarget("#A2"))
+        listOf("#", "##", "").forEach { assertEquals(it, None, linkTarget(it)) }
+    }
+
+    @Test
     fun `refuses what is no number`() {
         listOf("", "  ", "plague", "12345", "-5", "173; drop", "../173").forEach { assertNull(it, slugFor(it)) }
     }
@@ -58,7 +64,7 @@ class WikiAddressTest {
     @Test
     fun `ignores links that lead nowhere or could do harm`() {
         listOf(
-            "", "#", "#toc0", " #toc0", "javascript:;", "JavaScript:alert(1)", "file:///etc/hosts", "intent://x",
+            "", "#", "#", " # ", "javascript:;", "JavaScript:alert(1)", "file:///etc/hosts", "intent://x",
             "data:text/html,x", "ht tp://x",
         ).forEach { assertEquals(it, None, linkTarget(it)) }
     }

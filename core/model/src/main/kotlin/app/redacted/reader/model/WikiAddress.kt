@@ -45,6 +45,9 @@ sealed interface LinkTarget {
     /** A sound file: played in the app. */
     data class Audio(val url: String) : LinkTarget
 
+    /** Words on the same page, by their mark: see [placeOf]. */
+    data class Mark(val name: String) : LinkTarget
+
     /** Nothing: the link only works with the wiki's scripts, is broken, or isn't a web address. */
     data object None : LinkTarget
 }
@@ -52,7 +55,8 @@ sealed interface LinkTarget {
 fun linkTarget(href: String): LinkTarget {
     // Some links have a sign too many at their end, left over from how the wiki writes them.
     val link = href.trim().trimEnd('|')
-    if (link.isEmpty() || link.startsWith("#")) return LinkTarget.None
+    if (link.startsWith("#")) return link.trimStart('#').takeIf { it.isNotEmpty() }?.let(LinkTarget::Mark) ?: LinkTarget.None
+    if (link.isEmpty()) return LinkTarget.None
     val address = try {
         URI("$WIKI/").resolve(URI(link))
     } catch (_: URISyntaxException) {

@@ -89,6 +89,20 @@ internal class Looks(private val cascade: Cascade, private val keyframes: Set<St
         else -> null
     }
 
+    /** Whether a list's [item] has neither the browser's dot or number nor a mark the page writes itself. */
+    fun unmarked(item: Element): Boolean {
+        val display = item.get("display", null, false)
+        // A browser gives each list its mark anew: what is set further out doesn't count.
+        val mark = listOfNotNull(item, item.parent()).firstNotNullOfOrNull {
+            it.get("list-style-type", null, false)?.takeIf { type ->
+                type !=
+                    "inherit"
+            }
+        }
+        val own = content(item, "before")?.trim()?.trim('"', '\'')
+        return (mark == "none" || (display != null && display !in LIST_ITEM)) && (own.isNullOrBlank() || own == "none" || own == "normal")
+    }
+
     /** What the element's [pseudo] part (`before`, `after`) is set to write, as written in the CSS. */
     fun content(element: Element, pseudo: String): String? = cascade.value(element, "content", pseudo)
 
@@ -96,6 +110,8 @@ internal class Looks(private val cascade: Cascade, private val keyframes: Set<St
     private fun animated(element: Element, engaged: Boolean, pseudo: String?): Boolean =
         cascade.value(element, "animation-name", pseudo, engaged)?.split(' ', ',')?.any { it.trim() in keyframes } == true
 }
+
+private val LIST_ITEM = setOf("list-item", "none", "revert", "revert-layer")
 
 /** An inherited property: the parent's look unless the element sets its own. */
 private fun inherited(value: String?, parent: Boolean, own: (String) -> Boolean): Boolean = when (value) {

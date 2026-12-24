@@ -270,11 +270,13 @@ private fun BulletList(list: Block.ListBlock, actions: BlockActions, modifier: M
     Column(modifier, Arrangement.spacedBy(8.dp)) {
         list.items.forEachIndexed { index, item ->
             Row {
-                Text(
-                    if (list.ordered) "${index + 1}." else "•",
-                    Modifier.widthIn(min = 28.dp),
-                    style = LocalPageStyle.current.letters(BookText),
-                )
+                if (list.marked) {
+                    Text(
+                        if (list.ordered) "${index + 1}." else "•",
+                        Modifier.widthIn(min = 28.dp),
+                        style = LocalPageStyle.current.letters(BookText),
+                    )
+                }
                 CompositionLocalProvider(LocalPath provides LocalPath.current + index) { BlockColumn(item, actions) }
             }
         }

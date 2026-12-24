@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
@@ -17,6 +18,7 @@ import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.model.Article
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.ReaderSettings
+import app.redacted.reader.model.Span
 import app.redacted.reader.model.Tab
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -54,6 +56,35 @@ class PagesOnPageTest : ScreenTest() {
         screen.waitForIdle()
         screen.onNodeWithText("2 OF 3 OPENED").assertIsDisplayed()
         screen.onNodeWithText("Room 0.", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `from a long second page, the next one opens at its top too`() {
+        open(tabs.copy(tabs = tabs.tabs.take(2) + Tab("Staff", long("Clerk"))))
+        for ((page, name) in listOf(2 to "Room 0.", 3 to "Clerk 0.")) {
+            repeat(40) {
+                if (!isShown("NEXT PAGE")) screen.onNodeWithTag("article").performTouchInput { swipeUp(durationMillis = 400) }
+            }
+            next()
+            screen.waitForIdle()
+            screen.onNodeWithText("$page OF 3 OPENED").assertIsDisplayed()
+            screen.onNodeWithText(name, substring = true).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun `a link to another page opens it, and Backtrack comes back to this one`() {
+        val see = Block.Paragraph(listOf(Span.Text("For more, see "), Span.Link("#staff", listOf(Span.Text("the staff"))), Span.Text(".")))
+        val staff = Block.Paragraph(listOf(Span.Text("Clerk 0.", listOf("staff"))))
+        open(Block.Tabs(listOf(Tab("Lamps", listOf(see)), Tab("Rooms", long("Room")), Tab("Staff", listOf(staff) + long("Clerk")))))
+        screen.onNodeWithText("For more, see the staff.").performFirstLinkClick()
+        screen.waitForIdle()
+        screen.onNodeWithText("Staff").assertIsSelected()
+        screen.onNodeWithText("Clerk 0.").assertIsDisplayed()
+        screen.onNodeWithText("Backtrack").performClick()
+        screen.waitForIdle()
+        screen.onNodeWithText("Lamps").assertIsSelected()
+        screen.onNodeWithText("For more, see the staff.").assertIsDisplayed()
     }
 
     private fun isShown(words: String) = screen.onAllNodesWithText(words, substring = true).fetchSemanticsNodes().any { it.boundsInWindow.run { height > 0f && top < 1_000_000f } }

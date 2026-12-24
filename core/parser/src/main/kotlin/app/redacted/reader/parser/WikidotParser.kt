@@ -6,6 +6,7 @@ import app.redacted.reader.model.Span
 import app.redacted.reader.model.plainText
 import app.redacted.reader.model.tidied
 import app.redacted.reader.parser.css.Styles
+import app.redacted.reader.parser.css.UNMARKED
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
@@ -57,6 +58,7 @@ class WikidotParser(
     internal fun parse(content: Element): List<Block> {
         styles.apply(content)
         placeLinkedParts(content)
+        content.markLinkedWords()
         about.clear()
         warning = null
         content.countNotesFrom(notesBefore)
@@ -143,7 +145,7 @@ class WikidotParser(
         "ul" if element.hasClass("modal-wrapper") && element.selectFirst(ADULT_BOX) != null ->
             blocks(element.clone().apply { select(ADULT_BOX).remove() }.children().flatMap { it.childNodes() })
 
-        "ul", "ol" -> listOf(Block.ListBlock(element.normalName() == "ol", items(element)))
+        "ul", "ol" -> list(element)
 
         "div" -> div(element)
 
@@ -164,6 +166,16 @@ class WikidotParser(
         "form" if element.parent()?.hasClass("mailform-box") == true -> blocks(element)
 
         else -> other(element)
+    }
+
+    /** A list of one item with no dot before it is only a frame, such as the box of a warning. */
+    private fun list(element: Element): List<Block> {
+        val items = items(element)
+        val marked = element.children().filter { it.normalName() == "li" && !it.isHidden() }.let { all ->
+            all.isEmpty() ||
+                all.any { !it.hasAttr(UNMARKED) }
+        }
+        return items.singleOrNull()?.takeIf { !marked } ?: listOf(Block.ListBlock(element.normalName() == "ol", items, marked))
     }
 
     /** Wikidot sometimes puts a nested list or text next to the items instead of inside one. That becomes an item too. */
@@ -342,6 +354,8 @@ class WikidotParser(
             }
         }
         return when (element.normalName()) {
+            "span" if element.hasAttr(LINKED_WORDS) -> element.withMarks(inner())
+
             "span" if element.isUserName() -> listOf(Span.Text(element.userName()))
 
             "input", "select", "textarea" -> listOf(Span.Text(element.written()))
@@ -356,7 +370,7 @@ class WikidotParser(
 
             "u" -> listOf(Span.Underline(inner()))
 
-            "a" -> listOf(Span.Link(element.attr("href"), inner()))
+            "a" -> listOf(Span.Link(if (element.hasAttr(NOWHERE)) "#" else element.attr("href"), inner()))
 
             "sup" -> if (element.hasClass("footnoteref")) {
                 listOf(Span.FootnoteRef(element.text().trim().toIntOrNull() ?: 0))
@@ -384,8 +398,8 @@ class WikidotParser(
     internal fun List<Span>.trimmed(): List<Span> {
         val blank = { span: Span -> span == Span.LineBreak || (span is Span.Text && span.text.isBlank()) }
         val result = dropWhile(blank).dropLastWhile(blank).toMutableList()
-        (result.firstOrNull() as? Span.Text)?.let { result[0] = Span.Text(it.text.trimStart()) }
-        (result.lastOrNull() as? Span.Text)?.let { result[result.lastIndex] = Span.Text(it.text.trimEnd()) }
+        (result.firstOrNull() as? Span.Text)?.let { result[0] = it.copy(text = it.text.trimStart()) }
+        (result.lastOrNull() as? Span.Text)?.let { result[result.lastIndex] = it.copy(text = it.text.trimEnd()) }
         return result
     }
 
@@ -413,7 +427,9 @@ internal val INLINE = setOf(
 
 /** The node's words. The wiki ends a line in its own code after every break, which isn't a space to read; a fixed space is the author's. */
 private fun TextNode.wordsInLine(): List<Span> {
-    val afterBreak = (previousSibling() as? Element)?.normalName() == "br"
+    // Marked words have a part of their own around them.
+    val before = previousSibling() ?: (parent() as? Element)?.let { if (it.hasAttr(LINKED_WORDS)) it.previousSibling() else null }
+    val afterBreak = (before as? Element)?.normalName() == "br"
     val indented = wholeText.trimStart(' ', '\n', '\r', '\t').startsWith('\u00A0')
     val words = if (afterBreak && !indented) text().trimStart() else text()
     return if (words.isEmpty()) emptyList() else listOf(Span.Text(words))

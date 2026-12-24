@@ -12,6 +12,9 @@ import org.jsoup.nodes.Node
 /** On a box around parts that a link shows: the link's words. */
 private const val LINKED = "data-linked"
 
+/** On the same box: the mark the link leads to. */
+internal const val LINKED_ID = "data-linked-id"
+
 /** On a box around such boxes: one page of a small website each. */
 private const val SITE = "data-linked-site"
 
@@ -88,11 +91,12 @@ private fun Element.line(): List<Node> {
 
 private fun Node.following(): List<Node> = parent()?.childNodes().orEmpty().drop(siblingIndex() + 1)
 
-private fun linkedBox(link: Element, shown: List<Element>) = Element("div").attr(LINKED, link.linkWords()).apply {
-    shown.forEach { part ->
-        listOf(GONE, REVEALED, TARGET, LEFT).forEach(part::removeAttr)
-        appendChild(part)
+private fun linkedBox(link: Element, shown: List<Element>) =
+    Element("div").attr(LINKED, link.linkWords()).attr(LINKED_ID, link.leadsTo().orEmpty()).apply {
+        shown.forEach { part ->
+            listOf(GONE, REVEALED, TARGET, LEFT).forEach(part::removeAttr)
+            appendChild(part)
+        }
     }
-}
 
 private val LINES = setOf("p", "h1", "h2", "h3", "h4", "h5", "h6")

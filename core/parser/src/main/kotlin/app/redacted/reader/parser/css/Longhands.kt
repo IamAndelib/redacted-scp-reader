@@ -6,7 +6,7 @@ internal val ASKED = setOf(
     "max-height", "min-height", "width", "max-width", "min-width", "overflow-x", "overflow-y", "padding-top", "padding-bottom",
     "padding-left", "padding-right",
     "transform", "scale", "position", "clip", "clip-path", "text-indent", "animation-name", "content", "order",
-    "flex-direction", "grid-row-start", "grid-row-end", "grid-column-start",
+    "flex-direction", "list-style-type", "grid-row-start", "grid-row-end", "grid-column-start",
 )
 
 /** The words every property takes: `inherit`, `initial` and the like. */
@@ -28,6 +28,8 @@ internal fun longhands(declaration: Declaration): List<Pair<String, String>> {
         property == "padding" -> sides(value).let { (top, right, bottom, left) ->
             listOf("padding-top" to top, "padding-right" to right, "padding-bottom" to bottom, "padding-left" to left)
         }
+
+        property == "list-style" -> listOf("list-style-type" to listMark(value))
 
         property == "font" -> listOfNotNull(fontSize(value)?.let { "font-size" to it })
 
@@ -52,6 +54,13 @@ internal fun longhands(declaration: Declaration): List<Pair<String, String>> {
 
         else -> emptyList()
     }
+}
+
+/** `list-style: none inside`: whether it leaves the mark out; which mark it is makes no difference here, and a picture is one too. */
+private fun listMark(value: String): String = when {
+    value.lowercase() in WIDE_KEYWORDS || "var(" in value -> value
+    "url(" !in value && words(value).any { it.equals("none", ignoreCase = true) } -> "none"
+    else -> "disc"
 }
 
 /** The lines of a grid that a shorthand names, in the order it names them. */

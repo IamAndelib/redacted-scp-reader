@@ -3,6 +3,7 @@ package app.redacted.reader.parser
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.Span
 import app.redacted.reader.model.Tab
+import app.redacted.reader.model.placeOf
 import app.redacted.reader.model.plainText
 import app.redacted.reader.parser.css.Styles
 import app.redacted.reader.parser.css.readStyles
@@ -17,7 +18,7 @@ class LinkedPartsTest {
 
     private fun parse(html: String, css: String) = WikidotParser(styles = Styles(listOf(readStyles(css)))).parse("""<div id="page-content">$marks$html</div>""")
 
-    private fun said(value: String) = Block.Paragraph(listOf(Span.Text(value)))
+    private fun said(value: String, vararg marks: String) = Block.Paragraph(listOf(Span.Text(value, marks.toList())))
 
     private fun fold(label: String, vararg inside: Block) = Block.Collapsible(label, label, inside.toList())
 
@@ -50,14 +51,14 @@ class LinkedPartsTest {
             :has(#u-offset2:target) #u-offset2-content { display: block; }"""
         val (line, under) = parse(html, css)
         assertEquals("For the new page, press HERE.", (line as Block.Paragraph).spans.plainText())
-        assertEquals(fold("HERE.", said("It hums.")), under)
+        assertEquals(fold("HERE.", said("It hums.", "u-offset2")), under)
     }
 
     @Test
     fun `two links in one line open two folds under it, in their order`() {
         val html = """<div class="generalFile">See <a href="#u-target">one</a> or <a href="#u-target-b">two</a>.<p>End.</p></div>
             <div class="firstFile"><p>First.</p></div><div class="secondFile"><p>Second.</p></div>"""
-        assertEquals(listOf(fold("one", said("First.")), fold("two", said("Second.")), said("End.")), parse(html, swaps).drop(1))
+        assertEquals(listOf(fold("one", said("First.", "u-target")), fold("two", said("Second.", "u-target-b")), said("End.")), parse(html, swaps).drop(1))
     }
 
     private val site = """
@@ -79,8 +80,9 @@ class LinkedPartsTest {
         val tabs = (blocks[1] as Block.Tabs).tabs
         assertEquals(listOf("Front page", "About lamps", "What to do"), tabs.map(Tab::title))
         assertEquals(listOf(said("A lit lamp is a safe lamp.")), tabs[0].blocks)
-        assertEquals("the way back to its own start is the app's", listOf(said("Leave the room.")), tabs[2].blocks)
+        assertEquals("the way back to its own start is the app's", listOf(said("Leave the room.", "u-target-2")), tabs[2].blocks)
         assertEquals(3, blocks.size)
+        assertEquals("a link to another page of it leads to that tab", listOf(1, 2), blocks.placeOf("u-target-2"))
     }
 
     @Test
@@ -115,7 +117,7 @@ class LinkedPartsTest {
     fun `a link in a hidden box doesn't take the text away from the one that shows`() {
         val html = """<div class="gone"><p><a href="#u-target">one</a></p></div>
             <div class="generalFile"><p>See <a href="#u-target">one</a>.</p></div><div class="firstFile"><p>First.</p></div>"""
-        assertTrue(fold("one", said("First.")) in parse(html, "$swaps .gone { display: none }"))
+        assertTrue(fold("one", said("First.", "u-target")) in parse(html, "$swaps .gone { display: none }"))
     }
 
     @Test

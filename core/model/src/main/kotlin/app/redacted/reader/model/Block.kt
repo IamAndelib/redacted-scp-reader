@@ -44,7 +44,12 @@ sealed interface Block {
 
     @Serializable
     @SerialName("list")
-    data class ListBlock(val ordered: Boolean, val items: List<List<Block>>) : Block
+    data class ListBlock(
+        val ordered: Boolean,
+        val items: List<List<Block>>,
+        /** Whether the page shows a dot or a number before the items. */
+        val marked: Boolean = true,
+    ) : Block
 
     @Serializable
     @SerialName("table")
@@ -225,7 +230,11 @@ data class Footnote(val number: Int, val spans: List<Span>, val more: List<Block
 sealed interface Span {
     @Serializable
     @SerialName("text")
-    data class Text(val text: String) : Span
+    data class Text(
+        val text: String,
+        /** The marks of the page that stand before these words, for the links that lead to them. */
+        val marks: List<String> = emptyList(),
+    ) : Span
 
     @Serializable
     @SerialName("bold")
@@ -284,7 +293,7 @@ fun List<Span>.plainText(): String = joinToString("") { span ->
 /** The same spans with every piece of text changed. Links and formatting stay. */
 fun List<Span>.mapText(change: (String) -> String): List<Span> = map { span ->
     when (span) {
-        is Span.Text -> Span.Text(change(span.text))
+        is Span.Text -> span.copy(text = change(span.text))
         is Span.Bold -> Span.Bold(span.spans.mapText(change))
         is Span.Italic -> Span.Italic(span.spans.mapText(change))
         is Span.Strike -> Span.Strike(span.spans.mapText(change))

@@ -191,7 +191,7 @@ private fun said(spans: List<Span>): Candidate.Said? {
     }
     if (name.isEmpty() || name.length > 40 || name.split(' ').size > 6 || name.first() in "[<(") return null
     val words = rest.toMutableList()
-    (words.firstOrNull() as? Span.Text)?.let { words[0] = Span.Text(it.text.trimStart()) }
+    (words.firstOrNull() as? Span.Text)?.let { words[0] = it.copy(text = it.text.trimStart()) }
     return Candidate.Said(name, words, (bold.spans + marks).nameAsWritten())
 }
 

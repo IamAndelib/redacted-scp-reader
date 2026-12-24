@@ -59,6 +59,7 @@ import app.redacted.reader.model.footnotes
 import app.redacted.reader.model.minutesLeft
 import app.redacted.reader.model.outline
 import app.redacted.reader.model.partLinked
+import app.redacted.reader.model.placeOf
 import app.redacted.reader.model.readShare
 import app.redacted.reader.model.sectionMinutes
 import app.redacted.reader.model.startOfPart
@@ -191,6 +192,11 @@ internal fun ArticleView(
                     // A part of this file is on this page.
                     is LinkTarget.Web -> partLinked(target.url, article.slug)?.let(article.blocks::startOfPart)
                         ?.let { jump(Section("", listOf(it))) } ?: onWeb(target.url)
+
+                    is LinkTarget.Mark -> article.blocks.placeOf(target.name)?.let {
+                        note = null
+                        jump(Section("", it))
+                    }
 
                     is LinkTarget.Audio -> sound = target.url
 
