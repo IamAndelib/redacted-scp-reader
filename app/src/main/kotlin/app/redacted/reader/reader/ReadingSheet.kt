@@ -1,5 +1,6 @@
 package app.redacted.reader.reader
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -69,7 +70,10 @@ internal fun ReadingSheet(
     val content: @Composable ColumnScope.() -> Unit = {
         SheetContent(tab, onTab, sections, current, onJump, settings, times, onTry, aside, onChange)
     }
-    if (low) {
+    if (!hasSettled(low)) {
+        // Back still closes the panel, which is on its way.
+        BackHandler { onTab(null) }
+    } else if (low) {
         SidePanel({ onTab(null) }, scrim, ground, night, content)
     } else {
         LowSheet({ onTab(null) }, ground = ground, scrim = scrim, night = night, content = content)
