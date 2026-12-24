@@ -3,16 +3,23 @@ package app.redacted.reader.reader
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
 import app.redacted.reader.ScreenTest
 import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.model.Acs
@@ -38,6 +45,21 @@ class SoftPressTest : ScreenTest() {
     private fun assertSoft(words: String, row: SemanticsNodeInteraction = screen.onNodeWithText(words)) = assertEquals("corner tinted, middle tinted", false to true, screen.pressReaches(row.performScrollTo()))
 
     private val sections = listOf(Section("Description", listOf(0)), Section("Addendum", listOf(1)))
+
+    @Test
+    fun `the tint reaches a little past what the row holds, which stays in line with the rest`() {
+        show {
+            Column(Modifier.padding(horizontal = 24.dp)) {
+                Row(Modifier.fillMaxWidth().rowClick {}) { Text("Page") }
+                Row(Modifier.fillMaxWidth().rowChoice(true, Role.RadioButton) {}) { Text("Choice") }
+            }
+        }
+        listOf("Page", "Choice").forEach {
+            assertEquals(it, 12f, screen.onNodeWithText(it).getBoundsInRoot().left.value, 0.5f)
+            assertEquals(it, 24f, screen.onNodeWithText(it, useUnmergedTree = true).getBoundsInRoot().left.value, 0.5f)
+        }
+        assertEquals("on the right too", screen.onRoot().getBoundsInRoot().right.value - 12f, screen.onNodeWithText("Choice").getBoundsInRoot().right.value, 0.5f)
+    }
 
     @Test
     fun `an Outline row`() {
@@ -71,7 +93,7 @@ class SoftPressTest : ScreenTest() {
                 },
                 {},
                 {},
-                Modifier,
+                Modifier.padding(horizontal = PageMargin),
             )
         }
         assertSoft("SCP-096", screen.onNodeWithContentDescription("SCP-096"))

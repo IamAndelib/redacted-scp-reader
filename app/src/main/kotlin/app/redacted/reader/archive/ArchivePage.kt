@@ -35,6 +35,7 @@ import app.redacted.reader.designsystem.TextSize
 import app.redacted.reader.designsystem.TitleFont
 import app.redacted.reader.model.numberText
 import app.redacted.reader.model.numbersIn
+import app.redacted.reader.reader.rowClick
 
 /** The wiki numbers its series in Roman numerals. */
 private val Roman = listOf("I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X")
@@ -139,8 +140,11 @@ private fun Tile(name: String, detail: String, says: String, modifier: Modifier,
 /** Leads to many files, in the list. */
 @Composable
 private fun WholeLine(name: String, detail: String, onOpen: () -> Unit) = Column {
-    val row = Modifier.clip(Rounding.Card).clickable(role = Role.Button, onClick = onOpen)
-    Row(row.fillMaxWidth().heightIn(min = 56.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth().rowClick(Role.Button, onOpen).heightIn(min = 56.dp),
+        Arrangement.spacedBy(12.dp),
+        Alignment.CenterVertically,
+    ) {
         Text(name, fontSize = TextSize.NAME, lineHeight = 22.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.weight(1f))
         Detail(detail)
