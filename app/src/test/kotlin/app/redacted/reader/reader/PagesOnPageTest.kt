@@ -3,22 +3,28 @@ package app.redacted.reader.reader
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performFirstLinkClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.redacted.reader.ScreenTest
 import app.redacted.reader.designsystem.RedactedTheme
@@ -93,6 +99,23 @@ class PagesOnPageTest : ScreenTest() {
             next()
             screen.runOnIdle { runBlocking { scroll.scrollTo(0) } }
             screen.onNodeWithText(page.title).assertIsSelected().assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun `in a right-to-left language the open page's tab is in view too`() {
+        val pages = listOf("The first of the lamps", "The second of the lamps", "The third of the lamps").map { Tab(it, listOf(text("It burned all night."))) }
+        screen.setContent {
+            RedactedTheme {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    Column(Modifier.width(360.dp).verticalScroll(rememberScrollState())) { BlockView(Block.Tabs(pages), BlockActions({}, {})) }
+                }
+            }
+        }
+        screen.onNodeWithText(pages[0].title).assertIsSelected().assertIsDisplayed()
+        for (page in pages.drop(1)) {
+            screen.onNodeWithText("NEXT PAGE", substring = true).performScrollTo().performClick()
+            screen.onNode(hasText(page.title) and isSelected()).assertIsDisplayed()
         }
     }
 

@@ -25,6 +25,16 @@ class ReadingMarkTest {
     }
 
     @Test
+    fun `with other words the build is the same, with other folds it isn't, in a table too`() {
+        fun table(vararg cells: Block) = Block.Table(cells.map { listOf(TableCell(listOf(it))) })
+        fun isSame(before: Block, after: Block) = found(ArticleText(page + before).mark(listOf(20), 0f), page + after).isSameBuild
+        assertEquals(true, isSame(says("The lamp"), says("The stair")))
+        assertEquals(true, isSame(table(says("The lamp")), table(says("The stair"), says("The lamp"))))
+        assertEquals(false, isSame(table(fold(says("The lamp"))), table(says("The stair"), fold(says("The lamp")))))
+        assertEquals(false, isSame(fold(says("The lamp")), Block.Tabs(listOf(Tab("+ Open", listOf(says("The stair")))))))
+    }
+
+    @Test
     fun `in a changed text the same words are found, wherever they went`() {
         val mark = ArticleText(page).mark(listOf(20), 0.4f)!!
         for ((change, blocks) in mapOf(

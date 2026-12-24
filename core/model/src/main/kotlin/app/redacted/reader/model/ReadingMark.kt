@@ -59,15 +59,21 @@ class ArticleText(blocks: List<Block>) {
 
     private val build = blocks.build().hashCode()
 
-    /** Which blocks lie in which, with the names of folds and tabs. A table counts as one: the wiki's own lists grow and shuffle. */
+    /**
+     * Which blocks lie in which, with the names of folds and tabs. A table without any counts as one: the wiki's own
+     * lists grow and shuffle.
+     */
     private fun List<Block>.build(): String = joinToString(",", "(", ")") { block ->
         when (block) {
-            is Block.Collapsible -> block.showLabel + block.blocks.build()
-            is Block.Tabs -> block.tabs.joinToString("|") { it.title + it.blocks.build() }
-            is Block.Table -> ""
+            is Block.Collapsible -> "fold " + block.showLabel + block.blocks.build()
+            is Block.Tabs -> "tabs " + block.tabs.joinToString("|") { it.title + it.blocks.build() }
+            is Block.Table -> if (block.opens()) block.inside.build() else ""
             else -> block.inside.build()
         }
     }
+
+    /** Whether there is a fold or a tab in it. */
+    private fun Block.opens(): Boolean = this is Block.Collapsible || this is Block.Tabs || inside.any { it.opens() }
 
     private fun StringBuilder.addAll(blocks: List<Block>, at: List<Int>) {
         blocks.forEachIndexed { index, block ->

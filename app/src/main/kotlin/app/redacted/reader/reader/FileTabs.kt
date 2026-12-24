@@ -24,8 +24,10 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -67,9 +69,10 @@ internal fun FileTabs(
     lit: Boolean = false,
     /** Whether the page behind a tab was never opened: it gets a dot. */
     isNew: (Int) -> Boolean = { false },
-    /** Where the chosen tab lies in the row, in pixels. */
+    /** Where the chosen tab lies in the row, in pixels from where the row starts: on the right in a right-to-left language. */
     onChosenAt: (IntRange) -> Unit = {},
 ) = Row(modifier.selectableGroup(), Arrangement.spacedBy(3.dp), Alignment.Bottom) {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     labels.forEachIndexed { index, label ->
         val on = index == chosen
         val new = !on && isNew(index)
@@ -80,8 +83,7 @@ internal fun FileTabs(
         Box(
             // Low ones reach out of their strip for a finger, as everything that takes a touch does by itself.
             Modifier.onPlaced {
-                val left = it.positionInParent().x.roundToInt()
-                if (on) onChosenAt(left..left + it.size.width)
+                if (on) onChosenAt(it.fromStart(rtl))
             }.heightIn(min = if (lit) 0.dp else 48.dp).selectable(on, press, indication = null, role = Role.Tab) { onChoose(index) },
             Alignment.BottomStart,
         ) {
@@ -122,3 +124,10 @@ private fun Modifier.dotAtEnd(color: Color) = drawBehind {
     val x = if (layoutDirection == LayoutDirection.Ltr) size.width - fromEnd else fromEnd
     drawCircle(color, Dot.toPx() / 2, Offset(x, size.height / 2))
 }.padding(end = Dot + 5.dp)
+
+/** Where this lies in the row it is in, counted from the side the row starts at. */
+private fun LayoutCoordinates.fromStart(rtl: Boolean): IntRange {
+    val left = positionInParent().x.roundToInt()
+    val start = if (rtl) (parentLayoutCoordinates?.size?.width ?: 0) - left - size.width else left
+    return start..start + size.width
+}
