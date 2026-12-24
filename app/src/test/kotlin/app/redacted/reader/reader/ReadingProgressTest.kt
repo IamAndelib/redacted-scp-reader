@@ -7,6 +7,7 @@ import app.redacted.reader.model.ArticleFlag
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.Span
 import app.redacted.reader.model.Tab
+import app.redacted.reader.model.TableCell
 import app.redacted.reader.query.FakeRecord
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -129,6 +130,17 @@ class ReadingProgressTest {
     fun `a file that fits on the screen is read at once`() = runTest {
         opened(blocks.take(2)).reached(at(part = 0f, end = true))
         assertEquals(Progress.Finished, progress)
+    }
+
+    @Test
+    fun `when only a list of the wiki's changed, the opened pages and folds are still known`() = runTest {
+        fun page(vararg others: String) = listOf(
+            Block.Tabs(listOf("Lamps", "Rooms", "Staff").map { Tab(it, listOf(text("In $it nobody had touched the switch."))) }),
+            Block.Collapsible("+ More", "- Less", listOf(Block.Table(others.map { listOf(TableCell(listOf(text(it)))) }))),
+        )
+        val folds = listOf("1", "tab:0=1", "seen:0.0", "seen:0.1")
+        opened(page("The Door", "The Stair")).reached(at(0, 1, folds = folds))
+        assertEquals(folds.toSet() + "0", resume(page("The Stair", "The Door", "The Well"))?.folds?.toSet())
     }
 
     @Test

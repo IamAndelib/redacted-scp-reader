@@ -19,6 +19,8 @@ data class ReadingMark(
     val print: Int,
     /** The folds and tabs that were open, as the reading page names them. */
     val folds: List<String> = emptyList(),
+    /** Tells whether the file is still built the same way, so that [folds] still name the same parts. Null in older marks. */
+    val build: Int? = null,
 ) {
     fun toJson(): String = ArticleJson.encodeToString(serializer(), this)
 
@@ -32,8 +34,11 @@ data class ReadingMark(
     }
 }
 
-/** A place in an article: the way to a block or a tab, how much of it is above, and whether the text is as it was. */
-data class FoundPlace(val path: List<Int>, val part: Float, val isSameText: Boolean)
+/**
+ * A place in an article: the way to a block or a tab, how much of it is above, and whether the text is as it was. With
+ * other words the file can still be [isSameBuild]: the same folds and tabs in the same places.
+ */
+data class FoundPlace(val path: List<Int>, val part: Float, val isSameText: Boolean, val isSameBuild: Boolean = isSameText)
 
 /**
  * An article's text in one line, to find a place in it again by its words. It is put together once, which takes a moment
@@ -51,6 +56,18 @@ class ArticleText(blocks: List<Block>) {
 
     /** The same for the same text in the same blocks, also after a restart. */
     private val print = pieces.joinToString("\n") { "${it.path} ${it.text}" }.hashCode()
+
+    private val build = blocks.build().hashCode()
+
+    /** Which blocks lie in which, with the names of folds and tabs. A table counts as one: the wiki's own lists grow and shuffle. */
+    private fun List<Block>.build(): String = joinToString(",", "(", ")") { block ->
+        when (block) {
+            is Block.Collapsible -> block.showLabel + block.blocks.build()
+            is Block.Tabs -> block.tabs.joinToString("|") { it.title + it.blocks.build() }
+            is Block.Table -> ""
+            else -> block.inside.build()
+        }
+    }
 
     private fun StringBuilder.addAll(blocks: List<Block>, at: List<Int>) {
         blocks.forEachIndexed { index, block ->
@@ -81,7 +98,7 @@ class ArticleText(blocks: List<Block>) {
         // From the start of the word.
         val from = whole.lastIndexOf(' ', at - 1) + 1
         val words = whole.substring(from, (from + QUOTE).coerceAtMost(whole.length)).trim()
-        return ReadingMark(path, part, words, from.toFloat() / whole.length, print, folds)
+        return ReadingMark(path, part, words, from.toFloat() / whole.length, print, folds, build)
     }
 
     /** Remembers the very end of the text. Null when there is none. */
@@ -90,14 +107,15 @@ class ArticleText(blocks: List<Block>) {
     /** Where [mark] is now. */
     fun find(mark: ReadingMark): FoundPlace {
         if (mark.print == print) return FoundPlace(mark.path, mark.part, isSameText = true)
+        val isSameBuild = mark.build == build
         val half = mark.words.length / 2
         val at = nearest(mark.words, mark.share)
             ?: nearest(mark.words.take(half), mark.share)
             ?: nearest(mark.words.drop(half), mark.share)
             ?: (mark.share * whole.length).toInt()
-        val piece = pieces.lastOrNull { it.start <= at } ?: return FoundPlace(emptyList(), 0f, isSameText = false)
+        val piece = pieces.lastOrNull { it.start <= at } ?: return FoundPlace(emptyList(), 0f, isSameText = false, isSameBuild)
         val part = (at - piece.start).toFloat() / piece.text.length.coerceAtLeast(1)
-        return FoundPlace(piece.path, part.coerceIn(0f, 1f), isSameText = false)
+        return FoundPlace(piece.path, part.coerceIn(0f, 1f), isSameText = false, isSameBuild)
     }
 
     /** Of all the places that say [words], the one nearest to [share] of the text. A few letters say nothing. */

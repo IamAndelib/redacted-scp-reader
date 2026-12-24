@@ -67,7 +67,14 @@ internal class ReadingProgress(private val record: ReadingRecord, private val ba
     private suspend fun resume(mark: ReadingMark, text: Text): Resume? {
         val found = withContext(background.dispatcher) { text.words.find(mark) }
         if (found.path.isEmpty()) return null
-        val folds = if (found.isSameText) mark.folds else foldsAround(found.path)
+        val folds = when {
+            found.isSameText -> mark.folds
+
+            // The place can lie behind another fold or tab than it did: those around it come last, and win.
+            found.isSameBuild -> (mark.folds + foldsAround(found.path)).distinct()
+
+            else -> foldsAround(found.path)
+        }
         return Resume(found.path, found.part, folds, text.left[found.path.first()])
     }
 
