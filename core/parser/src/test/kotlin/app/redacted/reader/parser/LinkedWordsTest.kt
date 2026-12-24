@@ -1,27 +1,24 @@
 package app.redacted.reader.parser
 
 import app.redacted.reader.model.Block
-import app.redacted.reader.model.Span
-import app.redacted.reader.model.placeOf
+import app.redacted.reader.model.marks
 import app.redacted.reader.model.plainText
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Links that lead to other words of the same page. The HTML copies the wiki's structure; the words are made up. */
 class LinkedWordsTest {
     private fun parse(html: String) = WikidotParser().parse("""<div id="page-content">$html</div>""")
 
-    private fun link(blocks: List<Block>) = (blocks.first() as Block.Paragraph).spans.filterIsInstance<Span.Link>().single().href
-
     @Test
     fun `a link leads to the words after its mark, whatever they stand in`() {
         val see = """<p>See <a href="#A2">Addendum 2</a>.</p><p>It hums.</p>"""
-        assertEquals(listOf(2), parse("""$see<p><a name="A2"></a><strong>Addendum 2:</strong> It stopped.</p>""").placeOf("A2"))
-        assertEquals(listOf(3), parse("""$see<div id="u-A2"></div><hr><h2><span>Second</span></h2><p>It stopped.</p>""").placeOf("A2"))
-        assertEquals(listOf(2, 1), parse("""$see<blockquote><p>One.</p><p id="A2">Two.</p></blockquote>""").placeOf("A2"))
-        assertEquals(listOf(2, 1, 0), parse("""$see<ul><li>One.</li><li><a name="A2"></a>Two.</li></ul>""").placeOf("A2"))
-        assertEquals(listOf(2), parse("""$see<table><tr><td>One.</td><td id="A2">Two.</td></tr></table>""").placeOf("A2"))
+        assertEquals(listOf(2), parse("""$see<p><a name="A2"></a><strong>Addendum 2:</strong> It stopped.</p>""").marks()["A2"])
+        assertEquals(listOf(3), parse("""$see<div id="u-A2"></div><hr><h2><span>Second</span></h2><p>It stopped.</p>""").marks()["A2"])
+        assertEquals(listOf(2, 1), parse("""$see<blockquote><p>One.</p><p id="A2">Two.</p></blockquote>""").marks()["A2"])
+        assertEquals(listOf(2, 1, 0), parse("""$see<ul><li>One.</li><li><a name="A2"></a>Two.</li></ul>""").marks()["A2"])
+        assertEquals(listOf(2), parse("""$see<table><tr><td>One.</td><td id="A2">Two.</td></tr></table>""").marks()["A2"])
     }
 
     @Test
@@ -30,7 +27,7 @@ class LinkedWordsTest {
             <div class="collapsible-block-unfolded" style="display:none"><div class="collapsible-block-unfolded-link"><a class="collapsible-block-link" href="javascript:;">- Log</a></div>
             <div class="collapsible-block-content"><p>It hums.</p></div></div></div>"""
         val blocks = parse("""<p>See <a href="#log">the log</a>.</p>$fold""")
-        assertEquals(listOf(1, 0), blocks.placeOf("log"))
+        assertEquals(listOf(1, 0), blocks.marks()["log"])
         assertEquals("+ Log", (blocks[1] as Block.Collapsible).showLabel)
     }
 
@@ -45,11 +42,23 @@ class LinkedWordsTest {
     }
 
     @Test
-    fun `a link to a mark the page doesn't have leads nowhere`() {
-        val lost = parse("""<p>See <a href="#gone">it</a>.</p><p>It hums.</p>""")
-        assertEquals("#", link(lost))
-        assertNull(lost.placeOf("gone"))
-        assertEquals("nothing comes after it", "#", link(parse("""<p>See <a href="#end">it</a>.</p><p>It hums.</p><a name="end"></a>""")))
-        assertEquals("#A", link(parse("""<p>See <a href="#A">it</a>.</p><p id="u-A">It hums.</p>""")))
+    fun `a mark the page doesn't have, or hides, leads to no other words`() {
+        val see = """<p>See <a href="#gone">it</a>.</p>"""
+        fun marks(html: String) = parse("$see$html<p>It hums.</p>").marks()
+        assertEquals(emptyMap<String, List<Int>>(), marks(""))
+        assertEquals(emptyMap<String, List<Int>>(), marks("""<div id="gone" style="display: none"><p>Not shown.</p></div>"""))
+        assertEquals(emptyMap<String, List<Int>>(), marks("""<div style="display: none"><p id="gone">Not shown.</p></div>"""))
+        assertEquals("nothing comes after it", emptyMap<String, List<Int>>(), parse("""$see<p>It hums.</p><a name="gone"></a>""").marks())
+    }
+
+    @Test
+    fun `marks on a log's lines and name are kept`() {
+        val see = """<p>See <a href="#name">the log</a> and <a href="#line">the answer</a>.</p>"""
+        val log = """<blockquote><p id="name"><strong>Interview Log 1</strong></p><p><strong>Vale:</strong> Is it dark?</p>
+            <p><strong>Moss</strong><span id="line">: It was.</span></p><p><strong>Vale:</strong> And then?</p>
+            <p><strong>Moss:</strong> Then the lamp came on.</p><p><strong>Vale:</strong> Thank you.</p></blockquote>"""
+        val blocks = parse(see + log)
+        assertEquals(setOf("name", "line"), blocks.marks().keys)
+        assertTrue("$blocks", blocks.any { it is Block.Log })
     }
 }

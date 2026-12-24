@@ -2,8 +2,8 @@ package app.redacted.reader.parser
 
 import app.redacted.reader.model.ArticleFlag
 import app.redacted.reader.model.Block
+import app.redacted.reader.model.marks
 import app.redacted.reader.model.outline
-import app.redacted.reader.model.placeOf
 import app.redacted.reader.parser.css.COMPONENTS
 import app.redacted.reader.parser.css.COUNTED
 import app.redacted.reader.parser.css.GONE
@@ -103,9 +103,10 @@ class CorpusTest {
                 found.singleOrNull()?.let { alone.merge(it, 1, Int::plus) }
                 if (found.isNotEmpty()) held += found
                 deepest = maxOf(deepest, blocks.depth())
+                val leading = blocks.marks()
                 InPage.findAll(blocks.toString()).forEach { link ->
                     links++
-                    if (blocks.placeOf(link.groupValues[1]) != null) leadThere++
+                    if (link.groupValues[1] in leading) leadThere++
                 }
                 bare += blocks.everyBlock().count { it is Block.ListBlock && !it.marked }
                 val logged = blocks.everyBlock().count { it is Block.Log }

@@ -7,12 +7,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import app.redacted.reader.ScreenTest
 import kotlinx.coroutines.CompletableDeferred
@@ -36,7 +37,7 @@ class ReadingPlaceTest : ScreenTest() {
             LaunchedEffect(Unit) {
                 // The finger holds the list from the first frame on, as a drag does.
                 launch { place.list.scroll(MutatePriority.UserInput) { lift.await() } }
-                place.follow { Unit }
+                place.follow()
             }
         }
         screen.waitForIdle()
@@ -48,40 +49,37 @@ class ReadingPlaceTest : ScreenTest() {
     }
 
     @Test
-    fun `text set anew keeps its place in every frame, it doesn't jump to the top and back`() {
+    fun `text set anew keeps its place in every picture, also when its paragraph gets lower or higher`() {
         val place = ReadingPlace(Place(5, 0.5f))
-        var type by mutableIntStateOf(0)
         var tall by mutableStateOf(200.dp)
-        val seen = mutableListOf<Pair<Int, Int>>()
-        // The watching below never ends: the clock is moved by hand.
+        // Where the top of each row is drawn, in each picture.
+        val drawn = mutableListOf<Map<Int, Int>>()
+        // The clock is moved by hand, one picture at a time.
         screen.mainClock.autoAdvance = false
         screen.setContent {
-            LazyColumn(Modifier.fillMaxSize(), state = place.list) {
-                items(40) { Text("Row $it", Modifier.height(tall)) }
+            val watched = Modifier.fillMaxSize().drawnAt(place).drawBehind {
+                val off = place.drawnOff(size.width.toInt())
+                drawn += place.list.layoutInfo.visibleItemsInfo.associate { it.index to it.offset + off }
             }
-            LaunchedEffect(Unit) { place.follow { type } }
-            LaunchedEffect(Unit) {
-                while (true) withFrameNanos { seen += place.list.firstVisibleItemIndex to place.list.firstVisibleItemScrollOffset }
+            LazyColumn(watched, state = place.list) { items(40) { Text("Row $it", Modifier.height(tall)) } }
+            LaunchedEffect(Unit) { place.follow() }
+        }
+        fun pictures() = repeat(8) {
+            screen.mainClock.advanceTimeByFrame()
+            screen.onRoot().captureToImage()
+        }
+        pictures()
+        var type = 0
+        for (height in listOf(200.dp, 300.dp, 180.dp, 260.dp)) {
+            drawn.clear()
+            screen.runOnUiThread {
+                place.type = ++type
+                tall = height
             }
+            pictures()
+            val half = with(screen.density) { -height.roundToPx() / 2 }
+            assertTrue("it was drawn", drawn.isNotEmpty())
+            assertEquals("$height: $drawn", setOf(half), drawn.map { it[5] }.toSet())
         }
-        repeat(10) { screen.mainClock.advanceTimeByFrame() }
-        val rest = place.list.firstVisibleItemIndex to place.list.firstVisibleItemScrollOffset
-        assertTrue("half of a row is above the top: $rest", rest.first == 5 && rest.second > 0)
-
-        // Another alignment: other lines, the same height.
-        seen.clear()
-        screen.runOnUiThread { type = 1 }
-        repeat(10) { screen.mainClock.advanceTimeByFrame() }
-        assertEquals(setOf(rest), seen.toSet())
-
-        // A larger size: the same half of the same row, without a visit to its top.
-        seen.clear()
-        screen.runOnUiThread {
-            type = 2
-            tall = 300.dp
-        }
-        repeat(10) { screen.mainClock.advanceTimeByFrame() }
-        assertEquals(5 to rest.second * 3 / 2, seen.last())
-        assertTrue("never back at the top: $seen", seen.all { it.second >= rest.second })
     }
 }

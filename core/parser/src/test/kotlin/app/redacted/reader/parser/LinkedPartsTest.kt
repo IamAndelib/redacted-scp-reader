@@ -3,7 +3,7 @@ package app.redacted.reader.parser
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.Span
 import app.redacted.reader.model.Tab
-import app.redacted.reader.model.placeOf
+import app.redacted.reader.model.marks
 import app.redacted.reader.model.plainText
 import app.redacted.reader.parser.css.Styles
 import app.redacted.reader.parser.css.readStyles
@@ -82,7 +82,7 @@ class LinkedPartsTest {
         assertEquals(listOf(said("A lit lamp is a safe lamp.")), tabs[0].blocks)
         assertEquals("the way back to its own start is the app's", listOf(said("Leave the room.", "u-target-2")), tabs[2].blocks)
         assertEquals(3, blocks.size)
-        assertEquals("a link to another page of it leads to that tab", listOf(1, 2), blocks.placeOf("u-target-2"))
+        assertEquals("a link to another page of it leads to that tab", listOf(1, 2), blocks.marks()["u-target-2"])
     }
 
     @Test

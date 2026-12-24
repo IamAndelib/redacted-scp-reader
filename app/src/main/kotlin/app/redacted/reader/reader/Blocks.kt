@@ -81,6 +81,8 @@ data class BlockActions(
     /** How many sections the outline has. */
     val sections: Int = 0,
     val onOutline: () -> Unit = {},
+    /** Whether the page has words with this mark, for links to them. */
+    val leads: (mark: String) -> Boolean = { true },
 )
 
 @Composable
@@ -223,7 +225,7 @@ internal fun SpanText(
     val swaps = rememberSwaps(spans)
     val drawn = remember(spans, link, bar, actions, lit, tapped.number, swaps) {
         val touch = LinkTouch(lit, tapped.number, tapped::tap)
-        spans.toAnnotatedString(link, bar, actions.onFootnote, touch = touch, swaps = swaps, onLink = actions.onLink)
+        spans.toAnnotatedString(link, bar, actions.onFootnote, touch = touch, swaps = swaps, leads = actions.leads, onLink = actions.onLink)
     }
     val redacted = stringResource(R.string.redacted)
     val footnote = stringResource(R.string.footnote_said)
@@ -233,7 +235,9 @@ internal fun SpanText(
         } else {
             aloud.mapText {
                 spoken(it, redacted)
-            }.toAnnotatedString(onFootnote = actions.onFootnote, footnote = { footnote.format(it) }, swaps = swaps, onLink = actions.onLink)
+            }.toAnnotatedString(onFootnote = actions.onFootnote, footnote = {
+                footnote.format(it)
+            }, swaps = swaps, leads = actions.leads, onLink = actions.onLink)
         }
     }
     var laid by remember { mutableStateOf<TextLayoutResult?>(null) }

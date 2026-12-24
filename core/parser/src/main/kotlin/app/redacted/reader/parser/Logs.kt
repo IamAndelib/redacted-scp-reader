@@ -186,7 +186,7 @@ private fun said(spans: List<Span>): Candidate.Said? {
     val next = (after.firstOrNull() as? Span.Text)?.text?.trimStart().orEmpty()
     val (name, rest) = when {
         label.endsWith(':') -> label.dropLast(1).trim() to after
-        next.startsWith(':') -> label to listOf(Span.Text(next.drop(1))) + after.drop(1)
+        next.startsWith(':') -> label to listOf((after.first() as Span.Text).copy(text = next.drop(1))) + after.drop(1)
         else -> return null
     }
     if (name.isEmpty() || name.length > 40 || name.split(' ').size > 6 || name.first() in "[<(") return null
@@ -195,10 +195,10 @@ private fun said(spans: List<Span>): Candidate.Said? {
     return Candidate.Said(name, words, (bold.spans + marks).nameAsWritten())
 }
 
-/** A bold line that names the log just above it: "Interview Log 0000-2". One with a link or a footnote stays a line. */
+/** A bold line that names the log just above it: "Interview Log 0000-2". One with a link, a footnote or a mark stays a line. */
 private fun titleOf(block: Block): String? {
     val bold = (block as? Block.Paragraph)?.spans?.singleOrNull() as? Span.Bold ?: return null
-    if (bold.spans.asWritten().isNotEmpty()) return null
+    if (bold.spans.asWritten().isNotEmpty() || bold.spans.any { it is Span.Text && it.marks.isNotEmpty() }) return null
     return bold.spans.plainText().trim().takeIf { it.length <= 80 && Named.containsMatchIn(it) && !Markers.matches(it) }
 }
 

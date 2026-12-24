@@ -370,7 +370,7 @@ class WikidotParser(
 
             "u" -> listOf(Span.Underline(inner()))
 
-            "a" -> listOf(Span.Link(if (element.hasAttr(NOWHERE)) "#" else element.attr("href"), inner()))
+            "a" -> listOf(Span.Link(element.attr("href"), inner()))
 
             "sup" -> if (element.hasClass("footnoteref")) {
                 listOf(Span.FootnoteRef(element.text().trim().toIntOrNull() ?: 0))

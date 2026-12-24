@@ -1,47 +1,36 @@
 package app.redacted.reader.model
 
+/** A mark's name, and the way to the first words that carry it. */
+private typealias MarkedPlace = Pair<String, List<Int>>
+
 /**
- * The way to the words a link to [mark] leads to, as in [Section.path]. The start of a page behind a tab is that tab. What
- * lies in a table, a footnote or a clipping is found by the whole of it. Null when the page has no such mark.
+ * The marks that links of this page lead to, each with the way to its words, as in [Section.path]. The start of a page
+ * behind a tab is that tab. What lies in a table, a footnote or a clipping is found by the whole of it.
  */
-fun List<Block>.placeOf(mark: String): List<Int>? = placeOf(mark, emptyList())
+fun List<Block>.marks(): Map<String, List<Int>> = buildMap { markedIn(emptyList()).forEach { (mark, place) -> putIfAbsent(mark, place) } }
 
-private fun List<Block>.placeOf(mark: String, above: List<Int>): List<Int>? =
-    withIndex().firstNotNullOfOrNull { (index, block) -> block.placeOf(mark, above + index) }
+private fun List<Block>.markedIn(above: List<Int>): Sequence<MarkedPlace> =
+    asSequence().flatMapIndexed { index, block -> block.marked(above + index) }
 
-private fun Block.placeOf(mark: String, here: List<Int>): List<Int>? = when {
-    ownWords().hold(mark) -> here
-
-    this is Block.Collapsible -> blocks.placeOf(mark, here)
-
-    this is Block.Quote -> blocks.placeOf(mark, here)
-
-    this is Block.Notice -> blocks.placeOf(mark, here)
-
-    this is Block.Framed -> blocks.placeOf(mark, here)
-
-    this is Block.ListBlock -> items.placeInParts(mark, here)
-
-    this is Block.Tabs -> tabs.map { it.blocks }.placeInParts(mark, here)?.let {
-        if (it.drop(here.size + 1) ==
-            listOf(0)
-        ) {
-            it.dropLast(1)
-        } else {
-            it
-        }
+private fun Block.marked(here: List<Int>): Sequence<MarkedPlace> =
+    ownWords().everySpan().filterIsInstance<Span.Text>().flatMap { it.marks }.map { it to here } + when (this) {
+        is Block.Collapsible -> blocks.markedIn(here)
+        is Block.Quote -> blocks.markedIn(here)
+        is Block.Notice -> blocks.markedIn(here)
+        is Block.Framed -> blocks.markedIn(here)
+        is Block.ListBlock -> items.markedInParts(here)
+        is Block.Tabs -> tabs.map { it.blocks }.markedInParts(here).map { (mark, place) -> mark to place.orItsTab(here.size) }
+        is Block.Table -> rows.flatten().markedWithin(here) { it.blocks }
+        is Block.Footnotes -> notes.markedWithin(here) { it.more }
+        is Block.Clipping -> body.markedIn(emptyList()).map { (mark, _) -> mark to here }
+        else -> emptySequence()
     }
 
-    this is Block.Table -> here.takeIf { rows.flatten().any { it.blocks.placeOf(mark) != null } }
+private fun List<List<Block>>.markedInParts(here: List<Int>): Sequence<MarkedPlace> =
+    asSequence().flatMapIndexed { part, blocks -> blocks.markedIn(here + part) }
 
-    this is Block.Footnotes -> here.takeIf { notes.any { it.more.placeOf(mark) != null } }
+private fun <T> List<T>.markedWithin(here: List<Int>, blocks: (T) -> List<Block>): Sequence<MarkedPlace> =
+    asSequence().flatMap { blocks(it).markedIn(emptyList()) }.map { (mark, _) -> mark to here }
 
-    this is Block.Clipping -> here.takeIf { body.placeOf(mark) != null }
-
-    else -> null
-}
-
-private fun List<List<Block>>.placeInParts(mark: String, here: List<Int>): List<Int>? =
-    withIndex().firstNotNullOfOrNull { (part, blocks) -> blocks.placeOf(mark, here + part) }
-
-private fun List<Span>.hold(mark: String) = everySpan().any { it is Span.Text && mark in it.marks }
+/** The first block behind a tab, [depth] steps down, is the tab itself. */
+private fun List<Int>.orItsTab(depth: Int) = if (drop(depth + 1) == listOf(0)) dropLast(1) else this

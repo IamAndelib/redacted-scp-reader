@@ -3,15 +3,19 @@ package app.redacted.reader.reader
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.positionInWindow
 import kotlinx.coroutines.flow.first
@@ -27,29 +31,33 @@ class ReadingPlace(start: Place) {
     val list = LazyListState(start.index)
     val here: Place get() = Place(index, part)
 
+    /** What sets the text's lines anew when it changes, besides the page's width. */
+    var type by mutableStateOf<Any>(Unit)
+
+    /** The width and [type] that [here] was last put back on top for. */
+    private var settled by mutableStateOf<Any?>(null)
+
     suspend fun goTo(place: Place) {
         list.scrollToItem(place.index)
         // The page can have become shorter since.
         list.heightOf(place.index)?.let { list.scrollToItem(place.index, (place.part * it).roundToInt()) }
     }
 
-    /** Keeps [here] up to date. [type] is what sets the text's lines anew when it changes, besides the page's width. */
-    internal suspend fun follow(type: () -> Any) {
+    /** Keeps [here] up to date. */
+    internal suspend fun follow() {
         snapshotFlow { list.layoutInfo.visibleItemsInfo }.first { it.isNotEmpty() }
-        putBack(here)
-        var lines = list.layoutInfo.viewportSize.width to type()
+        putBack(here, list.layoutInfo.viewportSize.width to type)
         // Right after a jump the new item has no height yet. It counts as soon as it has one.
         snapshotFlow {
             val item = list.firstVisibleItemIndex
-            (list.layoutInfo.viewportSize.width to type()) to list.heightOf(item)?.let {
+            (list.layoutInfo.viewportSize.width to type) to list.heightOf(item)?.let {
                 Place(item, (list.firstVisibleItemScrollOffset.toFloat() / it).coerceIn(0f, 1f))
             }
         }.collect { (set, seen) ->
-            if (set != lines) {
+            if (set != settled) {
                 // The lines were set anew (the phone turned, the text grew): the list kept its pixels, which lead
                 // elsewhere in paragraphs of another height. The same part of the same paragraph goes back on top.
-                lines = set
-                putBack(here)
+                putBack(here, set)
             } else if (seen != null) {
                 index = seen.index
                 part = seen.part
@@ -58,15 +66,28 @@ class ReadingPlace(start: Place) {
     }
 
     /**
-     * Puts [place] back on top without taking the list from a scroll: a finger may be on the page, and a scroll
+     * How far from where the list has the page it is drawn, in pixels, on a page this [width]. The list learns a paragraph's
+     * new height only by drawing it, and moves one or two pictures later: until then this keeps the same words on top.
+     */
+    internal fun drawnOff(width: Int): Int {
+        if (width to type == settled) return 0
+        val top = list.layoutInfo.visibleItemsInfo.find { it.index == index && it.size > 0 } ?: return 0
+        val off = -top.offset - (part * top.size).roundToInt()
+        // At its ends the page can't move further, so it won't be put there either.
+        return if (if (off < 0) list.canScrollForward else list.canScrollBackward) off else 0
+    }
+
+    /**
+     * Puts [place] back on top, now that [lines] are set, without taking the list from a scroll: a finger may be on the page, and a scroll
      * that has to wait for it would be cancelled, and with it the following of the place.
      */
-    private suspend fun putBack(place: Place) {
-        // By the height it had, so the page stays put until the new one is known: a visit to its top would show as a jump.
+    private suspend fun putBack(place: Place, lines: Any) {
+        // By the height it had, near enough to have the words around it drawn too.
         list.requestScrollToItem(place.index, list.heightOf(place.index)?.let { (place.part * it).roundToInt() } ?: 0)
         // The paragraph's new height is known once it has been measured there.
         repeat(2) { withFrameNanos { } }
         list.heightOf(place.index)?.let { list.requestScrollToItem(place.index, (place.part * it).roundToInt()) }
+        settled = lines
     }
 
     companion object {
@@ -81,9 +102,15 @@ class ReadingPlace(start: Place) {
 @Composable
 fun rememberReadingPlace(type: Any, start: () -> Place = { Place(0, 0f) }): ReadingPlace {
     val place = rememberSaveable(saver = ReadingPlace.Saver) { ReadingPlace(start()) }
-    val lines by rememberUpdatedState(type)
-    LaunchedEffect(place) { place.follow { lines } }
+    // Before the text is measured and drawn with it.
+    SideEffect { place.type = type }
+    LaunchedEffect(place) { place.follow() }
     return place
+}
+
+/** The list of [place], drawn where the reader is also in the moment its text is set anew. */
+internal fun Modifier.drawnAt(place: ReadingPlace) = drawWithContent {
+    translate(top = place.drawnOff(size.width.toInt()).toFloat()) { this@drawWithContent.drawContent() }
 }
 
 /** When a picture above the top of the screen gets its real height, the text below it stays where it is. */

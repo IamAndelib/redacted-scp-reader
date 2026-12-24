@@ -52,6 +52,15 @@ class SpanTextTest {
     }
 
     @Test
+    fun `a link to words that aren't on the page is plain text`() {
+        val words = listOf(Span.Link("#here", listOf(Span.Text("this"))), Span.Link("#gone", listOf(Span.Text("that"))))
+        val text = words.toAnnotatedString(leads = { it == "here" }) { opened += it }
+        assertEquals("thisthat", text.text)
+        text.links().map { it.item as LinkAnnotation.Clickable }.forEach { it.linkInteractionListener!!.onClick(it) }
+        assertEquals(listOf(LinkTarget.Mark("here")), opened)
+    }
+
+    @Test
     fun `a run of blocks becomes one bar`() {
         val text = draw(Span.Text("Dr. █████ and █ left"))
         assertEquals("Dr. █████ and █ left", text.text)

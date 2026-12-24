@@ -29,7 +29,7 @@ class LinkTouch(val lit: SpanStyle, val tapped: Int?, val onTap: (Int) -> Unit)
  * The text as Compose draws it. Runs of █ are black bars on paper: they get the style [redaction], also inside a link.
  * [onLink] gets the target of a tapped link. A footnote's number is a link too when there is [onFootnote], which gets
  * the number and the words before it; [footnote] is what stands for the number. With [touch], a touched link lights up.
- * Words that others take the place of are drawn as [swaps] says.
+ * Words that others take the place of are drawn as [swaps] says. A link to a mark on the page is one only if it [leads] there.
  */
 fun List<Span>.toAnnotatedString(
     linkStyle: SpanStyle = Underlined,
@@ -38,9 +38,10 @@ fun List<Span>.toAnnotatedString(
     footnote: (Int) -> String = Int::toString,
     touch: LinkTouch? = null,
     swaps: Swaps = Swaps(),
+    leads: (mark: String) -> Boolean = { true },
     onLink: (LinkTarget) -> Unit,
 ): AnnotatedString = buildAnnotatedString {
-    add(this@toAnnotatedString, Looks(linkStyle, redaction, onFootnote, footnote, touch, swaps), onLink)
+    add(this@toAnnotatedString, Looks(linkStyle, redaction, onFootnote, footnote, touch, swaps, leads), onLink)
 }
 
 private class Looks(
@@ -50,6 +51,7 @@ private class Looks(
     val footnote: (Int) -> String,
     val touch: LinkTouch?,
     val swaps: Swaps,
+    val leads: (mark: String) -> Boolean,
 ) {
     private var links = 0
     private var swapped = 0
@@ -61,6 +63,12 @@ private class Looks(
     var withinSwap = false
 
     fun nextSwap(): Int = swapped++
+
+    /** Where [link] leads from here. */
+    fun target(link: Span.Link): LinkTarget {
+        val target = linkTarget(link.href)
+        return if (inSwap || (target is LinkTarget.Mark && !leads(target.name))) LinkTarget.None else target
+    }
 
     /** The next link of the text, a footnote's number too, in the look of [style]. */
     fun link(tag: String, style: SpanStyle, onClick: () -> Unit): LinkAnnotation {
@@ -170,7 +178,7 @@ private fun AnnotatedString.Builder.add(spans: List<Span>, looks: Looks, onLink:
 
             is Span.Swap -> addSwap(span, looks, onLink)
 
-            is Span.Link -> when (val target = linkTarget(span.href).takeUnless { looks.inSwap } ?: LinkTarget.None) {
+            is Span.Link -> when (val target = looks.target(span)) {
                 LinkTarget.None -> add(span.spans, looks, onLink)
 
                 else -> withLink(looks.link(span.href, looks.link) { onLink(target) }) {

@@ -56,10 +56,10 @@ import app.redacted.reader.model.TabPage
 import app.redacted.reader.model.classBars
 import app.redacted.reader.model.fileNumber
 import app.redacted.reader.model.footnotes
+import app.redacted.reader.model.marks
 import app.redacted.reader.model.minutesLeft
 import app.redacted.reader.model.outline
 import app.redacted.reader.model.partLinked
-import app.redacted.reader.model.placeOf
 import app.redacted.reader.model.readShare
 import app.redacted.reader.model.sectionMinutes
 import app.redacted.reader.model.startOfPart
@@ -183,6 +183,7 @@ internal fun ArticleView(
     }
 
     var sound by rememberSaveable { mutableStateOf<String?>(null) }
+    val marks = remember(article) { article.blocks.marks() }
     val actions = remember(article, settings.otherPictures, sections.size) {
         BlockActions(
             onLink = { target ->
@@ -193,7 +194,7 @@ internal fun ArticleView(
                     is LinkTarget.Web -> partLinked(target.url, article.slug)?.let(article.blocks::startOfPart)
                         ?.let { jump(Section("", listOf(it))) } ?: onWeb(target.url)
 
-                    is LinkTarget.Mark -> article.blocks.placeOf(target.name)?.let {
+                    is LinkTarget.Mark -> marks[target.name]?.let {
                         note = null
                         jump(Section("", it))
                     }
@@ -212,6 +213,7 @@ internal fun ArticleView(
             onPage = ::turnPage,
             sections = sections.size,
             onOutline = { onSheet(SheetTab.OUTLINE) },
+            leads = marks::containsKey,
         )
     }
     val reading = remember {
@@ -231,7 +233,10 @@ internal fun ArticleView(
         CompositionLocalProvider(LocalFolds provides folds, LocalExhibits provides exhibits, LocalLockedNotes provides known.lockedNotes) {
             SelectionContainer {
                 LazyColumn(
-                    Modifier.fillMaxSize().testTag("article").nestedScroll(reading).onPlaced { top[0] = it.positionInWindow().y }
+                    Modifier.fillMaxSize().testTag("article").drawnAt(place).nestedScroll(reading).onPlaced {
+                        top[0] =
+                            it.positionInWindow().y
+                    }
                         .pointerInput(Unit) {
                             // Only in the middle third: near the edges a tap is meant for what is there.
                             detectShortTaps {
