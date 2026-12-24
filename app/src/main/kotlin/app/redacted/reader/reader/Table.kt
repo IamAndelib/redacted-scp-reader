@@ -49,6 +49,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import app.redacted.reader.R
@@ -73,8 +74,9 @@ internal fun TableBlock(table: Block.Table, actions: BlockActions, modifier: Mod
     val grid = remember(table) { Grid(table) }
     // Here, not in the card: in landscape for the full table, the page may then have room for the whole table.
     var open by rememberSaveable { mutableStateOf(false) }
-    // The width at which the table was found too wide; at another width it is measured again.
-    var cardAt by rememberSaveable(table) { mutableIntStateOf(-1) }
+    // The width at which the table was found too wide; at another width, or in other letters, it is measured again.
+    val letters = LocalPageStyle.current.letters(CellText).copy(lineHeight = TextUnit.Unspecified)
+    var cardAt by rememberSaveable(table, letters) { mutableIntStateOf(-1) }
     // How high the card was: while the table is measured again it keeps that room, so the page doesn't move under
     // the reader, who would otherwise find the next block on top.
     var cardHigh by rememberSaveable(table) { mutableIntStateOf(0) }

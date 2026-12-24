@@ -73,7 +73,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.max
 
-private val CellText = TextStyle(fontSize = TextSize.PLAIN, lineHeight = 20.sp)
+internal val CellText = TextStyle(fontSize = TextSize.PLAIN, lineHeight = 20.sp)
 private val HeaderText = TextStyle(fontSize = TextSize.PLAIN, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold)
 private val Number = Regex("""[−\-+±~≈<>]?\s?[\d.,:/%°×x\s]*\d[\d.,:/%°]*\s?\p{L}{0,3}|[—–\-?]+|N/A|n/a""")
 private val NarrowestColumn = 48.dp

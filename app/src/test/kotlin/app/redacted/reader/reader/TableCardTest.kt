@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -41,6 +42,7 @@ import app.redacted.reader.ScreenTest
 import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.LinkTarget
+import app.redacted.reader.model.ReaderSettings
 import app.redacted.reader.model.Span
 import app.redacted.reader.model.TableCell
 import kotlinx.coroutines.runBlocking
@@ -212,6 +214,25 @@ class TableCardTest : ScreenTest() {
         screen.onNodeWithText("Expand table", substring = true).assertDoesNotExist()
         screen.onNodeWithText("Shelf").performClick()
         screen.onNodeWithText("Expand table", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a table too wide in large letters is whole again in small ones`() {
+        var settings by mutableStateOf(ReaderSettings(textSize = 32))
+        val table = Block.Table(listOf((1..4).map { cell("The lamp hums whenever it is shelf $it") }))
+        screen.setContent {
+            RedactedTheme {
+                CompositionLocalProvider(LocalPageStyle provides settings.pageStyle()) { Column(Modifier.width(360.dp)) { BlockView(table, actions()) } }
+            }
+        }
+        val card = screen.onNodeWithText("Expand table", substring = true)
+        card.assertIsDisplayed()
+        settings = ReaderSettings()
+        screen.waitForIdle()
+        card.assertDoesNotExist()
+        settings = ReaderSettings(textSize = 32)
+        screen.waitForIdle()
+        card.assertIsDisplayed()
     }
 
     @Test
