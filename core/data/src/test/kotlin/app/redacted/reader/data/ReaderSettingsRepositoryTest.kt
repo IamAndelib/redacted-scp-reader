@@ -2,6 +2,8 @@ package app.redacted.reader.data
 
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import app.redacted.reader.model.ReaderAlignment
+import app.redacted.reader.model.ReaderFont
 import app.redacted.reader.model.ReaderSettings
 import app.redacted.reader.model.ReaderTheme
 import app.redacted.reader.model.ReadingMode
@@ -31,7 +33,7 @@ class ReaderSettingsRepositoryTest {
     fun `saves a change and keeps the text size readable`() = runTest {
         val repository = ReaderSettingsRepository(store())
         repository.update { it.copy(theme = ReaderTheme.SEPIA, mode = ReadingMode.PAGES, textSize = 99) }
-        assertEquals(ReaderSettings(ReaderTheme.SEPIA, ReadingMode.PAGES, 30), repository.settings.first())
+        assertEquals(ReaderSettings(ReaderTheme.SEPIA, ReadingMode.PAGES, 32), repository.settings.first())
     }
 
     @Test
@@ -40,6 +42,35 @@ class ReaderSettingsRepositoryTest {
         assertFalse(repository.settings.first().otherPictures)
         repository.update { it.copy(otherPictures = true) }
         assertTrue(repository.settings.first().otherPictures)
+    }
+
+    @Test
+    fun `every reading setting is still there after a restart`() = runTest {
+        val store = store()
+        val chosen = ReaderSettings(
+            font = ReaderFont.ATKINSON,
+            alignment = ReaderAlignment.JUSTIFIED,
+            lineSpacing = 20,
+            letterSpacing = 5,
+            margins = 40,
+            paragraphGap = 8,
+            brightness = 30,
+            warmth = 60,
+        )
+        ReaderSettingsRepository(store).update { chosen }
+        assertEquals(chosen, ReaderSettingsRepository(store).settings.first())
+    }
+
+    @Test
+    fun `a value out of its range or unknown never reaches the page`() = runTest {
+        val store = store()
+        store.edit {
+            it[ReaderSettingsRepository.FONT] = "WINGDINGS"
+            it[ReaderSettingsRepository.ALIGNMENT] = "DIAGONAL"
+            it[ReaderSettingsRepository.BRIGHTNESS] = 0
+            it[ReaderSettingsRepository.MARGINS] = 900
+        }
+        assertEquals(ReaderSettings(brightness = 10, margins = 48), ReaderSettingsRepository(store).settings.first())
     }
 
     @Test
