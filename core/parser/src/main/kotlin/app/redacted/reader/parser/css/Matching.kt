@@ -181,7 +181,7 @@ private class Present(root: Element) {
 }
 
 private const val TARGETED = ":target"
-private val TargetMark = Regex("""#([\w-]+):target(?![\w-])""")
+private val TargetMark = Regex("""#([A-Za-z0-9_-]+):target(?![A-Za-z0-9_-])""")
 
 private val NAMED = Regex("""([.#])([^.#:\[\]()\s>+~,]+)""")
 private val BRACKETED = Regex("""\[[^]]*]|\((?:[^()]|\([^()]*\))*\)""")
