@@ -32,11 +32,26 @@ interface_font() {
       --name-IDs=0,1,2,3,4,5,6,13,14 --no-hinting --output-file="$project/core/designsystem/src/main/res/font/interface_${weight,,}.ttf"
   done
 }
+# OpenDyslexic reserves its name: its files stay whole, as they were made.
+dyslexic=1824da5c0e41dc3e13ffc7f3a636dcaf695d61b7
+whole_dyslexic() {
+  local from="https://raw.githubusercontent.com/antijingoist/opendyslexic/$dyslexic"
+  for style in Regular Bold Italic Bold-Italic; do
+    local name=${style,,}
+    curl -sfL "$from/compiled/OpenDyslexic-$style.otf" -o "$project/core/designsystem/src/main/res/font/dyslexic_${name//-/_}.otf"
+  done
+  curl -sfL "$from/OFL.txt" -o "$project/docs/fonts/opendyslexic-OFL.txt"
+}
 license() { curl -sfL "https://raw.githubusercontent.com/google/fonts/$commit/ofl/$1/OFL.txt" -o "$project/docs/fonts/$1-OFL.txt"; }
 
 mkdir -p "$project/core/designsystem/src/main/res/font" "$project/docs/fonts"
 font literata "literata/Literata%5Bopsz,wght%5D.ttf" opsz=7:72 wght=400:700
 font literata_italic "literata/Literata-Italic%5Bopsz,wght%5D.ttf" opsz=18 wght=400:700
 font jetbrains_mono "jetbrainsmono/JetBrainsMono%5Bwght%5D.ttf" wght=400:700
-license literata; license jetbrainsmono
+font inter "inter/Inter%5Bopsz,wght%5D.ttf" opsz=18 wght=400:700
+font inter_italic "inter/Inter-Italic%5Bopsz,wght%5D.ttf" opsz=18 wght=400:700
+font atkinson "atkinsonhyperlegiblenext/AtkinsonHyperlegibleNext%5Bwght%5D.ttf" wght=400:700
+font atkinson_italic "atkinsonhyperlegiblenext/AtkinsonHyperlegibleNext-Italic%5Bwght%5D.ttf" wght=400:700
+license literata; license jetbrainsmono; license inter; license atkinsonhyperlegiblenext
+whole_dyslexic
 interface_font

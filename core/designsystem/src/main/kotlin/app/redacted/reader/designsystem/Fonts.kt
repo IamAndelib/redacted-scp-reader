@@ -11,6 +11,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import app.redacted.reader.model.ReaderFont
 
 // One file holds every weight. `tools/fonts.sh` makes the files.
 private val Weights = listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold)
@@ -33,6 +34,31 @@ val BookFont = FontFamily(
 
 /** [BookFont] drawn for large sizes: finer lines and more contrast. For the number on a folder. */
 val TitleFont = FontFamily(font(R.font.literata, FontWeight.SemiBold, letterSize = 72f))
+
+private val InterFont = FontFamily(
+    Weights.map { font(R.font.inter, it) } + Weights.map { font(R.font.inter_italic, it, FontStyle.Italic) },
+)
+
+private val AtkinsonFont = FontFamily(
+    Weights.map { font(R.font.atkinson, it) } + Weights.map { font(R.font.atkinson_italic, it, FontStyle.Italic) },
+)
+
+private val DyslexicFont = FontFamily(
+    Font(R.font.dyslexic_regular),
+    Font(R.font.dyslexic_bold, FontWeight.Bold),
+    Font(R.font.dyslexic_italic, style = FontStyle.Italic),
+    Font(R.font.dyslexic_bold_italic, FontWeight.Bold, FontStyle.Italic),
+)
+
+/** The letters of the story, as the reader picked them. */
+val ReaderFont.family: FontFamily
+    get() = when (this) {
+        ReaderFont.LITERATA -> BookFont
+        ReaderFont.INTER -> InterFont
+        ReaderFont.ATKINSON -> AtkinsonFont
+        ReaderFont.JETBRAINS_MONO -> FactFont
+        ReaderFont.OPEN_DYSLEXIC -> DyslexicFont
+    }
 
 /** For facts from the archive: numbers, classes, sections. */
 val FactFont = FontFamily(Weights.map { font(R.font.jetbrains_mono, it) })
