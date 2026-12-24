@@ -17,9 +17,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.platform.testTag
@@ -115,7 +113,7 @@ internal fun LogView(log: Block.Log, actions: BlockActions, modifier: Modifier =
                     is LogLine.Action -> SpanText(
                         line.spans,
                         actions,
-                        Modifier.padding(start = 17.dp),
+                        Modifier.padding(start = BesideLine),
                         style = LogText.copy(color = muted, fontStyle = FontStyle.Italic),
                     )
                 }
@@ -128,7 +126,7 @@ internal fun LogView(log: Block.Log, actions: BlockActions, modifier: Modifier =
 @Composable
 private fun Said(line: LogLine.Said, color: Color, actions: BlockActions) {
     Column(
-        Modifier.fillMaxWidth().drawBehind { drawRect(color, size = Size(5.dp.toPx(), size.height)) }.padding(start = 17.dp),
+        Modifier.fillMaxWidth().sideLine(color, 3.dp),
         Arrangement.spacedBy(2.dp),
     ) {
         // A screen reader hears who speaks with the words; a name with a link or a footnote on its own, to be opened.

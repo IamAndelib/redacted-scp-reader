@@ -166,7 +166,7 @@ private val FoldBottom = Rounding.CardBottom
 
 /** The band of a fold's card from [left], [width] wide: plain, striped when the fold warns, none where a login is asked for. */
 private fun DrawScope.foldBand(kind: FoldKind, band: Color, left: Float, width: Float) {
-    val wide = 8.dp.toPx()
+    val wide = kind.band.toPx()
     val x = if (layoutDirection == LayoutDirection.Ltr) left else left + width - wide
     when (kind) {
         FoldKind.PLAIN -> drawRect(band, Offset(x, 0f), Size(wide, size.height))
