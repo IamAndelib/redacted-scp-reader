@@ -206,6 +206,15 @@ class TableCardTest : ScreenTest() {
     }
 
     @Test
+    fun `a table that a fold in it makes too wide becomes a card`() {
+        val fold = Block.Collapsible("+ Shelf", "- Shelf", listOf(text("Lamp".repeat(30))))
+        show(Block.Table(listOf(listOf(cell("One"), TableCell(listOf(fold)), cell("Two")))))
+        screen.onNodeWithText("Expand table", substring = true).assertDoesNotExist()
+        screen.onNodeWithText("Shelf").performClick()
+        screen.onNodeWithText("Expand table", substring = true).assertIsDisplayed()
+    }
+
+    @Test
     fun `a card measured again at another width keeps its height meanwhile, so the page doesn't move`() {
         var room by mutableStateOf(360.dp)
         val heights = mutableListOf<Int>()

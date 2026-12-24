@@ -96,6 +96,8 @@ internal fun TableBlock(table: Block.Table, actions: BlockActions, modifier: Mod
                 !fits(whole.minIntrinsicWidth(Constraints.Infinity), whole.maxIntrinsicWidth(Constraints.Infinity), grid.columns, room)
             ) {
                 cardAt = room
+                // Measured, though not shown: a changed table that is only asked for its width asks to be measured again, forever.
+                whole.measure(constraints)
                 layout(room, cardHigh) {}
             } else {
                 val placeable = whole.measure(constraints)
