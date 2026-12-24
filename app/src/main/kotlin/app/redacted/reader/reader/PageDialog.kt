@@ -36,8 +36,10 @@ internal fun PageDialog(onClose: () -> Unit, ground: Color, night: NightLayer = 
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val view = LocalView.current
         val light = ground.luminance() > 0.5f
+        val dimmed = LocalNightLayer.current != NightLayer()
         SideEffect {
             val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
+            window.stripBehindButtons(!dimmed)
             WindowCompat.getInsetsController(window, view).run {
                 isAppearanceLightStatusBars = light
                 isAppearanceLightNavigationBars = light

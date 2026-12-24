@@ -1,5 +1,7 @@
 package app.redacted.reader.reader
 
+import android.os.Build
+import android.view.Window
 import androidx.activity.compose.LocalActivity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -21,11 +23,14 @@ class BarIcons {
     /** Whether the page on top is light. Null without a page. */
     val onLight: Boolean? get() = pages.lastOrNull()?.light
 
-    /** Call it inside the colors of a page; a page drawn in its own colors says whether it is [light]. */
+    /**
+     * Call it inside the colors of a page. A page drawn in its own colors says whether it is [light], one under a
+     * [NightLayer] that it is [dimmed].
+     */
     @Composable
-    fun Follow(light: Boolean = MaterialTheme.colorScheme.background.luminance() > 0.5f) {
-        DisposableEffect(this, light) {
-            val page = Page(light)
+    fun Follow(light: Boolean = MaterialTheme.colorScheme.background.luminance() > 0.5f, dimmed: Boolean = false) {
+        DisposableEffect(this, light, dimmed) {
+            val page = Page(light, dimmed)
             pages += page
             onDispose { pages.removeAll { it === page } }
         }
@@ -35,9 +40,11 @@ class BarIcons {
     @Composable
     fun Apply() {
         val light = onLight ?: (MaterialTheme.colorScheme.background.luminance() > 0.5f)
+        val dimmed = pages.lastOrNull()?.dimmed == true
         val view = LocalView.current
         val window = LocalActivity.current?.window ?: return
         SideEffect {
+            window.stripBehindButtons(!dimmed)
             WindowCompat.getInsetsController(window, view).apply {
                 isAppearanceLightStatusBars = light
                 isAppearanceLightNavigationBars = light
@@ -45,7 +52,12 @@ class BarIcons {
         }
     }
 
-    private class Page(val light: Boolean)
+    private class Page(val light: Boolean, val dimmed: Boolean)
+}
+
+/** The pale strip that Android lays behind its three buttons. It lies over the app, a [NightLayer] too, and would shine at night. */
+internal fun Window.stripBehindButtons(shown: Boolean) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) isNavigationBarContrastEnforced = shown
 }
 
 val LocalBarIcons = staticCompositionLocalOf { BarIcons() }

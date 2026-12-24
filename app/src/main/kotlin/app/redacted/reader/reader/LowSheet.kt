@@ -11,8 +11,11 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
 import app.redacted.reader.designsystem.Rounding
 
 /** A sheet that comes up from below over the page, as dark and as warm as the page is ([night]). */
@@ -35,6 +38,9 @@ internal fun LowSheet(
     dragHandle = null,
     contentWindowInsets = { WindowInsets() },
 ) {
+    val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+    val dimmed = LocalNightLayer.current != NightLayer()
+    SideEffect { window?.stripBehindButtons(!dimmed) }
     // On the inside: a modifier of the sheet itself is measured where the sheet was before it came up, and a clip there
     // takes the touches away. The room for the phone's own bar lies under the layer too.
     val bars = BottomSheetDefaults.modalWindowInsets

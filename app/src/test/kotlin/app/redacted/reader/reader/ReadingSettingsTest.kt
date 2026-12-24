@@ -1,5 +1,6 @@
 package app.redacted.reader.reader
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -30,8 +31,10 @@ import app.redacted.reader.model.ReaderAlignment
 import app.redacted.reader.model.ReaderFont
 import app.redacted.reader.model.ReaderSettings
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.shadows.ShadowDialog
 
 /** The panel for the light, the text and the spacing, used as a reader does. */
 class ReadingSettingsTest : ScreenTest() {
@@ -69,6 +72,24 @@ class ReadingSettingsTest : ScreenTest() {
         open("Spacing")
         screen.onNodeWithContentDescription("Margins: less").performClick()
         assertEquals(16, settings.margins)
+    }
+
+    @Test
+    fun `no pale strip of the phone lies behind its buttons on a darkened page`() {
+        val icons = BarIcons()
+        screen.setContent {
+            CompositionLocalProvider(LocalBarIcons provides icons) {
+                RedactedTheme { ReadingPage("SCP-0000", ReaderState.Shown(article), settings, {}, {}, {}, {}, {}, {}) }
+                icons.Apply()
+            }
+        }
+        assertTrue("by day it is the phone's own matter", screen.activity.window.isNavigationBarContrastEnforced)
+        settings = ReaderSettings(brightness = 20)
+        screen.waitForIdle()
+        assertFalse("the page", screen.activity.window.isNavigationBarContrastEnforced)
+        screen.onNodeWithContentDescription("Reading settings").performClick()
+        screen.waitForIdle()
+        assertFalse("the panel", ShadowDialog.getLatestDialog().window!!.isNavigationBarContrastEnforced)
     }
 
     @Test
