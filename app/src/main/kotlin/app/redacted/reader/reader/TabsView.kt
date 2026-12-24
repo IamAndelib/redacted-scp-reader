@@ -68,7 +68,6 @@ internal fun TabsView(tabs: Block.Tabs, actions: BlockActions, modifier: Modifie
     val arePages = !tabs.columns
     LaunchedEffect(path, chosen) { if (arePages) folds.see(path + chosen) }
     Column(modifier.fillMaxWidth()) {
-        if (arePages) PagesLine((0 until count).count { it == chosen || folds.isSeen(path + it) }, count)
         val strip = rememberScrollState()
         FileTabs(
             tabs.tabs.map { it.title },
@@ -78,7 +77,7 @@ internal fun TabsView(tabs: Block.Tabs, actions: BlockActions, modifier: Modifie
             Modifier.fillMaxWidth().background(
                 under,
                 StripShape,
-            ).padding(start = 6.dp, top = 6.dp).fadeWhereMore(strip).horizontalScroll(strip),
+            ).padding(start = 4.dp, top = 4.dp).fadeWhereMore(strip).horizontalScroll(strip),
             // They lie on the strip as sheets of their own: seen at once, not only when looked for.
             behind = oneStepUp(panel),
             lit = true,
@@ -95,26 +94,28 @@ internal fun TabsView(tabs: Block.Tabs, actions: BlockActions, modifier: Modifie
                     }
                 }
                 val next = chosen + 1
+                val opened = (0 until count).count { it == chosen || folds.isSeen(path + it) }
                 if (arePages && next < count) {
-                    NextPage(tabs.tabs[next].title, accentOn(panel)) { actions.onPage?.invoke(path, next) ?: folds.choose(path, next) }
+                    NextPage(tabs.tabs[next].title, opened, count, accentOn(panel)) {
+                        actions.onPage?.invoke(path, next) ?: folds.choose(path, next)
+                    }
+                } else if (arePages && opened < count) {
+                    // The last page, but not the last to read.
+                    PagesOpened(opened, count, Modifier.align(Alignment.End).padding(start = 14.dp, end = 14.dp, bottom = 12.dp))
                 }
             }
         }
     }
 }
 
-/** "PAGES", and how many of them were opened. */
 @Composable
-private fun PagesLine(opened: Int, all: Int) = DisableSelection {
-    Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), Arrangement.SpaceBetween) {
-        SmallLine(stringResource(R.string.pages))
-        SmallLine(stringResource(R.string.pages_opened, opened, all))
-    }
+private fun PagesOpened(opened: Int, all: Int, modifier: Modifier = Modifier) = DisableSelection {
+    SmallLine(stringResource(R.string.pages_opened, opened, all), modifier)
 }
 
-/** At the end of a page, where the reader is when the next one is due. */
+/** At the end of a page, where the reader is when the next one is due; with how many of [all] pages were [opened]. */
 @Composable
-private fun NextPage(title: String, ink: Color, onClick: () -> Unit) = DisableSelection {
+private fun NextPage(title: String, opened: Int, all: Int, ink: Color, onClick: () -> Unit) = DisableSelection {
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     Row(
         Modifier.fillMaxWidth().clickable(
@@ -125,7 +126,10 @@ private fun NextPage(title: String, ink: Color, onClick: () -> Unit) = DisableSe
         Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            SmallLine(stringResource(R.string.next_page))
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+                SmallLine(stringResource(R.string.next_page))
+                PagesOpened(opened, all)
+            }
             Text(title, Modifier.spokenAs(title), color = ink, style = CardTitle)
         }
         Glyph(Glyphs.NEXT, null, size = 14.dp, color = ink)
@@ -133,8 +137,9 @@ private fun NextPage(title: String, ink: Color, onClick: () -> Unit) = DisableSe
 }
 
 @Composable
-private fun SmallLine(words: String) = Text(
+private fun SmallLine(words: String, modifier: Modifier = Modifier) = Text(
     words,
+    modifier,
     color = MaterialTheme.colorScheme.onSurfaceVariant,
     fontFamily = FactFont,
     fontSize = TextSize.FINE,

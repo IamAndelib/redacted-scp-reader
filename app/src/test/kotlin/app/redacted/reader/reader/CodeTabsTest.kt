@@ -51,8 +51,8 @@ class CodeTabsTest : ScreenTest() {
         val picture = screen.onRoot().captureToImage().asAndroidBitmap()
         val tab = screen.onAllNodesWithTag(FILE_TAB, useUnmergedTree = true)[0].fetchSemanticsNode().boundsInRoot
         val x = with(screen.density) { 360.dp.toPx() }.toInt() - 3
-        // What lies under the tabs there: their strip.
-        val ground = picture.getPixel(x, tab.top.toInt() - 2)
+        // What lies under the tabs there: their strip, away from its round corner.
+        val ground = picture.getPixel(x - 40, tab.top.toInt() - 2)
         val edge = picture.getPixel(x, tab.center.y.toInt())
         // Another tab that isn't chosen either, where nothing fades: left of its name.
         val second = screen.onAllNodesWithTag(FILE_TAB, useUnmergedTree = true)[1].fetchSemanticsNode().boundsInRoot

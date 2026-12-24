@@ -6,6 +6,7 @@ import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -59,7 +60,7 @@ internal fun FileTabs(
     modifier: Modifier = Modifier,
     ink: Color = MaterialTheme.colorScheme.onSurface,
     behind: Color = tabBehind(panel),
-    /** For tabs of the file itself, which nobody should miss: the chosen one lit, with a line on top. */
+    /** For tabs of the file itself: the chosen one lit, with a line on top, and all of them low, as they stand in the text. */
     lit: Boolean = false,
     /** Whether the page behind a tab was never opened: it gets a dot. */
     isNew: (Int) -> Boolean = { false },
@@ -72,7 +73,8 @@ internal fun FileTabs(
         // The whole finger-high box takes the touch; the tint shows on the tab alone.
         val press = remember { MutableInteractionSource() }
         Box(
-            Modifier.heightIn(min = 48.dp).selectable(on, press, indication = null, role = Role.Tab) { onChoose(index) },
+            // Low ones reach out of their strip for a finger, as everything that takes a touch does by itself.
+            Modifier.heightIn(min = if (lit) 0.dp else 48.dp).selectable(on, press, indication = null, role = Role.Tab) { onChoose(index) },
             Alignment.BottomStart,
         ) {
             DisableSelection {
@@ -86,7 +88,8 @@ internal fun FileTabs(
                         .indication(press, LocalIndication.current)
                         .then(if (on && lit) Modifier.lineOnTop(words) else Modifier)
                         .then(if (new) Modifier.dotAtEnd(accentOn(behind)) else Modifier)
-                        .padding(horizontal = 14.dp, vertical = (if (on) 8.dp else 6.dp) + (if (lit) 4.dp else 0.dp)),
+                        .padding(if (lit) LowTab else HighTab)
+                        .padding(vertical = if (on) 2.dp else 0.dp),
                     color = if (on) words else ink.copy(alpha = if (lit) 1f else 0.85f),
                     fontFamily = FactFont,
                     fontSize = TextSize.FINE,
@@ -99,13 +102,15 @@ internal fun FileTabs(
     }
 }
 
-private fun Modifier.lineOnTop(color: Color) = drawBehind { drawRect(color, size = Size(size.width, 3.dp.toPx())) }
+private fun Modifier.lineOnTop(color: Color) = drawBehind { drawRect(color, size = Size(size.width, 2.dp.toPx())) }
 
+private val HighTab = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+private val LowTab = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
 private val Dot = 6.dp
 
 /** A dot after the words, in the middle of their height, with the room it takes. */
 private fun Modifier.dotAtEnd(color: Color) = drawBehind {
-    val fromEnd = 14.dp.toPx() + Dot.toPx() / 2
+    val fromEnd = 10.dp.toPx() + Dot.toPx() / 2
     val x = if (layoutDirection == LayoutDirection.Ltr) size.width - fromEnd else fromEnd
     drawCircle(color, Dot.toPx() / 2, Offset(x, size.height / 2))
 }.padding(end = Dot + 5.dp)

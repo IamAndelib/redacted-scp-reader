@@ -1,7 +1,9 @@
 package app.redacted.reader.reader
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
@@ -46,28 +48,28 @@ class PagesOnPageTest : ScreenTest() {
     @Test
     fun `the next page waits at the end of this one, and begins at its top`() {
         open(*long("Before").toTypedArray(), tabs)
-        screen.onNodeWithTag("article").performScrollToNode(hasText("PAGES"))
-        screen.onNodeWithText("1 OF 3 OPENED").assertIsDisplayed()
+        screen.onNodeWithTag("article").performScrollToNode(hasText("Lamps"))
         // One row holds the whole page: up to its end by hand.
         repeat(40) {
             if (!isShown("NEXT PAGE")) screen.onNodeWithTag("article").performTouchInput { swipeUp(durationMillis = 400) }
         }
+        opened(1)
         next()
         screen.waitForIdle()
-        screen.onNodeWithText("2 OF 3 OPENED").assertIsDisplayed()
+        screen.onNodeWithText("Rooms").assertIsSelected().assertIsDisplayed()
         screen.onNodeWithText("Room 0.", substring = true).assertIsDisplayed()
     }
 
     @Test
     fun `from a long second page, the next one opens at its top too`() {
         open(tabs.copy(tabs = tabs.tabs.take(2) + Tab("Staff", long("Clerk"))))
-        for ((page, name) in listOf(2 to "Room 0.", 3 to "Clerk 0.")) {
+        for ((title, name) in listOf("Rooms" to "Room 0.", "Staff" to "Clerk 0.")) {
             repeat(40) {
                 if (!isShown("NEXT PAGE")) screen.onNodeWithTag("article").performTouchInput { swipeUp(durationMillis = 400) }
             }
             next()
             screen.waitForIdle()
-            screen.onNodeWithText("$page OF 3 OPENED").assertIsDisplayed()
+            screen.onNodeWithText(title).assertIsSelected().assertIsDisplayed()
             screen.onNodeWithText(name, substring = true).assertIsDisplayed()
         }
     }
@@ -95,20 +97,43 @@ class PagesOnPageTest : ScreenTest() {
         screen.onNodeWithText("Rooms, not opened").assertExists()
         next()
         screen.onNodeWithText("In Rooms.").assertIsDisplayed()
-        screen.onNodeWithText("2 OF 3 OPENED").assertIsDisplayed()
+        opened(2)
         next()
         screen.onNodeWithText("Staff").assertIsSelected()
-        screen.onNodeWithText("3 OF 3 OPENED").assertIsDisplayed()
+        screen.onNodeWithText("OPENED", substring = true).assertDoesNotExist()
         screen.onNodeWithText("NEXT PAGE", substring = true).assertDoesNotExist()
         assertEquals(listOf("tab:0=2", "seen:0.0", "seen:0.1", "seen:0.2"), reached.last().folds)
     }
+
+    @Test
+    fun `the last page says when others are still unopened`() {
+        open(Block.Tabs(tabs.tabs.map { it.copy(blocks = listOf(text("In ${it.title}."))) }))
+        screen.onNodeWithText("Staff, not opened").performClick()
+        opened(2)
+        screen.onNodeWithText("NEXT PAGE", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `the tabs are low, but a finger just above or under them still hits them`() {
+        open(Block.Tabs(tabs.tabs.map { it.copy(blocks = listOf(text("In ${it.title}."))) }))
+        val low = screen.onNodeWithText("Rooms, not opened").fetchSemanticsNode()
+        with(screen.density) {
+            assertTrue("${low.size.height.toDp()} high", low.size.height.toDp() < 34.dp)
+            screen.onNodeWithText("Rooms, not opened").performTouchInput { click(Offset(centerX, bottom + 5.dp.toPx())) }
+            screen.onNodeWithText("Rooms").assertIsSelected()
+            screen.onNodeWithText("Staff, not opened").performTouchInput { click(Offset(centerX, top - 5.dp.toPx())) }
+            screen.onNodeWithText("Staff").assertIsSelected()
+        }
+    }
+
+    private fun opened(count: Int) = screen.onNodeWithText("$count OF 3 OPENED", substring = true).assertIsDisplayed()
 
     private fun next() = screen.onNodeWithText("NEXT PAGE", substring = true).performClick()
 
     @Test
     fun `lists side by side count no pages`() {
         open(tabs.copy(columns = true))
-        screen.onNodeWithText("PAGES").assertDoesNotExist()
+        screen.onNodeWithText("OPENED", substring = true).assertDoesNotExist()
         screen.onNodeWithText("NEXT PAGE", substring = true).assertDoesNotExist()
         screen.onNodeWithText("Rooms").assertExists()
     }

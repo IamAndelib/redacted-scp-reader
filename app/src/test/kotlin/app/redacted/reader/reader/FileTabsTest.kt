@@ -166,14 +166,14 @@ class FileTabsTest : ScreenTest() {
         screen.setContent {
             RedactedTheme {
                 CompositionLocalProvider(LocalIndication provides SolidPress) {
-                    Column(Modifier.width(360.dp)) { BlockView(columns(), actions()) }
+                    Column(Modifier.width(360.dp)) { BlockView(Block.Clipping(words("The Evening Lamp"), body = listOf(text("Seen again."))), actions()) }
                 }
             }
         }
         val tab = screen.onAllNodesWithTag(FILE_TAB, useUnmergedTree = true)[1]
         val shape = tab.fetchSemanticsNode().boundsInRoot
-        val touch = screen.onNodeWithText("Files").fetchSemanticsNode().boundsInRoot
+        val touch = screen.onNodeWithText("Plain").fetchSemanticsNode().boundsInRoot
         assertTrue("the touch box is taller than the tab: $touch, $shape", touch.height > shape.height)
-        assertEquals(0, screen.tintOutside(screen.onNodeWithText("Files"), touch, shape))
+        assertEquals(0, screen.tintOutside(screen.onNodeWithText("Plain"), touch, shape))
     }
 }
