@@ -60,6 +60,15 @@ class LoginCardTest : ScreenTest() {
     }
 
     @Test
+    fun `a login with nothing behind it is logged in already, and has no button`() {
+        show(loginForm.copy(blocks = emptyList()))
+        screen.onNodeWithText("PASSWORD", substring = true).assertIsDisplayed()
+        screen.onNodeWithText("ACCESS GRANTED").assertIsDisplayed()
+        screen.onNodeWithText("Log in").assertDoesNotExist()
+        screen.onNodeWithText("Log out").assertDoesNotExist()
+    }
+
+    @Test
     fun `a fold that asks for credentials logs in too, and says what it holds`() {
         show(asksCredentials)
         screen.onNodeWithText("6 WORDS").assertIsDisplayed()

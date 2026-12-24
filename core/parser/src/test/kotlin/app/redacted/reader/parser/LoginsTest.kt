@@ -59,6 +59,14 @@ class LoginsTest {
     }
 
     @Test
+    fun `the wiki's empty place for complaints in front of a field changes nothing`() {
+        val form = { name: String -> field(name, "").replace("<input", """<div class="field-error-message"></div><input""") }
+        val page = """<div class="fakeprot">${form("ID")}<div class="passw">${form("PASSWORD")}</div></div>""" + fold
+        val joined = parse(page).single() as Block.Collapsible
+        assertEquals(listOf("ID", "PASSWORD"), joined.login?.fields?.map { it.name })
+    }
+
+    @Test
     fun `a letter with a fold behind it isn't a login`() {
         val blocks = parse("<div>${field("Your last wish:", "")}</div>" + fold.replace("Login", "Send").replace("Logout", "Sent"))
         assertEquals(null, blocks.filterIsInstance<Block.Collapsible>().single().login)

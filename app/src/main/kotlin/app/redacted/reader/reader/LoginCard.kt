@@ -53,6 +53,7 @@ internal fun LoginFold(fold: Block.Collapsible, actions: BlockActions, modifier:
     // A form's fold can have a name of its own ("Connect"): then that is what the button says.
     val button = if (form != null && !asks) foldTitle(fold.showLabel) else word
     val title = form?.title.orEmpty().ifBlank { if (asks) foldTitle(fold.showLabel) else word }
+    if (fold.blocks.isEmpty()) return LoggedInAlready(title, form, modifier)
     val turn = { folds.turn(path) }
     FoldShell(FoldKind.ACCESS, open, onTurn = null, modifier, {
         when {
@@ -63,9 +64,26 @@ internal fun LoginFold(fold: Block.Collapsible, actions: BlockActions, modifier:
     }) { BlockColumn(fold.blocks, actions) }
 }
 
+/** A login that is only a picture of one: nothing is behind it on the wiki either, so there is no button. */
+@Composable
+private fun LoggedInAlready(title: String, form: Login?, modifier: Modifier) =
+    FoldShell(FoldKind.ACCESS, open = false, onTurn = null, modifier, {
+        Column(LoginInset, Arrangement.spacedBy(12.dp)) {
+            LoginTitle(title)
+            form?.let { LoginFields(it) }
+            Stamp(stringResource(R.string.access_granted), warningInk(), small = true)
+        }
+    }) {}
+
 @Composable
 private fun LoginForm(title: String, form: Login, button: String, onLogIn: () -> Unit) = Column(LoginInset, Arrangement.spacedBy(12.dp)) {
     LoginTitle(title)
+    LoginFields(form)
+    LogIn(button, onLogIn, Modifier.fillMaxWidth())
+}
+
+@Composable
+private fun LoginFields(form: Login) {
     form.fields.forEach { field ->
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             QuietLogin(field.name.uppercase())
@@ -82,7 +100,6 @@ private fun LoginForm(title: String, form: Login, button: String, onLogIn: () ->
             }
         }
     }
-    LogIn(button, onLogIn, Modifier.fillMaxWidth())
 }
 
 /** Side by side, or with large text the button under the words, which would break in the middle of a word beside it. */

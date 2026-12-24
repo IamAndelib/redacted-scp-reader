@@ -39,7 +39,8 @@ private fun Element.login(): Login? {
 
 private fun Element.loginField(): LoginField? {
     val (name, field) = children().takeIf { it.size == 2 } ?: return null
-    val input = field.children().singleOrNull()?.takeIf { it.isTextLine() } ?: return null
+    // The wiki keeps an empty place for its complaints in front of the field.
+    val input = field.children().singleOrNull { !it.hasClass("field-error-message") }?.takeIf { it.isTextLine() } ?: return null
     return LoginField(name.text().trim(), input.written())
 }
 
