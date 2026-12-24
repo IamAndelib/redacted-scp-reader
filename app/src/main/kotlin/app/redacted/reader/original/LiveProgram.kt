@@ -18,6 +18,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import app.redacted.reader.designsystem.ViewerGround
+import app.redacted.reader.designsystem.css
 import app.redacted.reader.model.LinkTarget
 import app.redacted.reader.model.sourceUrl
 import kotlinx.coroutines.delay
@@ -61,7 +63,9 @@ internal class LiveProgram(context: Context, frame: String, onLink: (LinkTarget)
     }
 
     suspend fun watch() {
+        val dark = darkUnder(ViewerGround.css())
         while (true) {
+            view.evaluateJavascript(dark, null)
             LiveLook.of(view.ask(LOOK))?.let {
                 look = it
                 if (fit == null) it.fit?.let(::fill)

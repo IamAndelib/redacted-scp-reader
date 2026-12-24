@@ -58,3 +58,32 @@ internal fun widthOf(wide: Int, scale: Float) = """
       document.head.appendChild(meta);
     })()
 """.trimIndent()
+
+/**
+ * Puts [ground] under a page that has none of its own and light words: on the wiki it stands on a dark page, here it would
+ * be white on white.
+ */
+internal fun darkUnder(ground: String) = """
+    (function() {
+      var root = document.documentElement, body = document.body;
+      if (!body || root.dataset.redactedGround) return;
+      var clear = function(it) {
+        var style = getComputedStyle(it);
+        return style.backgroundImage == 'none' && /^(transparent|rgba\(.*, 0\))$/.test(style.backgroundColor);
+      };
+      if (!clear(root) || !clear(body)) return;
+      var light = 0, dark = 0;
+      [].forEach.call([body].concat([].slice.call(body.querySelectorAll('*'))), function(it) {
+        var letters = [].reduce.call(it.childNodes, function(sum, node) {
+          return sum + (node.nodeType == 3 ? node.data.trim().length : 0);
+        }, 0);
+        if (!letters || /^(script|style)$/i.test(it.tagName)) return;
+        for (var on = it; on && on != body; on = on.parentElement) if (!clear(on)) return;
+        var rgb = getComputedStyle(it).color.match(/[\d.]+/g).map(Number);
+        if (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2] > 160) light += letters; else dark += letters;
+      });
+      if (light <= dark) return;
+      root.dataset.redactedGround = '1';
+      root.style.backgroundColor = '$ground';
+    })()
+""".trimIndent()
