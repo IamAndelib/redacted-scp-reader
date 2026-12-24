@@ -107,7 +107,7 @@ internal class Looks(private val cascade: Cascade, private val keyframes: Set<St
     fun content(element: Element, pseudo: String): String? = cascade.value(element, "content", pseudo)
 
     /** Runs one of the page's own animations: it may start hidden, and then show. */
-    private fun animated(element: Element, engaged: Boolean, pseudo: String?): Boolean =
+    fun animated(element: Element, engaged: Boolean = false, pseudo: String? = null): Boolean =
         cascade.value(element, "animation-name", pseudo, engaged)?.split(' ', ',')?.any { it.trim() in keyframes } == true
 }
 

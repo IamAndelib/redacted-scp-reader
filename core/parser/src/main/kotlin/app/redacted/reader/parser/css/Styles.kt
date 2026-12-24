@@ -26,6 +26,9 @@ internal const val COUNTED = "data-css-counted"
 /** On an item of a list that the page shows with no dot or number before it. */
 internal const val UNMARKED = "data-css-unmarked"
 
+/** On a box that runs one of the page's own animations. */
+internal const val ANIMATED = "data-css-animated"
+
 /** On the content, once its styles are applied. */
 private const val APPLIED = "data-css-applied"
 
@@ -67,6 +70,7 @@ class Styles(pageSheets: List<StyleSheet>) {
                 mark(element, looks, matched.interactive, rest, touched)
                 markLinked(element, matched)
                 if (element.normalName() == "li" && looks.unmarked(element)) element.attr(UNMARKED, "")
+                if (element.normalName() == "div" && looks.animated(element)) element.attr(ANIMATED, "")
             }
         }
     }

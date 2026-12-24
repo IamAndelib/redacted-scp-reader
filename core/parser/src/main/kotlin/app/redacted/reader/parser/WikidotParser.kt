@@ -58,6 +58,7 @@ class WikidotParser(
     internal fun parse(content: Element): List<Block> {
         styles.apply(content)
         placeLinkedParts(content)
+        content.joinTypedLines()
         content.markLinkedWords()
         about.clear()
         warning = null

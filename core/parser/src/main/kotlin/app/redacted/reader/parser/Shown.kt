@@ -1,6 +1,7 @@
 package app.redacted.reader.parser
 
 import app.redacted.reader.model.Block
+import app.redacted.reader.parser.css.ANIMATED
 import app.redacted.reader.parser.css.COUNTED
 import app.redacted.reader.parser.css.GONE
 import app.redacted.reader.parser.css.LEFT
@@ -32,7 +33,7 @@ private fun handedOn(element: Element): String = element.clone().apply {
     (listOf(this) + select("*")).forEach { part -> MARKS.forEach(part::removeAttr) }
 }.outerHtml()
 
-private val MARKS = listOf(GONE, REVEALED, PLACED, COUNTED, TARGET, LEFT, UNMARKED, LINKED_WORDS)
+private val MARKS = listOf(GONE, REVEALED, PLACED, COUNTED, TARGET, LEFT, UNMARKED, ANIMATED, LINKED_WORDS)
 
 /** A part to offer from the original, unless it shows nothing there either. */
 internal fun offered(element: Element): List<Block> = if (element.showsNothing()) emptyList() else listOf(withheld(element))
