@@ -1,5 +1,10 @@
 package app.redacted.reader.reader
 
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -22,6 +27,7 @@ import app.redacted.reader.model.Block
 import app.redacted.reader.model.ReaderSettings
 import app.redacted.reader.model.Span
 import app.redacted.reader.model.Tab
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -71,6 +77,22 @@ class PagesOnPageTest : ScreenTest() {
             screen.waitForIdle()
             screen.onNodeWithText(title).assertIsSelected().assertIsDisplayed()
             screen.onNodeWithText(name, substring = true).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun `at the end of a very long page the next one still opens, and its tab comes into view`() {
+        val scroll = ScrollState(0)
+        val pages = listOf("The first of the lamps", "The second of the lamps", "The third of the lamps", "The last of the lamps").map { Tab(it, List(6) { long("Lamp") }.flatten()) }
+        screen.setContent {
+            RedactedTheme { Column(Modifier.width(360.dp).verticalScroll(scroll)) { BlockView(Block.Tabs(pages), BlockActions({}, {})) } }
+        }
+        for (page in pages.drop(1)) {
+            screen.runOnIdle { runBlocking { scroll.scrollTo(scroll.maxValue) } }
+            assertTrue("long enough: ${scroll.maxValue}", scroll.maxValue > 20_000)
+            next()
+            screen.runOnIdle { runBlocking { scroll.scrollTo(0) } }
+            screen.onNodeWithText(page.title).assertIsSelected().assertIsDisplayed()
         }
     }
 

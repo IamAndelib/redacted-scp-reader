@@ -1,5 +1,6 @@
 package app.redacted.reader.reader
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -19,7 +20,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -69,6 +73,8 @@ internal fun TabsView(tabs: Block.Tabs, actions: BlockActions, modifier: Modifie
     LaunchedEffect(path, chosen) { if (arePages) folds.see(path + chosen) }
     Column(modifier.fillMaxWidth()) {
         val strip = rememberScrollState()
+        var lit by remember { mutableStateOf<IntRange?>(null) }
+        KeepInView(lit, strip)
         FileTabs(
             tabs.tabs.map { it.title },
             chosen,
@@ -82,11 +88,12 @@ internal fun TabsView(tabs: Block.Tabs, actions: BlockActions, modifier: Modifie
             behind = oneStepUp(panel),
             lit = true,
             isNew = { arePages && !folds.isSeen(path + it) },
+            onChosenAt = { lit = it },
         )
         // Each tab has places of its own, so a fold opened in one doesn't open the one at the same place in another.
         tabs.tabs.getOrNull(chosen)?.let { tab ->
             val swipe = if (tabs.columns) Modifier.swipeBetween(chosen, count) { folds.choose(path, it) } else Modifier
-            Column(Modifier.fillMaxWidth().then(swipe).background(panel, PanelShape).clip(PanelShape)) {
+            Column(Modifier.fillMaxWidth().then(swipe).background(panel, PanelShape)) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), Arrangement.spacedBy(12.dp)) {
                     // What the tab holds sits on its panel: tabs inside it step up from there.
                     CompositionLocalProvider(LocalPath provides path + chosen, LocalGround provides panel) {
@@ -108,6 +115,12 @@ internal fun TabsView(tabs: Block.Tabs, actions: BlockActions, modifier: Modifie
     }
 }
 
+/** The chosen [tab] can lie beyond the edge of its [strip] when a link or the row at the page's end chose it. */
+@Composable
+private fun KeepInView(tab: IntRange?, strip: ScrollState) = LaunchedEffect(tab) {
+    if (tab != null && (tab.first < strip.value || tab.last > strip.value + strip.viewportSize)) strip.animateScrollTo(tab.first)
+}
+
 @Composable
 private fun PagesOpened(opened: Int, all: Int, modifier: Modifier = Modifier) = DisableSelection {
     SmallLine(stringResource(R.string.pages_opened, opened, all), modifier)
@@ -118,7 +131,8 @@ private fun PagesOpened(opened: Int, all: Int, modifier: Modifier = Modifier) = 
 private fun NextPage(title: String, opened: Int, all: Int, ink: Color, onClick: () -> Unit) = DisableSelection {
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     Row(
-        Modifier.fillMaxWidth().clickable(
+        // The row alone: far down a tall part clipped to uneven corners, Android passes no touch on.
+        Modifier.fillMaxWidth().clip(PanelShape).clickable(
             role = Role.Button,
             onClick = onClick,
         ).heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 10.dp),

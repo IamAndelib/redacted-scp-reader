@@ -24,6 +24,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -40,6 +42,7 @@ import app.redacted.reader.designsystem.Rounding
 import app.redacted.reader.designsystem.TextSize
 import app.redacted.reader.designsystem.accentOn
 import app.redacted.reader.designsystem.tabBehind
+import kotlin.math.roundToInt
 
 /** Marks each tab, so a test can find them all. */
 internal const val FILE_TAB = "file-tab"
@@ -64,6 +67,8 @@ internal fun FileTabs(
     lit: Boolean = false,
     /** Whether the page behind a tab was never opened: it gets a dot. */
     isNew: (Int) -> Boolean = { false },
+    /** Where the chosen tab lies in the row, in pixels. */
+    onChosenAt: (IntRange) -> Unit = {},
 ) = Row(modifier.selectableGroup(), Arrangement.spacedBy(3.dp), Alignment.Bottom) {
     labels.forEachIndexed { index, label ->
         val on = index == chosen
@@ -74,7 +79,10 @@ internal fun FileTabs(
         val press = remember { MutableInteractionSource() }
         Box(
             // Low ones reach out of their strip for a finger, as everything that takes a touch does by itself.
-            Modifier.heightIn(min = if (lit) 0.dp else 48.dp).selectable(on, press, indication = null, role = Role.Tab) { onChoose(index) },
+            Modifier.onPlaced {
+                val left = it.positionInParent().x.roundToInt()
+                if (on) onChosenAt(left..left + it.size.width)
+            }.heightIn(min = if (lit) 0.dp else 48.dp).selectable(on, press, indication = null, role = Role.Tab) { onChoose(index) },
             Alignment.BottomStart,
         ) {
             DisableSelection {
