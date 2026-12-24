@@ -88,8 +88,7 @@ internal fun FileTabs(
                         .indication(press, LocalIndication.current)
                         .then(if (on && lit) Modifier.lineOnTop(words) else Modifier)
                         .then(if (new) Modifier.dotAtEnd(accentOn(behind)) else Modifier)
-                        .padding(if (lit) LowTab else HighTab)
-                        .padding(vertical = if (on) 2.dp else 0.dp),
+                        .padding(tabPadding(lit, on)),
                     color = if (on) words else ink.copy(alpha = if (lit) 1f else 0.85f),
                     fontFamily = FactFont,
                     fontSize = TextSize.FINE,
@@ -104,8 +103,9 @@ internal fun FileTabs(
 
 private fun Modifier.lineOnTop(color: Color) = drawBehind { drawRect(color, size = Size(size.width, 2.dp.toPx())) }
 
-private val HighTab = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
-private val LowTab = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+private fun tabPadding(lit: Boolean, on: Boolean) =
+    PaddingValues(horizontal = if (lit) 10.dp else 14.dp, vertical = (if (lit) 4.dp else 6.dp) + (if (on) 2.dp else 0.dp))
+
 private val Dot = 6.dp
 
 /** A dot after the words, in the middle of their height, with the room it takes. */
