@@ -105,7 +105,18 @@ private fun Element.dropWordsOfTheSite() {
     select(".carousel-caption").filter { it.text().startsWith("{$") }.forEach { it.empty() }
 }
 
+/** The wiki's table of contents, but only while every name in it is a heading of the page too: those are looked for by themselves. */
+private fun Element.dropOwnContents() {
+    val headings = select("h1, h2, h3, h4, h5, h6").map { it.text().words() }
+
+    // A page's style can write something after a heading, such as "[edit]".
+    fun isHeading(name: List<String>) = headings.any { it.take(name.size) == name }
+    select("#toc").filter { list -> list.isOwnContents() && list.select("#toc-list a").all { isHeading(it.text().words()) } }.forEach { it.remove() }
+}
+
 private fun Element.readable(): String {
+    // First: a heading and its name in the list have the same footnote numbers in them.
+    dropOwnContents()
     // A footnote's number parts the words around it, as its mark does on screen.
     select("sup.footnoteref, .fnnum").forEach { it.before(" ").after(" ") }
     select(LEFT_OUT).remove()

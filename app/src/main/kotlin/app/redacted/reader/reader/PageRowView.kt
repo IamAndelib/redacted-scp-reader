@@ -21,6 +21,9 @@ import app.redacted.reader.designsystem.TextSize
 /** So many folds around another are named; of more, only the last ones. */
 private const val NAMED_FOLDS = 3
 
+/** So many letters of each name: some are whole sentences. */
+private const val NAME_LETTERS = 24
+
 /**
  * One row of the page's list (see [pageRows]), [WidestText] wide at most, with the room above it. Inside a fold the
  * card's ground fills that room too, so the card stays one.
@@ -61,7 +64,7 @@ internal fun PageRowView(row: PageRow, actions: BlockActions, modifier: Modifier
 @Composable
 private fun Within(folds: List<String>) = DisableSelection {
     val unnamed = stringResource(R.string.fold_unnamed)
-    val named = folds.takeLast(NAMED_FOLDS).map { it.ifBlank { unnamed } }
+    val named = folds.takeLast(NAMED_FOLDS).map { it.ifBlank { unnamed }.shortened() }
     val way = (if (folds.size > NAMED_FOLDS) listOf("…") + named else named).joinToString(" › ")
     Text(
         way.uppercase(),
@@ -72,4 +75,13 @@ private fun Within(folds: List<String>) = DisableSelection {
         lineHeight = 18.sp,
         letterSpacing = 0.4.sp,
     )
+}
+
+/** Cut after a whole word where it is long. */
+internal fun String.shortened(): String = if (length <=
+    NAME_LETTERS
+) {
+    this
+} else {
+    take(NAME_LETTERS + 1).substringBeforeLast(' ', take(NAME_LETTERS)).trimEnd(' ', ',', '.', ':') + "…"
 }

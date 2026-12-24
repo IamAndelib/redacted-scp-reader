@@ -73,4 +73,11 @@ class PageRowsTest {
         val withheld = listOf(Block.Unsupported("<a/>"), Block.Unsupported("<b/>"), text("After"))
         assertEquals(listOf("block 0 in ", "block 2 in "), pageRows(withheld) { false }.shape())
     }
+
+    @Test
+    fun `a long name of a fold is cut after a word`() {
+        assertEquals("Earlier versions", "Earlier versions".shortened())
+        assertEquals("Older copies of the…", "Older copies of the file, saved before the lamps went out".shortened())
+        assertEquals("A".repeat(24) + "…", "A".repeat(30).shortened())
+    }
 }
