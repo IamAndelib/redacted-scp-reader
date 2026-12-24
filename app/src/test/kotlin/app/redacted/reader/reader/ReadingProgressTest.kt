@@ -85,6 +85,37 @@ class ReadingProgressTest {
         assertEquals(Progress.Finished, progress)
     }
 
+    private val twoPages = Block.Tabs(listOf(Tab("Lamps", blocks.take(2)), Tab("Plan", emptyList())))
+
+    @Test
+    fun `a page without words counts as well`() = runTest {
+        opened(blocks.take(5) + twoPages).reached(at(5, 0, part = 0.9f, end = true, folds = listOf("seen:5.0")))
+        assertEquals(PagesOpened(1, 2), progress?.pages)
+        assertEquals(false, progress?.isFinished)
+    }
+
+    @Test
+    fun `a short file whose head is still on top at its end says so too`() = runTest {
+        opened(listOf(twoPages)).reached(at(part = 0f, end = true, folds = listOf("seen:0.0")))
+        assertEquals(PagesOpened(1, 2), progress?.pages)
+    }
+
+    @Test
+    fun `who was at the end already finishes with the last page, once they are past it`() = runTest {
+        val page = blocks.take(5) + twoPages + blocks.takeLast(30)
+        val all = listOf("seen:5.0", "seen:5.1")
+        val reading = opened(page)
+        reading.reached(at(35, end = true, folds = all.take(1)))
+        reading.reached(at(5, 1, part = 0.1f, folds = all))
+        assertEquals(PagesOpened(2, 2), progress?.pages)
+        reading.reached(at(8, folds = all))
+        assertEquals(Progress.Finished, progress)
+        // Read again, it is unfinished like any other.
+        reading.reached(at(5, 0, folds = all))
+        reading.reached(at(8, folds = all))
+        assertNull(progress?.pages)
+    }
+
     @Test
     fun `the end of a file with a part missing is not its end`() = runTest {
         val reading = ReadingProgress(record, Background(), "scp-173")

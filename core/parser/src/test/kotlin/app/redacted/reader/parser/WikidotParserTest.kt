@@ -16,7 +16,11 @@ class WikidotParserTest {
             <div class="title">Table of Contents</div><div id="toc-list"><div><a href="#toc0">The lamp</a></div></div></div>"""
         val page = { box: String -> """<div id="page-content">$box<h2 id="toc0"><span>The lamp</span></h2></div>""" }
         assertEquals(listOf(Block.Contents, Block.Heading(2, listOf(Span.Text("The lamp")))), WikidotParser().parse(page(list)))
+        // The wiki often centers it in a table of one cell.
+        assertEquals(Block.Contents, WikidotParser().parse(page("<table><tr><td>$list</td></tr></table>")).first())
         assertTrue(WikidotParser().parse(page("""<div id="toc"><p>Made by hand.</p></div>""")).plainText().contains("Made by hand."))
+        val changed = list.replace("</div></div></div>", "</div></div><p>Do not count them.</p></div>")
+        assertTrue(WikidotParser().parse(page(changed)).plainText().contains("Do not count them."))
     }
 
     private fun parse(html: String) = WikidotParser().parse("""<div id="page-content">$html</div>""")

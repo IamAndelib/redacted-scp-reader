@@ -22,10 +22,12 @@ internal fun WikidotParser.table(table: Element): List<Block> {
 
 /**
  * A table whose cells hold tables only lays them out (a rating box around a credit table): its cells' contents
- * follow one another, so each inner table is measured, shown and counted on its own. Null for any other table.
+ * follow one another, so each inner table is measured, shown and counted on its own. So does the one the wiki puts
+ * around its table of contents. Null for any other table.
  */
-internal fun WikidotParser.layoutOnly(rows: List<List<TableCell>>): List<Block>? =
-    rows.flatten().takeIf { cells -> cells.any { cell -> cell.blocks.any { it is Block.Table } } }?.flatMap { it.blocks }
+internal fun WikidotParser.layoutOnly(rows: List<List<TableCell>>): List<Block>? = rows.flatten().takeIf { cells ->
+    cells.any { cell -> cell.blocks.any { it is Block.Table || it == Block.Contents } }
+}?.flatMap { it.blocks }
 
 /**
  * A table that only sets lists side by side (More by, hubs): one row of 2 to 4 cells, maybe under a heading row,

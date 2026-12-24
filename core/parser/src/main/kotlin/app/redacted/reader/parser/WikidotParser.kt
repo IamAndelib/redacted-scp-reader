@@ -195,7 +195,7 @@ class WikidotParser(
         element.isLoginOfFold() -> emptyList()
 
         // The wiki's own list of the page's headings, with its buttons.
-        element.id() == "toc" && element.selectFirst("#toc-list") != null -> listOf(Block.Contents)
+        element.isOwnContents() -> listOf(Block.Contents)
 
         element.id() == "u-credit-view" -> {
             about += creditView(element)

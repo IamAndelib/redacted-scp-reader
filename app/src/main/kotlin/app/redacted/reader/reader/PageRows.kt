@@ -63,7 +63,7 @@ private fun MutableList<PageRow>.addRows(
         // Hidden ones keep their place: places and the outline count every block.
         if (blocks.hidden(index)) return@forEachIndexed
         val path = at + index
-        if (block is Block.Collapsible && isOpen(path)) {
+        if (block is Block.Collapsible && block.blocks.isNotEmpty() && isOpen(path)) {
             if (frame != null && !closed) add(CardEdge(path, frame, top = false))
             closed = true
             add(BlockRow(path, block, blocks, null, first = false, flat = true, within))

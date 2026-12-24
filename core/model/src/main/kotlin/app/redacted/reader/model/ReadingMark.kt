@@ -84,6 +84,9 @@ class ArticleText(blocks: List<Block>) {
         return ReadingMark(path, part, words, from.toFloat() / whole.length, print, folds)
     }
 
+    /** Remembers the very end of the text. Null when there is none. */
+    fun markLast(folds: List<String>): ReadingMark? = pieces.lastOrNull()?.let { mark(it.path, 1f, folds) }
+
     /** Where [mark] is now. */
     fun find(mark: ReadingMark): FoundPlace {
         if (mark.print == print) return FoundPlace(mark.path, mark.part, isSameText = true)
