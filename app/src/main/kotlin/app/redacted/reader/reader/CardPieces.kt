@@ -76,7 +76,7 @@ internal fun MainButton(
     ink: Color = MaterialTheme.colorScheme.onPrimary,
 ) = Row(
     modifier.heightIn(min = 48.dp).clip(Rounding.Piece).background(ground)
-        .buttonPress(ink, onClick).padding(horizontal = 16.dp, vertical = 8.dp),
+        .buttonPress(ground, ink, onClick).padding(horizontal = 16.dp, vertical = 8.dp),
     Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     Alignment.CenterVertically,
 ) {

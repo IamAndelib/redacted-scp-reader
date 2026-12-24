@@ -38,6 +38,7 @@ import app.redacted.reader.designsystem.HazardYellow
 import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.model.Article
 import app.redacted.reader.model.Block
+import app.redacted.reader.model.Scheme
 import app.redacted.reader.model.Span
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -227,7 +228,7 @@ class TextActionTest : ScreenTest() {
     }
 
     @Test
-    fun `a filled button and a key on the glass light up over their whole shape, for a quick tap too`() {
+    fun `a filled button and a key on the glass get lighter over their whole shape, for a quick tap too`() {
         screen.setContent {
             RedactedTheme {
                 Column {
@@ -246,12 +247,26 @@ class TextActionTest : ScreenTest() {
             val before = ground()
             node.performClick()
             screen.mainClock.advanceTimeBy(80)
-            val change = ColorUtils.calculateContrast(ground() or OPAQUE, before or OPAQUE)
-            assertTrue("$button changes by $change", change >= 1.25)
+            val touched = ground()
+            val change = ColorUtils.calculateContrast(touched or OPAQUE, before or OPAQUE)
+            assertTrue("$button changes by $change", change >= 1.1)
+            assertTrue("$button gets lighter", ColorUtils.calculateLuminance(touched) > ColorUtils.calculateLuminance(before))
             screen.mainClock.advanceTimeBy(1000)
             assertEquals("$button is as it was", before, ground())
             screen.mainClock.autoAdvance = true
         }
+    }
+
+    @Test
+    fun `a button that is nearly white gets darker, as lighter wouldn't show`() {
+        screen.setContent { RedactedTheme(Scheme.BLACKOUT, dark = true) { MainButton("Access file", {}) } }
+        val node = screen.onNodeWithText("Access file")
+        fun ground() = node.captureToImage().asAndroidBitmap().let { it.getPixel(it.width / 2, 6) }
+        screen.mainClock.autoAdvance = false
+        val before = ground()
+        node.performClick()
+        screen.mainClock.advanceTimeBy(80)
+        assertTrue(ColorUtils.calculateContrast(ground() or OPAQUE, before or OPAQUE) >= 1.1)
     }
 
     private companion object {

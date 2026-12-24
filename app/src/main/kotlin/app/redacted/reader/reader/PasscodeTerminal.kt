@@ -196,7 +196,7 @@ internal fun Lamps(refused: Int, tries: Int) {
 /** "[ ENTER ]": a [word] on the glass that does something. */
 @Composable
 internal fun TerminalKey(word: String, onClick: () -> Unit) = Box(
-    Modifier.heightIn(min = 48.dp).buttonPress(TerminalWords, onClick).padding(horizontal = 16.dp),
+    Modifier.heightIn(min = 48.dp).buttonPress(TerminalGround, TerminalWords, onClick).padding(horizontal = 16.dp),
     Alignment.Center,
 ) {
     Text(
