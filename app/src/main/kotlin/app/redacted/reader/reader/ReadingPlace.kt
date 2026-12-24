@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.positionInWindow
 import kotlinx.coroutines.flow.first
 import kotlin.math.roundToInt
@@ -37,7 +38,13 @@ class ReadingPlace(start: Place) {
     /** The width and [type] that [here] was last put back on top for. */
     private var settled by mutableStateOf<Any?>(null)
 
+    /** The width and [type] the text was last laid out with. */
+    private var laid: Any? = null
+
     suspend fun goTo(place: Place) {
+        // Also for a page that is being put back just now: it goes there then.
+        index = place.index
+        part = place.part
         list.scrollToItem(place.index)
         // The page can have become shorter since.
         list.heightOf(place.index)?.let { list.scrollToItem(place.index, (place.part * it).roundToInt()) }
@@ -46,7 +53,7 @@ class ReadingPlace(start: Place) {
     /** Keeps [here] up to date. */
     internal suspend fun follow() {
         snapshotFlow { list.layoutInfo.visibleItemsInfo }.first { it.isNotEmpty() }
-        putBack(here, list.layoutInfo.viewportSize.width to type)
+        putBack()
         // Right after a jump the new item has no height yet. It counts as soon as it has one.
         snapshotFlow {
             val item = list.firstVisibleItemIndex
@@ -57,12 +64,16 @@ class ReadingPlace(start: Place) {
             if (set != settled) {
                 // The lines were set anew (the phone turned, the text grew): the list kept its pixels, which lead
                 // elsewhere in paragraphs of another height. The same part of the same paragraph goes back on top.
-                putBack(here, set)
+                putBack()
             } else if (seen != null) {
                 index = seen.index
                 part = seen.part
             }
         }
+    }
+
+    internal fun laidOut(width: Int) {
+        laid = width to type
     }
 
     /**
@@ -78,17 +89,25 @@ class ReadingPlace(start: Place) {
     }
 
     /**
-     * Puts [place] back on top, now that [lines] are set, without taking the list from a scroll: a finger may be on the page, and a scroll
-     * that has to wait for it would be cancelled, and with it the following of the place.
+     * Puts the page back so that [here] is on top, without taking the list from a scroll: a finger may be on the page,
+     * and a scroll that has to wait for it would be cancelled, and with it the following of the place.
      */
-    private suspend fun putBack(place: Place, lines: Any) {
+    private suspend fun putBack() {
         // By the height it had, near enough to have the words around it drawn too.
-        list.requestScrollToItem(place.index, list.heightOf(place.index)?.let { (place.part * it).roundToInt() } ?: 0)
+        moveTo(list.heightOf(index) ?: 0)
         // The paragraph's new height is known once it has been measured there.
         repeat(2) { withFrameNanos { } }
-        list.heightOf(place.index)?.let { list.requestScrollToItem(place.index, (place.part * it).roundToInt()) }
-        settled = lines
+        if (list.heightOf(index) == null) {
+            // It got so much lower that all of it went off the top.
+            moveTo(0)
+            repeat(2) { withFrameNanos { } }
+        }
+        list.heightOf(index)?.let(::moveTo)
+        // The height is that of the lines laid out last; a slider may have set others since.
+        settled = laid
     }
+
+    private fun moveTo(height: Int) = list.requestScrollToItem(index, (part * height).roundToInt())
 
     companion object {
         internal val Saver = listSaver<ReadingPlace, Float>(
@@ -109,7 +128,11 @@ fun rememberReadingPlace(type: Any, start: () -> Place = { Place(0, 0f) }): Read
 }
 
 /** The list of [place], drawn where the reader is also in the moment its text is set anew. */
-internal fun Modifier.drawnAt(place: ReadingPlace) = drawWithContent {
+internal fun Modifier.drawnAt(place: ReadingPlace) = layout { list, room ->
+    val laid = list.measure(room)
+    place.laidOut(laid.width)
+    layout(laid.width, laid.height) { laid.place(0, 0) }
+}.drawWithContent {
     translate(top = place.drawnOff(size.width.toInt()).toFloat()) { this@drawWithContent.drawContent() }
 }
 
