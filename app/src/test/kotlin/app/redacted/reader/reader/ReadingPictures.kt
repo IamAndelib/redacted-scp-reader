@@ -136,7 +136,7 @@ class ReadingPictures : Screenshots() {
         val folds = Folds(listOf("1", "1.1"))
         screenshot("fold-open-${if (dark) "dark" else "light"}", dark = dark) {
             CompositionLocalProvider(LocalFolds provides folds) {
-                Column(Modifier.fillMaxWidth().padding(horizontal = PageMargin)) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
                     pageRows(blocks) { folds.isOpen(it) }.forEach { PageRowView(it, actions()) }
                 }
             }
@@ -268,7 +268,7 @@ class ReadingPictures : Screenshots() {
         screenshot("sound-fold-${if (dark) "dark" else "light"}", dark = dark) {
             CompositionLocalProvider(LocalFolds provides Folds(listOf("1"))) {
                 Column(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(horizontal = PageMargin)) {
+                    Column(Modifier.padding(horizontal = 24.dp)) {
                         pageRows(listOf(tape, fold)) { true }.forEach { PageRowView(it, actions()) }
                     }
                     SoundControls(deck, "night-watch.mp3") {}
@@ -439,7 +439,7 @@ class ReadingPictures : Screenshots() {
         val folds = Folds(listOf("1"))
         screenshot("tabs-fold-${if (dark) "dark" else "light"}", dark = dark) {
             CompositionLocalProvider(LocalFolds provides folds) {
-                Column(Modifier.fillMaxWidth().padding(horizontal = PageMargin)) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
                     pageRows(listOf(text("Written in the dark."), fold)) { folds.isOpen(it) }.forEach { PageRowView(it, actions()) }
                 }
             }

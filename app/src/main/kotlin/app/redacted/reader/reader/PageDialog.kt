@@ -1,10 +1,12 @@
 package app.redacted.reader.reader
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.LocalPinnableContainer
@@ -19,10 +21,12 @@ import androidx.core.view.WindowCompat
  * keeps that for itself otherwise, and it is lost when a link leads to another page. The clock and the other signs of the
  * phone stand on [ground] and can be read there.
  *
+ * It is as dark and as warm as the page is ([night]).
+ *
  * Turned sideways, the page is shorter and may scroll the card out of the list that opened this: it stays while this is open.
  */
 @Composable
-internal fun PageDialog(onClose: () -> Unit, ground: Color, content: @Composable () -> Unit) {
+internal fun PageDialog(onClose: () -> Unit, ground: Color, night: NightLayer = LocalNightLayer.current, content: @Composable () -> Unit) {
     val page = LocalSaveableStateRegistry.current
     val pins = LocalPinnableContainer.current
     DisposableEffect(pins) {
@@ -39,6 +43,8 @@ internal fun PageDialog(onClose: () -> Unit, ground: Color, content: @Composable
                 isAppearanceLightNavigationBars = light
             }
         }
-        CompositionLocalProvider(LocalSaveableStateRegistry provides page, content)
+        CompositionLocalProvider(LocalSaveableStateRegistry provides page) {
+            Box(Modifier.under(night), propagateMinConstraints = true) { content() }
+        }
     }
 }

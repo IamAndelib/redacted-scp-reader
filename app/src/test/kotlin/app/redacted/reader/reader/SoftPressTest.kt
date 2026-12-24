@@ -27,6 +27,7 @@ import app.redacted.reader.model.Article
 import app.redacted.reader.model.Block
 import app.redacted.reader.model.DisruptionClass
 import app.redacted.reader.model.ObjectClass
+import app.redacted.reader.model.ReaderSettings
 import app.redacted.reader.model.Section
 import app.redacted.reader.model.Span
 import org.junit.Assert.assertEquals
@@ -63,13 +64,13 @@ class SoftPressTest : ScreenTest() {
 
     @Test
     fun `an Outline row`() {
-        show { SheetContent(SheetTab.OUTLINE, {}, sections, sections[0], {}, null) {} }
+        show { SheetContent(SheetTab.OUTLINE, {}, sections, sections[0], {}, ReaderSettings()) {} }
         assertSoft("Addendum")
     }
 
     @Test
     fun `the page look that follows the app`() {
-        show { SheetContent(SheetTab.LIGHT, {}, sections, sections[0], {}, null) {} }
+        show { SheetContent(SheetTab.LIGHT, {}, sections, sections[0], {}, ReaderSettings()) {} }
         assertSoft("Same as the app")
     }
 
@@ -93,7 +94,7 @@ class SoftPressTest : ScreenTest() {
                 },
                 {},
                 {},
-                Modifier.padding(horizontal = PageMargin),
+                Modifier.padding(horizontal = 24.dp),
             )
         }
         assertSoft("SCP-096", screen.onNodeWithContentDescription("SCP-096"))

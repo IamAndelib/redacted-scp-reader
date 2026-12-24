@@ -8,12 +8,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
@@ -49,6 +51,8 @@ internal fun TextAction(
     style: TextStyle = MaterialTheme.typography.bodyMedium,
     inLine: Boolean = false,
     centred: Boolean = false,
+    /** Otherwise it is faded and answers no touch. */
+    enabled: Boolean = true,
 ) {
     val words = remember { IntArray(1) }
     val touches = remember { MutableInteractionSource() }
@@ -57,14 +61,17 @@ internal fun TextAction(
         modifier
             .then(if (inLine) Modifier.wordsRoom(words) else Modifier)
             .heightIn(min = 48.dp)
-            .clickable(touches, indication = null, role = Role.Button, onClick = afterTouch(onClick))
+            .clickable(touches, indication = null, enabled = enabled, role = Role.Button, onClick = afterTouch(onClick))
             .then(if (inLine) Modifier.wordsHigh(words) else Modifier)
-            .padding(horizontal = LINK_SIDE),
+            .padding(horizontal = LINK_SIDE)
+            .alpha(if (enabled) 1f else FADED),
         Arrangement.spacedBy(8.dp),
         Alignment.CenterVertically,
     ) {
         if (glyph != null) Glyph(glyph, null, size = 14.dp, color = lit.color)
-        Text(text, Modifier.testTag(TEXT_ACTION), textDecoration = TextDecoration.Underline, style = style.merge(lit))
+        DisableSelection {
+            Text(text, Modifier.testTag(TEXT_ACTION), textDecoration = TextDecoration.Underline, style = style.merge(lit))
+        }
         if (glyphAfter != null) Glyph(glyphAfter, null, size = 14.dp, color = lit.color)
         if (centred && glyph != null) Spacer(Modifier.width(14.dp))
     }

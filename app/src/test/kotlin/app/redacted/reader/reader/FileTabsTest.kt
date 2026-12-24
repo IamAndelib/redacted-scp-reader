@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import app.redacted.reader.ScreenTest
 import app.redacted.reader.designsystem.RedactedTheme
 import app.redacted.reader.model.Block
+import app.redacted.reader.model.ReaderSettings
 import app.redacted.reader.model.Section
 import app.redacted.reader.model.Tab
 import app.redacted.reader.model.TableCell
@@ -49,11 +50,11 @@ class FileTabsTest : ScreenTest() {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     BlockView(Block.Tabs(listOf(Tab("Log", listOf(text("It hums."))), Tab("Notes", listOf(text("Twice."))))), actions())
                     BlockView(Block.Clipping(words("The Evening Lamp"), body = listOf(text("Seen again."))), actions())
-                    Column(Modifier.fillMaxWidth()) { SheetContent(SheetTab.OUTLINE, {}, sections, sections[0], {}, null) {} }
+                    Column(Modifier.fillMaxWidth()) { SheetContent(SheetTab.OUTLINE, {}, sections, sections[0], {}, ReaderSettings()) {} }
                 }
             }
         }
-        assertEquals(6, tabsOnScreen())
+        assertEquals("two, two and the four of the sheet", 8, tabsOnScreen())
     }
 
     @Test
@@ -73,7 +74,7 @@ class FileTabsTest : ScreenTest() {
     @Test
     fun `the sheet has its tabs at the top and no title under them`() {
         screen.setContent {
-            RedactedTheme { Column(Modifier.fillMaxWidth()) { SheetContent(SheetTab.OUTLINE, {}, sections, sections[0], {}, null) {} } }
+            RedactedTheme { Column(Modifier.fillMaxWidth()) { SheetContent(SheetTab.OUTLINE, {}, sections, sections[0], {}, ReaderSettings()) {} } }
         }
         assertEquals(0, screen.onAllNodes(isHeading() and hasText("Outline")).fetchSemanticsNodes().size)
         val tab = screen.onNodeWithText("Outline").fetchSemanticsNode().boundsInRoot

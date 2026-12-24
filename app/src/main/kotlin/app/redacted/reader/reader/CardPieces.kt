@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -81,5 +82,5 @@ internal fun MainButton(
     Alignment.CenterVertically,
 ) {
     if (glyph != null) Glyph(glyph, null, size = 18.dp, color = ink)
-    Text(words, color = ink, fontSize = TextSize.PLAIN, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
+    DisableSelection { Text(words, color = ink, fontSize = TextSize.PLAIN, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold) }
 }

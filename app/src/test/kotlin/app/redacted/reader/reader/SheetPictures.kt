@@ -8,6 +8,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.LayoutDirection
+import app.redacted.reader.model.ReaderSettings
 import app.redacted.reader.model.ReaderTheme
 import app.redacted.reader.model.Section
 import app.redacted.reader.screenshots.Screenshots
@@ -26,8 +27,8 @@ class SheetPictures : Screenshots() {
         .mapIndexed { index, name -> Section(name, listOf(index)) }
 
     @Composable
-    private fun Sheet(tab: SheetTab, theme: ReaderTheme? = null) = Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-        Column(Modifier.fillMaxWidth()) { SheetContent(tab, {}, sections, sections[1], {}, theme) {} }
+    private fun Sheet(tab: SheetTab, settings: ReaderSettings = ReaderSettings()) = Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Column(Modifier.fillMaxWidth()) { SheetContent(tab, {}, sections, sections[1], {}, settings) {} }
     }
 
     @Test
@@ -40,14 +41,24 @@ class SheetPictures : Screenshots() {
         screenshot(name, fontScale = scale) {
             Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                 Column(Modifier.fillMaxWidth()) {
-                    SheetContent(SheetTab.OUTLINE, {}, sections, sections[1], {}, null, SectionTimes(listOf(4, 71, 12, 120, 9), 212)) {}
+                    SheetContent(SheetTab.OUTLINE, {}, sections, sections[1], {}, ReaderSettings(), SectionTimes(listOf(4, 71, 12, 120, 9), 212)) {}
                 }
             }
         }
     }
 
     @Test
-    fun light() = screenshot("sheet-light") { Sheet(SheetTab.LIGHT, ReaderTheme.SEPIA) }
+    fun light() = screenshot("sheet-light") { Sheet(SheetTab.LIGHT, ReaderSettings(ReaderTheme.SEPIA, brightness = 60, warmth = 30)) }
+
+    @Test
+    fun text() = listOf(1f to "sheet-text", 2f to "sheet-text-200").forEach { (scale, name) ->
+        screenshot(name, fontScale = scale) { Sheet(SheetTab.TEXT) }
+    }
+
+    @Test
+    fun spacing() = listOf(1f to "sheet-spacing", 2f to "sheet-spacing-200").forEach { (scale, name) ->
+        screenshot(name, fontScale = scale) { Sheet(SheetTab.SPACING, ReaderSettings(letterSpacing = 5)) }
+    }
 
     @Test
     fun lightLarge() = screenshot("sheet-light-200", fontScale = 2f) { Sheet(SheetTab.LIGHT) }

@@ -3,9 +3,12 @@ package app.redacted.reader
 import android.app.Application
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
@@ -21,10 +24,13 @@ import app.redacted.reader.archive.StackFile
 import app.redacted.reader.archive.madeUpStacks
 import app.redacted.reader.data.ArchiveView
 import app.redacted.reader.designsystem.RedactedTheme
+import app.redacted.reader.model.ReaderSettings
 import app.redacted.reader.model.Section
 import app.redacted.reader.query.QueryActions
 import app.redacted.reader.query.QueryPage
 import app.redacted.reader.query.QueryState
+import app.redacted.reader.reader.LocalNightLayer
+import app.redacted.reader.reader.NightLayer
 import app.redacted.reader.reader.PlaceBar
 import app.redacted.reader.reader.ReadingSheet
 import app.redacted.reader.reader.SheetTab
@@ -77,10 +83,23 @@ class LowScreenTest : ScreenTest() {
     }
 
     @Test
+    fun `beside the panel the page is darkened once, by its own layer`() {
+        screen.setContent {
+            RedactedTheme {
+                CompositionLocalProvider(LocalNightLayer provides NightLayer(dark = 0.5f, warm = 0.5f)) {
+                    ReadingSheet(SheetTab.LIGHT, {}, emptyList(), null, {}, ReaderSettings()) {}
+                }
+            }
+        }
+        val beside = screen.onNodeWithTag("beside-panel").captureToImage().toPixelMap()[20, 200]
+        assertEquals("$beside", 0f, beside.alpha, 0f)
+    }
+
+    @Test
     fun `the outline opens at the side, as high as the screen, and a tap beside it closes it`() {
         var closed = false
         screen.setContent {
-            RedactedTheme { ReadingSheet(SheetTab.OUTLINE, { closed = it == null }, listOf(Section("Description", listOf(0))), null, {}, null) {} }
+            RedactedTheme { ReadingSheet(SheetTab.OUTLINE, { closed = it == null }, listOf(Section("Description", listOf(0))), null, {}, ReaderSettings()) {} }
         }
         val panel = screen.onNodeWithTag("side-panel").getBoundsInRoot()
         assertEquals(411.dp, panel.bottom - panel.top)

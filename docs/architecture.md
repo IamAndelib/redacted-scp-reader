@@ -84,7 +84,12 @@ page being read, which can have a color of its own.
 
 - **Literata** is for the story. The interface (titles, buttons, labels, messages) is **JetBrains Mono Nerd Font** in its
   Propo form, whose icons are the app's icons (`Glyphs`); **JetBrains Mono** sets facts from the archive, tables and code.
+  For the story the reader can choose **Inter**, **Atkinson Hyperlegible Next**, **OpenDyslexic** or JetBrains Mono instead.
   All are under the SIL Open Font License (`docs/fonts`). `tools/fonts.sh` makes the files in the app.
+- **How the page is read** (`ReaderSettings`) is the reader's: font, size, side, spacing. `PageStyle` turns it into text styles, and
+  all words of a file go through it (`SpanText`), so nothing sets a size of its own. Brightness and warmth are a layer
+  over the page (`NightLayer`); a sheet or a dialog is a window of its own and lays it over itself. While a slider is held its
+  panel steps aside (`Aside`), and the value is saved when the finger lets go.
 - **Pictures of screens** are compared in tests, without a phone: see `gradle/screenshots.gradle.kts`.
 
 ## The connection to the wiki

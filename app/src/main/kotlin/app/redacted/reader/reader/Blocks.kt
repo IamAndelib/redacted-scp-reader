@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -81,35 +82,59 @@ data class BlockActions(
 fun BlockView(block: Block, actions: BlockActions, modifier: Modifier = Modifier) {
     when (block) {
         is Block.Heading -> SectionName(block.spans, actions, modifier)
+
         is Block.Paragraph -> Paragraph(block, actions, modifier)
+
         is Block.Quote -> Quote(block, actions, modifier)
+
         is Block.Notice -> NoticeCard(block, actions, modifier)
+
         is Block.ListBlock -> BulletList(block, actions, modifier)
+
         is Block.Collapsible -> Fold(block, actions, modifier)
+
         is Block.Image -> Picture(block, actions, modifier)
+
         is Block.Compare -> CompareView(block, actions, modifier)
+
         is Block.PictureRow -> PictureRowView(block, actions, modifier)
+
         is Block.Code -> CodeView(block, modifier)
+
         Block.Divider -> HorizontalDivider(modifier.padding(vertical = 8.dp))
+
         is Block.Footnotes -> FootnoteList(block, actions, modifier)
+
         is Block.Table -> TableBlock(block, actions, modifier)
+
         is Block.Tabs -> TabsView(block, actions, modifier)
-        is Block.ClassBar -> ClassBarView(block.acs, modifier)
-        is Block.Unsupported -> NotYet(block, actions, modifier)
+
         is Block.Log -> LogView(block, actions, modifier)
+
         is Block.Clipping -> ClippingView(block, actions, modifier)
-        is Block.Video -> VideoCard(block, actions, modifier)
-        is Block.Sound -> SoundCard(block, actions, modifier)
-        is Block.Footage -> FootageCard(block, actions, modifier)
+
         is Block.Framed -> BlockColumn(block.blocks, actions, modifier)
-        is Block.Live -> LiveCard(block, actions, modifier)
-        is Block.Part -> PartLine(block, actions.onRetrieve, modifier)
+
+        // Labels, not words of the file: left out when the text around them is copied.
+        is Block.ClassBar -> DisableSelection { ClassBarView(block.acs, modifier) }
+
+        is Block.Unsupported -> DisableSelection { NotYet(block, actions, modifier) }
+
+        is Block.Video -> DisableSelection { VideoCard(block, actions, modifier) }
+
+        is Block.Sound -> DisableSelection { SoundCard(block, actions, modifier) }
+
+        is Block.Footage -> DisableSelection { FootageCard(block, actions, modifier) }
+
+        is Block.Live -> DisableSelection { LiveCard(block, actions, modifier) }
+
+        is Block.Part -> DisableSelection { PartLine(block, actions.onRetrieve, modifier) }
     }
 }
 
 @Composable
 internal fun BlockColumn(blocks: List<Block>, actions: BlockActions, modifier: Modifier = Modifier) =
-    BlockColumn(blocks, actions, modifier, 16.dp)
+    BlockColumn(blocks, actions, modifier, LocalPageStyle.current.gap)
 
 /** What a chosen tab holds. */
 @Composable
@@ -182,6 +207,7 @@ internal fun SpanText(
     style: TextStyle = BookText,
     aloud: List<Span> = spans,
 ) {
+    val read = LocalPageStyle.current.let { page -> remember(page, style) { page.of(style) } }
     val link = SpanStyle(MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline)
     // Its blocks overlap a little: side by side, a line of the page would show between them.
     val bar = SpanStyle(style.color.takeOrElse { LocalContentColor.current }, letterSpacing = (-0.05).em)
@@ -208,7 +234,7 @@ internal fun SpanText(
         drawn,
         (if (said == null) modifier else modifier.semantics { text = said }).dottedLines(drawn, link.color) { laid },
         onTextLayout = { laid = it },
-        style = style,
+        style = read,
     )
 }
 
@@ -237,12 +263,13 @@ private fun BulletList(list: Block.ListBlock, actions: BlockActions, modifier: M
     Column(modifier, Arrangement.spacedBy(8.dp)) {
         list.items.forEachIndexed { index, item ->
             Row {
-                Text(if (list.ordered) "${index + 1}." else "•", Modifier.widthIn(min = 28.dp), style = BookText)
+                Text(
+                    if (list.ordered) "${index + 1}." else "•",
+                    Modifier.widthIn(min = 28.dp),
+                    style = LocalPageStyle.current.letters(BookText),
+                )
                 CompositionLocalProvider(LocalPath provides LocalPath.current + index) { BlockColumn(item, actions) }
             }
         }
     }
 }
-
-/** The room at each side of the page. Folds and boxes add none, so their text starts where the page's does. */
-internal val PageMargin = 20.dp

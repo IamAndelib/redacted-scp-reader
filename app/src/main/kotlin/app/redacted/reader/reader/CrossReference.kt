@@ -14,7 +14,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -41,7 +40,6 @@ import app.redacted.reader.designsystem.FactFont
 import app.redacted.reader.designsystem.Folder
 import app.redacted.reader.designsystem.Glyph
 import app.redacted.reader.designsystem.Glyphs
-import app.redacted.reader.designsystem.Rounding
 import app.redacted.reader.designsystem.TextSize
 import app.redacted.reader.model.ArticleType
 import app.redacted.reader.model.ObjectClass
@@ -56,13 +54,7 @@ fun CrossReference(reference: Reference, from: String, onAccess: () -> Unit, onR
     val state = reference.state.steady(about = reference.slug).now
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
-    ModalBottomSheet(
-        onClose,
-        sheetState = sheet,
-        shape = Rounding.Sheet,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        dragHandle = null,
-    ) {
+    LowSheet(onClose, sheet) {
         Box {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp), Arrangement.spacedBy(20.dp)) {
                 FileLine(reference.copy(state = state), from)

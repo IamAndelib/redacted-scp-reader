@@ -19,6 +19,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -199,9 +200,11 @@ internal fun TerminalKey(word: String, onClick: () -> Unit) = Box(
     Modifier.heightIn(min = 48.dp).buttonPress(TerminalGround, TerminalWords, onClick).padding(horizontal = 16.dp),
     Alignment.Center,
 ) {
-    Text(
-        "[ ${word.uppercase()} ]",
-        Modifier.clearAndSetSemantics { text = AnnotatedString(word) },
-        style = Typed.copy(fontSize = TextSize.PLAIN, letterSpacing = 1.2.sp),
-    )
+    DisableSelection {
+        Text(
+            "[ ${word.uppercase()} ]",
+            Modifier.clearAndSetSemantics { text = AnnotatedString(word) },
+            style = Typed.copy(fontSize = TextSize.PLAIN, letterSpacing = 1.2.sp),
+        )
+    }
 }

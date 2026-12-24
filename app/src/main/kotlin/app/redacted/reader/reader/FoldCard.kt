@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -151,7 +152,8 @@ internal fun FoldShell(
         } else {
             Modifier.clickable(role = Role.Button, onClick = onTurn).semantics { stateDescription = state }
         }
-        Box(touch) { heading() }
+        // A label, not words of the file: left out when the text around it is copied.
+        Box(touch) { DisableSelection(heading) }
         if (open && !flat) {
             CompositionLocalProvider(LocalFlatFold provides false, LocalGround provides ground) {
                 Box(Modifier.padding(start = kind.start, end = kind.end, top = 4.dp, bottom = 16.dp)) { content() }

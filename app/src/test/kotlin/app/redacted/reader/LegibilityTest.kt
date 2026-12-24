@@ -38,6 +38,7 @@ import app.redacted.reader.model.RiskClass
 import app.redacted.reader.model.Span
 import app.redacted.reader.model.Tab
 import app.redacted.reader.model.TableCell
+import app.redacted.reader.model.plainText
 import app.redacted.reader.reader.Lamp
 import app.redacted.reader.reader.OpeningScreen
 import app.redacted.reader.reader.ProblemKind
@@ -83,7 +84,7 @@ class LegibilityTest : ScreenTest() {
     }
 
     /** What is wrong on the screen as it is now. */
-    private fun problems(scene: String): List<String> {
+    private fun problems(scene: String, labels: Float): List<String> {
         val root = screen.onRoot().getBoundsInRoot()
         val all = screen.onAllNodes(shown)
         return all.fetchSemanticsNodes().indices.mapNotNull { i ->
@@ -112,18 +113,31 @@ class LegibilityTest : ScreenTest() {
             for (x in 0 until pixels.width) for (y in 0 until pixels.height) most = maxOf(most, contrast(behind, pixels[x, y]))
             val text = semantics.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ")
             val name = text ?: semantics.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ") ?: "a button"
-            val needed = if (text != null) 4.5f else 3f
+            val needed = if (text == null) {
+                3f
+            } else if (text.isSentence()) {
+                4.5f
+            } else {
+                labels
+            }
             if (most < needed) "$scene: \"${name.take(40)}\" only %.1f to 1".format(most) else null
         }
     }
 
-    private fun check(vararg scenes: Pair<String, @Composable () -> Unit>, then: (String) -> List<String> = { emptyList() }) {
+    /** What the file itself says. */
+    private val written = page.blocks.flatMap { if (it is Block.Quote) it.blocks else listOf(it) }
+        .filterIsInstance<Block.Paragraph>().map { it.spans.plainText() }
+
+    /** A sentence of the file: not a label of the app, nor a heading, which looks like one. */
+    private fun String.isSentence() = '.' in this && written.any { take(12) in it }
+
+    private fun check(vararg scenes: Pair<String, @Composable () -> Unit>, labels: Float = 4.5f, then: (String) -> List<String> = { emptyList() }) {
         var now by mutableStateOf(scenes.first().second)
         screen.setContent { key(now) { now() } }
         val found = scenes.flatMap { (scene, content) ->
             screen.runOnUiThread { now = content }
             screen.waitForIdle()
-            problems(scene) + then(scene)
+            problems(scene, labels) + then(scene)
         }
         assertTrue(found.joinToString("\n"), found.isEmpty())
     }
@@ -146,22 +160,32 @@ class LegibilityTest : ScreenTest() {
     )
 
     @Test
-    fun `the page can be read in every color, all the way down`() = check(
+    fun `the page can be read in every color, all the way down`() = checkPages(ReaderSettings())
+
+    /**
+     * The warmest is the reader's own choice for the night: the file's sentences stay as clear as ever, labels may fade to 3 to 1.
+     * Darkness has no such test: it dims words and ground alike, for a dark room, which the ratio doesn't know.
+     */
+    @Test
+    fun `the page can be read in every color at its warmest`() = checkPages(ReaderSettings(warmth = ReaderSettings.WARMTH.last), labels = 3f)
+
+    private fun checkPages(settings: ReaderSettings, labels: Float = 4.5f) = check(
         *(listOf<ReaderTheme?>(null) + ReaderTheme.entries).flatMap { theme ->
             listOf(true, false).filter { theme == null || it }.map { dark ->
                 "page ${theme ?: if (dark) "app dark" else "app light"}" to @Composable {
                     RedactedTheme(dark = dark) {
-                        ReadingPage("SCP-173", ReaderState.Shown(page), ReaderSettings(theme), {}, {}, {}, {}, {}, {})
+                        ReadingPage("SCP-173", ReaderState.Shown(page), settings.copy(theme = theme), {}, {}, {}, {}, {}, {})
                     }
                 }
             }
         }.toTypedArray(),
+        labels = labels,
         then = { scene ->
             // Every block comes to the top once, so each is seen whole at least once.
             (1..page.blocks.size + 1).flatMap { index ->
                 screen.onNodeWithTag("article").performScrollToIndex(index)
                 screen.waitForIdle()
-                problems("$scene, at block $index")
+                problems("$scene, at block $index", labels)
             }.distinct()
         },
     )

@@ -33,7 +33,7 @@ class LoginPictures : Screenshots() {
     private fun picture(name: String, dark: Boolean = true, fontScale: Float = 1f, open: List<String> = emptyList()) = screenshot(name, dark = dark, fontScale = fontScale) {
         val folds = Folds(open)
         CompositionLocalProvider(LocalFolds provides folds) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = PageMargin, vertical = 16.dp)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp)) {
                 val blocks = listOf(text("The room stays shut."), loginForm, text("One guard reported a smell of rain."), asksCredentials, locked)
                 pageRows(blocks) { folds.isOpen(it) }.forEach { PageRowView(it, actions()) }
             }
@@ -53,7 +53,7 @@ class LoginPictures : Screenshots() {
 
     /** The terminal of a passcode as it goes: a refusal, a code half typed, shut after the third, and one whose code isn't on file. */
     private fun terminal(name: String, dark: Boolean = true, fontScale: Float = 1f) = screenshot(name, dark = dark, fontScale = fontScale) {
-        Column(Modifier.fillMaxWidth().padding(PageMargin), Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.fillMaxWidth().padding(24.dp), Arrangement.spacedBy(16.dp)) {
             listOf(0 to "", 1 to "", 2 to "moth", 3 to "").forEach { (refused, code) ->
                 Terminal(0, {
                     val says = if (refused > 0) "ACCESS DENIED" else "Passcode"

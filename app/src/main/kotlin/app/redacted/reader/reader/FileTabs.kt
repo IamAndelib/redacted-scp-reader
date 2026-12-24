@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,22 +61,24 @@ internal fun FileTabs(
             Modifier.heightIn(min = 48.dp).selectable(on, press, indication = null, role = Role.Tab) { onChoose(index) },
             Alignment.BottomStart,
         ) {
-            Text(
-                label.uppercase(),
-                Modifier.testTag(FILE_TAB)
-                    // Heard as written, not letter by letter.
-                    .clearAndSetSemantics { text = AnnotatedString(label) }
-                    .clip(TabShape)
-                    .background(if (on) panel else behind)
-                    .indication(press, LocalIndication.current)
-                    .padding(horizontal = 14.dp, vertical = if (on) 8.dp else 6.dp),
-                color = if (on) ink else ink.copy(alpha = 0.85f),
-                fontFamily = FactFont,
-                fontSize = TextSize.FINE,
-                letterSpacing = 0.7.sp,
-                fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                maxLines = 1,
-            )
+            DisableSelection {
+                Text(
+                    label.uppercase(),
+                    Modifier.testTag(FILE_TAB)
+                        // Heard as written, not letter by letter.
+                        .clearAndSetSemantics { text = AnnotatedString(label) }
+                        .clip(TabShape)
+                        .background(if (on) panel else behind)
+                        .indication(press, LocalIndication.current)
+                        .padding(horizontal = 14.dp, vertical = if (on) 8.dp else 6.dp),
+                    color = if (on) ink else ink.copy(alpha = 0.85f),
+                    fontFamily = FactFont,
+                    fontSize = TextSize.FINE,
+                    letterSpacing = 0.7.sp,
+                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }

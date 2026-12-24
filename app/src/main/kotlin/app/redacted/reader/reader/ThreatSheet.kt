@@ -23,7 +23,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -69,13 +68,7 @@ import kotlinx.coroutines.launch
 internal fun ThreatCard(acs: Acs, onClose: () -> Unit) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
-    ModalBottomSheet(
-        onClose,
-        sheetState = sheet,
-        shape = Rounding.Sheet,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        dragHandle = null,
-    ) {
+    LowSheet(onClose, sheet) {
         ThreatContent(acs) { scope.launch { sheet.hide() }.invokeOnCompletion { onClose() } }
     }
 }

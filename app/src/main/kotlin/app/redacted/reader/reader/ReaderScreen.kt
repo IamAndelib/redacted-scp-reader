@@ -54,7 +54,6 @@ fun ReaderScreen(
     val viewModel = hiltViewModel<ReaderViewModel, ReaderViewModel.Factory> { it.create(slug) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
-    val reference by viewModel.reference.collectAsStateWithLifecycle()
     val stacks by viewModel.stacks.collectAsStateWithLifecycle()
     val original = stringResource(R.string.original_of)
     val copyFrom by viewModel.copyFrom.collectAsStateWithLifecycle()
@@ -64,10 +63,11 @@ fun ReaderScreen(
     val grown = animateFloatAsState(if (stage == Stage.READING) 1f else 0f, tween(GROW, easing = Arrive), label = "page")
     val opening by remember { derivedStateOf { grown.value < 1f } }
     val reading by remember { derivedStateOf { grown.value > 0f } }
-    val known = stacks ?: LocalStacks.current
     val declassifying by viewModel.declassifying.collectAsStateWithLifecycle()
+    val known = stacks ?: LocalStacks.current
     val name = known.file(slug).name
-    CompositionLocalProvider(LocalStacks provides known, LocalDeclassifying provides declassifying) {
+    val night = settings.nightLayer()
+    CompositionLocalProvider(LocalStacks provides known, LocalDeclassifying provides declassifying, LocalNightLayer provides night) {
         if (opening) {
             OpeningScreen(slug, state, shown, onRead, onBack, viewModel::load, from, copyFrom, onStart = {
                 fromStart = true
@@ -98,18 +98,25 @@ fun ReaderScreen(
                 )
             }
         }
-        reference?.let {
-            CrossReference(
-                it,
-                from = slug,
-                onAccess = {
-                    viewModel.followReference()
-                    onOpen(it.slug, (it.state as? ReaderState.Shown)?.resume != null)
-                },
-                onRetry = { viewModel.refer(it.slug) },
-                onClose = viewModel::closeReference,
-            )
-        }
+        Reference(viewModel, slug, onOpen)
+    }
+}
+
+/** The card about the file that a link in the file [from] leads to. */
+@Composable
+private fun Reference(viewModel: ReaderViewModel, from: String, onOpen: (slug: String, summary: Boolean) -> Unit) {
+    val reference by viewModel.reference.collectAsStateWithLifecycle()
+    reference?.let {
+        CrossReference(
+            it,
+            from = from,
+            onAccess = {
+                viewModel.followReference()
+                onOpen(it.slug, (it.state as? ReaderState.Shown)?.resume != null)
+            },
+            onRetry = { viewModel.refer(it.slug) },
+            onClose = viewModel::closeReference,
+        )
     }
 }
 

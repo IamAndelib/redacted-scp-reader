@@ -3,7 +3,6 @@ package app.redacted.reader.reader
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,6 +14,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.text.selection.DisableSelection
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -75,7 +76,8 @@ private val JustNumber = Regex("""SCP-\S+""")
 internal fun ArticleView(
     article: Article,
     settings: ReaderSettings,
-    onChange: ((ReaderSettings) -> ReaderSettings) -> Unit,
+    onChange: SettingsChange,
+    onTry: SettingsChange,
     onRefer: (slug: String) -> Unit,
     onWeb: (url: String) -> Unit,
     onSite: () -> Unit,
@@ -112,7 +114,8 @@ internal fun ArticleView(
     val sections = remember(known) { outline(known.blocks) }
     // An open fold's blocks are rows of their own: the list holds rows, the article blocks.
     val rows by remember(article, folds) { derivedStateOf { pageRows(article.blocks) { folds.isOpen(it) } } }
-    val place = rememberReadingPlace(type = Triple(settings.textSize, density.density, density.fontScale)) {
+    val style = LocalPageStyle.current
+    val place = rememberReadingPlace(type = Triple(style, density.density, density.fontScale)) {
         resume?.placeIn(rows, titles) ?: Place(0, 0f)
     }
     KeepsPlace(place, titles, folds, rows, onReached)
@@ -207,48 +210,55 @@ internal fun ArticleView(
     val exhibits = remember(known) { Exhibits(fileNumber(article.slug)?.let { "SCP-$it" } ?: article.title, exhibitsOf(known.blocks)) }
     Box(Modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalFolds provides folds, LocalExhibits provides exhibits, LocalLockedNotes provides known.lockedNotes) {
-            LazyColumn(
-                Modifier.fillMaxSize().testTag("article").nestedScroll(reading).onPlaced { top[0] = it.positionInWindow().y }
-                    .pointerInput(Unit) {
-                        // Only in the middle third: near the edges a tap is meant for what is there.
-                        detectTapGestures {
-                            if (it.y in size.height / 3f..size.height * 2 / 3f) {
-                                placeBar = !showing
-                                onBars(!showing)
+            SelectionContainer {
+                LazyColumn(
+                    Modifier.fillMaxSize().testTag("article").nestedScroll(reading).onPlaced { top[0] = it.positionInWindow().y }
+                        .pointerInput(Unit) {
+                            // Only in the middle third: near the edges a tap is meant for what is there.
+                            detectShortTaps {
+                                if (it.y in size.height / 3f..size.height * 2 / 3f) {
+                                    placeBar = !showing
+                                    onBars(!showing)
+                                }
                             }
+                        },
+                    place.list,
+                    PaddingValues(
+                        start = style.margin,
+                        end = style.margin,
+                        top = (24.dp - style.gap).coerceAtLeast(0.dp),
+                        bottom = 24.dp + (if (backtrack.canGoBack || offersEdges) BacktrackHeight else 0.dp) +
+                            (if (offersEdges) PlaceBarHeight else 0.dp),
+                    ),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    // Each item brings its own gap above it: a hidden one (see [hidden]) then takes no room at all.
+                    val width = Modifier.widthIn(max = WidestText).fillMaxWidth().padding(top = style.gap)
+                    bar?.let { acs -> item(key = "classes") { DisableSelection { ClassBarView(acs, width) } } }
+                    if (named) {
+                        item(key = "title") {
+                            Text(
+                                article.title,
+                                width.semantics {
+                                    heading()
+                                }.spokenAs(article.title),
+                                style = style.of(MaterialTheme.typography.headlineLarge.copy(fontFamily = BookFont)),
+                            )
                         }
-                    },
-                place.list,
-                PaddingValues(
-                    start = PageMargin,
-                    end = PageMargin,
-                    top = 24.dp - ItemGap,
-                    bottom = 24.dp + (if (backtrack.canGoBack || offersEdges) BacktrackHeight else 0.dp) +
-                        (if (offersEdges) PlaceBarHeight else 0.dp),
-                ),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                // Each item brings its own gap above it: a hidden one (see [hidden]) then takes no room at all.
-                val width = Modifier.widthIn(max = WidestText).fillMaxWidth().padding(top = ItemGap)
-                bar?.let { acs -> item(key = "classes") { ClassBarView(acs, width) } }
-                if (named) {
-                    item(key = "title") {
-                        Text(
-                            article.title,
-                            width.semantics {
-                                heading()
-                            }.spokenAs(article.title),
-                            fontFamily = BookFont,
-                            style = MaterialTheme.typography.headlineLarge,
+                    }
+                    itemsIndexed(rows, key = { _, row ->
+                        row.key
+                    }, contentType = { _, row -> if (row is BlockRow) row.block::class else row::class }) { index, row ->
+                        PageRowView(
+                            row,
+                            remember(actions, index, titles) {
+                                actions.holding(place.list, index + titles)
+                            },
+                            folds.mark(row.path),
                         )
                     }
+                    item(key = END) { DisableSelection { EndOfFile(article, onWeb, onRefer, onSite, width) } }
                 }
-                itemsIndexed(rows, key = { _, row ->
-                    row.key
-                }, contentType = { _, row -> if (row is BlockRow) row.block::class else row::class }) { index, row ->
-                    PageRowView(row, remember(actions, index, titles) { actions.holding(place.list, index + titles) }, folds.mark(row.path))
-                }
-                item(key = END) { EndOfFile(article, onWeb, onRefer, onSite, width) }
             }
         }
         if (!bars) {
@@ -297,7 +307,7 @@ internal fun ArticleView(
                 )
             }
         }
-        ReadingSheet(sheet, onSheet, sections, current, ::jump, settings.theme, times) { theme -> onChange { it.copy(theme = theme) } }
+        ReadingSheet(sheet, onSheet, sections, current, ::jump, settings, times, onTry, onChange)
     }
 }
 
@@ -310,9 +320,6 @@ private val NoteSaver = Saver<Pair<Int, String>?, String>(
     save = { it?.let { (number, words) -> "$number;$words" } ?: "" },
     restore = { saved -> saved.substringBefore(';').toIntOrNull()?.let { it to saved.substringAfter(';') } },
 )
-
-/** The room between the blocks of the page. */
-private val ItemGap = 18.dp
 
 /**
  * How far the reader is, from 0 to 1: the words above the top of the screen, out of all of them, as "min left"
@@ -341,6 +348,7 @@ private fun LazyListState.readShare(before: List<Int>, titles: Int, rows: List<P
 @Composable
 internal fun PageRowView(row: PageRow, actions: BlockActions, modifier: Modifier = Modifier) {
     val depth = row.frames.size
+    val page = LocalPageStyle.current
     val framed = modifier.widthIn(max = WidestText).fillMaxWidth().foldFrames(row.frames, closing = row is FoldEnd)
     when (row) {
         is BlockRow -> CompositionLocalProvider(
@@ -350,11 +358,11 @@ internal fun PageRowView(row: PageRow, actions: BlockActions, modifier: Modifier
             LocalGround provides (row.frames.lastOrNull()?.let { foldGround(it.kind) } ?: Color.Unspecified),
         ) {
             val gap = if (depth == 0) {
-                ItemGap
+                page.gap
             } else if (row.first) {
                 4.dp
             } else {
-                16.dp
+                page.gap
             }
             BlockView(row.block, actions, framed.padding(start = row.frames.start(), end = row.frames.end(), top = gap))
         }

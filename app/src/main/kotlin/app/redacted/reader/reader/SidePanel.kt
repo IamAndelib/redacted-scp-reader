@@ -38,8 +38,9 @@ import app.redacted.reader.R
 
 /** What a sheet holds, at the side of a low screen and as high as it. A tap beside it closes it, as Back does. */
 @Composable
-internal fun SidePanel(onClose: () -> Unit, scrim: Color, content: @Composable ColumnScope.() -> Unit) =
-    PageDialog(onClose, MaterialTheme.colorScheme.surfaceContainerHigh) {
+internal fun SidePanel(onClose: () -> Unit, scrim: Color, ground: Color, night: NightLayer, content: @Composable ColumnScope.() -> Unit) =
+    // Only the panel gets the layer: the page beside it shows through and has its own.
+    PageDialog(onClose, MaterialTheme.colorScheme.surfaceContainerHigh, NightLayer()) {
         // The page behind keeps its colors: only [scrim] darkens it.
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
         SideEffect { window?.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND) }
@@ -57,8 +58,9 @@ internal fun SidePanel(onClose: () -> Unit, scrim: Color, content: @Composable C
             AnimatedVisibility(shown, Modifier.align(Alignment.CenterEnd), enter = slideInHorizontally { it }) {
                 Surface(
                     // Its own taps are not beside it.
-                    Modifier.fillMaxHeight().widthIn(max = 380.dp).testTag("side-panel").pointerInput(Unit) { detectTapGestures {} },
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    Modifier.fillMaxHeight().widthIn(max = 380.dp).testTag("side-panel").pointerInput(Unit) { detectTapGestures {} }
+                        .under(night),
+                    color = ground,
                 ) {
                     val sides = WindowInsetsSides.Vertical + WindowInsetsSides.End
                     Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(sides)), content = content)

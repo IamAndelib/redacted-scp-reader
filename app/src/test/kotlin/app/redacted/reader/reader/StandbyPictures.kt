@@ -11,7 +11,7 @@ import org.junit.Test
 
 class StandbyPictures : Screenshots() {
     private fun standby(name: String, dark: Boolean = true, fontScale: Float = 1f) = screenshot(name, dark = dark, fontScale = fontScale) {
-        Column(Modifier.fillMaxWidth().padding(PageMargin), Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.fillMaxWidth().padding(24.dp), Arrangement.spacedBy(16.dp)) {
             BlockView(text("The camera was left running."), actions())
             Column(Modifier.card()) { StandbyScreen({}) }
             BlockView(text("Nobody has asked for the tape."), actions())
