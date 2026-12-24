@@ -211,7 +211,10 @@ fun OriginalScreen(
                         },
                         // Unclipped, a web view still loading paints over the whole window: the bar went black, then white.
                         modifier = Modifier.fillMaxSize().clipToBounds(),
-                        onRelease = { it.destroy() },
+                        onRelease = {
+                            it.destroy()
+                            forgetCookies()
+                        },
                     )
                 }
                 if (covered) {

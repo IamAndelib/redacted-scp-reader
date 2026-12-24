@@ -173,7 +173,10 @@ internal fun WebFeedStage(feed: WebFeed, modifier: Modifier = Modifier) = key(fe
         },
         // Unclipped, a web view still loading paints over the whole window: the room's bar went missing.
         modifier = modifier.clipToBounds(),
-        onRelease = { it.destroy() },
+        onRelease = {
+            it.destroy()
+            forgetCookies()
+        },
     )
 }
 

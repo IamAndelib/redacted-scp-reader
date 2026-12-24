@@ -100,6 +100,7 @@ internal class LiveProgram(context: Context, frame: String, onLink: (LinkTarget)
     fun close() {
         view.destroy()
         WebStorage.getInstance().deleteAllData()
+        forgetCookies()
     }
 }
 

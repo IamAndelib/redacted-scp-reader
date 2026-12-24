@@ -21,6 +21,8 @@ class PageNotesTest {
         )
         assertNull(pageNote("redacted://footnote/x?t=y"))
         assertNull(pageNote("https://scpwiki.com/footnote/2"))
+        assertNull("broken off in the middle of a sign", pageNote("redacted://footnote/2?t=lamp%2"))
+        assertNull(pageNote("redacted://footnote/2?t=%ZZ"))
     }
 
     @Test

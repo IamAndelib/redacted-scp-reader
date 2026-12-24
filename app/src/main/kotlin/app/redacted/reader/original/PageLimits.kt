@@ -1,9 +1,13 @@
 package app.redacted.reader.original
 
 import android.annotation.SuppressLint
+import android.webkit.CookieManager
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import java.io.ByteArrayInputStream
 
 /** What a page may do here: run its own scripts and nothing more. */
@@ -19,7 +23,21 @@ internal fun WebView.lockDown() = settings.run {
     mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
     setSupportMultipleWindows(false)
     javaScriptCanOpenWindowsAutomatically = false
+    if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+        WebViewCompat.addDocumentStartJavaScript(this@lockDown, NO_BACK_DOORS, setOf("*"))
+    }
 }
+
+/**
+ * Takes away the connections that a [WebViewClient] is never asked about, before a page's own scripts run. A worker could
+ * make them again. No page of the wiki was found to use one.
+ */
+internal const val NO_BACK_DOORS =
+    "['WebSocket','WebTransport','RTCPeerConnection','webkitRTCPeerConnection','Worker','SharedWorker']" +
+        ".forEach(function(n){try{Object.defineProperty(window,n,{value:undefined})}catch(e){}})"
+
+/** What pages noted about the reader goes when they close. */
+internal fun forgetCookies() = CookieManager.getInstance().removeAllCookies(null)
 
 /**
  * Gives back the focus a touch gave it, and takes no new one: to be called before Compose takes the view off the page.

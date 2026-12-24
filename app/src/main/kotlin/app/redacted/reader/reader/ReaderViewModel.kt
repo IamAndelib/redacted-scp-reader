@@ -116,11 +116,7 @@ class ReaderViewModel @AssistedInject constructor(
             viewModelScope.launch {
                 if (state is ReaderState.Shown) {
                     // First: a newer text that comes is for the next time, and its frames are not this one's.
-                    try {
-                        showFrames()
-                    } finally {
-                        asking.value = false
-                    }
+                    showFrames()
                     copy.value = articles.refresh(slug)
                 }
                 source.refresh(fileNumber(slug)?.toIntOrNull()?.let(::seriesOf) ?: 0)
@@ -130,9 +126,22 @@ class ReaderViewModel @AssistedInject constructor(
 
     /** Puts what the authors' own frames hold in its place when it comes. The rows stay the same, so the reader stays where they are. */
     private suspend fun showFrames() {
-        val article = articles.withFrames(slug)?.run { copy(blocks = blocks.tidied()) } ?: return
-        // A missing part can have come in the meantime.
-        current.update { if (it is ReaderState.Shown && it.article.blocks.size == article.blocks.size) it.copy(article = article) else it }
+        asking.value = true
+        try {
+            val article = articles.withFrames(slug)?.run { copy(blocks = blocks.tidied()) } ?: return
+            // A missing part can have come in the meantime.
+            current.update {
+                if (it is ReaderState.Shown &&
+                    it.article.blocks.size == article.blocks.size
+                ) {
+                    it.copy(article = article)
+                } else {
+                    it
+                }
+            }
+        } finally {
+            asking.value = false
+        }
     }
 
     /** Asks again for the part that is missing. What is shown stays until there is more of it. */
@@ -140,7 +149,11 @@ class ReaderViewModel @AssistedInject constructor(
         if (loading?.isActive == true) return
         viewModelScope.launch {
             val state = stateOf(slug, progress)
-            if (state is ReaderState.Shown) current.value = state
+            if (state is ReaderState.Shown) {
+                current.value = state
+                // Apart: the part is there, whatever its frames hold.
+                viewModelScope.launch { showFrames() }
+            }
         }.also { loading = it }.join()
     }
 

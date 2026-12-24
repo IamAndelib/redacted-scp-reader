@@ -25,7 +25,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -44,7 +43,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -104,12 +102,6 @@ internal fun TableBlock(table: Block.Table, actions: BlockActions, modifier: Mod
                 layout(placeable.width, placeable.height) { placeable.place(0, 0) }
             }
         }
-    }
-    // Turned sideways, the page is shorter and may scroll this card out of the list: it stays while the table is open.
-    val pins = LocalPinnableContainer.current
-    DisposableEffect(open, pins) {
-        val pin = if (open) pins?.pin() else null
-        onDispose { pin?.release() }
     }
     if (open) TableScreen(table, grid, actions) { open = false }
 }

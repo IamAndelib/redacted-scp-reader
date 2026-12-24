@@ -119,6 +119,25 @@ class ReaderViewModelTest {
     }
 
     @Test
+    fun `what the frames of a part hold comes too when the part came only after asking again`() = runTest(main) {
+        val whole = article.copy(blocks = listOf(text("The tape was copied."), Block.Unsupported("<iframe>", "/scp-173/html/1")))
+        val heard = whole.copy(blocks = whole.blocks.dropLast(1) + Block.Sound("https://sounds.example.org/hum.mp3", "/scp-173/html/1"))
+        val texts = ArrayDeque(listOf(article, whole))
+        val frames = ArrayDeque(listOf(null, heard))
+        val source = object : ArticleSource {
+            override suspend fun open(slug: String) = ArticleResult.Ready(texts.removeFirst())
+
+            override suspend fun withFrames(slug: String) = frames.removeFirst()
+        }
+        val viewModel = reader(source = source)
+        runCurrent()
+        viewModel.retrieve()
+        runCurrent()
+        assertEquals(ReaderState.Shown(heard), viewModel.state.value)
+        assertFalse(viewModel.declassifying.value)
+    }
+
+    @Test
     fun `trying again works while the lists are still on their way`() = runTest(main) {
         val slow = object : ArchiveSource by NoLists {
             override suspend fun refresh(first: Int) = awaitCancellation()
